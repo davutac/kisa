@@ -73,9 +73,11 @@ export const loadOrCreateDatabaseKey = async (
   try {
     encryptedKey = await readFile(keyPath);
   } catch (error) {
-    if (
-      !(error instanceof Error && "code" in error && error.code === "ENOENT")
-    ) {
+    if (!(
+      error instanceof Error &&
+      "code" in error &&
+      error.code === "ENOENT"
+    )) {
       throw error;
     }
 

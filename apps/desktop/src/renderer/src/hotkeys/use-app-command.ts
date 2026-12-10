@@ -35,8 +35,9 @@ const registerAppCommand = (
   const unregister = command.bindings.flatMap((binding) => {
     const guards: (() => boolean)[] = [];
 
-    // ui-sdk runs Mod chords in text fields whatever `allowInInput` says, so
-    // an `ignore` command checks focus itself.
+    // ui-sdk's `"modifier"` still runs Mod chords in text fields, and its idea
+    // of a text field includes read-only ones, so an `ignore` command checks
+    // focus itself rather than passing `false`.
     if (command.input === "ignore") {
       guards.push(() => !isBindingKeptByFocus(binding));
     }
@@ -53,7 +54,7 @@ const registerAppCommand = (
 
     return toShortcutKeys(binding).map((keys) =>
       registerShortcut(keys, () => onCommand(), {
-        allowInInput: command.input === "allow",
+        allowInInput: command.input === "allow" ? true : "modifier",
         description: command.label,
         repeat: command.repeat === "allow",
         layer: layer === undefined ? undefined : () => layer.current,
