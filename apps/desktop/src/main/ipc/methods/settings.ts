@@ -1,3 +1,4 @@
+import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 
 import {
@@ -9,8 +10,10 @@ import {
   SETTINGS_EXPORT_DATABASE_RECOVERY_KEY_CHANNEL,
   SETTINGS_IMPORT_DATABASE_CHANNEL,
   SETTINGS_LIST_ACCOUNT_SETTINGS_CHANNEL,
+  SETTINGS_LOAD_SIGNATURE_IMAGE_PREVIEW_CHANNEL,
   SETTINGS_RESTART_FOR_DATABASE_IMPORT_CHANNEL,
   SETTINGS_SELECT_DATABASE_IMPORT_FILE_CHANNEL,
+  SETTINGS_STAGE_SIGNATURE_IMAGE_CHANNEL,
   SETTINGS_UPDATE_ACCOUNT_SETTINGS_CHANNEL,
 } from "../../../shared/ipc/channels";
 import {
@@ -27,6 +30,10 @@ import {
   DatabaseImportSessionReply,
   DatabaseImportStatusReply,
   DatabaseRecoveryKeyExportReply,
+  SignatureImagePreviewReply,
+  SignatureImagePreviewRequest,
+  SignatureImageStageReply,
+  SignatureImageStageRequest,
 } from "../../../shared/ipc/settings";
 import {
   beginDatabaseImport,
@@ -43,6 +50,11 @@ import {
   listAccountSettings,
   updateAccountSettings,
 } from "../../settings/account-settings";
+import {
+  loadSignatureImagePreview as loadSignatureImagePreviewAction,
+  signatureImageStaging,
+  stageSignatureImageFromPath,
+} from "../../settings/signature-images";
 import { makeIpcMethod } from "../desktop-ipc";
 import { toIpcReply } from "../reply";
 
@@ -113,13 +125,48 @@ export const importExistingDatabase = makeIpcMethod({
 
 export const updateSettings = makeIpcMethod({
   channel: SETTINGS_UPDATE_ACCOUNT_SETTINGS_CHANNEL,
-  handler: (request) =>
+  handler: (request, event) =>
     toIpcReply(
-      updateAccountSettings(request),
+      updateAccountSettings(
+        request,
+        event === undefined
+          ? undefined
+          : signatureImageStaging.bindOwner(event.sender)
+      ),
       "Could not save the account settings"
     ),
   payload: AccountSettingsUpdateRequest,
   result: AccountSettingsReply,
+});
+
+export const stageSignatureImage = makeIpcMethod({
+  channel: SETTINGS_STAGE_SIGNATURE_IMAGE_CHANNEL,
+  handler: (request, event) =>
+    event === undefined
+      ? Effect.succeed({
+          error: "Signature image upload is unavailable",
+          ok: false as const,
+        })
+      : toIpcReply(
+          stageSignatureImageFromPath(
+            signatureImageStaging.bindOwner(event.sender),
+            request.filePath
+          ),
+          "Could not process the signature image"
+        ),
+  payload: SignatureImageStageRequest,
+  result: SignatureImageStageReply,
+});
+
+export const loadSignatureImagePreview = makeIpcMethod({
+  channel: SETTINGS_LOAD_SIGNATURE_IMAGE_PREVIEW_CHANNEL,
+  handler: (request) =>
+    toIpcReply(
+      loadSignatureImagePreviewAction(request),
+      "Could not load the signature image"
+    ),
+  payload: SignatureImagePreviewRequest,
+  result: SignatureImagePreviewReply,
 });
 
 export const getImportStatus = makeIpcMethod({

@@ -212,10 +212,16 @@ const MailReplyArea = ({
         defaultValue={draft.body.html}
         disabled={workspace.isInputDisabled}
         focusHandleRef={handleComposerReady}
-        focusAtStart={workspace.isBodyOnlySignature}
+        focusAtStart={workspace.composer.isEmpty}
         groupAiActions
         onChange={handleComposerChange}
         placeholder={isForward ? "Add a message" : "Write a reply"}
+        signature={{
+          canRestore: workspace.canRestoreSignature,
+          onRemove: workspace.removeSignature,
+          onRestore: workspace.restoreSignature,
+          value: workspace.signature,
+        }}
         history={{
           onDismiss: handleDismissCleanVersion,
           onSelect: handleSelectCleanVersion,

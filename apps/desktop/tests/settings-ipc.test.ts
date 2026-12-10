@@ -3,6 +3,7 @@
 // oxlint-disable unicorn/no-useless-undefined vitest/no-standalone-expect vitest/prefer-import-in-mock
 import { describe, expect, it } from "@effect/vitest";
 import { Effect, Schema } from "effect";
+import type { IpcMainInvokeEvent } from "electron";
 import { vi } from "vitest";
 
 import {
@@ -13,12 +14,16 @@ import {
   SETTINGS_DROP_DATABASE_IMPORT_FILE_CHANNEL,
   SETTINGS_EXPORT_DATABASE_RECOVERY_KEY_CHANNEL,
   SETTINGS_IMPORT_DATABASE_CHANNEL,
+  SETTINGS_LOAD_SIGNATURE_IMAGE_PREVIEW_CHANNEL,
   SETTINGS_RESTART_FOR_DATABASE_IMPORT_CHANNEL,
   SETTINGS_SELECT_DATABASE_IMPORT_FILE_CHANNEL,
+  SETTINGS_STAGE_SIGNATURE_IMAGE_CHANNEL,
 } from "../src/shared/ipc/channels";
 import {
   DatabaseImportStatus,
   DatabaseImportStatusReply,
+  SignatureImagePreviewReply,
+  SignatureImageStageReply,
 } from "../src/shared/ipc/settings";
 
 const state = vi.hoisted(() => ({
@@ -48,9 +53,44 @@ const state = vi.hoisted(() => ({
   importDatabase: vi.fn<() => Effect.Effect<"restart-pending">>(() =>
     Effect.succeed("restart-pending" as const)
   ),
+  loadSignatureImagePreview: vi.fn<
+    () => Effect.Effect<{
+      readonly bytes: Uint8Array;
+      readonly height: number;
+      readonly mediaType: string;
+      readonly width: number;
+    }>
+  >(() =>
+    Effect.succeed({
+      bytes: new Uint8Array([1, 2, 3]),
+      height: 56,
+      mediaType: "image/png",
+      width: 56,
+    })
+  ),
   selectDatabaseImportFile: vi.fn<
     () => Effect.Effect<{ readonly fileName: string }>
   >(() => Effect.succeed({ fileName: "source.sqlite" })),
+  stageSignatureImageFromPath: vi.fn<
+    (
+      ownerId: number,
+      filePath: string
+    ) => Effect.Effect<{
+      readonly mediaType: string;
+      readonly naturalHeight: number;
+      readonly naturalWidth: number;
+      readonly previewBytes: Uint8Array;
+      readonly stageId: string;
+    }>
+  >(() =>
+    Effect.succeed({
+      mediaType: "image/png",
+      naturalHeight: 120,
+      naturalWidth: 120,
+      previewBytes: new Uint8Array([9, 8, 7]),
+      stageId: "stage-1",
+    })
+  ),
 }));
 
 vi.mock("../src/main/database", () => ({
@@ -70,6 +110,14 @@ vi.mock("../src/main/settings/account-settings", () => ({
   updateAccountSettings: () => Effect.succeed([]),
 }));
 
+vi.mock("../src/main/settings/signature-images", () => ({
+  loadSignatureImagePreview: state.loadSignatureImagePreview,
+  signatureImageStaging: {
+    bindOwner: (sender: { readonly id: number }) => sender.id,
+  },
+  stageSignatureImageFromPath: state.stageSignatureImageFromPath,
+}));
+
 const {
   beginImport,
   cancelImport,
@@ -78,8 +126,10 @@ const {
   exportRecoveryKey,
   getImportStatus,
   importExistingDatabase,
+  loadSignatureImagePreview,
   restartForImport,
   selectImportFile,
+  stageSignatureImage,
 } = await import("../src/main/ipc/methods/settings");
 
 describe("settings IPC", () => {
@@ -204,4 +254,54 @@ describe("settings IPC", () => {
       })
     ).toThrow(/./u);
   });
+
+  it.effect(
+    "stages and loads signature image previews across the settings IPC boundary",
+    () =>
+      Effect.gen(function* verifySignatureImageIpc() {
+        const missingEventReply = yield* stageSignatureImage.handler({
+          filePath: "/tmp/avatar.png",
+        });
+
+        // SAFETY: the IPC handler reads only `sender.id` when binding owner scope.
+        const event = { sender: { id: 14 } } as IpcMainInvokeEvent;
+
+        const stageReply = yield* stageSignatureImage.handler(
+          { filePath: "/tmp/avatar.png" },
+          event
+        );
+
+        const previewReply = yield* loadSignatureImagePreview.handler({
+          accountId: "person@example.com",
+          assetId: "asset-1",
+          variant: "rendered",
+        });
+
+        expect({
+          missingEventReply,
+          previewChannel: loadSignatureImagePreview.channel,
+          previewValid: Schema.is(SignatureImagePreviewReply)(previewReply),
+          stageChannel: stageSignatureImage.channel,
+          stageValid: Schema.is(SignatureImageStageReply)(stageReply),
+        }).toStrictEqual({
+          missingEventReply: {
+            error: "Signature image upload is unavailable",
+            ok: false,
+          },
+          previewChannel: SETTINGS_LOAD_SIGNATURE_IMAGE_PREVIEW_CHANNEL,
+          previewValid: true,
+          stageChannel: SETTINGS_STAGE_SIGNATURE_IMAGE_CHANNEL,
+          stageValid: true,
+        });
+        expect(state.stageSignatureImageFromPath).toHaveBeenCalledWith(
+          14,
+          "/tmp/avatar.png"
+        );
+        expect(state.loadSignatureImagePreview).toHaveBeenCalledWith({
+          accountId: "person@example.com",
+          assetId: "asset-1",
+          variant: "rendered",
+        });
+      })
+  );
 });

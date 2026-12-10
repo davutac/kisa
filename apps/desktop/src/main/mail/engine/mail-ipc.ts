@@ -5,6 +5,9 @@ import type { ThreadAction } from "@repo/mail/mutations";
 import { and, eq } from "drizzle-orm";
 import { Effect, Exit } from "effect";
 
+import { hasSnapshotImage } from "../../../shared/email-signature";
+import type { EmailSignatureSnapshot } from "../../../shared/email-signature";
+import { stitchEmailSignature } from "../../../shared/email-signature-render";
 import type {
   MailMessageSendRequest,
   MailThreadMessageSendRequest,
@@ -29,6 +32,7 @@ import type {
   MailThreadRequest,
 } from "../../../shared/ipc/mail";
 import { getCurrentAppSettings } from "../../settings/app-settings";
+import { readSignatureImageForSend } from "../../settings/signature-image-lookup";
 import { cancelHeldSend, holdSend } from "../held-sends";
 import { discardMailDraft, hasDraft, republishDraft } from "../mail-drafts";
 import {
@@ -459,12 +463,49 @@ export const cancelSendFromRequest = Effect.fn("MailIpc.cancelSend")(
   }
 );
 
+const resolveOutgoingSignatureForSend = Effect.fn(
+  "MailIpc.resolveOutgoingSignature"
+)(function* resolveOutgoingSignatureForSend(
+  accountId: string,
+  body: { readonly html: string; readonly text: string },
+  signature: EmailSignatureSnapshot | undefined
+) {
+  if (signature === undefined) {
+    return { body };
+  }
+
+  if (signature.accountId !== accountId) {
+    return yield* new MailEngineError({
+      message: "The signature does not match its account",
+    });
+  }
+
+  const stitched = stitchEmailSignature(body, signature);
+
+  if (!hasSnapshotImage(signature)) {
+    return { body: stitched };
+  }
+
+  const attachment = yield* readDatabase(
+    "Could not load the signature image",
+    (database) =>
+      readSignatureImageForSend(database, accountId, signature.imageAssetId)
+  );
+
+  return attachment === undefined
+    ? { body: stitched }
+    : {
+        attachment: { ...attachment, contentId: signature.imageContentId },
+        body: stitched,
+      };
+});
+
 export const sendNewMessageFromRequest = Effect.fn("MailIpc.sendNewMessage")(
   function* sendNewMessageFromRequest(
     request: MailMessageSendRequest,
     ownerWebContentsId: number
   ) {
-    const { draftId, ...message } = request;
+    const { draftId, signature, ...message } = request;
 
     // Read now: the window's attachment permissions expire, and the window
     // may close while the message waits.
@@ -473,11 +514,26 @@ export const sendNewMessageFromRequest = Effect.fn("MailIpc.sendNewMessage")(
       message.attachments
     );
 
+    const resolvedSignature = yield* resolveOutgoingSignatureForSend(
+      message.accountId,
+      message.body,
+      signature
+    );
+
+    const outgoingAttachments =
+      resolvedSignature.attachment === undefined
+        ? attachments
+        : [...attachments, resolvedSignature.attachment];
+
     return yield* deliverFromDraft(
       message.accountId,
       draftId,
       ownerWebContentsId,
-      sendNewMessage({ ...message, attachments })
+      sendNewMessage({
+        ...message,
+        attachments: outgoingAttachments,
+        body: resolvedSignature.body,
+      })
     );
   }
 );
@@ -488,17 +544,32 @@ export const sendThreadMessageFromRequest = Effect.fn(
   request: MailThreadMessageSendRequest,
   ownerWebContentsId: number
 ) {
-  const { draftId, ...message } = request;
+  const { draftId, signature, ...message } = request;
 
   const attachments = yield* consumeAttachments(
     ownerWebContentsId,
     message.attachments
   );
 
+  const resolvedSignature = yield* resolveOutgoingSignatureForSend(
+    message.accountId,
+    message.body,
+    signature
+  );
+
+  const outgoingAttachments =
+    resolvedSignature.attachment === undefined
+      ? attachments
+      : [...attachments, resolvedSignature.attachment];
+
   return yield* deliverFromDraft(
     message.accountId,
     draftId,
     ownerWebContentsId,
-    sendThreadMessage({ ...message, attachments })
+    sendThreadMessage({
+      ...message,
+      attachments: outgoingAttachments,
+      body: resolvedSignature.body,
+    })
   );
 });

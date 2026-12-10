@@ -115,10 +115,12 @@ export interface SettingsApi {
   getDatabaseImportStatus: DesktopBridge["getDatabaseImportStatus"];
   importDatabase: DesktopBridge["importDatabase"];
   listAccountSettings: DesktopBridge["listAccountSettings"];
+  loadSignatureImagePreview: DesktopBridge["loadSignatureImagePreview"];
   onAccountSettingsChanged: DesktopBridge["onAccountSettingsChanged"];
   onDatabaseImportProgress: DesktopBridge["onDatabaseImportProgress"];
   restartForDatabaseImport: DesktopBridge["restartForDatabaseImport"];
   selectDatabaseImportFile: DesktopBridge["selectDatabaseImportFile"];
+  stageSignatureImage: DesktopBridge["stageSignatureImage"];
   updateAccountSettings: DesktopBridge["updateAccountSettings"];
 }
 
@@ -276,10 +278,12 @@ const getDesktopCapabilities = (bridge: DesktopBridge): DesktopCapabilities => {
       getDatabaseImportStatus: bridge.getDatabaseImportStatus,
       importDatabase: bridge.importDatabase,
       listAccountSettings: bridge.listAccountSettings,
+      loadSignatureImagePreview: bridge.loadSignatureImagePreview,
       onAccountSettingsChanged: bridge.onAccountSettingsChanged,
       onDatabaseImportProgress: bridge.onDatabaseImportProgress,
       restartForDatabaseImport: bridge.restartForDatabaseImport,
       selectDatabaseImportFile: bridge.selectDatabaseImportFile,
+      stageSignatureImage: bridge.stageSignatureImage,
       updateAccountSettings: bridge.updateAccountSettings,
     },
     startup: { start: bridge.startApp },

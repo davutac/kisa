@@ -11,6 +11,7 @@ import { forgetAccountDrafts } from "../mail/mail-drafts";
 import { forgetAccountScheduledMail } from "../mail/scheduled-mail";
 import { forgetTrustedImageSenders } from "../mail/trusted-image-senders";
 import { forgetAccountSettings } from "../settings/account-settings";
+import { forgetAccountSignatureImages } from "../settings/signature-images";
 import { notifyComposerTemplatesChanged } from "../templates/composer-templates";
 import { listAccounts, notifyAccountsChanged } from "./accounts";
 
@@ -65,6 +66,9 @@ export const disconnectAccount = Effect.fn("disconnectAccount")(
             Effect.mapError(toDisconnectError)
           );
           yield* forgetAccountSettings(email).pipe(
+            Effect.mapError(toDisconnectError)
+          );
+          yield* forgetAccountSignatureImages(email).pipe(
             Effect.mapError(toDisconnectError)
           );
           yield* forgetAccountDrafts(email).pipe(

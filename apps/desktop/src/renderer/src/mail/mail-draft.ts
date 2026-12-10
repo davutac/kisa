@@ -1,12 +1,10 @@
 import type { EmailRecipients } from "@/components/mail/email-recipient-fields";
 import {
-  appendEmailSignatureBody,
-  createEmailSignatureBody,
-  EMPTY_EMAIL_SIGNATURE_BODY,
-  hasEmailSignature,
-  removeEmailSignature,
+  EMPTY_EMAIL_SIGNATURE,
+  shouldIncludeSignatureForDraftKind,
 } from "@/shared/email-signature";
-import type { EmailSignatureBody } from "@/shared/email-signature";
+import type { EmailSignature } from "@/shared/email-signature";
+import { createEmailSignatureSnapshot } from "@/shared/email-signature-render";
 import type {
   MailDraftInput,
   MailDraftKind,
@@ -23,6 +21,7 @@ const toMailDraftInputSnapshot = (draft: MailDraftInput): MailDraftInput => ({
   kind: draft.kind,
   messageId: draft.messageId,
   signature: draft.signature,
+  signatureRemoved: draft.signatureRemoved === true ? true : undefined,
   subject: draft.subject,
   threadId: draft.threadId,
   to: draft.to,
@@ -42,37 +41,17 @@ const sameAddresses = (
   left.length === right.length &&
   left.every((address, index) => address === right[index]);
 
-const bodyWithoutAutomaticSignature = (draft: MailDraftInput) =>
-  draft.signature === undefined
-    ? draft.body
-    : removeEmailSignature(draft.body, draft.signature.body);
-
 const isDraftBodyEmpty = (draft: MailDraftInput): boolean =>
-  bodyWithoutAutomaticSignature(draft).text.trim().length === 0;
+  draft.body.text.trim().length === 0;
 
-const createDraftSignature = (
+export const createDraftSignatureForKind = (
   accountId: string,
-  configuredSignature: EmailSignatureBody
-): MailDraftSignature | undefined => {
-  const body = createEmailSignatureBody(configuredSignature);
-
-  return body === undefined ? undefined : { accountId, body };
-};
-
-const createDraftSignatureContent = (
-  accountId: string,
-  configuredSignature: EmailSignatureBody
-) => {
-  const signature = createDraftSignature(accountId, configuredSignature);
-
-  return {
-    body:
-      signature === undefined
-        ? { html: "", text: "" }
-        : appendEmailSignatureBody({ html: "", text: "" }, signature.body),
-    signature,
-  };
-};
+  configuredSignature: EmailSignature,
+  kind: MailDraftKind
+): MailDraftSignature | undefined =>
+  shouldIncludeSignatureForDraftKind(configuredSignature, kind)
+    ? createEmailSignatureSnapshot(accountId, configuredSignature)
+    : undefined;
 
 export const toMailDraftComposerValue = (draft: MailDraftInput) => ({
   html: draft.body.html,
@@ -86,17 +65,7 @@ export const updateMailDraftBody = (
 ): MailDraftInput => ({
   ...draft,
   body,
-  signature:
-    draft.signature !== undefined &&
-    hasEmailSignature(body, draft.signature.body)
-      ? draft.signature
-      : undefined,
 });
-
-export const isDraftBodyOnlySignature = (draft: MailDraftInput): boolean =>
-  draft.signature !== undefined &&
-  hasEmailSignature(draft.body, draft.signature.body) &&
-  isDraftBodyEmpty(draft);
 
 export const getDraftBodyPreview = (text: string): string =>
   text.trim().replaceAll(/\s+/gu, " ");
@@ -147,20 +116,21 @@ export const isThreadMailDraftEmpty = (
 
 export const createNewMailDraft = (
   accountId?: string,
-  configuredSignature: EmailSignatureBody = EMPTY_EMAIL_SIGNATURE_BODY
+  configuredSignature: EmailSignature = EMPTY_EMAIL_SIGNATURE
 ): MailDraftInput => {
-  const signatureContent =
+  const signature =
     accountId === undefined
-      ? { body: { html: "", text: "" }, signature: undefined }
-      : createDraftSignatureContent(accountId, configuredSignature);
+      ? undefined
+      : createDraftSignatureForKind(accountId, configuredSignature, "new");
 
   const draft = {
     attachments: [],
     bcc: [],
-    ...signatureContent,
+    body: { html: "", text: "" },
     cc: [],
     id: crypto.randomUUID(),
     kind: "new",
+    signature,
     subject: "",
     to: [],
   } as const;
@@ -173,23 +143,25 @@ export const createThreadMailDraft = (input: {
   readonly action: Exclude<MailDraftKind, "new">;
   readonly messageId: string;
   readonly recipients: EmailRecipients;
-  readonly signature?: EmailSignatureBody;
+  readonly signature?: EmailSignature;
   readonly threadId: string;
 }): MailDraftInput => {
-  const signatureContent = createDraftSignatureContent(
+  const signature = createDraftSignatureForKind(
     input.accountId,
-    input.signature ?? EMPTY_EMAIL_SIGNATURE_BODY
+    input.signature ?? EMPTY_EMAIL_SIGNATURE,
+    input.action
   );
 
   return {
     accountId: input.accountId,
     attachments: [],
     bcc: input.recipients.bcc,
-    ...signatureContent,
+    body: { html: "", text: "" },
     cc: input.recipients.cc,
     id: crypto.randomUUID(),
     kind: input.action,
     messageId: input.messageId,
+    signature,
     subject: "",
     threadId: input.threadId,
     to: input.recipients.to,
@@ -199,32 +171,46 @@ export const createThreadMailDraft = (input: {
 export const changeNewMailDraftAccount = (
   draft: MailDraftInput,
   accountId: string,
-  configuredSignature: EmailSignatureBody,
-  previousConfiguredSignature: EmailSignatureBody = EMPTY_EMAIL_SIGNATURE_BODY
+  configuredSignature: EmailSignature
 ): MailDraftInput => {
-  const nextSignature = createDraftSignature(accountId, configuredSignature);
-
-  const canReplaceSignature =
-    draft.signature !== undefined &&
-    hasEmailSignature(draft.body, draft.signature.body);
-
-  const shouldAddFirstSignature =
-    draft.signature === undefined &&
-    createEmailSignatureBody(previousConfiguredSignature) === undefined;
-
-  const body = canReplaceSignature
-    ? removeEmailSignature(draft.body, draft.signature.body)
-    : draft.body;
-
-  const shouldApplySignature = canReplaceSignature || shouldAddFirstSignature;
+  const signature =
+    draft.signatureRemoved === true
+      ? undefined
+      : createDraftSignatureForKind(accountId, configuredSignature, "new");
 
   return {
     ...draft,
     accountId,
-    body:
-      shouldApplySignature && nextSignature !== undefined
-        ? appendEmailSignatureBody(body, nextSignature.body)
-        : body,
-    signature: shouldApplySignature ? nextSignature : undefined,
+    signature,
+  };
+};
+
+export const removeDraftSignature = (draft: MailDraftInput): MailDraftInput => {
+  const { signature: _removed, ...rest } = draft;
+
+  return {
+    ...rest,
+    signatureRemoved: true,
+  };
+};
+
+export const restoreDraftSignature = (
+  draft: MailDraftInput,
+  configuredSignature: EmailSignature
+): MailDraftInput => {
+  if (draft.accountId === undefined) {
+    return draft;
+  }
+
+  const signature = createEmailSignatureSnapshot(
+    draft.accountId,
+    configuredSignature
+  );
+
+  const { signatureRemoved: _cleared, ...rest } = draft;
+
+  return {
+    ...rest,
+    signature,
   };
 };

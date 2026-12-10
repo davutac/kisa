@@ -1,6 +1,6 @@
 import * as Schema from "effect/Schema";
 
-import { EmailSignatureBody } from "../email-signature";
+import { EmailSignatureSnapshot } from "../email-signature";
 import { LABEL_COLOR_PATTERN } from "../label-color";
 import { MAX_SUBJECT_LENGTH } from "../mail-subject";
 import { IpcReply } from "./reply";
@@ -311,6 +311,7 @@ export const MailThreadMessageSendRequest = Schema.Struct({
    */
   draftId: Schema.optional(Schema.NonEmptyString),
   messageId: Schema.NonEmptyString,
+  signature: Schema.optional(EmailSignatureSnapshot),
   threadId: Schema.NonEmptyString,
   to: Schema.Array(Schema.NonEmptyString),
 });
@@ -376,6 +377,7 @@ export const MailMessageSendRequest = Schema.Struct({
   cc: Schema.Array(Schema.NonEmptyString),
   /** See `MailThreadMessageSendRequest.draftId`. */
   draftId: Schema.optional(Schema.NonEmptyString),
+  signature: Schema.optional(EmailSignatureSnapshot),
   subject: MailOutgoingSubject,
   to: Schema.Array(Schema.NonEmptyString),
 });
@@ -419,10 +421,7 @@ export const MailDraftAttachment = Schema.Struct({
 
 export type MailDraftAttachment = typeof MailDraftAttachment.Type;
 
-export const MailDraftSignature = Schema.Struct({
-  accountId: Schema.NonEmptyString,
-  body: EmailSignatureBody,
-});
+export const MailDraftSignature = EmailSignatureSnapshot;
 
 export type MailDraftSignature = typeof MailDraftSignature.Type;
 
@@ -438,6 +437,7 @@ export const MailDraftInput = Schema.Struct({
   kind: MailDraftKind,
   messageId: Schema.optional(Schema.NonEmptyString),
   signature: Schema.optional(MailDraftSignature),
+  signatureRemoved: Schema.optional(Schema.Boolean),
   subject: Schema.String,
   threadId: Schema.optional(Schema.NonEmptyString),
   to: Schema.Array(Schema.NonEmptyString),

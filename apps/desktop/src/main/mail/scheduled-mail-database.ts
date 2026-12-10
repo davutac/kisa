@@ -18,10 +18,6 @@ import {
 } from "drizzle-orm";
 import { Effect, Schema } from "effect";
 
-import {
-  hasEmailSignature,
-  removeEmailSignature,
-} from "../../shared/email-signature";
 import { MailOutgoingSubject } from "../../shared/ipc/mail";
 import { withDatabaseClient } from "../database-query";
 import { accountMailWorkSupervisor } from "./account-mail-work-supervisor";
@@ -171,49 +167,28 @@ const isStoredMessageValidForDelivery = (
     return false;
   }
 
-  const signatureFields = [
-    draft.signatureAccountEmail,
-    draft.signatureHtml,
-    draft.signatureText,
-  ];
-
-  const hasNoSignature = signatureFields.every((value) => value === null);
-  const hasCompleteSignature = signatureFields.every((value) => value !== null);
-
-  if (!(hasNoSignature || hasCompleteSignature)) {
-    return false;
-  }
-
-  const body = { html: draft.bodyHtml, text: draft.bodyText };
-
-  if (hasNoSignature) {
-    return body.text.trim().length > 0;
-  }
+  const snapshot = draft.signatureSnapshot;
 
   if (
-    draft.signatureAccountEmail !== draft.accountEmail ||
-    draft.signatureHtml === null ||
-    draft.signatureText === null
+    snapshot !== null &&
+    snapshot !== undefined &&
+    (snapshot.accountId !== draft.accountEmail ||
+      draft.signatureRemoved ||
+      (snapshot.html.trim().length === 0 && snapshot.text.trim().length === 0))
   ) {
     return false;
   }
 
-  const signature = {
-    html: draft.signatureHtml,
-    text: draft.signatureText,
-  };
-
-  return (
-    hasEmailSignature(body, signature) &&
-    removeEmailSignature(body, signature).text.trim().length > 0
-  );
+  return draft.bodyText.trim().length > 0;
 };
 
 const toClaimedScheduledMail = (
   row: JoinedScheduledMessage,
   attemptId: string
 ): ClaimedScheduledMail => {
-  const claimed: ClaimedScheduledMail = {
+  const snapshot = row.draft.signatureSnapshot;
+
+  const base: ClaimedScheduledMail = {
     accountId: row.draft.accountEmail ?? "",
     attachments: recoverMissingInlineContentIds(
       row.draft.bodyHtml,
@@ -232,9 +207,14 @@ const toClaimedScheduledMail = (
     to: row.draft.to,
   };
 
+  const withSignature =
+    snapshot === null || snapshot === undefined
+      ? base
+      : { ...base, signature: snapshot };
+
   return row.schedule.rateLimitStartedAt === null
-    ? claimed
-    : { ...claimed, rateLimitStartedAt: row.schedule.rateLimitStartedAt };
+    ? withSignature
+    : { ...withSignature, rateLimitStartedAt: row.schedule.rateLimitStartedAt };
 };
 
 interface DatabaseScheduledMailWorkerStoreOptions {

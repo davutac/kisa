@@ -13,6 +13,7 @@ import { forgetAccountDrafts } from "../src/main/mail/mail-drafts";
 import { forgetAccountScheduledMail } from "../src/main/mail/scheduled-mail";
 import { forgetTrustedImageSenders } from "../src/main/mail/trusted-image-senders";
 import { forgetAccountSettings } from "../src/main/settings/account-settings";
+import { forgetAccountSignatureImages } from "../src/main/settings/signature-images";
 import { insertGmailAccount } from "./fixtures/mail-accounts";
 import { connection, resetDatabase } from "./fixtures/mail-engine-harness";
 
@@ -107,6 +108,16 @@ vi.mock("../src/main/settings/account-settings", async () => {
   };
 });
 
+vi.mock("../src/main/settings/signature-images", async () => {
+  const { Effect: MockEffect } = await import("effect");
+
+  return {
+    forgetAccountSignatureImages: vi.fn<() => Effect.Effect<void>>(
+      () => MockEffect.void
+    ),
+  };
+});
+
 vi.mock("../src/main/templates/composer-templates", async () => {
   const { Effect: MockEffect } = await import("effect");
 
@@ -179,6 +190,7 @@ describe("disconnecting an account", () => {
       forgetMailEngineAccount,
       forgetAccountScheduledMail,
       forgetAccountSettings,
+      forgetAccountSignatureImages,
       forgetAccountDrafts,
       forgetTrustedImageSenders,
     ]) {

@@ -233,10 +233,13 @@ describe("mail drafts", () => {
     });
   });
 
-  it("persists the automatic signature metadata with its editable body", async () => {
+  it("persists the decoupled signature snapshot and removal flag", async () => {
     const signature = {
       accountId: "person@example.com",
-      body: { html: "<p>Best,<br>Davut</p>", text: "Best,\nDavut" },
+      html: '<div data-kisa-signature="true"><p>Best,<br>Davut</p></div>',
+      imageAssetId: "asset-1",
+      imageContentId: "asset-1@signature.kisa.email",
+      text: "-- \nBest,\nDavut",
     };
 
     await Effect.runPromise(
@@ -245,8 +248,8 @@ describe("mail drafts", () => {
           ...newDraft,
           accountId: "person@example.com",
           body: {
-            html: `<p>Hello</p><p></p>${signature.body.html}`,
-            text: `Hello\n\n${signature.body.text}`,
+            html: "<p>Hello</p>",
+            text: "Hello",
           },
           signature,
         },
@@ -261,10 +264,33 @@ describe("mail drafts", () => {
     ).resolves.toMatchObject([
       {
         body: {
-          html: "<p>Hello</p><p></p><p>Best,<br>Davut</p>",
-          text: "Hello\n\nBest,\nDavut",
+          html: "<p>Hello</p>",
+          text: "Hello",
         },
         signature,
+      },
+    ]);
+
+    await Effect.runPromise(
+      saveMailDraft(
+        {
+          ...newDraft,
+          accountId: "person@example.com",
+          signature: undefined,
+          signatureRemoved: true,
+        },
+        7
+      )
+    );
+
+    await expect(
+      Effect.runPromise(
+        listStashedDrafts({ accountIds: ["person@example.com"] }, 7)
+      )
+    ).resolves.toMatchObject([
+      {
+        signature: undefined,
+        signatureRemoved: true,
       },
     ]);
   });
@@ -300,13 +326,35 @@ describe("mail drafts", () => {
             ...newDraft,
             accountId: "person@example.com",
             body: {
-              html: "<p>Hello</p><p>Signature</p>",
-              text: "Hello\n\nSignature",
+              html: "<p>Hello</p>",
+              text: "Hello",
             },
             signature: {
               accountId: "other@example.com",
-              body: { html: "<p>Signature</p>", text: "Signature" },
+              html: "<p>Signature</p>",
+              text: "Signature",
             },
+          },
+          7
+        )
+      )
+    ).rejects.toMatchObject({ message: "Could not save draft" });
+    await expect(
+      Effect.runPromise(
+        saveMailDraft(
+          {
+            ...newDraft,
+            accountId: "person@example.com",
+            body: {
+              html: "<p>Hello</p>",
+              text: "Hello",
+            },
+            signature: {
+              accountId: "person@example.com",
+              html: "<p>Signature</p>",
+              text: "Signature",
+            },
+            signatureRemoved: true,
           },
           7
         )

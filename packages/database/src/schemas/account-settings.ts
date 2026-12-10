@@ -1,9 +1,54 @@
 import { integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
 
-export interface StoredEmailSignature {
+export interface StoredSignatureImage {
+  readonly alt: string;
+  readonly assetId: string;
+  readonly contentId: string;
+  readonly frame: "circle" | "logo" | "rounded";
+  readonly height: number;
+  readonly href?: string;
+  readonly size: "lg" | "md" | "sm";
+  readonly width: number;
+}
+
+export interface StoredSignatureItem {
+  readonly id: string;
+  readonly kind: "email" | "link" | "phone" | "text";
+  readonly label: string;
+  readonly value: string;
+}
+
+export interface StoredStructuredEmailSignature {
+  readonly accentColor?: string;
+  readonly company: string;
+  readonly companyUrl?: string;
+  readonly image?: StoredSignatureImage;
+  readonly includeOnReplies: boolean;
+  readonly items: readonly StoredSignatureItem[];
+  readonly layout: "minimal" | "split" | "stacked";
+  readonly mode: "structured";
+  readonly name: string;
+  readonly note: string;
+  readonly role: string;
+}
+
+export interface StoredFreeformEmailSignature {
+  readonly html: string;
+  readonly includeOnReplies: boolean;
+  readonly mode: "freeform";
+  readonly text: string;
+}
+
+/** Legacy rows written before structured signatures existed carry only `{ html, text }`. */
+export interface StoredLegacyEmailSignature {
   readonly html: string;
   readonly text: string;
 }
+
+export type StoredEmailSignature =
+  | StoredFreeformEmailSignature
+  | StoredLegacyEmailSignature
+  | StoredStructuredEmailSignature;
 
 export const accountSettings = sqliteTable("account_settings", {
   accountEmail: text("account_email").primaryKey(),

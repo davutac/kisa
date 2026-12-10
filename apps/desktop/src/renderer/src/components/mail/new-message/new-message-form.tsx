@@ -34,12 +34,15 @@ interface NewMessageFormProps {
   accounts: readonly Account[];
   applyTemplate: (template: ComposerTemplateInput) => void;
   canClean: boolean;
+  canRestoreSignature: boolean;
   cleanupModelLabel: string;
   focus: ReturnType<typeof useComposerFocus>;
   onClean: () => Promise<void>;
   onAccountSelect: (accountId: string) => void;
   onComposerChange: (composer: EmailComposerValue) => void;
   onDismissCleanVersion: (version: CleanDraftVersion) => void;
+  onRemoveSignature: () => void;
+  onRestoreSignature: () => void;
   onSelectCleanVersion: (version: CleanDraftVersion) => void;
   onSend: () => Promise<void>;
   selectedAccountId: string;
@@ -53,12 +56,15 @@ const NewMessageForm = ({
   accounts,
   applyTemplate,
   canClean,
+  canRestoreSignature,
   cleanupModelLabel,
   focus,
   onClean,
   onAccountSelect,
   onComposerChange,
   onDismissCleanVersion,
+  onRemoveSignature,
+  onRestoreSignature,
   onSelectCleanVersion,
   onSend,
   selectedAccountId,
@@ -86,6 +92,7 @@ const NewMessageForm = ({
     (state) => state.selectedCleanVersionId
   );
 
+  const signature = useNewMessageStore((state) => state.signature);
   const subject = useNewMessageStore((state) => state.subject);
   const setRecipients = useNewMessageStore((state) => state.setRecipients);
   const { isEdit } = scheduled;
@@ -173,6 +180,12 @@ const NewMessageForm = ({
         onApplyTemplate={applyTemplate}
         onChange={onComposerChange}
         placeholder="Write a message"
+        signature={{
+          canRestore: canRestoreSignature,
+          onRemove: onRemoveSignature,
+          onRestore: onRestoreSignature,
+          value: signature,
+        }}
         templateFallbackAccountId={selectedAccountId}
         templateAccounts={accounts}
         templates={templates}

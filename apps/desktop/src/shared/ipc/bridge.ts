@@ -119,6 +119,9 @@ import type {
   DatabaseImportSessionReply,
   DatabaseImportStatusReply,
   DatabaseRecoveryKeyExportReply,
+  SignatureImagePreviewReply,
+  SignatureImagePreviewRequest,
+  SignatureImageStageReply,
 } from "./settings";
 import type {
   ComposerTemplateChanged,
@@ -215,6 +218,10 @@ export interface DesktopBridge {
     request: DatabaseImportSession
   ) => Promise<DatabaseImportReply>;
   listAccountSettings: () => Promise<AccountSettingsReply>;
+  loadSignatureImagePreview: (
+    request: SignatureImagePreviewRequest
+  ) => Promise<SignatureImagePreviewReply>;
+  stageSignatureImage: (file: File) => Promise<SignatureImageStageReply>;
   listAiProviders: () => Promise<AiProviderStatusListReply>;
   listComposerTemplates: () => Promise<ComposerTemplateListReply>;
   listCachedThreadPage: (

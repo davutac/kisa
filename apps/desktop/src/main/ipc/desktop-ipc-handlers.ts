@@ -87,8 +87,10 @@ import {
   getImportStatus,
   importExistingDatabase,
   listSettings,
+  loadSignatureImagePreview,
   restartForImport,
   selectImportFile,
+  stageSignatureImage,
   updateSettings,
 } from "./methods/settings";
 import {
@@ -184,6 +186,8 @@ export const installDesktopIpcHandlers = Effect.fn(
   yield* ipc.handle(restartForImport);
   yield* ipc.handle(selectImportFile);
   yield* ipc.handle(listSettings);
+  yield* ipc.handle(loadSignatureImagePreview);
+  yield* ipc.handle(stageSignatureImage);
   yield* ipc.handle(updateSettings);
   yield* ipc.handle(getStatus);
   yield* ipc.handle(check);

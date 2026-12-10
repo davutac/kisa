@@ -12,8 +12,10 @@ import {
   SETTINGS_EXPORT_DATABASE_RECOVERY_KEY_CHANNEL,
   SETTINGS_IMPORT_DATABASE_CHANNEL,
   SETTINGS_LIST_ACCOUNT_SETTINGS_CHANNEL,
+  SETTINGS_LOAD_SIGNATURE_IMAGE_PREVIEW_CHANNEL,
   SETTINGS_RESTART_FOR_DATABASE_IMPORT_CHANNEL,
   SETTINGS_SELECT_DATABASE_IMPORT_FILE_CHANNEL,
+  SETTINGS_STAGE_SIGNATURE_IMAGE_CHANNEL,
   SETTINGS_UPDATE_ACCOUNT_SETTINGS_CHANNEL,
 } from "../shared/ipc/channels";
 import {
@@ -32,10 +34,12 @@ export const settingsApi: Pick<
   | "getDatabaseImportStatus"
   | "importDatabase"
   | "listAccountSettings"
+  | "loadSignatureImagePreview"
   | "onAccountSettingsChanged"
   | "onDatabaseImportProgress"
   | "restartForDatabaseImport"
   | "selectDatabaseImportFile"
+  | "stageSignatureImage"
   | "updateAccountSettings"
 > = {
   beginDatabaseImport: () =>
@@ -58,6 +62,8 @@ export const settingsApi: Pick<
     ipcRenderer.invoke(SETTINGS_IMPORT_DATABASE_CHANNEL, request),
   listAccountSettings: () =>
     ipcRenderer.invoke(SETTINGS_LIST_ACCOUNT_SETTINGS_CHANNEL),
+  loadSignatureImagePreview: (request) =>
+    ipcRenderer.invoke(SETTINGS_LOAD_SIGNATURE_IMAGE_PREVIEW_CHANNEL, request),
   onAccountSettingsChanged: (listener) =>
     subscribe(
       SETTINGS_ACCOUNT_SETTINGS_CHANGED_CHANNEL,
@@ -74,6 +80,10 @@ export const settingsApi: Pick<
     ipcRenderer.invoke(SETTINGS_RESTART_FOR_DATABASE_IMPORT_CHANNEL),
   selectDatabaseImportFile: (request) =>
     ipcRenderer.invoke(SETTINGS_SELECT_DATABASE_IMPORT_FILE_CHANNEL, request),
+  stageSignatureImage: (file) =>
+    ipcRenderer.invoke(SETTINGS_STAGE_SIGNATURE_IMAGE_CHANNEL, {
+      filePath: webUtils.getPathForFile(file),
+    }),
   updateAccountSettings: (request) =>
     ipcRenderer.invoke(SETTINGS_UPDATE_ACCOUNT_SETTINGS_CHANNEL, request),
 };

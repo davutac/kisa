@@ -9,6 +9,8 @@ import {
   getRetainedComposerInlineBytes,
   partitionComposerFiles,
 } from "@/components/mail/composer-inline-images";
+import ComposerSignatureBlock from "@/components/mail/composer-signature-block";
+import type { ComposerSignatureOptions } from "@/components/mail/composer-signature-block";
 import EmailComposer from "@/components/mail/email-composer";
 import type { EmailComposerValue } from "@/components/mail/email-composer";
 import type { OutgoingAttachmentComposerController } from "@/components/mail/outgoing-attachments";
@@ -42,13 +44,14 @@ interface MailComposerHistoryOptions {
 
 interface MailComposerProps extends Omit<
   ComponentProps<typeof EmailComposer>,
-  "toolbarActions" | "toolbarHeader"
+  "editorFooter" | "toolbarActions" | "toolbarHeader"
 > {
   readonly aiActionGroupLabel?: string;
   readonly aiActions?: readonly MailComposerAiAction[];
   readonly attachments?: MailComposerAttachmentOptions;
   readonly groupAiActions?: boolean;
   readonly history?: MailComposerHistoryOptions;
+  readonly signature?: ComposerSignatureOptions;
 }
 
 const NO_AI_ACTIONS: readonly MailComposerAiAction[] = [];
@@ -161,6 +164,33 @@ const useMailComposerAttachmentHandlers = (
   };
 };
 
+const renderComposerSignature = (
+  signature: ComposerSignatureOptions | undefined,
+  disabled: boolean
+) => {
+  if (signature === undefined) {
+    return;
+  }
+
+  const handleRemove = (): void => {
+    signature.onRemove();
+  };
+
+  const handleRestore = (): void => {
+    signature.onRestore();
+  };
+
+  return (
+    <ComposerSignatureBlock
+      canRestore={signature.canRestore}
+      disabled={disabled}
+      onRemove={handleRemove}
+      onRestore={handleRestore}
+      value={signature.value}
+    />
+  );
+};
+
 const MailComposer = ({
   aiActionGroupLabel = "AI composer actions",
   aiActions = NO_AI_ACTIONS,
@@ -170,6 +200,7 @@ const MailComposer = ({
   history,
   onApplyTemplate,
   onChange,
+  signature,
   ...composerProps
 }: MailComposerProps) => {
   const attachmentController = attachments?.controller;
@@ -231,6 +262,7 @@ const MailComposer = ({
     <EmailComposer
       {...composerProps}
       disabled={disabled}
+      editorFooter={renderComposerSignature(signature, disabled)}
       getInlineImagePreview={attachmentController?.getInlineImagePreview}
       loadInlineImagePreview={attachmentController?.loadInlineImagePreview}
       onApplyTemplate={handleApplyTemplate}
