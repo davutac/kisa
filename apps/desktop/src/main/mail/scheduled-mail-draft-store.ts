@@ -1,21 +1,38 @@
 import type { RemoteDatabaseClient } from "@repo/database/remote-client";
 import { mailDrafts } from "@repo/database/schemas";
-import type { StoredMailDraftAttachment } from "@repo/database/schemas";
+import type {
+  StoredMailDraftAttachment,
+  StoredMailDraftSignatureSnapshot,
+} from "@repo/database/schemas";
 
 import type { MailDraftInput } from "../../shared/ipc/mail";
 
-const toStoredSignature = (draft: MailDraftInput) =>
-  draft.signature === undefined
-    ? {
-        signatureAccountEmail: null,
-        signatureHtml: null,
-        signatureText: null,
-      }
-    : {
-        signatureAccountEmail: draft.signature.accountId,
-        signatureHtml: draft.signature.body.html,
-        signatureText: draft.signature.body.text,
-      };
+const toStoredSignature = (
+  draft: MailDraftInput
+): StoredMailDraftSignatureSnapshot | null => {
+  if (draft.signature === undefined) {
+    return null;
+  }
+
+  const stored: StoredMailDraftSignatureSnapshot = {
+    accountId: draft.signature.accountId,
+    html: draft.signature.html,
+    text: draft.signature.text,
+  };
+
+  if (
+    draft.signature.imageAssetId !== undefined &&
+    draft.signature.imageContentId !== undefined
+  ) {
+    return {
+      ...stored,
+      imageAssetId: draft.signature.imageAssetId,
+      imageContentId: draft.signature.imageContentId,
+    };
+  }
+
+  return stored;
+};
 
 export const toScheduledDraftValues = (
   draft: MailDraftInput,
@@ -33,7 +50,8 @@ export const toScheduledDraftValues = (
   id: draft.id,
   kind: draft.kind,
   messageId: draft.messageId,
-  ...toStoredSignature(draft),
+  signatureRemoved: draft.signatureRemoved === true,
+  signatureSnapshot: toStoredSignature(draft),
   subject: draft.subject,
   threadId: draft.threadId,
   to: draft.to,
@@ -57,9 +75,8 @@ export const upsertScheduledDraft = async (
         cc: values.cc,
         kind: values.kind,
         messageId: values.messageId,
-        signatureAccountEmail: values.signatureAccountEmail,
-        signatureHtml: values.signatureHtml,
-        signatureText: values.signatureText,
+        signatureRemoved: values.signatureRemoved,
+        signatureSnapshot: values.signatureSnapshot,
         subject: values.subject,
         threadId: values.threadId,
         to: values.to,

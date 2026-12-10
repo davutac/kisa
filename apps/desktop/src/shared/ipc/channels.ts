@@ -201,6 +201,12 @@ export const SETTINGS_SELECT_DATABASE_IMPORT_FILE_CHANNEL =
 export const SETTINGS_LIST_ACCOUNT_SETTINGS_CHANNEL =
   "desktop:settings:list-account-settings";
 
+export const SETTINGS_LOAD_SIGNATURE_IMAGE_PREVIEW_CHANNEL =
+  "desktop:settings:load-signature-image-preview";
+
+export const SETTINGS_STAGE_SIGNATURE_IMAGE_CHANNEL =
+  "desktop:settings:stage-signature-image";
+
 export const SETTINGS_UPDATE_ACCOUNT_SETTINGS_CHANNEL =
   "desktop:settings:update-account-settings";
 

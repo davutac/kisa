@@ -2,6 +2,7 @@
 import type {
   ScheduledMessageAttentionReason,
   StoredMailDraftAttachment,
+  StoredMailDraftSignatureSnapshot,
 } from "@repo/database/schemas";
 import { Effect, Fiber } from "effect";
 
@@ -27,6 +28,7 @@ export interface ScheduledMailDeliveryInput extends ScheduledMailKey {
   readonly body: { readonly html: string; readonly text: string };
   readonly cc: readonly string[];
   readonly rfcMessageId: string;
+  readonly signature?: StoredMailDraftSignatureSnapshot;
   readonly subject: string;
   readonly to: readonly string[];
 }

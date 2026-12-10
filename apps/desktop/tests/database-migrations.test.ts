@@ -587,4 +587,75 @@ describe("database baseline", () => {
       ]);
     });
   });
+
+  describe("rich email signatures migration", () => {
+    it("creates signature_images and keeps pre-upgrade drafts from duplicating signatures", () => {
+      const earlierMigrations = readdirSync(migrationsFolder)
+        .filter((name) => name < "20261210141251_rich_email_signatures")
+        .toSorted();
+
+      const connection = openDatabaseWith(...earlierMigrations);
+
+      connection
+        .prepare(
+          `INSERT INTO account_settings (account_email, email_signature, updated_at)
+           VALUES ('a@example.com', '{"html":"<p>Best,<br>Ana</p>","text":"Best,\\nAna"}', 1)`
+        )
+        .run();
+
+      connection
+        .prepare(
+          `INSERT INTO mail_drafts (
+            account_email, attachments, bcc, body_html, body_text, cc,
+            created_at, id, kind, signature_account_email, signature_html,
+            signature_text, subject, "to", updated_at
+          ) VALUES (
+            'a@example.com', '[]', '[]', '<p>Hi</p><p></p><p>Best,<br>Ana</p>',
+            'Hi\n\nBest,\nAna', '[]', 1, 'legacy-draft', 'new',
+            'a@example.com', '<p>Best,<br>Ana</p>', 'Best,\nAna',
+            'Hello', '["b@example.com"]', 1
+          )`
+        )
+        .run();
+
+      applyDatabaseMigrations(
+        createDatabaseClient(connection),
+        migrationsFolder
+      );
+
+      expect(
+        connection
+          .prepare(
+            "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'signature_images'"
+          )
+          .all()
+      ).toStrictEqual([{ name: "signature_images" }]);
+
+      expect(
+        connection
+          .prepare(
+            "SELECT email_signature AS emailSignature FROM account_settings WHERE account_email = 'a@example.com'"
+          )
+          .get()
+      ).toStrictEqual({
+        emailSignature: '{"html":"<p>Best,<br>Ana</p>","text":"Best,\\nAna"}',
+      });
+
+      expect(
+        connection
+          .prepare(
+            `SELECT body_html AS bodyHtml, body_text AS bodyText,
+                    signature_removed AS signatureRemoved,
+                    signature_snapshot AS signatureSnapshot
+             FROM mail_drafts WHERE id = 'legacy-draft'`
+          )
+          .get()
+      ).toStrictEqual({
+        bodyHtml: "<p>Hi</p><p></p><p>Best,<br>Ana</p>",
+        bodyText: "Hi\n\nBest,\nAna",
+        signatureRemoved: 0,
+        signatureSnapshot: null,
+      });
+    });
+  });
 });

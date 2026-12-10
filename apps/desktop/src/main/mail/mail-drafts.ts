@@ -1,9 +1,11 @@
 import { mailDrafts, scheduledMessages } from "@repo/database/schemas";
-import type { StoredMailDraftAttachment } from "@repo/database/schemas";
+import type {
+  StoredMailDraftAttachment,
+  StoredMailDraftSignatureSnapshot,
+} from "@repo/database/schemas";
 import { and, desc, eq, inArray, isNull, or } from "drizzle-orm";
 import { Clock, Effect, Schema } from "effect";
 
-import { hasEmailSignature } from "../../shared/email-signature";
 import { MAIL_DRAFT_CHANGED_CHANNEL } from "../../shared/ipc/channels";
 import type {
   MailDraft,
@@ -18,6 +20,7 @@ import {
   sendRendererEvent,
   sendRendererEventToEachWindow,
 } from "../electron/renderer-events";
+import { pruneUnreferencedSignatureImagesInTransaction } from "../settings/signature-images";
 import type { DraftAttachmentStore } from "./draft-attachment-store";
 import {
   bestEffortDraftAttachmentCleanup,
@@ -59,40 +62,65 @@ const cleanupOwnedAttachments = (
 const toMailDraftSignature = (
   row: MailDraftRow
 ): MailDraftSignature | undefined => {
-  if (
-    row.signatureAccountEmail === null ||
-    row.signatureHtml === null ||
-    row.signatureText === null
-  ) {
+  const snapshot = row.signatureSnapshot;
+
+  if (snapshot === null || snapshot === undefined) {
     return undefined;
   }
 
-  return {
-    accountId: row.signatureAccountEmail,
-    body: { html: row.signatureHtml, text: row.signatureText },
+  const result: MailDraftSignature = {
+    accountId: snapshot.accountId,
+    html: snapshot.html,
+    text: snapshot.text,
   };
-};
 
-const toStoredSignature = (signature: MailDraftSignature | undefined) => {
-  if (signature === undefined) {
+  if (
+    snapshot.imageAssetId !== undefined &&
+    snapshot.imageContentId !== undefined
+  ) {
     return {
-      signatureAccountEmail: null,
-      signatureHtml: null,
-      signatureText: null,
+      ...result,
+      imageAssetId: snapshot.imageAssetId,
+      imageContentId: snapshot.imageContentId,
     };
   }
 
-  return {
-    signatureAccountEmail: signature.accountId,
-    signatureHtml: signature.body.html,
-    signatureText: signature.body.text,
+  return result;
+};
+
+const toStoredSignature = (
+  signature: MailDraftSignature | undefined
+): StoredMailDraftSignatureSnapshot | null => {
+  if (signature === undefined) {
+    return null;
+  }
+
+  const stored: StoredMailDraftSignatureSnapshot = {
+    accountId: signature.accountId,
+    html: signature.html,
+    text: signature.text,
   };
+
+  if (
+    signature.imageAssetId !== undefined &&
+    signature.imageContentId !== undefined
+  ) {
+    return {
+      ...stored,
+      imageAssetId: signature.imageAssetId,
+      imageContentId: signature.imageContentId,
+    };
+  }
+
+  return stored;
 };
 
 const hasValidDraftSignature = (input: MailDraftInput): boolean =>
   input.signature === undefined ||
   (input.accountId === input.signature.accountId &&
-    hasEmailSignature(input.body, input.signature.body));
+    input.signatureRemoved !== true &&
+    (input.signature.html.trim().length > 0 ||
+      input.signature.text.trim().length > 0));
 
 const hasValidDraftContext = (input: MailDraftInput): boolean =>
   (input.kind === "new"
@@ -104,26 +132,30 @@ const hasValidDraftContext = (input: MailDraftInput): boolean =>
 export const toMailDraft = (
   row: MailDraftRow,
   ownerWebContentsId: number
-): MailDraft => ({
-  accountId: row.accountEmail ?? undefined,
-  attachments: outgoingAttachmentAuthorizations.restoreDraftAttachments(
-    ownerWebContentsId,
-    row.attachments,
-    row.bodyHtml
-  ),
-  bcc: row.bcc,
-  body: { html: row.bodyHtml, text: row.bodyText },
-  cc: row.cc,
-  createdAt: row.createdAt,
-  id: row.id,
-  kind: row.kind,
-  messageId: row.messageId ?? undefined,
-  signature: toMailDraftSignature(row),
-  subject: row.subject,
-  threadId: row.threadId ?? undefined,
-  to: row.to,
-  updatedAt: row.updatedAt,
-});
+): MailDraft => {
+  const base: MailDraft = {
+    accountId: row.accountEmail ?? undefined,
+    attachments: outgoingAttachmentAuthorizations.restoreDraftAttachments(
+      ownerWebContentsId,
+      row.attachments,
+      row.bodyHtml
+    ),
+    bcc: row.bcc,
+    body: { html: row.bodyHtml, text: row.bodyText },
+    cc: row.cc,
+    createdAt: row.createdAt,
+    id: row.id,
+    kind: row.kind,
+    messageId: row.messageId ?? undefined,
+    signature: toMailDraftSignature(row),
+    subject: row.subject,
+    threadId: row.threadId ?? undefined,
+    to: row.to,
+    updatedAt: row.updatedAt,
+  };
+
+  return row.signatureRemoved ? { ...base, signatureRemoved: true } : base;
+};
 
 const notifyDraftChanged = (change: MailDraftChanged): void => {
   sendRendererEvent(MAIL_DRAFT_CHANGED_CHANNEL, MailDraftChanged, change);
@@ -290,6 +322,29 @@ const heldDraftError = () =>
     message: "This message is being sent; undo it to make changes",
   });
 
+const pruneReplacedDraftSignatureImages = async (
+  database: Parameters<typeof pruneUnreferencedSignatureImagesInTransaction>[0],
+  existing: MailDraftRow | undefined,
+  replaced: MailDraftRow | undefined
+): Promise<void> => {
+  const accountsToPrune = new Set<string>();
+
+  for (const row of [existing, replaced]) {
+    if (
+      row?.accountEmail !== null &&
+      row?.accountEmail !== undefined &&
+      row.signatureSnapshot?.imageAssetId !== undefined
+    ) {
+      accountsToPrune.add(row.accountEmail);
+    }
+  }
+
+  for (const accountEmail of accountsToPrune) {
+    // oxlint-disable-next-line eslint/no-await-in-loop -- At most two accounts in one draft transaction.
+    await pruneUnreferencedSignatureImagesInTransaction(database, accountEmail);
+  }
+};
+
 export const saveMailDraft = Effect.fn("saveMailDraft")(function* saveMailDraft(
   input: MailDraftInput,
   ownerWebContentsId: number
@@ -366,7 +421,8 @@ export const saveMailDraft = Effect.fn("saveMailDraft")(function* saveMailDraft(
         id: input.id,
         kind: input.kind,
         messageId: input.messageId,
-        ...toStoredSignature(input.signature),
+        signatureRemoved: input.signatureRemoved === true,
+        signatureSnapshot: toStoredSignature(input.signature),
         subject: input.subject,
         threadId: input.threadId,
         to: input.to,
@@ -387,9 +443,8 @@ export const saveMailDraft = Effect.fn("saveMailDraft")(function* saveMailDraft(
               cc: values.cc,
               kind: values.kind,
               messageId: values.messageId,
-              signatureAccountEmail: values.signatureAccountEmail,
-              signatureHtml: values.signatureHtml,
-              signatureText: values.signatureText,
+              signatureRemoved: values.signatureRemoved,
+              signatureSnapshot: values.signatureSnapshot,
               subject: values.subject,
               threadId: values.threadId,
               to: values.to,
@@ -416,6 +471,8 @@ export const saveMailDraft = Effect.fn("saveMailDraft")(function* saveMailDraft(
           .run();
         await transaction.insert(mailDrafts).values(values).run();
       }
+
+      await pruneReplacedDraftSignatureImages(transaction, existing, replaced);
 
       return {
         createdAt: values.createdAt,
@@ -495,6 +552,16 @@ export const discardMailDraft = Effect.fn("discardMailDraft")(
             .delete(mailDrafts)
             .where(eq(mailDrafts.id, request.draftId))
             .run();
+
+          if (
+            draft.accountEmail !== null &&
+            draft.signatureSnapshot?.imageAssetId !== undefined
+          ) {
+            await pruneUnreferencedSignatureImagesInTransaction(
+              transaction,
+              draft.accountEmail
+            );
+          }
         }
 
         return draft;

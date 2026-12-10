@@ -1,8 +1,14 @@
 import { randomUUID } from "node:crypto";
 
+import { MailProtocolError } from "@repo/mail/errors";
+import { AccountId } from "@repo/mail/ids";
 import { Cause, Effect, Exit, Result } from "effect";
 import { net } from "electron";
 
+import {
+  pruneUnreferencedSignatureImages,
+  resolveOutgoingSignature,
+} from "../settings/signature-images";
 import { accountMailWorkSupervisor } from "./account-mail-work-supervisor";
 import {
   bestEffortDraftAttachmentCleanup,
@@ -122,15 +128,36 @@ export const createScheduledMailDelivery = ({
   const worker = new ScheduledMailWorker(store, {
     deliver: async (item, attachments, signal) => {
       const exit = await runEngineExit(
-        sendNewMessage({
-          accountId: item.accountId,
-          attachments,
-          bcc: item.bcc,
-          body: item.body,
-          cc: item.cc,
-          rfc822MessageId: item.rfcMessageId,
-          subject: item.subject,
-          to: item.to,
+        Effect.gen(function* deliverScheduled() {
+          const resolvedSignature = yield* resolveOutgoingSignature(
+            item.accountId,
+            item.body,
+            item.signature
+          ).pipe(
+            Effect.mapError(
+              (error) =>
+                new MailProtocolError({
+                  accountId: AccountId.make(item.accountId),
+                  message: error.message,
+                })
+            )
+          );
+
+          const outgoingAttachments =
+            resolvedSignature.attachment === undefined
+              ? attachments
+              : [...attachments, resolvedSignature.attachment];
+
+          return yield* sendNewMessage({
+            accountId: item.accountId,
+            attachments: outgoingAttachments,
+            bcc: item.bcc,
+            body: resolvedSignature.body,
+            cc: item.cc,
+            rfc822MessageId: item.rfcMessageId,
+            subject: item.subject,
+            to: item.to,
+          });
         }),
         { signal }
       );
@@ -145,6 +172,9 @@ export const createScheduledMailDelivery = ({
       if (notification.kind === "sent") {
         await Effect.runPromise(
           deleteSentAttachmentCopies(notification.draftId).pipe(Effect.ignore)
+        );
+        await Effect.runPromise(
+          pruneUnreferencedSignatureImages(notification.accountId)
         );
       }
 

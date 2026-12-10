@@ -17,10 +17,13 @@ import { getHotkeyDisplay, useAppCommand } from "@/hotkeys";
 import { runWithCleanup } from "@/lib/run-with-cleanup";
 import {
   changeNewMailDraftAccount,
+  createDraftSignatureForKind,
   createNewMailDraft,
   getDraftResumeFocusTarget,
   getNewMailStashCommandAction,
   isNewMailDraftEmpty,
+  removeDraftSignature,
+  restoreDraftSignature,
   toMailDraftComposerValue,
   updateMailDraftBody,
 } from "@/mail/mail-draft";
@@ -33,11 +36,10 @@ import {
 } from "@/mail/undo-send";
 import { getMailApi } from "@/platform/desktop";
 import {
-  appendEmailSignatureBody,
-  createEmailSignatureBody,
-  EMPTY_EMAIL_SIGNATURE_BODY,
+  EMPTY_EMAIL_SIGNATURE,
+  isEmailSignatureEmpty,
 } from "@/shared/email-signature";
-import type { EmailSignatureBody } from "@/shared/email-signature";
+import type { EmailSignature } from "@/shared/email-signature";
 import type { Account } from "@/shared/ipc/accounts";
 import type { MailDraft, MailDraftInput } from "@/shared/ipc/mail";
 import type { ScheduledMailEditSession } from "@/shared/ipc/scheduled-mail";
@@ -55,9 +57,31 @@ import {
   useDraftPersistence,
 } from "./new-message-draft-persistence";
 import { getNewMessageLeave } from "./new-message-leave";
-import { useNewMessageStore, useNewMessageStoreApi } from "./new-message-store";
+import { useNewMessageStore } from "./new-message-store";
 import { useNewMessageCleanHistory } from "./use-new-message-clean-history";
 import { useScheduledComposer } from "./use-scheduled-composer";
+
+const canRestoreAccountSignature = (
+  selectedAccountId: string,
+  signature: MailDraftInput["signature"],
+  getEmailSignature: (id: string) => EmailSignature
+): boolean =>
+  selectedAccountId.length > 0 &&
+  signature === undefined &&
+  !isEmailSignatureEmpty(getEmailSignature(selectedAccountId));
+
+const resolveTemplateSignature = (
+  accountId: string,
+  signatureRemoved: boolean,
+  getEmailSignature: (id: string) => EmailSignature
+) =>
+  accountId.length === 0 || signatureRemoved
+    ? undefined
+    : createDraftSignatureForKind(
+        accountId,
+        getEmailSignature(accountId),
+        "new"
+      );
 
 export const useNewMessageWorkspace = ({
   accounts,
@@ -72,7 +96,6 @@ export const useNewMessageWorkspace = ({
   onScheduledEditChange?: (session: ScheduledMailEditSession) => void;
   scheduledEdit?: ScheduledMailEditSession;
 }) => {
-  const store = useNewMessageStoreApi();
   const accountId = useNewMessageStore((state) => state.accountId);
   const composer = useNewMessageStore((state) => state.composer);
   const draftId = useNewMessageStore((state) => state.draftId);
@@ -81,6 +104,11 @@ export const useNewMessageWorkspace = ({
   const recipients = useNewMessageStore((state) => state.recipients);
   const stashes = useNewMessageStore((state) => state.stashes);
   const signature = useNewMessageStore((state) => state.signature);
+
+  const signatureRemoved = useNewMessageStore(
+    (state) => state.signatureRemoved
+  );
+
   const subject = useNewMessageStore((state) => state.subject);
   const setAccountId = useNewMessageStore((state) => state.setAccountId);
   const setComposer = useNewMessageStore((state) => state.setComposer);
@@ -89,6 +117,11 @@ export const useNewMessageWorkspace = ({
   const setRecipients = useNewMessageStore((state) => state.setRecipients);
   const setStashes = useNewMessageStore((state) => state.setStashes);
   const setSignature = useNewMessageStore((state) => state.setSignature);
+
+  const setSignatureRemoved = useNewMessageStore(
+    (state) => state.setSignatureRemoved
+  );
+
   const setSubject = useNewMessageStore((state) => state.setSubject);
   const updateStashes = useNewMessageStore((state) => state.updateStashes);
 
@@ -129,8 +162,8 @@ export const useNewMessageWorkspace = ({
     ? accountId
     : "";
 
-  const currentDraft = useMemo<MailDraftInput>(
-    () => ({
+  const currentDraft = useMemo<MailDraftInput>(() => {
+    const draft: MailDraftInput = {
       accountId: selectedAccountId.length === 0 ? undefined : selectedAccountId,
       attachments: activeAttachments,
       bcc: recipients.bcc,
@@ -141,20 +174,22 @@ export const useNewMessageWorkspace = ({
       signature,
       subject,
       to: recipients.to,
-    }),
-    [
-      activeAttachments,
-      composer.html,
-      composer.text,
-      draftId,
-      recipients.bcc,
-      recipients.cc,
-      recipients.to,
-      selectedAccountId,
-      signature,
-      subject,
-    ]
-  );
+    };
+
+    return signatureRemoved ? { ...draft, signatureRemoved: true } : draft;
+  }, [
+    activeAttachments,
+    composer.html,
+    composer.text,
+    draftId,
+    recipients.bcc,
+    recipients.cc,
+    recipients.to,
+    selectedAccountId,
+    signature,
+    signatureRemoved,
+    subject,
+  ]);
 
   const currentDraftRef = useRef(currentDraft);
 
@@ -182,6 +217,7 @@ export const useNewMessageWorkspace = ({
     setRecipients({ bcc: draft.bcc, cc: draft.cc, to: draft.to });
     setSubject(draft.subject);
     setSignature(draft.signature);
+    setSignatureRemoved(draft.signatureRemoved === true);
   };
 
   useLayoutEffect(() => {
@@ -288,23 +324,49 @@ export const useNewMessageWorkspace = ({
     };
   }, [accounts, mailApi, scheduledEdit, setStashes, updateStashes]);
 
-  const getEmailSignature = (nextAccountId: string): EmailSignatureBody =>
+  const getEmailSignature = (nextAccountId: string): EmailSignature =>
     accountSettings.find(({ accountId: id }) => id === nextAccountId)
-      ?.emailSignature ?? EMPTY_EMAIL_SIGNATURE_BODY;
+      ?.emailSignature ?? EMPTY_EMAIL_SIGNATURE;
+
+  const canRestoreSignature = canRestoreAccountSignature(
+    selectedAccountId,
+    signature,
+    getEmailSignature
+  );
+
+  const removeSignature = (): void => {
+    const nextDraft = removeDraftSignature(currentDraftRef.current);
+    currentDraftRef.current = nextDraft;
+    setSignature(undefined);
+    setSignatureRemoved(true);
+  };
+
+  const restoreSignature = (): void => {
+    if (selectedAccountId.length === 0) {
+      return;
+    }
+
+    const nextDraft = restoreDraftSignature(
+      { ...currentDraftRef.current, accountId: selectedAccountId },
+      getEmailSignature(selectedAccountId)
+    );
+
+    currentDraftRef.current = nextDraft;
+    setSignature(nextDraft.signature);
+    setSignatureRemoved(false);
+  };
 
   const selectAccount = (nextAccountId: string): void => {
     const nextDraft = changeNewMailDraftAccount(
       currentDraftRef.current,
       nextAccountId,
-      getEmailSignature(nextAccountId),
-      getEmailSignature(currentDraftRef.current.accountId ?? "")
+      getEmailSignature(nextAccountId)
     );
 
     currentDraftRef.current = nextDraft;
     setAccountId(nextAccountId);
     setSignature(nextDraft.signature);
-    setComposer(toMailDraftComposerValue(nextDraft));
-    focus.replaceContent("message", nextDraft.body.html);
+    setSignatureRemoved(nextDraft.signatureRemoved === true);
   };
 
   const applyTemplate = (template: ComposerTemplateInput): void => {
@@ -328,29 +390,21 @@ export const useNewMessageWorkspace = ({
       scheduledEdit?.item.accountId
     );
 
-    const signatureBody = createEmailSignatureBody(
-      getEmailSignature(applied.accountId)
+    const appliedSignature = resolveTemplateSignature(
+      applied.accountId,
+      signatureRemoved,
+      getEmailSignature
     );
-
-    const appliedSignature =
-      signatureBody === undefined || applied.accountId.length === 0
-        ? undefined
-        : { accountId: applied.accountId, body: signatureBody };
-
-    const appliedBody =
-      appliedSignature === undefined
-        ? applied.body
-        : appendEmailSignatureBody(applied.body, appliedSignature.body);
 
     cleanup.reset();
     setAccountId(applied.accountId);
     setComposer({
-      html: appliedBody.html,
+      html: applied.body.html,
       isEmpty: applied.body.text.trim().length === 0,
-      text: appliedBody.text,
+      text: applied.body.text,
     });
     setSignature(appliedSignature);
-    focus.replaceContent("message", appliedBody.html);
+    focus.replaceContent("message", applied.body.html);
     incrementRecipientResetVersion();
     setRecipients({ bcc: applied.bcc, cc: applied.cc, to: applied.to });
     setSubject(applied.subject);
@@ -368,7 +422,7 @@ export const useNewMessageWorkspace = ({
     const blankDraft = createNewMailDraft(
       draft.accountId,
       draft.accountId === undefined
-        ? EMPTY_EMAIL_SIGNATURE_BODY
+        ? EMPTY_EMAIL_SIGNATURE
         : getEmailSignature(draft.accountId)
     );
 
@@ -609,7 +663,7 @@ export const useNewMessageWorkspace = ({
             return;
           }
 
-          const request = {
+          const baseRequest = {
             accountId: selectedAccountId,
             attachments: preparedAttachments,
             bcc: recipients.bcc,
@@ -618,6 +672,11 @@ export const useNewMessageWorkspace = ({
             subject,
             to: recipients.to,
           };
+
+          const request =
+            currentDraft.signature === undefined
+              ? baseRequest
+              : { ...baseRequest, signature: currentDraft.signature };
 
           const delayMs = getAppSettingsState().undoSendSeconds * 1000;
 
@@ -658,15 +717,11 @@ export const useNewMessageWorkspace = ({
   };
 
   const updateComposer = (nextComposer: EmailComposerValue): void => {
-    const draft = updateMailDraftBody(
-      {
-        ...currentDraftRef.current,
-        signature: store.getState().signature,
-      },
-      { html: nextComposer.html, text: nextComposer.text }
-    );
+    const draft = updateMailDraftBody(currentDraftRef.current, {
+      html: nextComposer.html,
+      text: nextComposer.text,
+    });
 
-    setSignature(draft.signature);
     cleanup.updateComposer(toMailDraftComposerValue(draft));
   };
 
@@ -700,6 +755,7 @@ export const useNewMessageWorkspace = ({
     applyTemplate,
     availableStashes,
     canClean: cleanup.canClean,
+    canRestoreSignature,
     canSend,
     canStash,
     cleanDraft: cleanup.cleanDraft,
@@ -713,6 +769,8 @@ export const useNewMessageWorkspace = ({
     leave,
     outgoingAttachments,
     prepareToLeave,
+    removeSignature,
+    restoreSignature,
     scheduled: {
       canSchedule: scheduled.canSchedule,
       isDirty: scheduled.isDirty,
@@ -728,6 +786,7 @@ export const useNewMessageWorkspace = ({
     selectedAccountId,
     send,
     sendDisplay: getHotkeyDisplay("composer.send"),
+    signature,
     stashCurrentDraft,
     stashPickerTriggerRef,
     switchDraft,

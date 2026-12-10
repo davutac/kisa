@@ -24,6 +24,14 @@ export interface StoredMailDraftAttachment {
   readonly storage?: "app-owned";
 }
 
+export interface StoredMailDraftSignatureSnapshot {
+  readonly accountId: string;
+  readonly html: string;
+  readonly imageAssetId?: string;
+  readonly imageContentId?: string;
+  readonly text: string;
+}
+
 /** Local compositions. Thread drafts are unique per account and conversation. */
 export const mailDrafts = sqliteTable(
   "mail_drafts",
@@ -40,9 +48,12 @@ export const mailDrafts = sqliteTable(
     id: text("id").primaryKey(),
     kind: text("kind").$type<MailDraftKind>().notNull(),
     messageId: text("message_id"),
-    signatureAccountEmail: text("signature_account_email"),
-    signatureHtml: text("signature_html"),
-    signatureText: text("signature_text"),
+    signatureRemoved: integer("signature_removed", { mode: "boolean" })
+      .notNull()
+      .default(false),
+    signatureSnapshot: text("signature_snapshot", {
+      mode: "json",
+    }).$type<StoredMailDraftSignatureSnapshot | null>(),
     subject: text("subject").notNull(),
     threadId: text("thread_id"),
     to: text("to", { mode: "json" }).$type<readonly string[]>().notNull(),

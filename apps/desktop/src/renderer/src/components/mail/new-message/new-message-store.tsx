@@ -10,8 +10,8 @@ import {
   createNewMailDraft,
   toMailDraftComposerValue,
 } from "@/mail/mail-draft";
-import { EMPTY_EMAIL_SIGNATURE_BODY } from "@/shared/email-signature";
-import type { EmailSignatureBody } from "@/shared/email-signature";
+import { EMPTY_EMAIL_SIGNATURE } from "@/shared/email-signature";
+import type { EmailSignature } from "@/shared/email-signature";
 import type {
   MailDraft,
   MailDraftInput,
@@ -32,6 +32,7 @@ interface NewMessageState {
   recipients: EmailRecipients;
   selectedCleanVersionId: string | null;
   signature?: MailDraftSignature;
+  signatureRemoved: boolean;
   stashes: readonly MailDraft[];
   subject: string;
   incrementRecipientResetVersion: () => void;
@@ -45,6 +46,7 @@ interface NewMessageState {
   setRecipients: (recipients: EmailRecipients) => void;
   setSelectedCleanVersionId: (versionId: string | null) => void;
   setSignature: (signature?: MailDraftSignature) => void;
+  setSignatureRemoved: (removed: boolean) => void;
   setStashes: (stashes: readonly MailDraft[]) => void;
   setSubject: (subject: string) => void;
   updateStashes: (
@@ -56,7 +58,7 @@ export type NewMessageStore = ReturnType<typeof createNewMessageStore>;
 
 export const createNewMessageStore = (
   accountId: string,
-  emailSignature: EmailSignatureBody = EMPTY_EMAIL_SIGNATURE_BODY,
+  emailSignature: EmailSignature = EMPTY_EMAIL_SIGNATURE,
   restoredDraft?: MailDraftInput
 ) => {
   const initialDraft =
@@ -96,9 +98,11 @@ export const createNewMessageStore = (
     setSelectedCleanVersionId: (selectedCleanVersionId) =>
       set({ selectedCleanVersionId }),
     setSignature: (signature) => set({ signature }),
+    setSignatureRemoved: (signatureRemoved) => set({ signatureRemoved }),
     setStashes: (stashes) => set({ stashes }),
     setSubject: (subject) => set({ subject: truncateSubject(subject) }),
     signature: initialDraft.signature,
+    signatureRemoved: initialDraft.signatureRemoved === true,
     stashes: [],
     subject: initialDraft.subject,
     updateStashes: (update) =>

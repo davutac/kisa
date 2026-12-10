@@ -1,6 +1,15 @@
 // oxlint-disable oxc/no-barrel-file
 export { accountSettings } from "./account-settings";
 
+export type {
+  StoredEmailSignature,
+  StoredFreeformEmailSignature,
+  StoredLegacyEmailSignature,
+  StoredSignatureImage,
+  StoredSignatureItem,
+  StoredStructuredEmailSignature,
+} from "./account-settings";
+
 export { aiSettings } from "./ai-settings";
 
 export { composerTemplates } from "./composer-templates";
@@ -9,7 +18,11 @@ export { mailAccounts } from "./mail-accounts";
 
 export { mailDrafts } from "./mail-drafts";
 
-export type { MailDraftKind, StoredMailDraftAttachment } from "./mail-drafts";
+export type {
+  MailDraftKind,
+  StoredMailDraftAttachment,
+  StoredMailDraftSignatureSnapshot,
+} from "./mail-drafts";
 
 export { mailLabels } from "./mail-labels";
 
@@ -35,5 +48,7 @@ export type {
   ScheduledMessageAttentionReason,
   ScheduledMessageStatus,
 } from "./scheduled-messages";
+
+export { signatureImages } from "./signature-images";
 
 export { test } from "./test";

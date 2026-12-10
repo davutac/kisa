@@ -45,6 +45,7 @@ interface EmailComposerProps {
   contentKey?: string;
   defaultValue?: string;
   disabled?: boolean;
+  editorFooter?: ReactNode;
   enableTemplateSlashMenu?: boolean;
   focusHandleRef?: (handle: ComposerFocusHandle | null) => void;
   focusAtStart?: boolean;
@@ -215,6 +216,7 @@ const EmailComposer = ({
   contentKey,
   defaultValue = "",
   disabled = false,
+  editorFooter,
   enableTemplateSlashMenu = false,
   enableTemplateVariables = false,
   focusHandleRef,
@@ -374,6 +376,7 @@ const EmailComposer = ({
         data-composer-drop-target=""
         editor={editor}
       />
+      {editorFooter}
       {enableTemplateSlashMenu ? (
         // `contents` keeps the dividers off the menu's status and popup.
         <div className="contents">

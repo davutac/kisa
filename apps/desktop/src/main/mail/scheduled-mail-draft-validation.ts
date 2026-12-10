@@ -1,9 +1,5 @@
 import { Effect, Schema } from "effect";
 
-import {
-  hasEmailSignature,
-  removeEmailSignature,
-} from "../../shared/email-signature";
 import { MailOutgoingSubject } from "../../shared/ipc/mail";
 import type { MailDraftInput } from "../../shared/ipc/mail";
 import type { ScheduledMailKey } from "../../shared/ipc/scheduled-mail";
@@ -23,7 +19,9 @@ export const isValidScheduledDraft = (
   draft.messageId === undefined &&
   (draft.signature === undefined ||
     (draft.signature.accountId === key.accountId &&
-      hasEmailSignature(draft.body, draft.signature.body)));
+      draft.signatureRemoved !== true &&
+      (draft.signature.html.trim().length > 0 ||
+        draft.signature.text.trim().length > 0)));
 
 export const normalizeValidScheduledDeliveryDraft = Effect.fn(
   "ScheduledMailDraftValidation.normalize"
@@ -65,12 +63,7 @@ export const normalizeValidScheduledDeliveryDraft = Effect.fn(
     return yield* scheduledMailError("The subject is too long");
   }
 
-  const authoredBody =
-    draft.signature === undefined
-      ? draft.body
-      : removeEmailSignature(draft.body, draft.signature.body);
-
-  if (authoredBody.text.trim().length === 0) {
+  if (draft.body.text.trim().length === 0) {
     return yield* scheduledMailError("Add a message before scheduling");
   }
 

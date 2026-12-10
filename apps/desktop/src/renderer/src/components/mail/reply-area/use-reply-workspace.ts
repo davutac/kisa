@@ -7,8 +7,9 @@ import { toast } from "@/components/ui/toast";
 import { useAiModelSelection } from "@/hooks/use-ai-model-selection";
 import { runWithCleanup } from "@/lib/run-with-cleanup";
 import {
-  isDraftBodyOnlySignature,
   isThreadMailDraftEmpty,
+  removeDraftSignature,
+  restoreDraftSignature,
   toMailDraftComposerValue,
   updateMailDraftBody,
 } from "@/mail/mail-draft";
@@ -21,13 +22,14 @@ import {
   toUndoSendOffer,
 } from "@/mail/undo-send";
 import { getAiApi, getMailApi } from "@/platform/desktop";
-import { appendEmailSignatureHtml } from "@/shared/email-signature";
+import { isEmailSignatureEmpty } from "@/shared/email-signature";
 import type { AiModelSelection } from "@/shared/ipc/ai";
 import type {
   MailDraftInput,
   MailThreadMessageSendRequest,
   ThreadMessage,
 } from "@/shared/ipc/mail";
+import { useAccountSettings } from "@/state/account-settings";
 import { getAppSettingsState } from "@/state/app-settings";
 import { useOfferUndo } from "@/undo/undo-provider";
 
@@ -59,6 +61,7 @@ export const useReplyWorkspace = ({
   replaceComposerContent: (content: string) => boolean;
   threadId: string;
 }) => {
+  const { emailSignature } = useAccountSettings(accountId);
   const aiApi = useMemo(() => getAiApi(), []);
   const aiModel = useAiModelSelection();
   const mailApi = useMemo(() => getMailApi(), []);
@@ -87,6 +90,10 @@ export const useReplyWorkspace = ({
   }));
 
   const [signature, setSignature] = useState(draft.signature);
+
+  const [signatureRemoved, setSignatureRemoved] = useState(
+    draft.signatureRemoved === true
+  );
 
   const initialRecipients = useMemo(
     () => getInitialReplyRecipients(accountId, action, message),
@@ -120,12 +127,11 @@ export const useReplyWorkspace = ({
     mountedRef,
     replaceComposerContent,
     setComposer,
-    signature,
     subject: draft.subject,
   });
 
-  const currentDraft = useMemo<MailDraftInput>(
-    () => ({
+  const currentDraft = useMemo<MailDraftInput>(() => {
+    const nextDraft: MailDraftInput = {
       ...draft,
       attachments: activeAttachments,
       bcc: recipients.bcc,
@@ -133,16 +139,20 @@ export const useReplyWorkspace = ({
       cc: recipients.cc,
       signature,
       to: recipients.to,
-    }),
-    [
-      activeAttachments,
-      composer.html,
-      composer.text,
-      draft,
-      recipients,
-      signature,
-    ]
-  );
+    };
+
+    return signatureRemoved
+      ? { ...nextDraft, signatureRemoved: true }
+      : nextDraft;
+  }, [
+    activeAttachments,
+    composer.html,
+    composer.text,
+    draft,
+    recipients,
+    signature,
+    signatureRemoved,
+  ]);
 
   const currentDraftRef = useRef(currentDraft);
 
@@ -150,7 +160,27 @@ export const useReplyWorkspace = ({
     cleanHistory.isCleaning || isAuthorizing || isCreatingReply || isSending;
 
   const canCreateReply = canCreateAiReply(aiModel.selection, action, isBusy);
-  const isBodyOnlySignature = isDraftBodyOnlySignature(currentDraft);
+
+  const canRestoreSignature =
+    signature === undefined && !isEmailSignatureEmpty(emailSignature);
+
+  const removeSignature = (): void => {
+    const nextDraft = removeDraftSignature(currentDraftRef.current);
+    currentDraftRef.current = nextDraft;
+    setSignature(undefined);
+    setSignatureRemoved(true);
+  };
+
+  const restoreSignature = (): void => {
+    const nextDraft = restoreDraftSignature(
+      currentDraftRef.current,
+      emailSignature
+    );
+
+    currentDraftRef.current = nextDraft;
+    setSignature(nextDraft.signature);
+    setSignatureRemoved(false);
+  };
 
   useEffect(() => {
     currentDraftRef.current = currentDraft;
@@ -254,7 +284,7 @@ export const useReplyWorkspace = ({
             return;
           }
 
-          const request = {
+          const baseRequest: MailThreadMessageSendRequest = {
             accountId,
             action,
             attachments: preparedAttachments,
@@ -265,6 +295,11 @@ export const useReplyWorkspace = ({
             threadId,
             to: recipients.to,
           };
+
+          const request =
+            signature === undefined
+              ? baseRequest
+              : { ...baseRequest, signature };
 
           const delayMs = getAppSettingsState().undoSendSeconds * 1000;
 
@@ -373,12 +408,7 @@ export const useReplyWorkspace = ({
             return;
           }
 
-          const replyBody =
-            signature === undefined
-              ? reply.data.body
-              : appendEmailSignatureHtml(reply.data.body, signature.body);
-
-          if (!replaceComposerContent(replyBody)) {
+          if (!replaceComposerContent(reply.data.body)) {
             toast.error("Could not update the reply draft");
 
             return;
@@ -408,7 +438,6 @@ export const useReplyWorkspace = ({
       text: nextComposer.text,
     });
 
-    setSignature(nextDraft.signature);
     cleanHistory.updateComposer(toMailDraftComposerValue(nextDraft));
   };
 
@@ -416,6 +445,7 @@ export const useReplyWorkspace = ({
     aiModelLabel: aiModel.label,
     canClean: cleanHistory.canClean,
     canCreateReply,
+    canRestoreSignature,
     canSend: mailApi !== undefined && !composer.isEmpty && !isBusy,
     clean: cleanHistory.clean,
     cleanHistory: cleanHistory.history,
@@ -424,17 +454,19 @@ export const useReplyWorkspace = ({
     currentDraft,
     discard,
     dismissCleanVersion: cleanHistory.dismissVersion,
-    isBodyOnlySignature,
     isBusy,
     isCreatingReply,
     isInputDisabled: isCreatingReply || isSending,
     isSending,
     outgoingAttachments,
     recipients,
+    removeSignature,
+    restoreSignature,
     selectCleanVersion: cleanHistory.selectVersion,
     selectedCleanVersionId: cleanHistory.selectedVersionId,
     send,
     setComposer: updateComposer,
     setRecipients,
+    signature,
   };
 };

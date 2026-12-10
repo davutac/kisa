@@ -28,6 +28,7 @@ import {
 } from "../../shared/ipc/scheduled-mail";
 import { withDatabaseClient } from "../database-query";
 import { sendRendererEvent } from "../electron/renderer-events";
+import { pruneUnreferencedSignatureImagesInTransaction } from "../settings/signature-images";
 import type { DraftAttachmentStore } from "./draft-attachment-store";
 import {
   bestEffortDraftAttachmentCleanup,
@@ -591,6 +592,15 @@ export const finishScheduledMailEdit = Effect.fn("finishScheduledMailEdit")(
                   )
                   .run();
 
+                if (
+                  stored.draft.signatureSnapshot?.imageAssetId !== undefined
+                ) {
+                  await pruneUnreferencedSignatureImagesInTransaction(
+                    transaction,
+                    request.accountId
+                  );
+                }
+
                 return { kind: "remove" as const, previousAttachments };
               }
 
@@ -776,6 +786,13 @@ const cancelOrDiscardScheduledMail = Effect.fn("cancelOrDiscardScheduledMail")(
           await deletion.run();
 
           if (discard) {
+            if (row.draft.signatureSnapshot?.imageAssetId !== undefined) {
+              await pruneUnreferencedSignatureImagesInTransaction(
+                transaction,
+                request.accountId
+              );
+            }
+
             return row;
           }
 

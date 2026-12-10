@@ -2,7 +2,10 @@ import { accountSettings } from "@repo/database/schemas";
 import { eq } from "drizzle-orm";
 import { Effect, Schema } from "effect";
 
-import { normalizeEmailSignature } from "../../shared/email-signature";
+import {
+  decodeStoredEmailSignature,
+  normalizeEmailSignature,
+} from "../../shared/email-signature";
 import { SETTINGS_ACCOUNT_SETTINGS_CHANGED_CHANNEL } from "../../shared/ipc/channels";
 import type {
   AccountSettings,
@@ -15,6 +18,13 @@ import {
 } from "../../shared/ipc/settings";
 import { withDatabaseClient } from "../database";
 import { sendRendererEvent } from "../electron/renderer-events";
+import {
+  insertSignatureImage,
+  prepareSignatureImageForSave,
+  pruneUnreferencedSignatureImagesInTransaction,
+  signatureImageStaging,
+} from "./signature-images";
+import type { PreparedSignatureImageWrite } from "./signature-images";
 
 // oxlint-disable-next-line unicorn/throw-new-error
 class AccountSettingsError extends Schema.TaggedError<
@@ -72,7 +82,7 @@ export const listAccountSettings = Effect.fn("listAccountSettings")(
         ({
           accountId: row.accountEmail,
           categorizationEnabled: row.categorizationEnabled,
-          emailSignature: row.emailSignature,
+          emailSignature: decodeStoredEmailSignature(row.emailSignature),
           notificationsEnabled: row.notificationsEnabled,
           showSystemLabels: row.showSystemLabels,
         }) satisfies AccountSettings
@@ -81,16 +91,43 @@ export const listAccountSettings = Effect.fn("listAccountSettings")(
 );
 
 export const updateAccountSettings = Effect.fn("updateAccountSettings")(
-  function* updateAccountSettings(request: AccountSettingsUpdateRequest) {
+  function* updateAccountSettings(
+    request: AccountSettingsUpdateRequest,
+    ownerWebContentsId?: number
+  ) {
     const now = Date.now();
     let setting;
+    let imageWrite: PreparedSignatureImageWrite | undefined;
+    let consumedStageId: string | undefined;
+    let shouldPruneSignatureImages = false;
 
     if ("categorizationEnabled" in request) {
       setting = { categorizationEnabled: request.categorizationEnabled };
     } else if ("emailSignature" in request) {
-      setting = {
-        emailSignature: normalizeEmailSignature(request.emailSignature),
-      };
+      shouldPruneSignatureImages = true;
+      const normalized = normalizeEmailSignature(request.emailSignature);
+
+      if (normalized.mode === "structured" && normalized.image !== undefined) {
+        const prepared = yield* prepareSignatureImageForSave({
+          accountId: request.accountId,
+          imageSource: request.signatureImageSource,
+          ownerWebContentsId,
+          signature: normalized,
+        }).pipe(
+          Effect.mapError(
+            (error) => new AccountSettingsError({ message: error.message })
+          )
+        );
+
+        const { consumedStageId: stagedId, signature, write } = prepared;
+        consumedStageId = stagedId;
+        imageWrite = write;
+        setting = {
+          emailSignature: normalizeEmailSignature(signature),
+        };
+      } else {
+        setting = { emailSignature: normalized };
+      }
     } else if ("notificationsEnabled" in request) {
       setting = { notificationsEnabled: request.notificationsEnabled };
     } else {
@@ -98,22 +135,40 @@ export const updateAccountSettings = Effect.fn("updateAccountSettings")(
     }
 
     yield* withDatabaseClient((database) =>
-      database
-        .insert(accountSettings)
-        .values({
-          accountEmail: request.accountId,
-          ...DEFAULT_ACCOUNT_SETTINGS,
-          ...setting,
-          updatedAt: now,
-        })
-        .onConflictDoUpdate({
-          set: {
+      database.transaction(async (transaction) => {
+        if (imageWrite !== undefined) {
+          await insertSignatureImage(
+            transaction,
+            request.accountId,
+            imageWrite,
+            now
+          );
+        }
+
+        await transaction
+          .insert(accountSettings)
+          .values({
+            accountEmail: request.accountId,
+            ...DEFAULT_ACCOUNT_SETTINGS,
             ...setting,
             updatedAt: now,
-          },
-          target: accountSettings.accountEmail,
-        })
-        .run()
+          })
+          .onConflictDoUpdate({
+            set: {
+              ...setting,
+              updatedAt: now,
+            },
+            target: accountSettings.accountEmail,
+          })
+          .run();
+
+        if (shouldPruneSignatureImages) {
+          await pruneUnreferencedSignatureImagesInTransaction(
+            transaction,
+            request.accountId
+          );
+        }
+      })
     ).pipe(
       Effect.mapError(
         () =>
@@ -122,6 +177,10 @@ export const updateAccountSettings = Effect.fn("updateAccountSettings")(
           })
       )
     );
+
+    if (consumedStageId !== undefined && ownerWebContentsId !== undefined) {
+      signatureImageStaging.delete(ownerWebContentsId, consumedStageId);
+    }
 
     const settings = yield* listAccountSettings();
 

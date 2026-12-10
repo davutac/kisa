@@ -1,3 +1,5 @@
+import { useMemo } from "react";
+
 import {
   SettingsRowActions,
   SettingsRowContent,
@@ -6,11 +8,22 @@ import {
 } from "@/components/ui/settings";
 import { toast } from "@/components/ui/toast";
 import type { SettingsApi } from "@/platform/desktop";
-import type { EmailSignatureBody } from "@/shared/email-signature";
+import {
+  describeEmailSignature,
+  EMPTY_EMAIL_SIGNATURE,
+  isEmailSignatureEmpty,
+} from "@/shared/email-signature";
+import type { EmailSignature } from "@/shared/email-signature";
 import type { Account } from "@/shared/ipc/accounts";
-import { useAccountSettings } from "@/state/account-settings";
+import type { SignatureImageSource } from "@/shared/ipc/settings";
+import {
+  useAccountSettings,
+  useAllAccountSettings,
+} from "@/state/account-settings";
+import { useAccounts } from "@/state/accounts";
 
 import EmailSignatureDialog from "./email-signature-dialog";
+import type { CopySignatureOption } from "./email-signature-dialog";
 import { toAccountSettingsPage } from "./settings-pages";
 import { toSettingsTarget } from "./settings-search";
 import { SearchableSettingsRow } from "./settings-search-target";
@@ -25,13 +38,42 @@ const SettingsAccountSignatureRow = ({
   settingsApi,
 }: SettingsAccountSignatureRowProps) => {
   const { emailSignature } = useAccountSettings(account.email);
+  const accounts = useAccounts();
+  const allSettings = useAllAccountSettings();
 
-  const save = async (signature: EmailSignatureBody): Promise<boolean> => {
+  const copyOptions = useMemo<readonly CopySignatureOption[]>(
+    () =>
+      accounts.flatMap((otherAccount) => {
+        if (otherAccount.email === account.email) {
+          return [];
+        }
+
+        const otherSignature =
+          allSettings.find(({ accountId }) => accountId === otherAccount.email)
+            ?.emailSignature ?? EMPTY_EMAIL_SIGNATURE;
+
+        return isEmailSignatureEmpty(otherSignature)
+          ? []
+          : [{ account: otherAccount, signature: otherSignature }];
+      }),
+    [account.email, accounts, allSettings]
+  );
+
+  const save = async (
+    signature: EmailSignature,
+    signatureImageSource?: SignatureImageSource
+  ): Promise<boolean> => {
     try {
-      const reply = await settingsApi.updateAccountSettings({
-        accountId: account.email,
-        emailSignature: signature,
-      });
+      const request =
+        signatureImageSource === undefined
+          ? { accountId: account.email, emailSignature: signature }
+          : {
+              accountId: account.email,
+              emailSignature: signature,
+              signatureImageSource,
+            };
+
+      const reply = await settingsApi.updateAccountSettings(request);
 
       if (!reply.ok) {
         toast.error(reply.error);
@@ -51,6 +93,8 @@ const SettingsAccountSignatureRow = ({
     }
   };
 
+  const summary = describeEmailSignature(emailSignature);
+
   return (
     <SearchableSettingsRow
       target={toSettingsTarget(
@@ -61,12 +105,17 @@ const SettingsAccountSignatureRow = ({
       <SettingsRowContent>
         <SettingsRowTitle>Email signature</SettingsRowTitle>
         <SettingsRowDescription>
-          Added to new messages, replies, and forwards from this account.
+          {isEmailSignatureEmpty(emailSignature)
+            ? "Add an image, role, and links to outgoing mail from this account."
+            : summary}
         </SettingsRowDescription>
       </SettingsRowContent>
       <SettingsRowActions>
         <EmailSignatureDialog
+          account={account}
+          copyOptions={copyOptions}
           onSave={save}
+          settingsApi={settingsApi}
           triggerLabel={`Edit email signature for ${account.email}`}
           value={emailSignature}
         />
