@@ -5,7 +5,9 @@ import type { ThreadAction } from "@repo/mail/mutations";
 import { Effect } from "effect";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { bulkMutate } from "../src/main/ipc/methods/mail";
 import { bulkMutateThreads } from "../src/main/mail/engine/mail-ipc";
+import { MAX_BULK_THREADS } from "../src/shared/ipc/mail";
 
 // SAFETY: each assertion in this object only widens an empty starting value,
 // `[]` or `undefined`, to the type the tests fill it with.
@@ -21,8 +23,11 @@ const state = vi.hoisted(() => ({
   partitioned: [] as string[][],
 }));
 
-// Sending reaches drafts and settings, which need Electron; bulk actions
-// use neither.
+// Other methods in the mail IPC module reach native windows and SQLite.
+vi.mock("../src/main/mail/attachment-actions", () => ({}));
+
+vi.mock("../src/main/database", () => ({}));
+
 vi.mock("../src/main/mail/mail-drafts", () => ({}));
 
 vi.mock("../src/main/settings/app-settings", () => ({}));
@@ -80,6 +85,71 @@ describe("bulk thread actions", () => {
     state.failingAccounts.clear();
     state.ownOnly.clear();
     state.partitioned.length = 0;
+  });
+
+  it("keeps the same thread ID in two accounts separate over IPC", async () => {
+    const first = { accountId: "a@example.com", threadId: "same" };
+    const second = { accountId: "b@example.com", threadId: "same" };
+    state.failingAccounts.add(second.accountId);
+
+    const reply = await Effect.runPromise(
+      bulkMutate.handler({
+        operation: { kind: "moveToInbox" },
+        threads: [first, second, first],
+      })
+    );
+
+    expect(bulkMutate.channel).toBe("desktop:mail:bulk-mutate-threads");
+    expect(reply).toStrictEqual({
+      data: { failed: [second], succeeded: [first] },
+      ok: true,
+    });
+    expect(
+      state.calls.map(({ accountId, threadIds }) => [accountId, threadIds])
+    ).toStrictEqual([
+      [first.accountId, ["same"]],
+      [second.accountId, ["same"]],
+    ]);
+  });
+
+  it.each([
+    { reason: "empty", selection: [] },
+    { reason: "missing account", selection: [{ threadId: "same" }] },
+    {
+      reason: "oversized",
+      selection: threads("a@example.com", MAX_BULK_THREADS + 1),
+    },
+  ])(
+    "rejects invalid bulk input ($reason) at the IPC boundary",
+    async ({ selection }) => {
+      const request = bulkMutate.handler({
+        operation: { kind: "trash" },
+        threads: selection,
+      });
+
+      await expect(
+        Effect.runPromise(Effect.isFailure(request))
+      ).resolves.toBeTruthy();
+      expect(state.calls).toHaveLength(0);
+    }
+  );
+
+  it("processes a full Select All request in bounded rounds without losing a thread", async () => {
+    const selection = threads("a@example.com", MAX_BULK_THREADS);
+
+    await Effect.runPromise(
+      bulkMutate.handler({
+        operation: { kind: "setReadState", isUnread: false },
+        threads: selection,
+      })
+    );
+
+    expect(
+      state.calls.every(({ threadIds }) => threadIds.length <= 200)
+    ).toBeTruthy();
+    expect(state.calls.flatMap(({ threadIds }) => threadIds)).toStrictEqual(
+      selection.map(({ threadId }) => threadId)
+    );
   });
 
   it("changes each account in rounds and reports the ones that failed", async () => {

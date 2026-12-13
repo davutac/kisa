@@ -1,5 +1,6 @@
 import {
   ArchiveIcon,
+  InboxIcon,
   MailIcon,
   MailOpenIcon,
   ShieldAlertIcon,
@@ -8,7 +9,7 @@ import {
   Trash2Icon,
   XIcon,
 } from "lucide-react";
-import { m, useReducedMotionConfig } from "motion/react";
+import { m, useIsPresent, useReducedMotionConfig } from "motion/react";
 import { useMemo, useState } from "react";
 import type { ComponentProps } from "react";
 
@@ -35,7 +36,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { useInstanceValue } from "@/hooks/use-instance-value";
-import { getHotkeyAriaLabel, HotkeyHint, useAppCommand } from "@/hotkeys";
+import { HotkeyHint, useAppCommand, useHotkey } from "@/hotkeys";
 import type { HotkeyCommandId } from "@/hotkeys";
 import { quietDestructiveClassName } from "@/lib/action-hierarchy";
 import { runWithCleanup } from "@/lib/run-with-cleanup";
@@ -53,6 +54,9 @@ interface ThreadSelectionBarProps {
   onClear: () => void;
   /** Confirms first, so the bar waits for it. */
   onDeleteForever?: () => Promise<void>;
+  onMarkRead?: () => void;
+  onMarkUnread?: () => void;
+  onNotSpam?: () => void;
   onReportSpam?: () => void;
   onToggleStar?: () => void;
   onTrash?: () => void;
@@ -60,21 +64,31 @@ interface ThreadSelectionBarProps {
 }
 
 const SelectionBarButton = ({
+  alternate,
   command,
   hint,
   ...props
 }: ComponentProps<typeof ToolbarButton> & {
+  readonly alternate?: HotkeyCommandId;
   readonly command?: HotkeyCommandId;
   readonly hint: string;
-}) => (
-  <Tooltip>
-    <TooltipTrigger render={<ToolbarButton {...props} />} />
-    <TooltipContent className="flex items-center gap-2">
-      {hint}
-      {command === undefined ? null : <HotkeyHint command={command} />}
-    </TooltipContent>
-  </Tooltip>
-);
+}) => {
+  const display = useHotkey(command, alternate);
+
+  return (
+    <Tooltip>
+      <TooltipTrigger
+        render={<ToolbarButton aria-keyshortcuts={display.aria} {...props} />}
+      />
+      <TooltipContent className="flex items-center gap-2">
+        {hint}
+        {command === undefined ? null : (
+          <HotkeyHint command={command} alternate={alternate} />
+        )}
+      </TooltipContent>
+    </Tooltip>
+  );
+};
 
 const SelectionStarButton = ({
   disabled,
@@ -87,7 +101,6 @@ const SelectionStarButton = ({
   readonly onToggle: () => void;
 }) => (
   <SelectionBarButton
-    aria-keyshortcuts={getHotkeyAriaLabel("mailbox.toggleThreadStar")}
     aria-label={
       isStarred
         ? "Remove stars from selected conversations"
@@ -129,7 +142,6 @@ const SelectionRemovalActions = ({
       <ToolbarSeparator className="bg-border mx-0.5 h-5" />
       {onReportSpam === undefined ? null : (
         <SelectionBarButton
-          aria-keyshortcuts={getHotkeyAriaLabel("mailbox.reportSpam")}
           aria-label="Report selected conversations as spam"
           className="size-8 rounded-full"
           command="mailbox.reportSpam"
@@ -148,6 +160,7 @@ const SelectionRemovalActions = ({
               ? "Permanently delete selected conversations"
               : "Move selected conversations to trash"
           }
+          command="mailbox.trashThread"
           className={cn("size-8 rounded-full", quietDestructiveClassName)}
           // Delete forever asks through useConfirm, whose confirming
           // button is marked instead.
@@ -171,14 +184,19 @@ const ThreadSelectionBar = ({
   onArchive,
   onClear,
   onDeleteForever,
+  onMarkRead,
+  onMarkUnread,
+  onNotSpam,
   onReportSpam,
   onToggleStar,
   onTrash,
   threads,
 }: ThreadSelectionBarProps) => {
   const shouldReduceMotion = useReducedMotionConfig();
+  const isPresent = useIsPresent();
   const catalogs = useLabelCatalogs();
   const [isLabelPickerOpen, setIsLabelPickerOpen] = useState(false);
+  const manageLabels = useHotkey("mailbox.manageLabels");
   const labelPicker = useInstanceValue(createMenuController);
   const [isPending, setIsPending] = useState(false);
 
@@ -196,7 +214,7 @@ const ThreadSelectionBar = ({
     () => {
       void labelPicker.open({ focus: "first" });
     },
-    { enabled: !isLabelPickerOpen && !isPending }
+    { enabled: isPresent && !isLabelPickerOpen && !isPending }
   );
 
   const run = async (action: () => Promise<void>) => {
@@ -214,6 +232,7 @@ const ThreadSelectionBar = ({
   return (
     <Toolbar
       aria-label="Selected conversation actions"
+      inert={!isPresent}
       className="bg-popover/90 ring-foreground/10 absolute bottom-4 left-1/2 z-20 flex max-w-[calc(100%-2rem)] -translate-x-1/2 items-center gap-1.5 rounded-full p-1.5 shadow-lg ring-1 backdrop-blur-xl"
       render={
         <m.div
@@ -254,7 +273,6 @@ const ThreadSelectionBar = ({
       >
         {onArchive === undefined ? null : (
           <SelectionBarButton
-            aria-keyshortcuts={getHotkeyAriaLabel("mailbox.archiveThread")}
             aria-label="Archive selected conversations"
             className="size-8 rounded-full"
             command="mailbox.archiveThread"
@@ -265,25 +283,41 @@ const ThreadSelectionBar = ({
             <ArchiveIcon />
           </SelectionBarButton>
         )}
+        {onNotSpam === undefined ? null : (
+          <SelectionBarButton
+            aria-label="Mark selected conversations as not spam"
+            className="size-8 rounded-full"
+            command="mailbox.notSpam"
+            disabled={isPending}
+            hint="Not spam"
+            onClick={onNotSpam}
+          >
+            <InboxIcon />
+          </SelectionBarButton>
+        )}
         <SelectionBarButton
+          alternate={
+            onMarkRead === undefined ? undefined : "mailbox.toggleThreadRead"
+          }
           aria-label="Mark selected conversations as read"
           className="size-8 rounded-full"
-          disabled={isPending}
+          command="mailbox.markRead"
+          disabled={isPending || onMarkRead === undefined}
           hint="Mark as read"
-          onClick={() => {
-            actions.bulkSetReadState(threads, false);
-          }}
+          onClick={onMarkRead}
         >
           <MailOpenIcon />
         </SelectionBarButton>
         <SelectionBarButton
+          alternate={
+            onMarkRead === undefined ? "mailbox.toggleThreadRead" : undefined
+          }
           aria-label="Mark selected conversations as unread"
           className="size-8 rounded-full"
-          disabled={isPending}
+          command="mailbox.markUnread"
+          disabled={isPending || onMarkUnread === undefined}
           hint="Mark as unread"
-          onClick={() => {
-            actions.bulkSetReadState(threads, true);
-          }}
+          onClick={onMarkUnread}
         >
           <MailIcon />
         </SelectionBarButton>
@@ -297,7 +331,7 @@ const ThreadSelectionBar = ({
         <Menu
           controller={labelPicker}
           onOpenChange={(open, details) => {
-            if (open && isPending) {
+            if (open && (isPending || !isPresent)) {
               details.cancel();
 
               return;
@@ -305,7 +339,7 @@ const ThreadSelectionBar = ({
 
             setIsLabelPickerOpen(open);
           }}
-          open={isLabelPickerOpen}
+          open={isPresent && isLabelPickerOpen}
         >
           <Tooltip>
             <TooltipTrigger
@@ -314,9 +348,7 @@ const ThreadSelectionBar = ({
                   disabled={isPending}
                   render={
                     <ToolbarButton
-                      aria-keyshortcuts={getHotkeyAriaLabel(
-                        "mailbox.manageLabels"
-                      )}
+                      aria-keyshortcuts={manageLabels.aria}
                       aria-label="Add or remove labels"
                       className="size-8 rounded-full"
                     />

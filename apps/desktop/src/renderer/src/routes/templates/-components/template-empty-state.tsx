@@ -10,7 +10,7 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty";
 import { Kbd } from "@/components/ui/kbd";
-import { getHotkeyAriaLabel, HotkeyHint } from "@/hotkeys";
+import { HotkeyHint, useHotkey } from "@/hotkeys";
 
 interface TemplateEmptyStateProps {
   readonly isLoading: boolean;
@@ -23,6 +23,8 @@ const TemplateEmptyState = ({
   onCreate,
   templateCount,
 }: TemplateEmptyStateProps) => {
+  const create = useHotkey("templates.new");
+
   if (isLoading) {
     return null;
   }
@@ -57,7 +59,7 @@ const TemplateEmptyState = ({
       </EmptyHeader>
       <EmptyContent>
         <Button
-          aria-keyshortcuts={getHotkeyAriaLabel("templates.new")}
+          aria-keyshortcuts={create.aria}
           onClick={onCreate}
           type="button"
           variant="secondary"

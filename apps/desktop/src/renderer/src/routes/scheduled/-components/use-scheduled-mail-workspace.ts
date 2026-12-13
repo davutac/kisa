@@ -189,7 +189,19 @@ export const useScheduledMailWorkspace = () => {
     }
   };
 
+  const canActOnSelection =
+    selectedItem !== null &&
+    selectedItem.deliveryState !== "sending" &&
+    editSession === null;
+
+  const reloadSchedule = () => {
+    void reload();
+  };
+
   useHotkeyLayer("scheduled", true);
+  useAppCommand("scheduled.reload", reloadSchedule, {
+    enabled: !isInitialLoading && !isLoadingMore && editSession === null,
+  });
   useAppCommand("scheduled.clearActiveRow", () => {
     setQuickActionResetRevision((revision) => revision + 1);
     list.clear();
@@ -201,10 +213,7 @@ export const useScheduledMailWorkspace = () => {
         void cancelSchedule(selectedItem);
       }
     },
-    {
-      enabled:
-        selectedItem !== null && selectedItem.deliveryState !== "sending",
-    }
+    { enabled: canActOnSelection }
   );
   useAppCommand(
     "scheduled.discard",
@@ -213,10 +222,7 @@ export const useScheduledMailWorkspace = () => {
         void discardScheduledEmail(selectedItem);
       }
     },
-    {
-      enabled:
-        selectedItem !== null && selectedItem.deliveryState !== "sending",
-    }
+    { enabled: canActOnSelection }
   );
   useAppCommand("scheduled.next", () => list.move(1), {
     enabled: items.length > 0,
@@ -231,7 +237,7 @@ export const useScheduledMailWorkspace = () => {
         void openEditor(selectedItem);
       }
     },
-    { enabled: selectedKey !== null && editSession === null }
+    { enabled: canActOnSelection }
   );
 
   useEffect(() => {
@@ -330,7 +336,7 @@ export const useScheduledMailWorkspace = () => {
     list,
     openEditor,
     quickActionResetRevision,
-    reload,
+    reload: reloadSchedule,
     replaceEditSession: (session: ScheduledMailEditSession) => {
       setEditSession((current) =>
         current?.item.accountId === session.item.accountId &&

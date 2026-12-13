@@ -20,7 +20,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { useInstanceValue } from "@/hooks/use-instance-value";
-import { getHotkeyDisplay, matchesHotkeyCommand } from "@/hotkeys";
+import { useAppCommand, useHotkey, matchesHotkeyCommand } from "@/hotkeys";
 import { getDraftBodyPreview } from "@/mail/mail-draft";
 import type { MailDraft } from "@/shared/ipc/mail";
 
@@ -43,11 +43,13 @@ interface NewMessageStashPickerProps {
 export const StashItem = ({
   accountsCount,
   draft,
+  hasDiscardShortcut,
   onDiscard,
   onSelect,
 }: {
   accountsCount: number;
   draft: MailDraft;
+  hasDiscardShortcut: boolean;
   onDiscard: () => void;
   onSelect: () => void;
 }) => {
@@ -85,8 +87,8 @@ export const StashItem = ({
       </span>
       {/* The row itself pops the stash, so the button keeps its click and the
           keys that press it from reaching the row and the list's Enter. It
-          stays out of the Tab order: from the search, the discard shortcut
-          discards the highlighted stash. */}
+          stays in the Tab order when the shortcut for discarding the
+          highlighted stash is unassigned. */}
       <Button
         aria-label={`Discard stash: ${subject}`}
         className="text-muted-foreground hover:text-destructive focus-visible:text-destructive self-center opacity-0 group-hover/command-item:opacity-100 group-data-highlighted/command-item:opacity-100 focus-visible:opacity-100"
@@ -100,7 +102,7 @@ export const StashItem = ({
           }
         }}
         size="icon-sm"
-        tabIndex={-1}
+        tabIndex={hasDiscardShortcut ? -1 : undefined}
         title="Discard stash"
         type="button"
         variant="ghost"
@@ -124,7 +126,12 @@ const NewMessageStashPicker = ({
   const searchInputRef = useRef<HTMLInputElement>(null);
   const command = useInstanceValue(createCommandController);
   const hintId = useId();
-  const [discardKeys] = getHotkeyDisplay("composer.discard").bindings;
+  const discard = useHotkey("composer.discard");
+  const open = useHotkey("composer.openStash");
+
+  useAppCommand("composer.openStash", () => triggerRef.current?.click(), {
+    enabled: !disabled && !isOpen && drafts.length > 0,
+  });
 
   return (
     <Popover
@@ -144,9 +151,11 @@ const NewMessageStashPicker = ({
         disabled={disabled}
         render={
           <Button
+            aria-keyshortcuts={open.aria}
             className="h-7"
             ref={triggerRef}
             size="sm"
+            title={open.title()}
             type="button"
             variant="secondary"
           />
@@ -166,6 +175,7 @@ const NewMessageStashPicker = ({
           <CommandSearch>
             <CommandInput
               aria-describedby={hintId}
+              aria-keyshortcuts={discard.aria}
               aria-label="Search stashes"
               onEscape={() => setIsOpen(false)}
               onKeyDown={(event) => {
@@ -178,6 +188,11 @@ const NewMessageStashPicker = ({
                 }
 
                 event.preventDefault();
+
+                if (event.repeat) {
+                  return;
+                }
+
                 const highlighted = command.getValue();
                 const draft = drafts.find(({ id }) => id === highlighted);
 
@@ -197,6 +212,7 @@ const NewMessageStashPicker = ({
                 <StashItem
                   accountsCount={accountsCount}
                   draft={draft}
+                  hasDiscardShortcut={discard.aria !== undefined}
                   key={draft.id}
                   onDiscard={() => {
                     setIsOpen(false);
@@ -215,7 +231,10 @@ const NewMessageStashPicker = ({
             id={hintId}
           >
             <span>↑↓ navigate</span> <span>↵ open</span>{" "}
-            <span>{discardKeys} discard</span> <span>esc close</span>
+            {discard.hints.length === 0 ? null : (
+              <span>{discard.hints[0]} discard</span>
+            )}{" "}
+            <span>esc close</span>
           </p>
         </Command>
       </PopoverContent>

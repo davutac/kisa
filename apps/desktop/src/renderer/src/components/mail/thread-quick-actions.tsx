@@ -14,7 +14,7 @@ import {
 } from "@/components/mail/mail-row";
 import { Button } from "@/components/ui/button";
 import { Toggle } from "@/components/ui/toggle";
-import { getHotkeyAriaLabel, getHotkeyDisplay } from "@/hotkeys";
+import { useHotkey } from "@/hotkeys";
 import type { HotkeyCommandId } from "@/hotkeys";
 import { quietDestructiveClassName } from "@/lib/action-hierarchy";
 import { cn } from "@/lib/utils";
@@ -49,17 +49,19 @@ export const getMailThreadQuickActionsWidth = (
 ): number => MAIL_ACTION_COLUMN_WIDTH * getQuickActionColumns(presence).count;
 
 /** The keys a revealed row's action answers to, only while the row has focus. */
-const shortcutOf = (hotkeysEnabled: boolean, command: HotkeyCommandId) =>
-  hotkeysEnabled ? getHotkeyAriaLabel(command) : undefined;
-
-const titleOf = (
-  hotkeysEnabled: boolean,
+const useQuickActionHint = (
+  enabled: boolean,
+  command: HotkeyCommandId,
   label: string,
-  command: HotkeyCommandId
-): string =>
-  hotkeysEnabled
-    ? `${label} (${getHotkeyDisplay(command).bindings.join(" / ")})`
-    : label;
+  alternate?: HotkeyCommandId
+) => {
+  const display = useHotkey(
+    enabled ? command : undefined,
+    enabled ? alternate : undefined
+  );
+
+  return { "aria-keyshortcuts": display.aria, title: display.title(label) };
+};
 
 const getColumnClassNames = (
   columns: ReturnType<typeof getQuickActionColumns>
@@ -100,7 +102,7 @@ const getDestructiveCopy = (
       }
     : {
         confirmation: `Moves ${conversation} to Trash`,
-        label: getHotkeyDisplay("mailbox.trashThread").label,
+        label: "Move to trash",
         name: `Trash ${name}`,
       };
 };
@@ -121,14 +123,26 @@ const QuickActionSecondary = ({
   readonly onNotSpam?: () => void;
   readonly onToggleStar?: () => void;
 }) => {
+  const star = useQuickActionHint(
+    hotkeysEnabled,
+    "mailbox.toggleThreadStar",
+    isStarred ? "Remove star" : "Star"
+  );
+
+  const notSpam = useQuickActionHint(
+    hotkeysEnabled,
+    "mailbox.notSpam",
+    "Not spam"
+  );
+
   if (onNotSpam !== undefined) {
     return (
       <Button
+        {...notSpam}
         aria-label={`Mark ${name} as not spam`}
         className={`${className} hover:text-foreground`}
         onClick={onNotSpam}
         size="icon"
-        title="Not spam"
         variant="ghost"
       >
         <InboxIcon />
@@ -142,17 +156,12 @@ const QuickActionSecondary = ({
 
   return (
     <Toggle
-      aria-keyshortcuts={shortcutOf(hotkeysEnabled, "mailbox.toggleThreadStar")}
+      {...star}
       aria-label={`Star ${name}`}
       className={`${className} hover:text-foreground`}
       onPressedChange={onToggleStar}
       pressed={isStarred}
       pressedVariant="ghost"
-      title={titleOf(
-        hotkeysEnabled,
-        isStarred ? "Remove star" : "Star",
-        "mailbox.toggleThreadStar"
-      )}
     >
       <StarIcon className="group-data-pressed/button:text-mail-star group-data-pressed/button:fill-current" />
     </Toggle>
@@ -196,6 +205,25 @@ const MailThreadQuickActions = ({
     subject
   );
 
+  const read = useQuickActionHint(
+    hotkeysEnabled,
+    "mailbox.toggleThreadRead",
+    isUnread ? "Mark as read" : "Mark as unread",
+    isUnread ? "mailbox.markRead" : "mailbox.markUnread"
+  );
+
+  const archive = useQuickActionHint(
+    hotkeysEnabled,
+    "mailbox.archiveThread",
+    "Archive"
+  );
+
+  const trash = useQuickActionHint(
+    hotkeysEnabled,
+    "mailbox.trashThread",
+    destructive.label
+  );
+
   const columnClassNames = getColumnClassNames(
     getQuickActionColumns({
       hasArchive: onArchive !== undefined,
@@ -210,19 +238,11 @@ const MailThreadQuickActions = ({
       singleRow={columnClassNames.singleRow}
     >
       <Button
-        aria-keyshortcuts={shortcutOf(
-          hotkeysEnabled,
-          "mailbox.toggleThreadRead"
-        )}
+        {...read}
         aria-label={`Mark ${name} as ${isUnread ? "read" : "unread"}`}
         className={`${columnClassNames.first} hover:text-foreground`}
         onClick={onToggleRead}
         size="icon"
-        title={titleOf(
-          hotkeysEnabled,
-          isUnread ? "Mark as read" : "Mark as unread",
-          "mailbox.toggleThreadRead"
-        )}
         variant="ghost"
       >
         {isUnread ? <MailOpenIcon /> : <MailIcon />}
@@ -237,15 +257,11 @@ const MailThreadQuickActions = ({
       />
       {onArchive === undefined ? null : (
         <Button
-          aria-keyshortcuts={shortcutOf(
-            hotkeysEnabled,
-            "mailbox.archiveThread"
-          )}
+          {...archive}
           aria-label={`Archive ${name}`}
           className={`${columnClassNames.second} hover:text-foreground`}
           onClick={onArchive}
           size="icon"
-          title={titleOf(hotkeysEnabled, "Archive", "mailbox.archiveThread")}
           variant="ghost"
         >
           <ArchiveIcon />
@@ -253,17 +269,12 @@ const MailThreadQuickActions = ({
       )}
       {destructiveAction === undefined ? null : (
         <Button
-          aria-keyshortcuts={shortcutOf(hotkeysEnabled, "mailbox.trashThread")}
+          {...trash}
           aria-label={destructive.name}
           className={cn(columnClassNames.second, quietDestructiveClassName)}
           data-agent-confirm={destructive.confirmation}
           onClick={destructiveAction}
           size="icon"
-          title={titleOf(
-            hotkeysEnabled,
-            destructive.label,
-            "mailbox.trashThread"
-          )}
           variant="ghost"
         >
           <Trash2Icon />

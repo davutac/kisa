@@ -1,3 +1,5 @@
+import type { HotkeyCommandId } from "@/hotkeys";
+import { HOTKEY_GROUPS, SHORTCUT_SEARCH_TERMS } from "@/hotkeys/groups";
 import type { Account } from "@/shared/ipc/accounts";
 
 import {
@@ -9,6 +11,7 @@ import type { SettingsPage } from "./settings-pages";
 
 /** A setting a search result can lead to, one per row on its page. */
 export type SettingsTargetKey =
+  | HotkeyCommandId
   | "animations"
   | "categorization"
   | "cleanup-instructions"
@@ -41,6 +44,7 @@ export interface SettingsSearchItem {
   /** The page for a page, otherwise the setting's target. */
   readonly id: string;
   readonly page: SettingsPage;
+  readonly shortcutGroup?: string;
   readonly target: string | null;
   readonly terms: string;
   readonly title: string;
@@ -63,6 +67,7 @@ export interface SettingsSearchAvailability {
 interface SettingDefinition {
   readonly isAvailable?: (availability: SettingsSearchAvailability) => boolean;
   readonly key: SettingsTargetKey;
+  readonly shortcutGroup?: string;
   readonly terms: string;
   readonly title: string;
 }
@@ -147,6 +152,14 @@ const PAGE_SETTINGS = {
       title: "Undo send",
     },
   ],
+  shortcuts: HOTKEY_GROUPS.flatMap((group) =>
+    group.commands.map(({ id, label }) => ({
+      key: id,
+      shortcutGroup: group.label,
+      title: label,
+      terms: `${group.label} ${SHORTCUT_SEARCH_TERMS[id] ?? ""}`,
+    }))
+  ),
 } as const satisfies Record<
   Exclude<SettingsPage, `account:${string}`>,
   readonly SettingDefinition[]
@@ -220,18 +233,26 @@ export const buildSettingsSearchIndex = (
     );
 
     const settings =
-      page === "ai" || page === "data" || page === "general"
+      page === "ai" ||
+      page === "data" ||
+      page === "general" ||
+      page === "shortcuts"
         ? PAGE_SETTINGS[page]
         : ACCOUNT_SETTINGS;
+
+    const accountTerms =
+      account === undefined
+        ? ""
+        : `account ${account.displayName ?? ""} ${account.provider}`;
 
     const pageItem: SettingsSearchItem = {
       id: page,
       page,
       target: null,
       terms:
-        account === undefined
-          ? ""
-          : `account ${account.displayName ?? ""} ${account.provider}`,
+        page === "shortcuts"
+          ? "keyboard hotkeys keybindings keys customize reset"
+          : accountTerms,
       title: getSettingsPageLabel(page),
     };
 
@@ -242,12 +263,13 @@ export const buildSettingsSearchIndex = (
           (setting: SettingDefinition) =>
             setting.isAvailable?.(availability) ?? true
         )
-        .map((setting) => {
+        .map((setting: SettingDefinition) => {
           const target = toSettingsTarget(page, setting.key);
 
           return {
             id: target,
             page,
+            shortcutGroup: setting.shortcutGroup,
             target,
             // A setting is found by its page's name and keywords too, so an
             // account's display name finds that account's settings.

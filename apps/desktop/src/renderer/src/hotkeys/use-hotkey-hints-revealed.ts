@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
 
 import { useIsHotkeyScopeActive } from "@/hotkeys/app-hotkeys-provider";
-import { getHotkeyModifierKey } from "@/hotkeys/commands";
+import { getHotkeyModifierKey } from "@/hotkeys/bindings";
 import type { HotkeyPlatform } from "@/hotkeys/commands";
 
 /**

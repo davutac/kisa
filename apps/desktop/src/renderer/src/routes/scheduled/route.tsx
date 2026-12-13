@@ -12,7 +12,7 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
-import { useHotkeyLayer } from "@/hotkeys";
+import { useHotkey, useHotkeyLayer } from "@/hotkeys";
 import { MailListRoot } from "@/primitives/mail-list-root";
 
 import ScheduledMailRow from "./-components/scheduled-mail-row";
@@ -30,14 +30,18 @@ function ScheduledListFooter({
   readonly isInitialLoading: boolean;
   readonly onRetry: () => void;
 }) {
+  const reload = useHotkey("scheduled.reload");
+
   if (error !== undefined) {
     return (
       <div className="bg-popover text-popover-foreground absolute right-4 bottom-4 left-4 z-20 flex items-center justify-center gap-2 rounded-md px-3 py-2 shadow-sm">
         <output className="text-destructive block text-xs">{error}</output>
         <Button
+          aria-keyshortcuts={reload.aria}
           disabled={isInitialLoading}
           onClick={onRetry}
           size="xs"
+          title={reload.title("Try again")}
           type="button"
           variant="secondary"
         >
@@ -130,9 +134,7 @@ function ScheduledRoute() {
               error={error}
               hasMore={rowCount === -1}
               isInitialLoading={isInitialLoading}
-              onRetry={() => {
-                void reload();
-              }}
+              onRetry={reload}
             />
           }
           aria-label="Scheduled emails"

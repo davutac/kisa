@@ -20,6 +20,7 @@ import type {
   HotkeyScope,
   LayerRegistration,
 } from "@/hotkeys/layer-model";
+import { watchHotkeyOverrides } from "@/hotkeys/preferences";
 
 interface AppHotkeysContextValue {
   readonly isScopeActive: (scope: HotkeyScope) => boolean;
@@ -49,6 +50,8 @@ export const AppHotkeysProvider = ({
   >([]);
 
   const activationCounterRef = useRef(0);
+
+  useEffect(watchHotkeyOverrides, []);
 
   const registerLayer = useCallback((id: string, layer: HotkeyLayer): void => {
     activationCounterRef.current += 1;

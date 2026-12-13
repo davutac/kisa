@@ -10,6 +10,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { useAiModelSelection } from "@/hooks/use-ai-model-selection";
+import { HotkeyHint, useAppCommand, useHotkey } from "@/hotkeys";
 import { runWithCleanup } from "@/lib/run-with-cleanup";
 import { getAiApi } from "@/platform/desktop";
 
@@ -26,10 +27,7 @@ const ThreadCategorizeButton = ({
   const { isLoading, label: modelLabel, selection } = useAiModelSelection();
   const [isCategorizing, setIsCategorizing] = useState(false);
 
-  if (aiApi === undefined) {
-    return null;
-  }
-
+  const shortcut = useHotkey("thread.categorize");
   const isDisabled = isLoading || selection === null || isCategorizing;
   let tooltip = modelLabel;
 
@@ -40,6 +38,10 @@ const ThreadCategorizeButton = ({
   }
 
   const categorize = async (): Promise<void> => {
+    if (aiApi === undefined || isDisabled) {
+      return;
+    }
+
     setIsCategorizing(true);
     await runWithCleanup(
       async () => {
@@ -69,12 +71,21 @@ const ThreadCategorizeButton = ({
     );
   };
 
+  useAppCommand("thread.categorize", categorize, {
+    enabled: aiApi !== undefined && !isDisabled,
+  });
+
+  if (aiApi === undefined) {
+    return null;
+  }
+
   return (
     <Tooltip>
       <TooltipTrigger
         render={
           <Button
             aria-busy={isCategorizing}
+            aria-keyshortcuts={shortcut.aria}
             aria-label={
               selection === null
                 ? `Categorize with AI unavailable: ${modelLabel}`
@@ -94,7 +105,10 @@ const ThreadCategorizeButton = ({
           </Button>
         }
       />
-      <TooltipContent side="bottom">{tooltip}</TooltipContent>
+      <TooltipContent side="bottom">
+        {tooltip}
+        {isDisabled ? null : <HotkeyHint command="thread.categorize" />}
+      </TooltipContent>
     </Tooltip>
   );
 };

@@ -1,14 +1,17 @@
 import {
+  ChevronDownIcon,
   LoaderCircleIcon,
   MessageSquarePlusIcon,
   SendIcon,
   SparklesIcon,
-  Trash2Icon,
 } from "lucide-react";
 import { useCallback, useRef, useState } from "react";
 import type { Ref } from "react";
 
-import EmailRecipientFields from "@/components/mail/email-recipient-fields";
+import DiscardReplyButton from "@/components/mail/discard-reply-button";
+import EmailRecipientFields, {
+  useRecipientValidation,
+} from "@/components/mail/email-recipient-fields";
 import MailForwardedMessage from "@/components/mail/forwarded-message";
 import MailComposer from "@/components/mail/mail-composer";
 import MailDate from "@/components/mail/mail-date";
@@ -16,7 +19,7 @@ import MailMessageAttachments from "@/components/mail/message-attachments";
 import type { ComposerFocusHandle } from "@/components/mail/use-composer-focus";
 import { Button } from "@/components/ui/button";
 import {
-  getHotkeyAriaLabel,
+  useHotkey,
   HotkeyHint,
   useAppCommand,
   useHotkeyLayer,
@@ -24,7 +27,6 @@ import {
 import {
   primaryFooterActionClassName,
   primaryFooterHintClassName,
-  quietDestructiveClassName,
 } from "@/lib/action-hierarchy";
 import { cn } from "@/lib/utils";
 import { parseMailboxAddress } from "@/mail/address";
@@ -88,6 +90,11 @@ const MailReplyArea = ({
     threadId,
   });
 
+  const { hasInvalidRecipient, registerInvalidRecipient } =
+    useRecipientValidation();
+
+  const close = useHotkey("threadComposer.close");
+  const send = useHotkey("threadComposer.send");
   const isForward = action === "forward";
   const handleDiscard = workspace.discard;
   const handleDismissCleanVersion = workspace.dismissCleanVersion;
@@ -95,7 +102,10 @@ const MailReplyArea = ({
   const handleCreateReply = workspace.createReply;
   const handleRecipientsChange = workspace.setRecipients;
   const handleSend = workspace.send;
-  const canSend = workspace.canSend && !isReplyPopoverOpen;
+
+  const canSend =
+    workspace.canSend && !isReplyPopoverOpen && !hasInvalidRecipient;
+
   const handleSelectCleanVersion = workspace.selectCleanVersion;
 
   const handleComposerReady = useCallback(
@@ -152,11 +162,26 @@ const MailReplyArea = ({
         </span>
         <span aria-hidden="true">·</span>
         <MailDate timestamp={message.sentAt} variant="detailed" />
+        <Button
+          aria-keyshortcuts={close.aria}
+          aria-label={close.label}
+          className="ms-auto -me-2"
+          disabled={workspace.isBusy}
+          onClick={handleClose}
+          size="icon-sm"
+          title={close.title("Close and keep draft")}
+          type="button"
+          variant="ghost"
+        >
+          <ChevronDownIcon />
+        </Button>
       </div>
       <EmailRecipientFields
         accountId={accountId}
         disabled={workspace.isInputDisabled}
         onChange={handleRecipientsChange}
+        registerInvalidRecipient={registerInvalidRecipient}
+        sendCommand="threadComposer.send"
         suggestedAddresses={suggestedAddresses}
         value={workspace.recipients}
       />
@@ -207,10 +232,11 @@ const MailReplyArea = ({
           controller: workspace.outgoingAttachments,
         }}
         className="border-border divide-border min-h-48 border-t-0"
-        consumeModEnter
+        sendCommand="threadComposer.send"
         contentKey={draft.id}
         defaultValue={draft.body.html}
         disabled={workspace.isInputDisabled}
+        focusCommand="threadComposer.focusMessage"
         focusHandleRef={handleComposerReady}
         focusAtStart={workspace.composer.isEmpty}
         groupAiActions
@@ -239,21 +265,13 @@ const MailReplyArea = ({
         </>
       ) : null}
       <div className="flex shrink-0 items-center justify-between gap-2 p-2">
-        <Button
-          aria-label="Discard draft"
-          className={cn("text-muted-foreground", quietDestructiveClassName)}
-          data-agent-confirm={`Deletes this ${isForward ? "forward" : "reply"} and what it says`}
+        <DiscardReplyButton
+          command="threadComposer.discard"
           disabled={workspace.isBusy}
-          onClick={handleDiscard}
-          size="icon-lg"
-          title="Discard draft"
-          type="button"
-          variant="ghost"
-        >
-          <Trash2Icon />
-        </Button>
+          onDiscard={handleDiscard}
+        />
         <Button
-          aria-keyshortcuts={getHotkeyAriaLabel("threadComposer.send")}
+          aria-keyshortcuts={send.aria}
           className={cn("rounded-full", primaryFooterActionClassName)}
           data-agent-confirm={sendConfirmation}
           disabled={!canSend}

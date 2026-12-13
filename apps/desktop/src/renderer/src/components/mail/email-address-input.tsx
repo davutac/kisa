@@ -1,6 +1,6 @@
 import { ArrowRightIcon, XIcon } from "lucide-react";
 import type { KeyboardEvent, ReactNode, Ref } from "react";
-import { useState } from "react";
+import { useLayoutEffect, useState } from "react";
 import { flushSync } from "react-dom";
 
 import FieldErrorIndicator from "@/components/forms/field-error-indicator";
@@ -20,6 +20,8 @@ import {
 } from "@/components/ui/combobox";
 import { Kbd } from "@/components/ui/kbd";
 import { useInstanceValue } from "@/hooks/use-instance-value";
+import { matchesDeliveryCommand } from "@/hotkeys";
+import type { ComposerSendCommand } from "@/hotkeys";
 import {
   findEmailAddressSuggestions,
   mergeUniqueEmailAddresses,
@@ -37,6 +39,9 @@ interface EmailAddressInputProps {
   label: string;
   onChange: (addresses: readonly string[]) => void;
   onFocus?: () => void;
+  registerInvalidRecipient?: () => () => void;
+  sendCommand?: ComposerSendCommand;
+  shortcut?: string;
   suggestedAddresses?: readonly string[];
   value: readonly string[];
 }
@@ -70,6 +75,9 @@ const EmailAddressInput = ({
   label,
   onChange,
   onFocus,
+  registerInvalidRecipient,
+  sendCommand,
+  shortcut,
   suggestedAddresses = NO_SUGGESTED_ADDRESSES,
   value,
 }: EmailAddressInputProps) => {
@@ -78,6 +86,11 @@ const EmailAddressInput = ({
   const [isInvalid, setIsInvalid] = useState(false);
   const [isListWanted, setIsListWanted] = useState(false);
   const [highlighted, setHighlighted] = useState<string | null>(null);
+
+  useLayoutEffect(
+    () => (isInvalid ? registerInvalidRecipient?.() : undefined),
+    [isInvalid, registerInvalidRecipient]
+  );
 
   // The last answer stays, narrowed to the new draft below, until the next
   // one arrives, so the hint doesn't blink and Tab never finds a gap.
@@ -134,6 +147,10 @@ const EmailAddressInput = ({
   // Enter chooses a highlighted suggestion through the combobox; without one
   // it commits the typed text and must never submit the surrounding form.
   const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229) {
+      return;
+    }
+
     if (event.key === "Tab" && hinted !== undefined && !event.shiftKey) {
       event.preventDefault();
       add([hinted.address]);
@@ -141,35 +158,45 @@ const EmailAddressInput = ({
       return;
     }
 
-    const isEnter = event.key === "Enter";
-
-    if (!isEnter && !SEPARATOR_KEYS.has(event.key)) {
-      return;
-    }
-
-    const current = combobox.getHighlighted();
-
-    const chosen =
-      current === null || keepsTypedAddress(draft, current) ? null : current;
-
     if (event.altKey || event.ctrlKey || event.metaKey) {
-      // A chord like Mod+Enter adds what Enter would, emptying the field first
-      // so the combobox's own Enter keeps nothing and `@/hotkeys` can send.
+      if (
+        !sendCommand ||
+        !matchesDeliveryCommand(event.nativeEvent, sendCommand)
+      ) {
+        return;
+      }
+
+      if (event.repeat) {
+        event.preventDefault();
+
+        return;
+      }
+
+      // Commit only a visible suggestion or the typed address before the
+      // shortcut reads the draft. Never drop a partial recipient on Send.
       flushSync(() => {
-        if (isEnter && chosen !== null) {
-          add([chosen]);
-        } else {
-          commit(draft);
+        if (hinted) {
+          add([hinted.address]);
+        } else if (draft.trim() && !commit(draft)) {
+          event.preventDefault();
         }
       });
 
       return;
     }
 
-    if (!isEnter || chosen === null) {
-      event.preventDefault();
-      commit(draft);
+    if (event.key === "Enter") {
+      const current = combobox.getHighlighted();
+
+      if (current !== null && !keepsTypedAddress(draft, current)) {
+        return;
+      }
+    } else if (!SEPARATOR_KEYS.has(event.key)) {
+      return;
     }
+
+    event.preventDefault();
+    commit(draft);
   };
 
   return (
@@ -260,6 +287,7 @@ const EmailAddressInput = ({
           <ComboboxInput
             aria-describedby={isInvalid ? `${id}-error` : undefined}
             aria-invalid={isInvalid || undefined}
+            aria-keyshortcuts={shortcut}
             autoFocus={autoFocus}
             className={
               hinted === undefined

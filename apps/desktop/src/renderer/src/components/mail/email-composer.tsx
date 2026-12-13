@@ -1,8 +1,7 @@
 import { Placeholder } from "@tiptap/extensions";
 import { Fragment } from "@tiptap/pm/model";
-import { Plugin, PluginKey } from "@tiptap/pm/state";
 import type { EditorView } from "@tiptap/pm/view";
-import { EditorContent, Extension, useEditor } from "@tiptap/react";
+import { EditorContent, useEditor } from "@tiptap/react";
 import { StarterKit } from "@tiptap/starter-kit";
 import type { ReactNode } from "react";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -12,8 +11,14 @@ import type { ComposerInlineImage } from "@/components/mail/composer-inline-imag
 import EmailComposerToolbar from "@/components/mail/email-composer-toolbar";
 import type { ComposerFocusHandle } from "@/components/mail/use-composer-focus";
 import { toast } from "@/components/ui/toast";
+import {
+  createComposerHotkeyGuard,
+  editorShortcutAttributes,
+  focusEditor,
+} from "@/editor/composer-hotkey-guard";
 import { resetEditorHistory } from "@/editor/reset-history";
-import { matchesHotkeyCommand } from "@/hotkeys";
+import { AppCommand, useHotkey } from "@/hotkeys";
+import type { ComposerSendCommand } from "@/hotkeys";
 import { cn } from "@/lib/utils";
 import type { Account } from "@/shared/ipc/accounts";
 import type {
@@ -41,13 +46,17 @@ interface EmailComposerProps {
   ariaLabel?: string;
   autoFocus?: boolean;
   className?: string;
-  consumeModEnter?: boolean;
+  sendCommand?: ComposerSendCommand;
   contentKey?: string;
   defaultValue?: string;
   disabled?: boolean;
   editorFooter?: ReactNode;
   enableTemplateSlashMenu?: boolean;
   focusHandleRef?: (handle: ComposerFocusHandle | null) => void;
+  focusCommand?:
+    | "composer.focusMessage"
+    | "threadComposer.focusMessage"
+    | "templates.focusMessage";
   focusAtStart?: boolean;
   getInlineImagePreview?: (contentId: string) => string | null;
   loadInlineImagePreview?: (contentId: string) => Promise<string | null>;
@@ -67,42 +76,6 @@ interface EmailComposerProps {
   toolbarHeader?: ReactNode;
   toolbarActions?: ReactNode;
 }
-
-const LINE_BREAK_INPUTS = new Set(["insertLineBreak", "insertParagraph"]);
-
-// ui-sdk's shortcuts skip keys ProseMirror handled, so Send is kept from the
-// hard-break keymap unprevented, and a line break typed instead is cancelled.
-export const ComposerSendHotkeyGuard = Extension.create({
-  addProseMirrorPlugins() {
-    let isSendPress = false;
-
-    return [
-      new Plugin({
-        key: new PluginKey("composerSendHotkeyGuard"),
-        props: {
-          handleDOMEvents: {
-            beforeinput: (_view, event) => {
-              if (!(isSendPress && LINE_BREAK_INPUTS.has(event.inputType))) {
-                return false;
-              }
-
-              event.preventDefault();
-
-              return true;
-            },
-            keydown: (_view, event) => {
-              isSendPress = matchesHotkeyCommand(event, "composer.send");
-
-              return isSendPress;
-            },
-          },
-        },
-      }),
-    ];
-  },
-  name: "composerSendHotkeyGuard",
-  priority: 1000,
-});
 
 const toComposerValue = (
   editor: NonNullable<ReturnType<typeof useEditor>>
@@ -212,13 +185,14 @@ const EmailComposer = ({
   ariaLabel = "Message",
   autoFocus = false,
   className,
-  consumeModEnter = false,
+  sendCommand,
   contentKey,
   defaultValue = "",
   disabled = false,
   editorFooter,
   enableTemplateSlashMenu = false,
   enableTemplateVariables = false,
+  focusCommand,
   focusHandleRef,
   focusAtStart = false,
   getInlineImagePreview = NO_INLINE_IMAGE_PREVIEW,
@@ -238,10 +212,12 @@ const EmailComposer = ({
 }: EmailComposerProps) => {
   const contentKeyRef = useRef(contentKey);
   const [editorContent, setEditorContent] = useState(defaultValue);
+  const focus = useHotkey(focusCommand);
 
   const editorProps = useMemo(
     () => ({
       attributes: {
+        ...editorShortcutAttributes(focus.aria),
         "aria-label": ariaLabel,
         class:
           "flex-1 px-4 py-2 text-sm leading-relaxed outline-none select-text",
@@ -278,6 +254,7 @@ const EmailComposer = ({
     [
       ariaLabel,
       contentKey,
+      focus.aria,
       onComposerFiles,
       onInlineImageInsertDiscard,
       onInlineImageInsertFailure,
@@ -298,10 +275,10 @@ const EmailComposer = ({
         loadPreviewUrl: loadInlineImagePreview,
       }),
       enableTemplateVariables ? TemplateVariable : TemplateVariableDisplay,
-      ...(consumeModEnter ? [ComposerSendHotkeyGuard] : []),
+      createComposerHotkeyGuard(sendCommand),
     ],
     [
-      consumeModEnter,
+      sendCommand,
       enableTemplateVariables,
       getInlineImagePreview,
       loadInlineImagePreview,
@@ -371,6 +348,13 @@ const EmailComposer = ({
         className
       )}
     >
+      {focusCommand === undefined ? null : (
+        <AppCommand
+          command={focusCommand}
+          callback={() => focusEditor(editor)}
+          options={{ enabled: !disabled }}
+        />
+      )}
       <EditorContent
         className="flex min-h-0 flex-1 flex-col overflow-y-auto"
         data-composer-drop-target=""

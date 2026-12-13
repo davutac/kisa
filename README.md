@@ -35,7 +35,7 @@ I started Kisa when Notion announced that [Notion Mail will shut down on Septemb
 
 - **Mailbox-scale performance.** Local caching, full-text search, virtualized lists, and resumable indexing keep large mailboxes responsive.
 - **Recoverable spam.** A dedicated Spam mailbox surfaces newly classified mail without adding notifications or Inbox noise. **Report spam** moves a conversation there, with Undo, and leaves your own replies in Sent; **Not spam** returns false positives to Inbox.
-- **Keyboard-first workflow.** Switch accounts, search, compose, and navigate without the mouse.
+- **Customizable shortcuts.** Press `?` in your mailbox or open **Settings → Shortcuts** to find, change, add or remove a shortcut. Move through mail with `J` and `K`, open with `L`, and return with `H`. Press `S` to star, `E` to archive, `C` to compose or `/` to search. In a conversation, `R` replies, `A` replies to all and `F` forwards. The familiar `⌘R` or `Ctrl+R` also works, with `Shift` for Reply all. Changes apply across accounts on this device. [See the defaults and how conflicts work](docs/architecture/hotkeys.md).
 - **Undo send.** A sent message waits a few seconds, 10 by default and set in Settings, so you can take it back; quitting Kisa sends it at once.
 - **Privacy by default.** App passwords and Microsoft sign-ins are sealed in the main process and never reach the mail window, and the local database is encrypted. Message HTML is isolated, and remote images are blocked until allowed.
 - **Built for multiple accounts.** Caches, indexes, sync state, and mutations stay account-scoped, with an All Accounts view across them.
@@ -130,6 +130,8 @@ bun run build
 ## Packaging and releases
 
 Build packages with `bun run build:mac`, `bun run build:win`, or `bun run build:linux`. `bun run build:unpack` creates an unpacked app.
+
+Electron Builder packages the compiled desktop app in `out/`, runtime resources and production dependencies. Database migrations ship separately in `resources/database/drizzle`. Build output in `dist/` stays outside the app, even when the installer uses a different output directory.
 
 To build a signed production app and install it in `/Applications` on this Mac, run `scripts/install-mac.sh` (add `--notarize` to require notarization). See [macOS signing](docs/releasing/macos-signing.md#installing-a-signed-build-on-this-mac).
 

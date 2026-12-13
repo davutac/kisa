@@ -12,8 +12,7 @@ import type { SidebarRowProps } from "./sidebar-row";
 import SidebarScopeLabels from "./sidebar-scope-labels";
 
 interface ScopeMailbox {
-  /** Starred has no shortcut; All accounts finds it with `is:starred`. */
-  readonly command?: HotkeyCommandId;
+  readonly command: HotkeyCommandId;
   readonly icon: typeof SendIcon;
   readonly label: string;
   readonly mailbox: Mailbox;
@@ -21,7 +20,12 @@ interface ScopeMailbox {
 
 // No Inbox row: the account row itself opens the scope's Inbox.
 const SCOPE_MAILBOXES: readonly ScopeMailbox[] = [
-  { icon: StarIcon, label: "Starred", mailbox: "starred" },
+  {
+    command: "app.toggleStarred",
+    icon: StarIcon,
+    label: "Starred",
+    mailbox: "starred",
+  },
   { command: "app.toggleSent", icon: SendIcon, label: "Sent", mailbox: "sent" },
   {
     command: "app.toggleSpam",

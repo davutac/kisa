@@ -1,5 +1,6 @@
 import {
   DatabaseIcon,
+  KeyboardIcon,
   PlusIcon,
   Settings2Icon,
   SparklesIcon,
@@ -29,7 +30,7 @@ import type { DialogController } from "@/components/ui/dialog";
 import { Kbd } from "@/components/ui/kbd";
 import { Tabs, TabsList, TabsPanel, TabsTab } from "@/components/ui/tabs";
 import { useInstanceValue } from "@/hooks/use-instance-value";
-import { getHotkeyDisplay, useAppCommand, useHotkeyLayer } from "@/hotkeys";
+import { useAppCommand, useHotkey, useHotkeyLayer } from "@/hotkeys";
 import { cn } from "@/lib/utils";
 import { getRuntimeCapabilities } from "@/platform/desktop";
 import { useAccounts } from "@/state/accounts";
@@ -49,13 +50,12 @@ import {
 import type { SettingsPage } from "./settings-pages";
 import { buildSettingsSearchIndex, searchSettings } from "./settings-search";
 import { SettingsSearchTargetContext } from "./settings-search-target";
+import SettingsShortcutsPage from "./settings-shortcuts-page";
 
 // Each panel scrolls itself, so a new page starts at its top. Positioned,
 // so the hidden native inputs of its switches scroll with it.
 const panelClassName =
   "scroll-fade-y relative min-h-0 flex-1 overflow-y-auto px-6 pt-8 pb-12 md:px-10";
-
-const [SEARCH_KEY] = getHotkeyDisplay("settings.focusSearch").bindings;
 
 interface SettingsDialogBodyProps {
   readonly navRef: React.RefObject<HTMLDivElement | null>;
@@ -95,6 +95,9 @@ const SettingsDialogBody = ({
   const page = resolveSettingsPage(selectedPage, pages);
   const bodyRef = useRef<HTMLDivElement>(null);
   const search = useInstanceValue(createCommandController);
+  const searchHotkey = useHotkey("settings.focusSearch");
+  const [shortcutFilter, setShortcutFilter] = useState("");
+  const [shortcutView, setShortcutView] = useState("all");
   const [query, setQuery] = useState("");
   const [target, setTarget] = useState<string | null>(null);
   const [highlighted, setHighlighted] = useState<string | null>(null);
@@ -141,6 +144,8 @@ const SettingsDialogBody = ({
     }
 
     onSelectPage(result.page);
+    setShortcutFilter("");
+    setShortcutView("all");
     setQuery("");
     setHighlighted(null);
     setTarget(result.target);
@@ -177,13 +182,14 @@ const SettingsDialogBody = ({
           >
             <CommandSearch className="mx-0 mt-0">
               <CommandInput
+                aria-keyshortcuts={searchHotkey.aria}
                 aria-label="Search settings"
                 className="text-[13px]"
                 placeholder="Search"
               />
-              {isSearching ? null : (
+              {isSearching || searchHotkey.hints.length === 0 ? null : (
                 <Kbd aria-hidden="true" className="shrink-0">
-                  {SEARCH_KEY}
+                  {searchHotkey.hints[0]}
                 </Kbd>
               )}
             </CommandSearch>
@@ -198,7 +204,10 @@ const SettingsDialogBody = ({
             >
               {results.map((result) => (
                 <CommandItem
-                  className="min-h-8 text-[13px]"
+                  className={cn(
+                    "min-h-8 text-[13px]",
+                    result.shortcutGroup && "flex-col items-stretch gap-0.5"
+                  )}
                   key={result.id}
                   value={result.id}
                 >
@@ -206,8 +215,14 @@ const SettingsDialogBody = ({
                   {result.target === null ? null : (
                     <>
                       {" "}
-                      <span className="text-muted-foreground ml-auto min-w-0 shrink truncate text-xs">
+                      <span
+                        className={cn(
+                          "text-muted-foreground min-w-0 shrink truncate text-xs",
+                          !result.shortcutGroup && "ml-auto"
+                        )}
+                      >
                         {getSettingsPageLabel(result.page)}
+                        {result.shortcutGroup && ` · ${result.shortcutGroup}`}
                       </span>
                     </>
                   )}
@@ -226,6 +241,10 @@ const SettingsDialogBody = ({
               <TabsTab value="general">
                 <Settings2Icon aria-hidden="true" />
                 {PAGE_LABELS.general}
+              </TabsTab>
+              <TabsTab value="shortcuts">
+                <KeyboardIcon aria-hidden="true" />
+                {PAGE_LABELS.shortcuts}
               </TabsTab>
               {ai === undefined ? null : (
                 <TabsTab value="ai">
@@ -303,6 +322,14 @@ const SettingsDialogBody = ({
           <TabsPanel className={panelClassName} value="general">
             <SettingsGeneralPage />
           </TabsPanel>
+          <TabsPanel className="flex min-h-0 flex-1 flex-col" value="shortcuts">
+            <SettingsShortcutsPage
+              filter={shortcutFilter}
+              onFilterChange={setShortcutFilter}
+              onViewChange={setShortcutView}
+              view={shortcutView}
+            />
+          </TabsPanel>
           {ai === undefined ? null : (
             <TabsPanel className={panelClassName} value="ai">
               <SettingsAiPage />
@@ -339,8 +366,8 @@ const SettingsDialogBody = ({
 };
 
 /**
- * Settings, in a dialog over the window. A column of pages, General, AI
- * writing, Data and one per account, sits beside the selected page, under a
+ * Settings, in a dialog over the window. A column of app and account
+ * pages sits beside the selected page, under a
  * search that finds any page or setting and leads to it. The selected page is
  * kept while the window is open, so Settings reopens where it was left, and
  * only in memory, so a disconnected account's address isn't kept.
@@ -351,18 +378,35 @@ const SettingsDialog = ({
   readonly controller: DialogController;
 }) => {
   const [selectedPage, setSelectedPage] = useState<SettingsPage>("general");
+  const [startAtFilter, setStartAtFilter] = useState(false);
   const navRef = useRef<HTMLDivElement>(null);
 
+  useAppCommand("app.openShortcuts", () => {
+    setStartAtFilter(true);
+    setSelectedPage("shortcuts");
+    controller.setOpen(true, { reason: "shortcut" });
+  });
+
   return (
-    <Dialog controller={controller}>
+    <Dialog
+      controller={controller}
+      onOpenChange={(open) => {
+        if (!open) {
+          setStartAtFilter(false);
+        }
+      }}
+    >
       <DialogContent
         className="bg-background flex h-[calc(100svh-2*(var(--app-titlebar-height)+0.75rem))] max-h-[54rem] w-[calc(100vw-3rem)] max-w-6xl gap-0 overflow-hidden p-0 text-sm [-webkit-app-region:no-drag] sm:max-w-6xl"
-        // The selected page, so the arrows move between pages at once and
-        // the search is a key away.
-        initialFocus={() =>
-          navRef.current?.querySelector<HTMLElement>(
-            '[role="tab"][aria-selected="true"]'
-          )
+        // Opening Shortcuts directly starts a lookup. Ordinary Settings
+        // opens on the selected tab so arrows can change pages immediately.
+        initialFocus={
+          startAtFilter
+            ? "[data-shortcut-filter]"
+            : () =>
+                navRef.current?.querySelector<HTMLElement>(
+                  '[role="tab"][aria-selected="true"]'
+                )
         }
         showCloseButton={false}
       >

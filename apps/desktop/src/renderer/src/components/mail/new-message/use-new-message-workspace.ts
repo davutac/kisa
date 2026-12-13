@@ -10,10 +10,11 @@ import { useStore } from "zustand";
 
 import { useConfirm } from "@/components/confirm-dialog";
 import type { EmailComposerValue } from "@/components/mail/email-composer";
+import { useRecipientValidation } from "@/components/mail/email-recipient-fields";
 import { useComposerFocus } from "@/components/mail/use-composer-focus";
 import { useOutgoingAttachments } from "@/components/mail/use-outgoing-attachments";
 import { toast } from "@/components/ui/toast";
-import { getHotkeyDisplay, useAppCommand } from "@/hotkeys";
+import { useAppCommand } from "@/hotkeys";
 import { runWithCleanup } from "@/lib/run-with-cleanup";
 import {
   changeNewMailDraftAccount,
@@ -96,6 +97,9 @@ export const useNewMessageWorkspace = ({
   onScheduledEditChange?: (session: ScheduledMailEditSession) => void;
   scheduledEdit?: ScheduledMailEditSession;
 }) => {
+  const { hasInvalidRecipient, registerInvalidRecipient } =
+    useRecipientValidation();
+
   const accountId = useNewMessageStore((state) => state.accountId);
   const composer = useNewMessageStore((state) => state.composer);
   const draftId = useNewMessageStore((state) => state.draftId);
@@ -246,6 +250,7 @@ export const useNewMessageWorkspace = ({
     !isScheduledEdit && stashCommandAction === "stash" && !isBusy;
 
   const canSend =
+    !hasInvalidRecipient &&
     mailApi !== undefined &&
     selectedAccountId.length > 0 &&
     currentDraft.to.length > 0 &&
@@ -769,6 +774,7 @@ export const useNewMessageWorkspace = ({
     leave,
     outgoingAttachments,
     prepareToLeave,
+    registerInvalidRecipient,
     removeSignature,
     restoreSignature,
     scheduled: {
@@ -785,7 +791,6 @@ export const useNewMessageWorkspace = ({
     selectCleanVersion: cleanup.selectVersion,
     selectedAccountId,
     send,
-    sendDisplay: getHotkeyDisplay("composer.send"),
     signature,
     stashCurrentDraft,
     stashPickerTriggerRef,

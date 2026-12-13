@@ -27,11 +27,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Kbd, KbdGroup } from "@/components/ui/kbd";
-import {
-  getHotkeyAriaLabel,
-  getHotkeyDisplay,
-  useHotkeyLayer,
-} from "@/hotkeys";
+import { useHotkey, useHotkeyLayer } from "@/hotkeys";
 import { cn } from "@/lib/utils";
 import { parseMailboxAddress } from "@/mail/address";
 import {
@@ -167,6 +163,7 @@ const MailSearchCommandBarBody = ({
   readonly inputRef: RefObject<HTMLInputElement | null>;
   readonly onDismiss: () => void;
 }) => {
+  const search = useHotkey("app.searchMail");
   const { accountIds } = useMailboxAccountScope();
 
   const scope = {
@@ -333,8 +330,8 @@ const MailSearchCommandBarBody = ({
           ))}
         </div>
         <CommandInput
-          aria-keyshortcuts={getHotkeyAriaLabel("app.searchMail")}
-          aria-label={getHotkeyDisplay("app.searchMail").label}
+          aria-keyshortcuts={search.aria}
+          aria-label={search.label}
           className="h-14 min-w-24 text-base"
           onEscape={onDismiss}
           onKeyDown={(event) => {

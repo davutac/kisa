@@ -13,7 +13,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { getHotkeyAriaLabel, getHotkeyDisplay, HotkeyHint } from "@/hotkeys";
+import { useHotkey, HotkeyHint } from "@/hotkeys";
 import type { HotkeyCommandId } from "@/hotkeys";
 
 interface AiComposerButtonProps {
@@ -46,12 +46,12 @@ const AiComposerButton = ({
   popover,
   workingLabel,
 }: AiComposerButtonProps) => {
-  const display = getHotkeyDisplay(command);
+  const display = useHotkey(command);
 
   const button = (
     <Button
       aria-busy={isWorking}
-      aria-keyshortcuts={getHotkeyAriaLabel(command)}
+      aria-keyshortcuts={display.aria}
       aria-label={display.label}
       disabled={popover === undefined ? disabled : undefined}
       focusableWhenDisabled

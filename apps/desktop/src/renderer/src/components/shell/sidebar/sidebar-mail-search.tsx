@@ -11,12 +11,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import {
-  getHotkeyAriaLabel,
-  getHotkeyDisplay,
-  HotkeyHint,
-  useAppCommand,
-} from "@/hotkeys";
+import { useHotkey, HotkeyHint, useAppCommand } from "@/hotkeys";
 import { cn } from "@/lib/utils";
 import { createMailSearchQuery, formatSearchQuery } from "@/mail/search-query";
 import type { SearchQuery } from "@/mail/search-query";
@@ -51,7 +46,8 @@ const SidebarMailSearch = ({
   const [isBarOpen, setIsBarOpen] = useState(false);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const previousPathRef = useRef(pathname);
-  const display = getHotkeyDisplay("app.searchMail");
+  const display = useHotkey("app.searchMail");
+  const clearResults = useHotkey("mailbox.clearSearch");
   const queryText = formatSearchQuery(query);
 
   useAppCommand("app.searchMail", () => setIsBarOpen(true));
@@ -93,6 +89,8 @@ const SidebarMailSearch = ({
     });
   };
 
+  useAppCommand("mailbox.clearSearch", clear, { enabled: isShowingResults });
+
   return (
     <div className="flex h-8 w-full items-center gap-1">
       <div
@@ -105,7 +103,7 @@ const SidebarMailSearch = ({
           <TooltipTrigger
             render={
               <Button
-                aria-keyshortcuts={getHotkeyAriaLabel("app.searchMail")}
+                aria-keyshortcuts={display.aria}
                 aria-label={
                   isShowingResults ? `Edit search ${queryText}` : undefined
                 }
@@ -136,10 +134,12 @@ const SidebarMailSearch = ({
         </Tooltip>
         {isShowingResults ? (
           <Button
+            aria-keyshortcuts={clearResults.aria}
             aria-label="Clear search results"
             className="text-muted-foreground hover:text-foreground mr-0.5 shrink-0"
             onClick={clear}
             size="icon-sm"
+            title={clearResults.title()}
             type="button"
             variant="ghost"
           >

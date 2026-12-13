@@ -15,11 +15,25 @@ export const parseEmailAddressList = (value: string): readonly string[] => {
     .map((token) => token.trim())
     .filter((token) => token.length > 0);
 
-  const addresses = tokens.map((token) => extractEmailAddresses(token));
+  // A delivery shortcut can commit the address and send in one press.
+  // Never extract and silently send to a substring of a mistyped recipient.
+  const addresses: string[] = [];
 
-  return addresses.every((matches) => matches.length === 1)
-    ? addresses.flat()
-    : [];
+  for (const token of tokens) {
+    const [address, extra] = extractEmailAddresses(token);
+
+    if (
+      !address ||
+      extra ||
+      !(token === address || token.endsWith(`<${address}>`))
+    ) {
+      return [];
+    }
+
+    addresses.push(address);
+  }
+
+  return addresses;
 };
 
 export const mergeUniqueEmailAddresses = (

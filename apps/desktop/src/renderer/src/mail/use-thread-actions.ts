@@ -16,6 +16,7 @@ import type {
   ThreadActionPlan,
   ThreadActionPorts,
 } from "./thread-action-runner";
+import { selectionLimitMessage } from "./thread-selection";
 
 export interface ThreadActionTarget {
   accountId: string;
@@ -43,6 +44,7 @@ export interface ThreadActions {
   /** Only conversations in the Inbox, so Undo returns only what left it. */
   bulkArchive: (threads: readonly MailThreadRequest[]) => void;
   bulkDeleteForever: (threads: readonly MailThreadRequest[]) => void;
+  bulkNotSpam: (threads: readonly MailThreadRequest[]) => void;
   bulkReportSpam: (threads: readonly MailThreadRequest[]) => void;
   bulkSetLabel: (
     threads: readonly MailThreadRequest[],
@@ -79,6 +81,7 @@ const NO_THREAD_ACTIONS: ThreadActions = {
   archive: doNothing,
   bulkArchive: doNothing,
   bulkDeleteForever: doNothing,
+  bulkNotSpam: doNothing,
   bulkReportSpam: doNothing,
   bulkSetLabel: doNothing,
   bulkSetReadState: doNothing,
@@ -151,6 +154,19 @@ export const useThreadActions = ({
       threads: readonly MailThreadRequest[],
       plan: Omit<ThreadActionPlan, "send" | "threads">
     ): void => {
+      // Check manual selections too, before showing optimistic changes.
+      const problem = selectionLimitMessage(threads.length);
+
+      if (problem) {
+        toast.error(problem);
+
+        return;
+      }
+
+      if (threads.length === 0) {
+        return;
+      }
+
       const requests = threads.map(toRequest);
 
       run({
@@ -228,6 +244,18 @@ export const useThreadActions = ({
           change: { kind: "deleteForever" },
           failureMessage: "Some conversations were not deleted",
           message: "Conversations permanently deleted",
+        });
+      },
+      bulkNotSpam: (threads) => {
+        runBulk(threads, {
+          change: { kind: "moveToInbox" },
+          failureMessage: "Some conversations could not be marked as not spam",
+          message: "Marked conversations as not spam",
+          undo: {
+            change: { kind: "moveToSpam" },
+            failureMessage: "Could not move the conversations back to spam",
+            undoneMessage: "Moved conversations back to spam",
+          },
         });
       },
       bulkReportSpam: (threads) => {

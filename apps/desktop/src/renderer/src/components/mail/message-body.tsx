@@ -11,6 +11,7 @@ import {
 import { useTheme } from "@/components/shell/theme-provider";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toast";
+import { connectMessageFrame, useAppCommand, useHotkey } from "@/hotkeys";
 import { cn } from "@/lib/utils";
 import { adaptToDarkSurface } from "@/mail/email-dark-surface";
 import {
@@ -37,6 +38,7 @@ interface MailMessageBodyProps {
   // Called when the user presses in the sender's document, whose events never
   // reach the app's own.
   onFramePointerDown?: () => void;
+  selected?: boolean;
 }
 
 interface EmailFrameLayoutElement {
@@ -91,16 +93,85 @@ export const resizeEmailFrame = (frame: EmailFrameLayout): void => {
   }
 };
 
+const MessageBodyActions = ({
+  canChooseColors,
+  copyMessageBody,
+  lightSurface,
+  selected,
+  showsOwnColors,
+  toggleColors,
+}: {
+  readonly canChooseColors: boolean;
+  readonly copyMessageBody: () => Promise<void>;
+  readonly lightSurface: boolean;
+  readonly selected: boolean;
+  readonly showsOwnColors: boolean;
+  readonly toggleColors: () => void;
+}) => {
+  const colorsLabel = showsOwnColors
+    ? "Adapt colors to dark mode"
+    : "Show original colors";
+
+  const iconClassName = lightSurface
+    ? "text-black hover:bg-black/10 hover:text-black dark:hover:bg-black/10"
+    : "text-muted-foreground";
+
+  const copy = useHotkey(selected ? "thread.copyMessage" : undefined);
+
+  const colors = useHotkey(
+    selected && canChooseColors ? "thread.toggleMessageColors" : undefined
+  );
+
+  useAppCommand("thread.copyMessage", copyMessageBody, { enabled: selected });
+  useAppCommand("thread.toggleMessageColors", toggleColors, {
+    enabled: selected && canChooseColors,
+  });
+
+  return (
+    <>
+      <Button
+        aria-keyshortcuts={copy.aria}
+        aria-label="Copy message body"
+        className={cn("absolute top-2 right-2 z-10", iconClassName)}
+        onClick={() => {
+          void copyMessageBody();
+        }}
+        size="icon-sm"
+        title={copy.title("Copy message body")}
+        type="button"
+        variant="ghost"
+      >
+        <CopyIcon />
+      </Button>
+      {canChooseColors ? (
+        <Button
+          aria-keyshortcuts={colors.aria}
+          aria-label={colorsLabel}
+          className={cn("absolute top-9 right-2 z-10", iconClassName)}
+          onClick={toggleColors}
+          size="icon-sm"
+          title={colors.title(colorsLabel)}
+          type="button"
+          variant="ghost"
+        >
+          {showsOwnColors ? <MoonIcon /> : <SunIcon />}
+        </Button>
+      ) : null}
+    </>
+  );
+};
+
 const MailMessageBody = ({
   allowRemoteImages,
   body,
   copyText,
   fallbackText,
   onFramePointerDown,
+  selected = false,
 }: MailMessageBodyProps) => {
   const emailFrameRef = useRef<HTMLIFrameElement | null>(null);
   const onPointerDownRef = useRef(onFramePointerDown);
-  const resizeObserver = useRef<ResizeObserver | null>(null);
+  const releaseFrame = useRef<(() => void) | null>(null);
   const { resolvedTheme } = useTheme();
   const hasOwnColors = body.html !== undefined && htmlHasOwnColors(body.html);
 
@@ -149,10 +220,6 @@ const MailMessageBody = ({
     resolvedTheme === "dark" &&
     (showsOwnColors || !lightSurface);
 
-  const colorsLabel = showsOwnColors
-    ? "Adapt colors to dark mode"
-    : "Show original colors";
-
   const copyMessageBody = useCallback(async (): Promise<void> => {
     const text = resolveMessageBodyCopyText(
       copyText ?? body.text,
@@ -172,15 +239,16 @@ const MailMessageBody = ({
     onPointerDownRef.current = onFramePointerDown;
   }, [onFramePointerDown]);
 
-  // One listener for every document the frame holds: preparing a document
-  // twice adds it once, and a replaced document drops it along with itself.
+  // The frame can be prepared both when parsed and when all images load.
+  // Keep the pointer, focus and sizing listeners with the same document.
   const handleFramePointerDown = useCallback((): void => {
     onPointerDownRef.current?.();
   }, []);
 
   const prepareEmailFrame = useCallback(
     (frame: HTMLIFrameElement): void => {
-      resizeObserver.current?.disconnect();
+      releaseFrame.current?.();
+      releaseFrame.current = null;
 
       const documentElement = frame.contentDocument?.documentElement;
       const frameBody = frame.contentDocument?.body;
@@ -209,15 +277,23 @@ const MailMessageBody = ({
         setLightDocument(emailDocument);
       }
 
-      frameBody.ownerDocument.addEventListener(
-        "pointerdown",
-        handleFramePointerDown
-      );
+      const doc = frameBody.ownerDocument;
+
+      const disconnect = onPointerDownRef.current
+        ? connectMessageFrame(frame)
+        : undefined;
+
+      doc.addEventListener("pointerdown", handleFramePointerDown);
 
       const observer = new ResizeObserver(() => resizeEmailFrame(frame));
       observer.observe(documentElement);
       observer.observe(frameBody);
-      resizeObserver.current = observer;
+      releaseFrame.current = () => {
+        observer.disconnect();
+        doc.removeEventListener("pointerdown", handleFramePointerDown);
+        disconnect?.();
+      };
+
       resizeEmailFrame(frame);
     },
     [adaptsToDark, emailDocument, handleFramePointerDown, hasDarkRule]
@@ -251,54 +327,21 @@ const MailMessageBody = ({
 
     return () => {
       cancelAnimationFrame(request);
+      releaseFrame.current?.();
+      releaseFrame.current = null;
     };
   }, [emailDocument, prepareEmailFrame]);
 
-  useEffect(
-    () => () => {
-      resizeObserver.current?.disconnect();
-    },
-    []
-  );
-
   return (
     <div className="bg-card relative min-w-0">
-      <Button
-        aria-label="Copy message body"
-        className={cn(
-          "absolute top-2 right-2 z-10",
-          lightSurface
-            ? "text-black hover:bg-black/10 hover:text-black dark:hover:bg-black/10"
-            : "text-muted-foreground"
-        )}
-        onClick={() => {
-          void copyMessageBody();
-        }}
-        size="icon-sm"
-        title="Copy message body"
-        type="button"
-        variant="ghost"
-      >
-        <CopyIcon />
-      </Button>
-      {canChooseColors ? (
-        <Button
-          aria-label={colorsLabel}
-          className={cn(
-            "absolute top-9 right-2 z-10",
-            lightSurface
-              ? "text-black hover:bg-black/10 hover:text-black dark:hover:bg-black/10"
-              : "text-muted-foreground"
-          )}
-          onClick={() => setShowsOwnColors((shows) => !shows)}
-          size="icon-sm"
-          title={colorsLabel}
-          type="button"
-          variant="ghost"
-        >
-          {showsOwnColors ? <MoonIcon /> : <SunIcon />}
-        </Button>
-      ) : null}
+      <MessageBodyActions
+        canChooseColors={canChooseColors}
+        copyMessageBody={copyMessageBody}
+        lightSurface={lightSurface}
+        selected={selected}
+        showsOwnColors={showsOwnColors}
+        toggleColors={() => setShowsOwnColors((shows) => !shows)}
+      />
       {emailDocument === undefined ? (
         <div className="p-4 pr-12 text-sm leading-relaxed wrap-break-word whitespace-pre-wrap select-text">
           {body.text ?? fallbackText}

@@ -25,6 +25,7 @@ interface MailRowCellProps {
   readonly isHovered: boolean;
   readonly isSelected: boolean;
   readonly openLabel: string;
+  readonly openShortcut?: string;
 }
 
 export const MailRowCell = ({
@@ -36,6 +37,7 @@ export const MailRowCell = ({
   isHovered,
   isSelected,
   openLabel,
+  openShortcut,
 }: MailRowCellProps) => {
   const reduceMotion = useReducedMotionConfig();
 
@@ -62,6 +64,7 @@ export const MailRowCell = ({
       >
         <MailListOpen
           aria-disabled={disabled}
+          aria-keyshortcuts={openShortcut}
           aria-label={openLabel}
           className="absolute inset-0 z-0 text-left outline-none"
         />

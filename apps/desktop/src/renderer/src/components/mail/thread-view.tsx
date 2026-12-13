@@ -18,6 +18,7 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty";
 import { Spinner } from "@/components/ui/spinner";
+import { useAppCommand, useHotkey } from "@/hotkeys";
 import { hasStarredLabel } from "@/mail/label";
 import {
   canArchiveThread,
@@ -58,19 +59,29 @@ const ThreadError = ({
   closeLabel: string;
   message: string;
   onClose: () => void;
-}) => (
-  <Empty className="min-h-0 flex-1 border-0">
-    <EmptyHeader>
-      <EmptyMedia variant="icon">
-        <MailOpenIcon />
-      </EmptyMedia>
-      <EmptyTitle>{message}</EmptyTitle>
-      <Button onClick={onClose} type="button" variant="outline">
-        {closeLabel}
-      </Button>
-    </EmptyHeader>
-  </Empty>
-);
+}) => {
+  const close = useHotkey("thread.close");
+
+  return (
+    <Empty className="min-h-0 flex-1 border-0">
+      <EmptyHeader>
+        <EmptyMedia variant="icon">
+          <MailOpenIcon />
+        </EmptyMedia>
+        <EmptyTitle>{message}</EmptyTitle>
+        <Button
+          aria-keyshortcuts={close.aria}
+          onClick={onClose}
+          title={close.title(closeLabel)}
+          type="button"
+          variant="outline"
+        >
+          {closeLabel}
+        </Button>
+      </EmptyHeader>
+    </Empty>
+  );
+};
 
 /**
  * Fills the main window's content titlebar for an open conversation: its
@@ -191,11 +202,13 @@ const MailThreadContent = ({
   // Each applies only where it can change something; the commands follow the
   // buttons, so a key never acts on what its button doesn't offer.
   const commands = {
+    isUnread,
     onArchive: canArchiveThread(thread.places) ? handleArchive : undefined,
     onDeleteForever: onDeleteThreadForever,
     onMoveToInbox: hasArchivedMessage(thread.places, thread.messages)
       ? handleMoveToInbox
       : undefined,
+    onNotSpam: isSpam ? handleNotSpam : undefined,
     onPopOut: onPopOutThread,
     onReportSpam:
       canReportThreadSpam(thread.places) && hasReceivedMessage(thread.messages)
@@ -208,11 +221,8 @@ const MailThreadContent = ({
 
   const actions = {
     ...commands,
-    isSpam,
     isStarred,
-    isUnread,
     latestAt: latestMessage?.sentAt,
-    onNotSpam: handleNotSpam,
     subject: thread.subject,
   };
 
@@ -228,7 +238,7 @@ const MailThreadContent = ({
 
   return (
     <section className="relative flex w-full min-w-0 flex-col gap-px px-4 pb-4">
-      <MailThreadCommands {...commands} onClose={onClose} />
+      <MailThreadCommands {...commands} />
       {Titlebar === undefined ? (
         <>
           <MailThreadHeader
@@ -278,6 +288,9 @@ const MailThreadView = ({
   titlebar: Titlebar,
 }: MailThreadViewProps) => {
   const state = useMailThread(accountId, threadId);
+
+  // The reader can be left immediately, even while offline or waiting for mail.
+  useAppCommand("thread.close", onClose);
 
   if (state.status === "loading") {
     return (

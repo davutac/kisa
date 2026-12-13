@@ -16,7 +16,7 @@ import { useThreadDraft } from "@/components/mail/use-thread-draft";
 import { useThreadMessageNavigation } from "@/components/mail/use-thread-message-navigation";
 import { Accordion } from "@/components/ui/accordion";
 import { useInstanceValue } from "@/hooks/use-instance-value";
-import { useAppCommand } from "@/hotkeys";
+import { useAppCommand, useHotkey } from "@/hotkeys";
 import { getThreadEmailAddresses, parseMailboxAddress } from "@/mail/address";
 import { isForwardSubject } from "@/mail/quoted-text";
 import { shouldShowReplyAll } from "@/mail/reply-recipients";
@@ -38,6 +38,8 @@ interface NonEmptyMailThreadConversationProps extends MailThreadConversationProp
 // store toggles it and selects it. `contents` keeps the messages in the
 // conversation's own flex layout.
 const MessageAccordion = ({ children }: { readonly children: ReactNode }) => {
+  const toggleAll = useHotkey("thread.toggleAllMessages");
+
   const expandedMessageIds = useThreadConversationStore(
     (state) => state.expandedMessageIds
   );
@@ -50,6 +52,7 @@ const MessageAccordion = ({ children }: { readonly children: ReactNode }) => {
 
   return (
     <Accordion
+      aria-keyshortcuts={toggleAll.aria}
       aria-label="Messages"
       className="contents"
       multiple

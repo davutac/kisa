@@ -8,7 +8,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { getHotkeyAriaLabel, getHotkeyDisplay, HotkeyHint } from "@/hotkeys";
+import { useHotkey, HotkeyHint } from "@/hotkeys";
 
 /**
  * Opens the Settings dialog from the sidebar footer. The shell owns the
@@ -19,7 +19,7 @@ const SidebarSettingsButton = ({
 }: {
   readonly controller: DialogController;
 }) => {
-  const display = getHotkeyDisplay("app.openSettings");
+  const display = useHotkey("app.openSettings");
 
   return (
     <Tooltip>
@@ -29,7 +29,7 @@ const SidebarSettingsButton = ({
             controller={controller}
             render={
               <Button
-                aria-keyshortcuts={getHotkeyAriaLabel("app.openSettings")}
+                aria-keyshortcuts={display.aria}
                 aria-label={display.label}
                 className="text-muted-foreground hover:text-foreground"
                 size="icon-lg"

@@ -4,7 +4,7 @@ import { retainMailboxThreadsSnapshotsForAccounts } from "@/mail/mailbox-cache";
 import type { MailboxPlace } from "@/mail/mailbox-place";
 import { requestMailboxReload } from "@/mail/mailbox-reload";
 import { useAccounts } from "@/state/accounts";
-import { useIsMailSearchActive } from "@/state/mail-search";
+import { useIsMailSearchActive, useMailSearchStore } from "@/state/mail-search";
 import { useMailboxStore } from "@/state/mailbox";
 
 export interface MailboxNavigation {
@@ -12,6 +12,8 @@ export interface MailboxNavigation {
   openAccount: (accountEmail: string) => void;
   /** Shows the combined inbox, reloading it when already shown. */
   openAllAccounts: () => void;
+  /** Returns to the current scope's Inbox, leaving any search results. */
+  openInbox: () => void;
   /** Shows one mailbox or label for an account, or every account with `null`. */
   openMailbox: (accountId: string | null, mailbox: MailboxPlace) => void;
 }
@@ -32,6 +34,7 @@ export const useMailboxNavigation = (): MailboxNavigation => {
   const selectInbox = useMailboxStore((state) => state.selectInbox);
   const selectMailbox = useMailboxStore((state) => state.selectMailbox);
   const isMailSearchActive = useIsMailSearchActive();
+  const exitSearch = useMailSearchStore((state) => state.exit);
   const isMailboxRoute = pathname === "/";
 
   const showMailbox = (): void => {
@@ -70,40 +73,41 @@ export const useMailboxNavigation = (): MailboxNavigation => {
     selectInbox(accountId);
   };
 
+  const openScope = (accountId: string | null): void => {
+    if (isReadingOverInbox(accountId)) {
+      closeThread();
+
+      return;
+    }
+
+    if (!isMailSearchActive && isShowingInbox(accountId)) {
+      requestMailboxReload();
+
+      return;
+    }
+
+    retainScope(accountId);
+    selectAccountScope(accountId);
+    showMailbox();
+  };
+
   return {
-    openAccount: (accountEmail) => {
-      if (isReadingOverInbox(accountEmail)) {
-        closeThread();
+    openAccount: openScope,
+    openAllAccounts: () => openScope(null),
+    openInbox: () => {
+      const current = accounts.some(({ email }) => email === selectedAccountId)
+        ? selectedAccountId
+        : null;
+
+      if (isMailSearchActive) {
+        exitSearch();
+        selectInbox(current);
+        showMailbox();
 
         return;
       }
 
-      if (!isMailSearchActive && isShowingInbox(accountEmail)) {
-        requestMailboxReload();
-
-        return;
-      }
-
-      retainScope(accountEmail);
-      selectAccountScope(accountEmail);
-      showMailbox();
-    },
-    openAllAccounts: () => {
-      if (isReadingOverInbox(null)) {
-        closeThread();
-
-        return;
-      }
-
-      if (!isMailSearchActive && isShowingInbox(null)) {
-        requestMailboxReload();
-
-        return;
-      }
-
-      retainScope(null);
-      selectAccountScope(null);
-      showMailbox();
+      openScope(current);
     },
     openMailbox: (accountId, nextMailbox) => {
       if (accountId !== selectedAccountId) {

@@ -31,7 +31,7 @@ import {
 import type { MenuController } from "@/components/ui/menu";
 import { TimeInput } from "@/components/ui/time-input";
 import { useInstanceValue } from "@/hooks/use-instance-value";
-import { getHotkeyAriaLabel, getHotkeyDisplay } from "@/hotkeys";
+import { useHotkey } from "@/hotkeys";
 import {
   formatScheduledAt,
   getInitialCustomSchedule,
@@ -206,7 +206,7 @@ const ScheduleSendMenu = ({
       ? "Schedule send"
       : `Selected send time: ${formatScheduledAt(selectedScheduledAt)}`;
 
-  const scheduleDisplay = getHotkeyDisplay("composer.schedule");
+  const scheduleDisplay = useHotkey("composer.schedule");
 
   return (
     <>
@@ -231,7 +231,7 @@ const ScheduleSendMenu = ({
             <Button
               aria-keyshortcuts={
                 selectedScheduledAt === undefined
-                  ? getHotkeyAriaLabel("composer.schedule")
+                  ? scheduleDisplay.aria
                   : undefined
               }
               aria-label={triggerLabel}
@@ -239,7 +239,7 @@ const ScheduleSendMenu = ({
               size="icon"
               title={
                 selectedScheduledAt === undefined
-                  ? `${triggerLabel} (${scheduleDisplay.bindings[0]})`
+                  ? scheduleDisplay.title(triggerLabel)
                   : triggerLabel
               }
               type="button"

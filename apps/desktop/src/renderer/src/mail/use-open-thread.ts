@@ -25,7 +25,10 @@ const openThreadWindow = async (
   reportError: (message: string) => void
 ): Promise<void> => {
   try {
-    const reply = await windowApi.openThread(thread);
+    const reply = await windowApi.openThread({
+      accountId: thread.accountId,
+      threadId: thread.threadId,
+    });
 
     if (!reply.ok) {
       reportError(reply.error);
@@ -69,9 +72,12 @@ export const useOpenThread = () => {
   const windowApi = getWindowApi();
 
   return useCallback(
-    (thread) =>
+    (thread: ThreadSelection, location?: ThreadOpeningLocation) =>
       openThreadWithPreference(thread, {
-        alwaysOpenInNewWindow,
+        alwaysOpenInNewWindow:
+          location === undefined
+            ? alwaysOpenInNewWindow
+            : location === "window",
         closeInline,
         openInline,
         reportError: toast.error,

@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import NewMessageStashPicker from "@/components/mail/new-message-stash-picker";
 import { PageTitlebar } from "@/components/shell/page-titlebar";
 import { Button } from "@/components/ui/button";
-import { getHotkeyAriaLabel, getHotkeyDisplay } from "@/hotkeys";
+import { useHotkey } from "@/hotkeys";
 import { getScheduledDueCheckDelay } from "@/scheduled/schedule-time";
 import type { MailDraft } from "@/shared/ipc/mail";
 
@@ -68,17 +68,17 @@ const ScheduledEmailTitle = ({
   readonly onBack: () => void;
 }) => {
   const subject = useNewMessageStore((state) => state.subject.trim());
-  const closeDisplay = getHotkeyDisplay("composer.close");
+  const closeDisplay = useHotkey("composer.close");
 
   return (
     <span className="flex items-center gap-2">
       <Button
-        aria-keyshortcuts={getHotkeyAriaLabel("composer.close")}
+        aria-keyshortcuts={closeDisplay.aria}
         aria-label="Back to Scheduled"
         className="app-titlebar-interactive text-muted-foreground hover:text-foreground h-auto rounded-sm border-0 p-0 text-[length:inherit] leading-[inherit] font-normal transition-colors hover:no-underline focus-visible:ring-inset active:not-aria-[haspopup]:scale-100 data-disabled:opacity-100 @max-[11rem]/page-title:size-6"
         disabled={disabled}
         onClick={onBack}
-        title={`Back to Scheduled (${closeDisplay.bindings[0]})`}
+        title={closeDisplay.title("Back to Scheduled")}
         type="button"
         variant="link"
       >
@@ -124,7 +124,6 @@ const NewMessageTitlebar = ({
   const subject = useNewMessageStore((state) => state.subject);
   const { isEdit, scheduledAt } = workspace.scheduled;
   const isOverdue = useIsScheduledSendOverdue(isEdit ? scheduledAt : undefined);
-  const [sendBinding] = workspace.sendDisplay.bindings;
 
   const handleDiscardStash = (draft: MailDraft): void => {
     void workspace.discardStash(draft);
@@ -182,7 +181,6 @@ const NewMessageTitlebar = ({
         onSend={handleSend}
         onStash={handleStash}
         scheduled={workspace.scheduled}
-        sendShortcutLabel={`${workspace.sendDisplay.label} (${sendBinding})`}
         stashPicker={
           !isEdit && workspace.availableStashes.length > 0 ? (
             <NewMessageStashPicker

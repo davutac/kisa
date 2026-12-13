@@ -2,7 +2,12 @@
  * A page of the Settings dialog. Each connected account has its own page,
  * keyed by its address, so two accounts never share one.
  */
-export type SettingsPage = "ai" | "data" | "general" | `account:${string}`;
+export type SettingsPage =
+  | "ai"
+  | "data"
+  | "general"
+  | "shortcuts"
+  | `account:${string}`;
 
 const ACCOUNT_PAGE_PREFIX = "account:";
 
@@ -13,11 +18,12 @@ export const APP_SETTINGS_PAGE_LABELS = {
   ai: "AI writing",
   data: "Data",
   general: "General",
+  shortcuts: "Shortcuts",
 } as const satisfies Record<Exclude<SettingsPage, `account:${string}`>, string>;
 
 /** An account's page is named by the account's address. */
 export const getSettingsPageLabel = (page: SettingsPage): string =>
-  page === "ai" || page === "data" || page === "general"
+  page === "ai" || page === "data" || page === "general" || page === "shortcuts"
     ? APP_SETTINGS_PAGE_LABELS[page]
     : page.slice(ACCOUNT_PAGE_PREFIX.length);
 
@@ -34,6 +40,7 @@ export const listSettingsPages = ({
   hasData,
 }: SettingsPageAvailability): readonly SettingsPage[] => [
   "general",
+  "shortcuts",
   ...(hasAi ? (["ai"] as const) : []),
   ...(hasData ? (["data"] as const) : []),
   ...accountIds.map(toAccountSettingsPage),

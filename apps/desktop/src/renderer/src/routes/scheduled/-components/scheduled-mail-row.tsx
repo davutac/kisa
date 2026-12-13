@@ -25,7 +25,7 @@ import {
 } from "@/components/ui/item";
 import { useCalendar } from "@/hooks/use-calendar";
 import type { Calendar } from "@/hooks/use-calendar";
-import { getHotkeyAriaLabel, getHotkeyDisplay } from "@/hotkeys";
+import { useHotkey } from "@/hotkeys";
 import { quietDestructiveClassName } from "@/lib/action-hierarchy";
 import { easeInOut } from "@/lib/motion";
 import { cn } from "@/lib/utils";
@@ -82,40 +82,42 @@ const ScheduledMailQuickAction = ({
   isRevealed,
   onCancel,
   onDiscard,
+  showShortcuts,
   subject,
 }: {
   readonly disabled: boolean;
   readonly isRevealed: boolean;
   readonly onCancel: () => void;
   readonly onDiscard: () => void;
+  readonly showShortcuts: boolean;
   readonly subject: string;
 }) => {
-  const cancelDisplay = getHotkeyDisplay("scheduled.cancel");
-  const discardDisplay = getHotkeyDisplay("scheduled.discard");
+  const cancelDisplay = useHotkey("scheduled.cancel");
+  const discardDisplay = useHotkey("scheduled.discard");
 
   return (
     <MailRowActions isRevealed={isRevealed}>
       <Button
-        aria-keyshortcuts={getHotkeyAriaLabel("scheduled.cancel")}
+        aria-keyshortcuts={showShortcuts ? cancelDisplay.aria : undefined}
         aria-label={`Cancel schedule for ${subject} and move it to Stash`}
         className={mailActionClassName}
         disabled={disabled}
         onClick={onCancel}
         size="icon"
-        title={`Cancel schedule and move to Stash (${cancelDisplay.bindings[0]})`}
+        title={showShortcuts ? cancelDisplay.title() : cancelDisplay.label}
         type="button"
         variant="ghost"
       >
         <ArchiveRestoreIcon />
       </Button>
       <Button
-        aria-keyshortcuts={getHotkeyAriaLabel("scheduled.discard")}
+        aria-keyshortcuts={showShortcuts ? discardDisplay.aria : undefined}
         aria-label={`Discard scheduled email: ${subject}`}
         className={cn(mailActionClassName, quietDestructiveClassName)}
         disabled={disabled}
         onClick={onDiscard}
         size="icon"
-        title={`Discard scheduled email (${discardDisplay.bindings[0]})`}
+        title={showShortcuts ? discardDisplay.title() : discardDisplay.label}
         type="button"
         variant="ghost"
       >
@@ -169,6 +171,8 @@ const ScheduledMailRow = ({
 
   const canOpen = item.deliveryState !== "sending";
   const areQuickActionsRevealed = selected || isHovered;
+  const showShortcuts = selected && canOpen && isPresent;
+  const open = useHotkey(showShortcuts ? "scheduled.open" : undefined);
 
   return (
     // A row fading out after main canceled or discarded it is inert, so a
@@ -217,6 +221,7 @@ const ScheduledMailRow = ({
           isHovered={isHovered}
           isSelected={selected}
           openLabel={`Edit scheduled email: ${subject}, from ${item.accountId}, to ${recipientLabel}, ${deliverySummary}`}
+          openShortcut={open.aria}
         >
           <ItemHeader className="min-w-0 basis-auto justify-start gap-2">
             <ItemTitle
@@ -267,10 +272,11 @@ const ScheduledMailRow = ({
           )}
         </MailRowCell>
         <ScheduledMailQuickAction
-          disabled={item.deliveryState === "sending"}
+          disabled={!canOpen}
           isRevealed={areQuickActionsRevealed}
           onCancel={() => onCancel(item)}
           onDiscard={() => onDiscard(item)}
+          showShortcuts={showShortcuts}
           subject={subject}
         />
       </m.div>

@@ -14,7 +14,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { getHotkeyAriaLabel, getHotkeyDisplay, HotkeyHint } from "@/hotkeys";
+import { useHotkey, HotkeyHint } from "@/hotkeys";
 
 import type { ShellHistoryNavigation } from "./use-shell-history";
 
@@ -29,14 +29,14 @@ const HistoryButton = ({
   readonly command: "app.navigateBack" | "app.navigateForward";
   readonly onGo: () => void;
 }) => {
-  const display = getHotkeyDisplay(command);
+  const display = useHotkey(command);
 
   return (
     <Tooltip>
       <TooltipTrigger
         render={
           <Button
-            aria-keyshortcuts={getHotkeyAriaLabel(command)}
+            aria-keyshortcuts={display.aria}
             aria-label={display.label}
             className="text-muted-foreground hover:text-foreground"
             disabled={!canGo}
@@ -92,6 +92,7 @@ export const SidebarToggleButton = ({
   readonly isSidebarOpen: boolean;
   readonly onToggle: () => void;
 }) => {
+  const sidebar = useHotkey("app.toggleSidebar");
   const label = isSidebarOpen ? "Hide sidebar" : "Show sidebar";
 
   return (
@@ -99,7 +100,7 @@ export const SidebarToggleButton = ({
       <TooltipTrigger
         render={
           <Button
-            aria-keyshortcuts={getHotkeyAriaLabel("app.toggleSidebar")}
+            aria-keyshortcuts={sidebar.aria}
             aria-label={label}
             className="text-muted-foreground hover:text-foreground"
             onClick={onToggle}
@@ -142,7 +143,8 @@ export const NewMessageButton = ({
   readonly onToggle: () => void;
   readonly placement: "sidebar" | "titlebar";
 }) => {
-  const display = getHotkeyDisplay("app.composeMessage");
+  const command = isOpen ? "composer.close" : "app.composeMessage";
+  const display = useHotkey(command);
   const isInSidebar = placement === "sidebar";
 
   return (
@@ -150,8 +152,8 @@ export const NewMessageButton = ({
       <TooltipTrigger
         render={
           <Toggle
-            aria-keyshortcuts={getHotkeyAriaLabel("app.composeMessage")}
-            aria-label={display.label}
+            aria-keyshortcuts={display.aria}
+            aria-label="New email"
             className={
               isInSidebar
                 ? "not-data-pressed:text-muted-foreground not-data-pressed:hover:text-foreground data-pressed:bg-sidebar-accent"
@@ -169,8 +171,8 @@ export const NewMessageButton = ({
         }
       />
       <TooltipContent className="flex items-center gap-2" side="bottom">
-        {display.label}
-        <HotkeyHint command="app.composeMessage" />
+        {isOpen ? "Close new email" : display.label}
+        <HotkeyHint command={command} />
       </TooltipContent>
     </Tooltip>
   );

@@ -99,7 +99,6 @@ const NewMessagePageContent = ({
   const handleRemoveSignature = workspace.removeSignature;
   const handleRestoreSignature = workspace.restoreSignature;
   const handleSelectCleanVersion = workspace.selectCleanVersion;
-  const handleSend = workspace.send;
   const handleSubjectChange = workspace.updateSubject;
   const { prepareToLeave } = workspace;
 
@@ -129,9 +128,8 @@ const NewMessagePageContent = ({
     };
   }, [getElement, initialFocusTarget]);
 
-  // Escape in an open menu, picker, or slash menu closes only that popup:
-  // TanStack yields Escape to ARIA popups, and the registry skips a key the
-  // editor already handled.
+  // A menu or picker gets Escape first. The registry skips a key the
+  // editor already handled, including one that dismissed its slash menu.
   useAppCommand(
     "composer.close",
     () => {
@@ -142,7 +140,7 @@ const NewMessagePageContent = ({
     }
   );
   // A scheduled email's Discard deletes it for good; its titlebar button
-  // owns `Mod+D` there.
+  // owns the discard shortcut there.
   useAppCommand(
     "composer.discard",
     () => {
@@ -172,7 +170,7 @@ const NewMessagePageContent = ({
         onRemoveSignature={handleRemoveSignature}
         onRestoreSignature={handleRestoreSignature}
         onSelectCleanVersion={handleSelectCleanVersion}
-        onSend={handleSend}
+        registerInvalidRecipient={workspace.registerInvalidRecipient}
         onSubjectChange={handleSubjectChange}
         outgoingAttachments={workspace.outgoingAttachments}
         scheduled={workspace.scheduled}

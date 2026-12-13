@@ -21,6 +21,14 @@ export const useThreadMessageNavigation = (
 
   const openMessage = useThreadConversationStore((state) => state.openMessage);
 
+  const toggleMessage = useThreadConversationStore(
+    (state) => state.toggleMessage
+  );
+
+  const toggleAllMessages = useThreadConversationStore(
+    (state) => state.toggleAllMessages
+  );
+
   const reconcileMessages = useThreadConversationStore(
     (state) => state.reconcileMessages
   );
@@ -34,11 +42,19 @@ export const useThreadMessageNavigation = (
     reconcileMessages(messageIds);
   }, [messageIds, reconcileMessages]);
 
-  const focusMessage = useCallback((messageId: string): void => {
-    requestAnimationFrame(() => {
-      messageHeaderRefs.current.get(messageId)?.focus({ preventScroll: true });
-    });
-  }, []);
+  const focusMessage = useCallback(
+    (messageId: string, reveal = false): void => {
+      requestAnimationFrame(() => {
+        const header = messageHeaderRefs.current.get(messageId);
+        header?.focus({ preventScroll: true });
+
+        if (reveal) {
+          header?.scrollIntoView({ behavior: "instant", block: "nearest" });
+        }
+      });
+    },
+    []
+  );
 
   const registerMessageHeader = useCallback(
     (messageId: string, header: HTMLButtonElement | null): void => {
@@ -96,6 +112,18 @@ export const useThreadMessageNavigation = (
     ]
   );
 
+  useAppCommand("thread.toggleMessage", () => {
+    if (isSelectedMessageExpanded) {
+      toggleMessage(selectedMessageId);
+      focusMessage(selectedMessageId, true);
+    } else {
+      openAndFocusMessage(selectedMessageId);
+    }
+  });
+  useAppCommand("thread.toggleAllMessages", () => {
+    toggleAllMessages(messageIds);
+    focusMessage(selectedMessageId, true);
+  });
   useAppCommand("thread.nextMessage", () => moveSelection(1), {
     enabled: messageIds.length > 0,
   });

@@ -256,9 +256,14 @@ export const MailBulkThreadMutationOperation = Schema.Union([
 export type MailBulkThreadMutationOperation =
   typeof MailBulkThreadMutationOperation.Type;
 
+/** The largest selection main accepts in one bulk action. */
+export const MAX_BULK_THREADS = 5000;
+
 export const MailBulkThreadMutationRequest = Schema.Struct({
   operation: MailBulkThreadMutationOperation,
-  threads: Schema.Array(MailThreadRequest),
+  threads: Schema.Array(MailThreadRequest).check(
+    Schema.isBetweenLength(1, MAX_BULK_THREADS)
+  ),
 });
 
 export type MailBulkThreadMutationRequest =
