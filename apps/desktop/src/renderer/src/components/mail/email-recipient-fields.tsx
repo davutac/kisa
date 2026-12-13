@@ -3,7 +3,6 @@ import { useId, useState } from "react";
 
 import EmailAddressInput from "@/components/mail/email-address-input";
 import { InputGroupButton } from "@/components/ui/input-group";
-import { cn } from "@/lib/utils";
 
 export interface EmailRecipients {
   bcc: readonly string[];
@@ -15,10 +14,7 @@ interface EmailRecipientFieldsProps {
   accountId: string;
   actions?: ReactNode;
   autoFocus?: boolean;
-  className?: string;
   disabled?: boolean;
-  /** Restyles each recipient row. */
-  fieldClassName?: string;
   inputRefs?: Partial<Record<RecipientField, Ref<HTMLInputElement>>>;
   onChange: (recipients: EmailRecipients) => void;
   resetKey?: string;
@@ -34,9 +30,7 @@ const EmailRecipientFields = ({
   accountId,
   actions,
   autoFocus = false,
-  className,
   disabled = false,
-  fieldClassName,
   inputRefs,
   onChange,
   resetKey,
@@ -68,7 +62,6 @@ const EmailRecipientFields = ({
     <EmailAddressInput
       accountId={accountId}
       autoFocus={autoFocus && field === "to"}
-      className={fieldClassName}
       actions={
         field === "to" ? (
           <>
@@ -107,7 +100,7 @@ const EmailRecipientFields = ({
   );
 
   return (
-    <div className={cn("flex flex-col gap-px", className)}>
+    <div className="flex shrink-0 flex-col">
       {renderField("to", "To")}
       {isCcVisible ? renderField("cc", "Cc") : null}
       {isBccVisible ? renderField("bcc", "Bcc") : null}

@@ -72,14 +72,14 @@ const TemplateEditor = ({
 
   return (
     <form
-      className="flex min-w-0 flex-1 flex-col gap-px overflow-hidden px-2 pt-1 pb-2"
+      className="flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto"
       id={TEMPLATE_EDITOR_FORM_ID}
       onSubmit={(event) => {
         event.preventDefault();
         void onSave();
       }}
     >
-      <div className="bg-card flex min-w-0 shrink-0 items-center gap-2 rounded-t-lg py-3 pr-3 pl-4">
+      <div className="bg-card flex min-w-0 shrink-0 items-center gap-2 border-b py-3 pr-3 pl-4">
         <InputGroup
           className={cn(
             "h-auto min-w-0 flex-1 rounded-none border-0 bg-transparent dark:bg-transparent",
@@ -93,7 +93,7 @@ const TemplateEditor = ({
             aria-invalid={nameError === undefined ? undefined : true}
             aria-label="Name"
             autoFocus={isCreating}
-            className="aria-invalid:text-destructive placeholder:text-muted-foreground h-8 px-0 text-lg font-semibold aria-invalid:border-0 md:text-lg"
+            className="aria-invalid:text-destructive placeholder:text-muted-foreground h-8 px-0 text-lg font-semibold tracking-tight aria-invalid:border-0 md:text-lg"
             id="template-name"
             onChange={(event) => onNameChange(event.currentTarget.value)}
             placeholder="Template name"
@@ -139,7 +139,6 @@ const TemplateEditor = ({
       />
       <EmailRecipientFields
         accountId={draft.accountId ?? ""}
-        className="shrink-0"
         onChange={onRecipientsChange}
         resetKey={contentKey}
         value={{ bcc: draft.bcc, cc: draft.cc, to: draft.to }}
@@ -147,7 +146,7 @@ const TemplateEditor = ({
       {/* `email-composer` scopes the variable-chip styles to this row. */}
       <InputGroup
         className={cn(
-          "email-composer bg-card dark:bg-card h-9 shrink-0 rounded-none border-0 px-4",
+          "email-composer bg-card dark:bg-card h-10 shrink-0 rounded-none border-0 px-4",
           FIELD_GROUP_FOCUS_RESET
         )}
       >
@@ -170,7 +169,7 @@ const TemplateEditor = ({
       </InputGroup>
       <EmailComposer
         ariaLabel="Template body"
-        className="min-h-48 flex-1 rounded-b-lg border-0"
+        className="border-border divide-border min-h-40 flex-1 border-b-0"
         contentKey={contentKey}
         defaultValue={draft.body.html}
         enableTemplateVariables

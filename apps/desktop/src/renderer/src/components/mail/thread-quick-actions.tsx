@@ -6,19 +6,18 @@ import {
   StarIcon,
   Trash2Icon,
 } from "lucide-react";
-import { m, useReducedMotionConfig } from "motion/react";
 
+import {
+  MAIL_ACTION_COLUMN_WIDTH,
+  mailActionClassName,
+  MailRowActions,
+} from "@/components/mail/mail-row";
 import { Button } from "@/components/ui/button";
 import { Toggle } from "@/components/ui/toggle";
 import { getHotkeyAriaLabel, getHotkeyDisplay } from "@/hotkeys";
 import type { HotkeyCommandId } from "@/hotkeys";
 import { quietDestructiveClassName } from "@/lib/action-hierarchy";
-import { MOTION_EASE, NO_MOTION } from "@/lib/motion";
 import { cn } from "@/lib/utils";
-import { MailListActions } from "@/primitives/mail-list";
-
-/** Width of each action column uncovered by the thread row. */
-const MAIL_THREAD_QUICK_ACTION_COLUMN_WIDTH = 48;
 
 interface QuickActionPresence {
   readonly hasArchive: boolean;
@@ -47,19 +46,7 @@ const getQuickActionColumns = ({
 
 export const getMailThreadQuickActionsWidth = (
   presence: QuickActionPresence
-): number =>
-  MAIL_THREAD_QUICK_ACTION_COLUMN_WIDTH * getQuickActionColumns(presence).count;
-
-const quickActionsVariants = {
-  idle: { opacity: 0 },
-  revealed: { opacity: 1 },
-};
-
-const quickActionClassName =
-  "h-auto w-full min-w-0 rounded-none text-muted-foreground";
-
-// The first column reaches under the row's edge, so its icons start past it.
-const overlappingQuickActionClassName = `${quickActionClassName} pl-3`;
+): number => MAIL_ACTION_COLUMN_WIDTH * getQuickActionColumns(presence).count;
 
 /** The keys a revealed row's action answers to, only while the row has focus. */
 const shortcutOf = (hotkeysEnabled: boolean, command: HotkeyCommandId) =>
@@ -74,10 +61,6 @@ const titleOf = (
     ? `${label} (${getHotkeyDisplay(command).bindings.join(" / ")})`
     : label;
 
-/**
- * In one column every action is under the row's edge; in two, only the first
- * column's. A column's lone action fills its height.
- */
 const getColumnClassNames = (
   columns: ReturnType<typeof getQuickActionColumns>
 ) => {
@@ -85,18 +68,14 @@ const getColumnClassNames = (
 
   return {
     first: cn(
-      overlappingQuickActionClassName,
+      mailActionClassName,
       isTwoColumns && columns.first === 1 && "row-span-2"
     ),
-    grid: cn(
-      Math.max(columns.first, columns.second) > 1
-        ? "grid-rows-2"
-        : "grid-rows-1",
-      isTwoColumns ? "w-27 grid-cols-[60px_48px]" : "w-15 grid-cols-[60px]"
+    singleRow: Math.max(columns.first, columns.second) === 1,
+    second: cn(
+      mailActionClassName,
+      isTwoColumns && columns.second === 1 && "row-span-2"
     ),
-    second: isTwoColumns
-      ? cn(quickActionClassName, columns.second === 1 && "row-span-2")
-      : overlappingQuickActionClassName,
   };
 };
 
@@ -175,7 +154,7 @@ const QuickActionSecondary = ({
         "mailbox.toggleThreadStar"
       )}
     >
-      <StarIcon className="group-data-pressed/button:fill-current" />
+      <StarIcon className="group-data-pressed/button:text-mail-star group-data-pressed/button:fill-current" />
     </Toggle>
   );
 };
@@ -209,7 +188,6 @@ const MailThreadQuickActions = ({
   onTrash,
   subject,
 }: MailThreadQuickActionsProps) => {
-  const shouldReduceMotion = useReducedMotionConfig();
   const destructiveAction = onDeleteForever ?? onTrash;
 
   const destructive = getDestructiveCopy(
@@ -227,24 +205,9 @@ const MailThreadQuickActions = ({
   );
 
   return (
-    // Parked behind the row: the row slides off it rather than the other way
-    // round, and `inert` keeps the covered buttons out of the focus order.
-    <MailListActions
-      className={cn(
-        "bg-card absolute inset-y-0 right-0 z-0 grid grid-flow-col overflow-hidden",
-        columnClassNames.grid
-      )}
-      inert={!isRevealed}
-      render={
-        <m.div
-          transition={
-            shouldReduceMotion
-              ? NO_MOTION
-              : { delay: 0.05, duration: 0.18, ease: MOTION_EASE }
-          }
-          variants={quickActionsVariants}
-        />
-      }
+    <MailRowActions
+      isRevealed={isRevealed}
+      singleRow={columnClassNames.singleRow}
     >
       <Button
         aria-keyshortcuts={shortcutOf(
@@ -306,7 +269,7 @@ const MailThreadQuickActions = ({
           <Trash2Icon />
         </Button>
       )}
-    </MailListActions>
+    </MailRowActions>
   );
 };
 

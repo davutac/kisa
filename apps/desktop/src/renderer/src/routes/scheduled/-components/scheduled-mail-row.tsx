@@ -7,14 +7,18 @@ import {
 import { m, useIsPresent, useReducedMotionConfig } from "motion/react";
 import { useState } from "react";
 
-import { MailAttachmentSummaryPill } from "@/components/mail/attachment-pill";
+import AccountChip from "@/components/accounts/account-chip";
+import { MailRowAttachments } from "@/components/mail/attachment-list";
 import MailDate from "@/components/mail/mail-date";
-import { Badge } from "@/components/ui/badge";
+import {
+  MAIL_ACTION_COLUMN_WIDTH,
+  mailActionClassName,
+  MailRowActions,
+  MailRowCell,
+} from "@/components/mail/mail-row";
 import { Button } from "@/components/ui/button";
 import {
-  Item,
   ItemActions,
-  ItemContent,
   ItemDescription,
   ItemHeader,
   ItemTitle,
@@ -23,29 +27,16 @@ import { useCalendar } from "@/hooks/use-calendar";
 import type { Calendar } from "@/hooks/use-calendar";
 import { getHotkeyAriaLabel, getHotkeyDisplay } from "@/hotkeys";
 import { quietDestructiveClassName } from "@/lib/action-hierarchy";
-import { easeInOut, NO_MOTION } from "@/lib/motion";
+import { easeInOut } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import { formatExactMailDate, formatMailDate } from "@/mail/mail-date";
-import {
-  MailListActions,
-  MailListCell,
-  MailListOpen,
-  MailListRow,
-} from "@/primitives/mail-list";
+import { MailListRow } from "@/primitives/mail-list";
 import {
   getScheduledMailAttentionCopy,
   getScheduledMailKey,
   getScheduledRecipientSummary,
 } from "@/scheduled/scheduled-mail-view";
 import type { ScheduledMailSummary } from "@/shared/ipc/scheduled-mail";
-
-const SCHEDULED_MAIL_QUICK_ACTION_WIDTH = 48;
-const VISIBLE_ATTACHMENT_COUNT = 3;
-
-const quickActionVariants = {
-  idle: { opacity: 0 },
-  revealed: { opacity: 1 },
-};
 
 const getDeliveryNotice = (
   item: ScheduledMailSummary,
@@ -99,31 +90,15 @@ const ScheduledMailQuickAction = ({
   readonly onDiscard: () => void;
   readonly subject: string;
 }) => {
-  const shouldReduceMotion = useReducedMotionConfig();
   const cancelDisplay = getHotkeyDisplay("scheduled.cancel");
   const discardDisplay = getHotkeyDisplay("scheduled.discard");
 
   return (
-    // Like mailbox thread actions, this stays parked behind the opaque row.
-    // `inert` keeps its covered button out of the focus order.
-    <MailListActions
-      className="bg-card absolute inset-y-0 right-0 z-0 grid w-15 grid-cols-[60px] grid-rows-2 overflow-hidden"
-      inert={!isRevealed}
-      render={
-        <m.div
-          animate={isRevealed ? "revealed" : "idle"}
-          initial={false}
-          transition={
-            shouldReduceMotion ? NO_MOTION : { ...easeInOut(0.18), delay: 0.05 }
-          }
-          variants={quickActionVariants}
-        />
-      }
-    >
+    <MailRowActions isRevealed={isRevealed}>
       <Button
         aria-keyshortcuts={getHotkeyAriaLabel("scheduled.cancel")}
         aria-label={`Cancel schedule for ${subject} and move it to Stash`}
-        className="text-muted-foreground hover:bg-muted/60 hover:text-foreground h-auto w-full min-w-0 rounded-none pl-3"
+        className={mailActionClassName}
         disabled={disabled}
         onClick={onCancel}
         size="icon"
@@ -136,10 +111,7 @@ const ScheduledMailQuickAction = ({
       <Button
         aria-keyshortcuts={getHotkeyAriaLabel("scheduled.discard")}
         aria-label={`Discard scheduled email: ${subject}`}
-        className={cn(
-          "text-muted-foreground h-auto w-full min-w-0 rounded-none pl-3",
-          quietDestructiveClassName
-        )}
+        className={cn(mailActionClassName, quietDestructiveClassName)}
         disabled={disabled}
         onClick={onDiscard}
         size="icon"
@@ -149,95 +121,7 @@ const ScheduledMailQuickAction = ({
       >
         <Trash2Icon />
       </Button>
-    </MailListActions>
-  );
-};
-
-const ScheduledMailDetails = ({
-  deliveryNotice,
-  item,
-  recipientLabel,
-  subject,
-}: {
-  readonly deliveryNotice: string | null;
-  readonly item: ScheduledMailSummary;
-  readonly recipientLabel: string;
-  readonly subject: string;
-}) => {
-  const visibleAttachments = item.attachments.slice(
-    0,
-    VISIBLE_ATTACHMENT_COUNT
-  );
-
-  const hiddenAttachmentCount =
-    item.attachments.length - visibleAttachments.length;
-
-  return (
-    <ItemContent className="pointer-events-none relative z-10 min-w-0 gap-1">
-      <ItemHeader className="min-w-0 flex-wrap justify-start gap-x-4 gap-y-1">
-        <ItemTitle
-          className="max-w-full min-w-0 gap-1.5 overflow-hidden text-xs"
-          title={`To ${recipientLabel}`}
-        >
-          <span className="text-muted-foreground shrink-0">To</span>
-          <span className="text-foreground/80 min-w-0 truncate">
-            {recipientLabel}
-          </span>
-        </ItemTitle>
-        <ItemTitle
-          className="max-w-full min-w-0 gap-1.5 overflow-hidden text-xs"
-          title={`From ${item.accountId}`}
-        >
-          <span className="text-muted-foreground shrink-0">From</span>
-          <span className="text-foreground/80 min-w-0 truncate">
-            {item.accountId}
-          </span>
-        </ItemTitle>
-      </ItemHeader>
-      <ItemTitle className="text-foreground/80 min-w-0 truncate text-sm font-normal">
-        {subject}
-      </ItemTitle>
-      {item.preview.length === 0 ? null : (
-        <ItemDescription className="line-clamp-1 text-sm">
-          {item.preview}
-        </ItemDescription>
-      )}
-      {visibleAttachments.length === 0 ? null : (
-        <div
-          aria-label="Attachments"
-          className="flex flex-wrap items-center gap-1.5 pt-1"
-        >
-          {visibleAttachments.map((attachment, index) => (
-            <MailAttachmentSummaryPill
-              attachment={attachment}
-              key={`${attachment.filename}:${attachment.mediaType}:${index}`}
-            />
-          ))}
-          {hiddenAttachmentCount > 0 ? (
-            <Badge
-              className="bg-muted text-muted-foreground shrink-0"
-              variant="secondary"
-            >
-              <span aria-hidden="true">+{hiddenAttachmentCount}</span>
-              <span className="sr-only">
-                {hiddenAttachmentCount} more attachments
-              </span>
-            </Badge>
-          ) : null}
-        </div>
-      )}
-      {deliveryNotice === null ? null : (
-        <div
-          className={cn(
-            "text-muted-foreground flex items-center gap-1.5 pt-1 text-xs",
-            item.deliveryState === "attention" && "text-destructive"
-          )}
-        >
-          <StatusIcon item={item} />
-          {deliveryNotice}
-        </div>
-      )}
-    </ItemContent>
+    </MailRowActions>
   );
 };
 
@@ -322,44 +206,31 @@ const ScheduledMailRow = ({
           setHoveredAtRevision(quickActionResetRevision);
         }}
       >
-        <MailListCell
-          className="bg-background relative z-10"
-          render={
-            <m.div
-              animate={{
-                marginRight: areQuickActionsRevealed
-                  ? SCHEDULED_MAIL_QUICK_ACTION_WIDTH
-                  : 0,
-              }}
-              initial={false}
-              transition={shouldReduceMotion ? NO_MOTION : easeInOut(0.26)}
-            />
+        <MailRowCell
+          actionsWidth={areQuickActionsRevealed ? MAIL_ACTION_COLUMN_WIDTH : 0}
+          className={
+            item.deliveryState === "attention"
+              ? "bg-[color-mix(in_oklch,var(--card)_95%,var(--destructive))]"
+              : undefined
           }
+          disabled={!canOpen}
+          isHovered={isHovered}
+          isSelected={selected}
+          openLabel={`Edit scheduled email: ${subject}, from ${item.accountId}, to ${recipientLabel}, ${deliverySummary}`}
         >
-          <Item
-            className={cn(
-              "data-[active=true]:bg-muted/60 relative grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-4 rounded-none border-0 px-4 py-3",
-              item.deliveryState === "attention" &&
-                !(selected || isHovered) &&
-                "bg-[color-mix(in_oklch,var(--card)_95%,var(--destructive))]"
-            )}
-            data-active={selected || isHovered}
-            data-selected={selected}
-            render={<article />}
-          >
-            <MailListOpen
-              aria-disabled={!canOpen}
-              aria-label={`Edit scheduled email: ${subject}, from ${item.accountId}, to ${recipientLabel}, ${deliverySummary}`}
-              className="absolute inset-0 text-left outline-none"
-            />
-            <ScheduledMailDetails
-              deliveryNotice={deliveryNotice}
-              item={item}
-              recipientLabel={recipientLabel}
-              subject={subject}
-            />
+          <ItemHeader className="min-w-0 basis-auto justify-start gap-2">
+            <ItemTitle
+              className="min-w-0 gap-1.5 overflow-hidden text-[13px]/5"
+              title={`To ${recipientLabel}`}
+            >
+              <span className="text-muted-foreground shrink-0 font-normal">
+                To
+              </span>
+              <bdi className="min-w-0 truncate">{recipientLabel}</bdi>
+            </ItemTitle>
+            <AccountChip accountId={item.accountId} />
             <ItemActions
-              className="relative z-10 self-start pt-0.5"
+              className="pointer-events-auto ml-1 shrink-0"
               onClick={() => {
                 if (canOpen) {
                   onOpen(item);
@@ -373,8 +244,28 @@ const ScheduledMailRow = ({
                 variant="detailed"
               />
             </ItemActions>
-          </Item>
-        </MailListCell>
+          </ItemHeader>
+          <ItemTitle className="text-foreground/85 block max-w-full min-w-0 truncate text-sm/5 font-normal">
+            {subject}
+          </ItemTitle>
+          {item.preview.length === 0 ? null : (
+            <ItemDescription className="line-clamp-1 text-[13px]/5">
+              {item.preview}
+            </ItemDescription>
+          )}
+          <MailRowAttachments attachments={item.attachments} />
+          {deliveryNotice === null ? null : (
+            <div
+              className={cn(
+                "text-muted-foreground flex items-center gap-1.5 pt-1 text-xs",
+                item.deliveryState === "attention" && "text-destructive"
+              )}
+            >
+              <StatusIcon item={item} />
+              {deliveryNotice}
+            </div>
+          )}
+        </MailRowCell>
         <ScheduledMailQuickAction
           disabled={item.deliveryState === "sending"}
           isRevealed={areQuickActionsRevealed}

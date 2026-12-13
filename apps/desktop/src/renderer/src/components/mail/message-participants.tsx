@@ -18,7 +18,7 @@ interface ParticipantRowProps {
 
 const ParticipantRow = ({ emails, label }: ParticipantRowProps) => (
   <div className="flex min-w-0 items-baseline gap-2">
-    <dt className="text-muted-foreground shrink-0">{label}</dt>
+    <dt className="text-muted-foreground w-8 shrink-0 text-xs">{label}</dt>
     <dd
       className="text-muted-foreground -ml-1 flex min-w-0 truncate px-1"
       title={emails.join(", ")}
@@ -63,22 +63,26 @@ const MailMessageParticipants = ({
     senderName === undefined ? senderEmail : `${senderName} <${senderEmail}>`;
 
   return (
-    <div className={cn("items-top flex min-w-0 gap-3", className)}>
-      <Avatar aria-hidden="true">
+    <div className={cn("flex min-w-0 items-start gap-3", className)}>
+      <Avatar aria-hidden="true" className="mt-1">
         {senderImageUrl === undefined ? null : (
           <AvatarImage alt="" src={senderImageUrl} />
         )}
-        <AvatarFallback>{fallbackText}</AvatarFallback>
+        <AvatarFallback className="bg-foreground/8 text-foreground/80 font-medium">
+          {fallbackText}
+        </AvatarFallback>
       </Avatar>
-      <dl className="min-w-0 text-sm">
+      <dl className="min-w-0 text-[13px]/5">
         <div className="flex min-w-0 items-baseline gap-2">
-          <dt className="text-muted-foreground shrink-0">From</dt>
+          <dt className="text-muted-foreground w-8 shrink-0 text-xs">From</dt>
           <dd
             className="-ml-1 flex min-w-0 items-baseline gap-2 truncate px-1"
             title={senderTitle}
           >
             {senderName === undefined ? null : (
-              <span className="truncate font-medium">{senderName}</span>
+              <span className="max-w-[55%] shrink-0 truncate text-sm font-semibold">
+                {senderName}
+              </span>
             )}
             <MailCopyEmailButton
               className={cn(

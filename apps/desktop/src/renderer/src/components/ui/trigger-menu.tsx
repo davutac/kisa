@@ -5,6 +5,10 @@ import {
   TriggerMenuStatus as TriggerMenuStatusPrimitive,
 } from "@ui-sdk/react/trigger-menu";
 
+import {
+  popupItemClassName,
+  popupListClassName,
+} from "@/components/ui/popup-styles";
 import { cn } from "@/lib/utils";
 
 export {
@@ -25,7 +29,8 @@ const TriggerMenuContent = ({
   <TriggerMenuContentPrimitive
     sideOffset={sideOffset}
     className={cn(
-      "bg-popover text-popover-foreground ring-foreground/10 max-h-40 min-w-56 origin-(--transform-origin) overflow-y-auto overscroll-contain rounded-lg p-1 shadow-lg ring-1 transition-[opacity,scale] duration-100 outline-none data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0",
+      popupListClassName,
+      "max-h-40 min-w-56 overscroll-contain transition-[opacity,scale] duration-100 data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0",
       className
     )}
     {...props}
@@ -40,7 +45,8 @@ const TriggerMenuItem = <T = string,>({
 >) => (
   <TriggerMenuItemPrimitive
     className={cn(
-      "data-highlighted:bg-foreground/10 flex w-full cursor-default flex-col items-start rounded-md px-2 py-1.5 text-left outline-none select-none data-disabled:opacity-50",
+      popupItemClassName,
+      "w-full flex-col items-start gap-0 py-1.5 text-left",
       className
     )}
     {...props}

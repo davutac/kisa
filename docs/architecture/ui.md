@@ -22,6 +22,10 @@ Before writing a `role=` attribute or a key handler for a widget, look for the c
 
 ## Styling
 
+The sidebar and content pane share a background in each theme. The divider, active rows and raised surfaces distinguish their contents. Keyboard focus uses a two-pixel ring in the theme's `--ring` color. Controls at a clipped edge use an inset ring or leave room for the full outline.
+
+Menus, selects and suggestions share list and item styles in `components/ui/popup-styles.ts`. Each control owns its placement and behavior. Mail labels use `MailLabelBadge` in lists, conversations and Settings, including the color preview. Attachments share the same height and corners in incoming mail, drafts and Scheduled. The small trailing detail shows the file type in mail and the file size in the composer.
+
 - State variants (`data-open:`, `data-checked:`, `data-selected:`, `data-disabled:`…) come from `assets/utilities.css`: they match an attribute that is present unless its value is `"false"`, so they work for ui-sdk's presence attributes and for React booleans alike. The same file holds the `scroll-fade-x`, `scroll-fade-y` and `no-scrollbar` utilities.
 - `@layer ui-sdk;` is the first line of `assets/main.css`, so Tailwind's layers win over the little CSS ui-sdk adds at runtime. Every window imports that stylesheet. All three windows' Content Security Policies allow `style-src 'unsafe-inline'`, which ui-sdk's runtime styles need.
 - Style state from attributes: `data-open`, `data-closed`, `data-highlighted`, `data-checked`, `data-pressed`, `data-disabled`, `data-pending`, `data-side`, and the rest each component page lists. A part's `data-slot` is set by ui-sdk; wrappers don't set it.

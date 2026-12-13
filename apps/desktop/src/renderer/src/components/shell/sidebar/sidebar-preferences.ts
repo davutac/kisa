@@ -75,7 +75,7 @@ export const serializeExpandedScopes = (
   JSON.stringify(accountIds.filter((scope) => expandedScopes.has(scope)));
 
 /** Sidebar widths in CSS pixels. */
-export const DEFAULT_SIDEBAR_WIDTH = 240;
+export const DEFAULT_SIDEBAR_WIDTH = 264;
 
 /**
  * A floor under the measured minimum, which is wherever the sidebar's
@@ -83,7 +83,7 @@ export const DEFAULT_SIDEBAR_WIDTH = 240;
  */
 export const MIN_SIDEBAR_WIDTH = 160;
 
-/** Leaves the content column usable at the window's 520-pixel minimum. */
+/** Leaves 500 pixels for mail at the main window's 860-pixel minimum. */
 export const MAX_SIDEBAR_WIDTH = 360;
 
 export const clampSidebarWidth = (

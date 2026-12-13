@@ -110,8 +110,8 @@ const MailThreadMessage = ({
       // conversation of one message has nothing to tell apart. `isolate`
       // keeps the bar under the conversation's sticky subject.
       className={cn(
-        "relative isolate flex scroll-mt-20 flex-col gap-px overflow-hidden",
-        "before:bg-primary before:pointer-events-none before:absolute before:inset-y-0 before:left-0 before:z-10 before:w-0.5 before:opacity-0 before:transition-opacity",
+        "relative isolate flex scroll-mt-20 flex-col gap-px overflow-hidden last:rounded-b-xl",
+        "before:bg-foreground/65 before:pointer-events-none before:absolute before:inset-y-0 before:left-0 before:z-10 before:w-0.5 before:opacity-0 before:transition-opacity",
         selected && "not-only-of-type:before:opacity-100"
       )}
       render={<article />}

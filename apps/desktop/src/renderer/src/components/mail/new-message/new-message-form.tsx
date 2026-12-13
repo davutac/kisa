@@ -19,13 +19,6 @@ import { MAX_SUBJECT_LENGTH } from "@/shared/mail-subject";
 import type { ScheduledComposerControls } from "./new-message-footer";
 import { useNewMessageStore } from "./new-message-store";
 
-/**
- * From and the recipients are quiet rows on the page itself, divided by
- * hairlines, so the subject and message read as the document.
- */
-const PAGE_ROW_CLASS =
-  "min-h-10 border-b border-border bg-transparent dark:bg-transparent has-[[data-slot=input]:focus-visible]:border-border has-[[data-slot][aria-invalid=true]]:border-border";
-
 /** The subject is the page's headline, set above the message it titles. */
 const SUBJECT_GROUP_CLASS =
   "h-auto shrink-0 rounded-none border-0 bg-transparent px-4 pt-7 pb-1 shadow-none dark:bg-transparent has-[[data-slot=input]:focus-visible]:border-transparent has-[[data-slot=input]:focus-visible]:ring-0";
@@ -103,7 +96,7 @@ const NewMessageForm = ({
 
   return (
     <form
-      className="flex min-h-0 flex-1 flex-col overflow-hidden"
+      className="bg-card flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto rounded-xl border"
       onFocusCapture={handleFocusCapture}
       onSubmit={(event) => {
         event.preventDefault();
@@ -112,7 +105,6 @@ const NewMessageForm = ({
     >
       <AccountPicker
         accounts={fromAccounts}
-        className={PAGE_ROW_CLASS}
         enableHotkeys={!isEdit}
         focusRefForAccount={(email) => focus.refFor(`account:${email}`)}
         locked={isEdit}
@@ -121,8 +113,6 @@ const NewMessageForm = ({
       />
       <EmailRecipientFields
         accountId={selectedAccountId}
-        className="shrink-0"
-        fieldClassName={PAGE_ROW_CLASS}
         inputRefs={{
           bcc: focus.refFor("bcc"),
           cc: focus.refFor("cc"),

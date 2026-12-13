@@ -175,7 +175,7 @@ const SettingsDialogBody = ({
             onQueryChange={setQuery}
             query={query}
           >
-            <CommandSearch className="bg-background dark:bg-input/30 mx-0 mt-0 border">
+            <CommandSearch className="mx-0 mt-0">
               <CommandInput
                 aria-label="Search settings"
                 className="text-[13px]"

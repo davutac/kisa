@@ -143,10 +143,10 @@ const MailReplyArea = ({
   return (
     <section
       aria-label={isForward ? "Forward message" : "Reply"}
-      className="scroll-mt-20 overflow-hidden"
+      className="bg-card mt-3 scroll-mt-20 overflow-hidden rounded-xl border"
       ref={sectionRef}
     >
-      <div className="bg-card text-muted-foreground flex min-w-0 items-center gap-1.5 px-4 py-2 text-xs">
+      <div className="bg-card text-muted-foreground flex min-h-10 min-w-0 items-center gap-1.5 border-b px-4 py-2 text-xs">
         <span className="truncate">
           {isForward ? "Forwarding message from" : "Replying to"} {targetLabel}
         </span>
@@ -206,7 +206,7 @@ const MailReplyArea = ({
           command: "threadComposer.attach",
           controller: workspace.outgoingAttachments,
         }}
-        className="min-h-48"
+        className="border-border divide-border min-h-48 border-t-0"
         consumeModEnter
         contentKey={draft.id}
         defaultValue={draft.body.html}
@@ -238,27 +238,27 @@ const MailReplyArea = ({
           />
         </>
       ) : null}
-      <div className="bg-background flex shrink-0 items-stretch gap-px">
+      <div className="flex shrink-0 items-center justify-between gap-2 p-2">
         <Button
           aria-label="Discard draft"
-          className={quietDestructiveClassName}
+          className={cn("text-muted-foreground", quietDestructiveClassName)}
           data-agent-confirm={`Deletes this ${isForward ? "forward" : "reply"} and what it says`}
           disabled={workspace.isBusy}
           onClick={handleDiscard}
-          size="footer-icon"
+          size="icon-lg"
           title="Discard draft"
           type="button"
-          variant="secondary"
+          variant="ghost"
         >
           <Trash2Icon />
         </Button>
         <Button
           aria-keyshortcuts={getHotkeyAriaLabel("threadComposer.send")}
-          className={primaryFooterActionClassName}
+          className={cn("rounded-full", primaryFooterActionClassName)}
           data-agent-confirm={sendConfirmation}
           disabled={!canSend}
           onClick={handleSend}
-          size="footer"
+          size="lg"
           type="button"
           variant="default"
         >

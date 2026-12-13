@@ -89,7 +89,7 @@ const AppSidebar = ({
           minimum width is measured from where the strip ends. */}
       <WindowTitlebar
         as="div"
-        className="flex shrink-0 items-center gap-1"
+        className="flex shrink-0 items-center gap-2"
         controls="leading"
       >
         <div className="app-titlebar-interactive flex items-center">
@@ -99,17 +99,17 @@ const AppSidebar = ({
             onToggle={onToggle}
           />
         </div>
-        <span className="text-sidebar-foreground shrink-0 px-1 text-[13px] font-semibold whitespace-nowrap select-none">
+        <span className="text-foreground shrink-0 text-sm font-semibold tracking-tight whitespace-nowrap select-none">
           {APP_NAME}
         </span>
         <div
-          className="app-titlebar-interactive flex items-center"
+          className="app-titlebar-interactive ml-auto flex shrink-0 items-center"
           ref={historyButtonsRef}
         >
           <HistoryButtons history={navigation.history} />
         </div>
       </WindowTitlebar>
-      <div className="shrink-0 px-2 pt-1 pb-2">
+      <div className="shrink-0 p-2">
         <SidebarMailSearch
           actions={
             <>
@@ -128,9 +128,11 @@ const AppSidebar = ({
           onReveal={onReveal}
         />
       </div>
+      {/* Keep the first focus ring inside the clip. When the list scrolls,
+          leave enough room for a focused row to clear the edge fades. */}
       <nav
         aria-label="Mailboxes and accounts"
-        className="scroll-fade-y flex min-h-0 flex-1 flex-col gap-4 overflow-x-hidden overflow-y-auto px-2 pb-2"
+        className="scroll-fade-y flex min-h-0 flex-1 scroll-py-5 flex-col gap-4 overflow-x-hidden overflow-y-auto px-2 pt-1 pb-2 [--scroll-fade-size:0.75rem]"
       >
         <SidebarFavorites onSelect={selectMailbox} view={view} />
         {showScheduled ? (
@@ -151,7 +153,7 @@ const AppSidebar = ({
           view={view}
         />
       </nav>
-      <div className="flex shrink-0 items-center gap-1 px-2 pt-1 pb-2">
+      <div className="flex shrink-0 items-center gap-1 p-2">
         <SidebarSettingsButton controller={settingsDialog} />
         <SidebarWorkspaceButton
           command="app.openTemplates"

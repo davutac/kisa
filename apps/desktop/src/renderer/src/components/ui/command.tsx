@@ -11,6 +11,7 @@ import { renderElement } from "@ui-sdk/react/primitive";
 import type { RenderProp } from "@ui-sdk/react/primitive";
 import { SearchIcon } from "lucide-react";
 
+import { popupItemClassName } from "@/components/ui/popup-styles";
 import { cn } from "@/lib/utils";
 
 type ClassNameProps<Props> = Omit<Props, "className"> & { className?: string };
@@ -74,14 +75,14 @@ const CommandSearch = ({
     {
       "data-slot": "command-search",
       className: cn(
-        "bg-input/20 dark:bg-input/30 mx-1 mt-1 flex h-8 items-center gap-1.5 rounded-md border border-transparent px-2",
+        "bg-input/20 dark:bg-input/30 has-[:focus-visible]:ring-ring mx-1 mt-1 flex h-8 items-center gap-1.5 rounded-md border border-transparent px-2 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-inset",
         className
       ),
       children: (
         <>
           <SearchIcon
             aria-hidden="true"
-            className="size-3.5 shrink-0 opacity-50"
+            className="text-muted-foreground size-3.5 shrink-0 stroke-[1.65]"
           />
           {children}
         </>
@@ -130,7 +131,7 @@ const CommandGroupLabel = ({
 }: ClassNameProps<React.ComponentProps<typeof CommandGroupLabelPrimitive>>) => (
   <CommandGroupLabelPrimitive
     className={cn(
-      "text-muted-foreground px-2.5 py-1.5 text-xs font-medium",
+      "text-muted-foreground px-2 py-1.5 text-xs font-medium",
       className
     )}
     {...props}
@@ -143,7 +144,8 @@ const CommandItem = ({
 }: ClassNameProps<React.ComponentProps<typeof CommandItemPrimitive>>) => (
   <CommandItemPrimitive
     className={cn(
-      "group/command-item data-highlighted:bg-muted data-highlighted:text-foreground data-highlighted:*:[svg]:text-foreground relative flex min-h-7 cursor-default items-center gap-2 rounded-md px-2.5 py-1.5 text-xs/relaxed outline-hidden select-none data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-3.5",
+      popupItemClassName,
+      "group/command-item data-highlighted:*:[svg]:text-foreground",
       className
     )}
     {...props}

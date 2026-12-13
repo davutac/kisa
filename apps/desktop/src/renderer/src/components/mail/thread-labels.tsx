@@ -78,7 +78,7 @@ const ThreadLabels = ({
   return (
     <div
       className={cn(
-        "no-scrollbar bg-card flex min-w-0 scroll-mt-20 items-center gap-1 overflow-x-auto overscroll-x-contain p-4",
+        "no-scrollbar bg-card flex min-w-0 scroll-mt-20 items-center gap-1 overflow-x-auto overscroll-x-contain px-4 py-3",
         className
       )}
       ref={rowRef}
@@ -87,7 +87,7 @@ const ThreadLabels = ({
         accountId={accountId}
         empty={
           <Badge
-            className="border-muted-foreground/30 text-muted-foreground h-5 border-dashed bg-transparent"
+            className="border-muted-foreground/30 text-muted-foreground border-dashed bg-transparent text-xs"
             variant="outline"
           >
             No labels

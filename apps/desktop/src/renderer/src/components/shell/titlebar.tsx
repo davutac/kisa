@@ -61,7 +61,10 @@ const Titlebar = ({
       </div>
     )}
     {/* The slot stays draggable; controls in it opt out themselves. */}
-    <div className="flex min-w-0 flex-1 items-center" ref={slotRef} />
+    <div
+      className="@container/titlebar flex min-w-0 flex-1 items-center"
+      ref={slotRef}
+    />
     <div className="app-titlebar-interactive flex shrink-0 items-center gap-1">
       <TitlebarIndexButton />
     </div>

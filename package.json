@@ -8,19 +8,19 @@
       "packages/*"
     ],
     "catalog": {
-      "@anthropic-ai/claude-agent-sdk": "^0.3.339",
+      "@anthropic-ai/claude-agent-sdk": "^0.3.346",
       "@astrojs/check": "^0.9.12",
-      "@astrojs/react": "^7.1.9",
-      "@astrojs/sitemap": "^3.7.7",
+      "@astrojs/react": "^7.1.10",
+      "@astrojs/sitemap": "^3.7.8",
       "@base-ui/react": "^1.9.0",
-      "@effect/tsgo": "0.76.2",
+      "@effect/tsgo": "0.78.0",
       "@effect/vitest": "4.2.1",
       "@electron-toolkit/tsconfig": "^2.0.0",
       "@electron-toolkit/utils": "^4.0.0",
       "@fontsource-variable/geist": "^5.3.1",
       "@fontsource-variable/geist-mono": "^5.3.1",
       "@number-flow/react": "^0.6.2",
-      "@opencode/client": "^2.4.5",
+      "@opencode/client": "^2.5.1",
       "@rolldown/plugin-babel": "^0.3.2",
       "@tailwindcss/vite": "^4.3.5",
       "@tanstack/react-router": "^1.171.0",
@@ -33,20 +33,20 @@
       "@tiptap/react": "^3.35.2",
       "@tiptap/starter-kit": "^3.35.2",
       "@types/better-sqlite3": "^9.6.0",
-      "@types/node": "^26.6.11",
+      "@types/node": "^26.6.12",
       "@types/react": "^19.3.3",
       "@types/react-dom": "^19.3.0",
       "@vitejs/plugin-react": "^6.3.1",
-      "astro": "7.4.13",
+      "astro": "7.5.1",
       "babel-plugin-react-compiler": "^1.0.0",
       "better-sqlite3": "npm:better-sqlite3-multiple-ciphers@13.2.0",
-      "cf": "1.0.0",
+      "cf": "1.1.0",
       "class-variance-authority": "^0.7.1",
       "clsx": "^2.1.1",
       "date-fns": "^4.4.0",
       "drizzle-kit": "1.0.0-rc.6",
       "drizzle-orm": "1.0.0-rc.6",
-      "electron": "^45.6.1",
+      "electron": "^45.7.0",
       "electron-builder": "26.18.0",
       "electron-updater": "^6.8.11",
       "electron-vite": "6.0.0",
@@ -54,9 +54,9 @@
       "happy-dom": "^21.0.4",
       "husky": "^9.1.7",
       "imapflow": "2.12.2",
-      "lucide-react": "^1.89.0",
+      "lucide-react": "^1.91.0",
       "motion": "^15.0.2",
-      "nodemailer": "10.6.1",
+      "nodemailer": "10.6.6",
       "oxfmt": "^0.82.0",
       "oxlint": "1.97.0",
       "oxlint-tsgolint": "7.0.2009",
@@ -66,13 +66,13 @@
       "sharp": "^0.35.6",
       "tailwind-merge": "^3.7.3",
       "tailwindcss": "^4.3.5",
-      "tldts": "7.6.6",
+      "tldts": "7.6.8",
       "turbo": "^2.11.14",
       "typescript": "7.0.2",
       "ultracite": "8.3.2",
       "vite": "^8.4.2",
       "vitest": "^5.1.2",
-      "wrangler": "^4.172.1",
+      "wrangler": "^4.173.1",
       "zod": "^4.6.7",
       "zustand": "^5.1.0"
     },
@@ -112,13 +112,13 @@
     "ultracite": "catalog:"
   },
   "overrides": {
-    "@opencode/client@2.4.5": {
+    "@opencode/client@2.5.1": {
       "effect": "catalog:"
     },
-    "@opencode/protocol@2.4.5": {
+    "@opencode/protocol@2.5.1": {
       "effect": "catalog:"
     },
-    "@opencode/schema@2.4.5": {
+    "@opencode/schema@2.5.1": {
       "effect": "catalog:"
     }
   },

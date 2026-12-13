@@ -118,7 +118,7 @@ const settingsRowVariants = cva(
       variant: {
         default: "",
         interactive:
-          "hover:bg-muted/40 focus-visible:bg-muted/40 focus-visible:ring-2 focus-visible:ring-ring/30",
+          "hover:bg-muted/40 focus-visible:bg-muted/40 focus-visible:ring-2 focus-visible:ring-ring",
       },
     },
     defaultVariants: {

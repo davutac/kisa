@@ -38,7 +38,7 @@ const DatePicker = ({
 }: ClassNameProps<React.ComponentProps<typeof DatePickerPrimitive>>) => (
   <DatePickerPrimitive
     className={cn(
-      "bg-input/20 dark:bg-input/30 has-[[data-slot=date-picker-input]:focus-visible]:ring-ring/30 has-[[data-slot=date-picker-input][aria-invalid=true]]:ring-destructive/20 dark:has-[[data-slot=date-picker-input][aria-invalid=true]]:ring-destructive/40 flex h-7 w-full min-w-0 items-center rounded-md border border-transparent pr-0.5 transition-colors has-[[data-slot=date-picker-input]:focus-visible]:ring-2 has-[[data-slot=date-picker-input][aria-invalid=true]]:ring-2 data-disabled:opacity-50",
+      "bg-input/20 dark:bg-input/30 has-[[data-slot=date-picker-input]:focus-visible]:ring-ring has-[[data-slot=date-picker-input][aria-invalid=true]]:ring-destructive/20 dark:has-[[data-slot=date-picker-input][aria-invalid=true]]:ring-destructive/40 flex h-7 w-full min-w-0 items-center rounded-md border border-transparent pr-0.5 transition-colors has-[[data-slot=date-picker-input]:focus-visible]:ring-2 has-[[data-slot=date-picker-input][aria-invalid=true]]:ring-2 data-disabled:opacity-50",
       className
     )}
     // Like Kisa's Popover, the calendar stays open while another window has
@@ -129,7 +129,7 @@ const DatePickerContent = ({
       <CalendarWeeks>
         {(cell) => (
           <CalendarDay
-            className="hover:not-data-selected:bg-muted focus-visible:ring-ring/50 data-disabled:text-muted-foreground data-outside:text-muted-foreground data-selected:bg-primary data-selected:text-primary-foreground data-today:not-data-selected:bg-muted relative size-(--cell-size) cursor-default rounded-(--cell-radius) p-0 text-center text-xs leading-none outline-none select-none focus-visible:z-10 focus-visible:ring-[3px] data-disabled:opacity-50 data-disabled:hover:bg-transparent"
+            className="hover:not-data-selected:bg-muted focus-visible:ring-ring data-disabled:text-muted-foreground data-outside:text-muted-foreground data-selected:bg-primary data-selected:text-primary-foreground data-today:not-data-selected:bg-muted relative size-(--cell-size) cursor-default rounded-(--cell-radius) p-0 text-center text-xs leading-none outline-none select-none focus-visible:z-10 focus-visible:ring-2 data-disabled:opacity-50 data-disabled:hover:bg-transparent"
             value={cell.date}
           />
         )}

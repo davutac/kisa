@@ -6,8 +6,6 @@ import { cn } from "@/lib/utils";
 import { labelColorStyle } from "@/mail/label";
 import type { MailLabelColor } from "@/shared/ipc/mail";
 
-export type MailLabelBadgeSize = "compact" | "default";
-
 export interface MailLabelBadgeProps {
   readonly className?: string;
   readonly color?: MailLabelColor;
@@ -18,7 +16,6 @@ export interface MailLabelBadgeProps {
   readonly onClickAriaLabel?: string;
   readonly onRemove?: () => void;
   readonly removeAriaLabel?: string;
-  readonly size?: MailLabelBadgeSize;
 }
 
 // The badge's own buttons only take Kisa's Button for its behavior; these
@@ -36,7 +33,6 @@ const MailLabelBadge = ({
   onClickAriaLabel,
   onRemove,
   removeAriaLabel,
-  size = "default",
 }: MailLabelBadgeProps) => {
   const canRemove = onRemove !== undefined;
   const removeLabel = removeAriaLabel ?? `Remove ${label}`;
@@ -44,10 +40,7 @@ const MailLabelBadge = ({
   return (
     <Badge
       className={cn(
-        "bg-muted text-muted-foreground shrink-0",
-        size === "compact"
-          ? "h-4 max-w-28 px-1.5 text-[10px]"
-          : "h-5 max-w-32 px-2 text-xs",
+        "bg-muted text-muted-foreground max-w-56 text-xs",
         onClick !== undefined && "cursor-pointer",
         canRemove && "gap-0 hover:pr-1",
         className

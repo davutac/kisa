@@ -66,14 +66,14 @@ export const HistoryButtons = ({
 }) => (
   <>
     <HistoryButton canGo={canGoBack} command="app.navigateBack" onGo={goBack}>
-      <ArrowLeftIcon className="size-4 stroke-[1.8]" />
+      <ArrowLeftIcon className="size-4 stroke-[1.65]" />
     </HistoryButton>
     <HistoryButton
       canGo={canGoForward}
       command="app.navigateForward"
       onGo={goForward}
     >
-      <ArrowRightIcon className="size-4 stroke-[1.8]" />
+      <ArrowRightIcon className="size-4 stroke-[1.65]" />
     </HistoryButton>
   </>
 );
@@ -109,9 +109,9 @@ export const SidebarToggleButton = ({
             variant="ghost"
           >
             {isSidebarOpen ? (
-              <PanelLeftCloseIcon className="size-4 stroke-[1.8]" />
+              <PanelLeftCloseIcon className="size-4 stroke-[1.65]" />
             ) : (
-              <PanelLeftOpenIcon className="size-4 stroke-[1.8]" />
+              <PanelLeftOpenIcon className="size-4 stroke-[1.65]" />
             )}
           </Button>
         }
@@ -154,7 +154,7 @@ export const NewMessageButton = ({
             aria-label={display.label}
             className={
               isInSidebar
-                ? "not-data-pressed:text-muted-foreground not-data-pressed:hover:text-foreground"
+                ? "not-data-pressed:text-muted-foreground not-data-pressed:hover:text-foreground data-pressed:bg-sidebar-accent"
                 : undefined
             }
             disabled={!canOpen}
@@ -164,7 +164,7 @@ export const NewMessageButton = ({
             size={isInSidebar ? "icon-lg" : "icon"}
             variant={isInSidebar ? "ghost" : "default"}
           >
-            <SquarePenIcon className="size-4 stroke-[1.8]" />
+            <SquarePenIcon className="size-4 stroke-[1.65]" />
           </Toggle>
         }
       />

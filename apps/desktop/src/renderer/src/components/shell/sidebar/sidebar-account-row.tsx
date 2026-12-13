@@ -204,7 +204,7 @@ const SidebarAccountRow = ({
         <SortableListHandle
           aria-describedby={reorderHintId}
           aria-label={`Reorder ${account.email}`}
-          className="peer/handle group/handle focus-visible:ring-ring/50 aria-pressed:ring-ring/50 absolute top-2 left-2 z-10 grid size-4 cursor-grab touch-none place-items-center rounded-sm outline-none focus-visible:ring-2 aria-pressed:ring-2 [&_svg:not([class*='size-'])]:size-4"
+          className="peer/handle group/handle focus-visible:ring-ring aria-pressed:ring-ring absolute top-2 left-2 z-10 grid size-4 cursor-grab touch-none place-items-center rounded-sm outline-none focus-visible:ring-2 aria-pressed:ring-2 [&_svg:not([class*='size-'])]:size-4"
           onClick={(event) => {
             if (event.detail > 0) {
               select();
@@ -229,7 +229,7 @@ const SidebarAccountRow = ({
             `${account.email}${needsSignIn ? ", cannot sign in" : ""}`,
             unreadCount
           )}
-          className="peer-hover/handle:bg-sidebar-accent peer-hover/handle:text-sidebar-accent-foreground"
+          className="peer-hover/handle:bg-sidebar-accent/65 peer-hover/handle:text-sidebar-accent-foreground"
           command={command}
           icon={<span aria-hidden="true" className="size-4 shrink-0" />}
           isCurrent={

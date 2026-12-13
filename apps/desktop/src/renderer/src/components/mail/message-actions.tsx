@@ -39,7 +39,7 @@ const MailMessageActions = ({
 }: MailMessageActionsProps) => (
   <fieldset
     aria-label={`Actions for ${targetLabel}`}
-    className="bg-background flex items-stretch gap-px overflow-hidden"
+    className="mt-3 flex min-w-0 flex-wrap items-center gap-2"
   >
     {MESSAGE_ACTIONS.map(({ action, command, icon: ActionIcon }) => {
       if (action === "reply-all" && !showReplyAll) {
@@ -51,10 +51,11 @@ const MailMessageActions = ({
       return (
         <Button
           aria-keyshortcuts={getHotkeyAriaLabel(command)}
+          className="border-border rounded-full"
           disabled={disabled}
           key={action}
           onClick={() => onAction(action)}
-          size="footer"
+          size="lg"
           title={`${display.label} (${display.bindings[0]})`}
           type="button"
           variant="secondary"

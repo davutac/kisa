@@ -30,7 +30,7 @@ export const PageTitlebarContent = ({
     {/* The title stays outside the interactive group, so it drags the window
         like the rest of the strip. */}
     <h1
-      className="font-heading min-w-0 truncate text-[13px] font-medium select-none"
+      className="font-heading @container/page-title min-w-0 flex-1 truncate text-sm font-medium select-none"
       id={titleId}
     >
       {title}

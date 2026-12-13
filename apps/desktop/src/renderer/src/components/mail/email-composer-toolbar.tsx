@@ -110,10 +110,10 @@ const EmailComposerToolbar = ({
   }
 
   return (
-    <div className="flex flex-wrap items-center gap-0.5 px-2 py-1">
+    <div className="@container/tools flex flex-wrap items-center gap-0.5 px-2 py-1">
       <Toolbar
         aria-label="Formatting"
-        className="flex-wrap"
+        className="flex-wrap @max-[39rem]/tools:gap-0 @max-[22.75rem]/tools:flex-1 [&>button]:focus-visible:ring-inset @max-[39rem]/tools:[&>button]:size-6"
         disabled={disabled}
       >
         <FormatToggle
@@ -155,7 +155,8 @@ const EmailComposerToolbar = ({
           editor={editor}
           isActive={editorState.isLink}
         />
-        <ToolbarSeparator />
+        {/* Wrap between formatting groups in a narrow template editor. */}
+        <ToolbarSeparator className="@max-[22.75rem]/tools:mx-0 @max-[22.75rem]/tools:h-0 @max-[22.75rem]/tools:basis-full" />
         <FormatToggle
           label="Bulleted list"
           onToggle={() => editor.chain().focus().toggleBulletList().run()}
@@ -207,7 +208,9 @@ const EmailComposerToolbar = ({
         </FormatButton>
       </Toolbar>
       {actions === undefined ? null : (
-        <div className="ml-auto flex items-center gap-1">{actions}</div>
+        <div className="ml-auto flex items-center gap-1 @max-[22.75rem]/tools:self-end">
+          {actions}
+        </div>
       )}
     </div>
   );

@@ -17,7 +17,7 @@ const MailMessageAttachments = ({
   return (
     <section
       aria-label="Attachments"
-      className="bg-card flex flex-wrap gap-2 p-4"
+      className="bg-card flex flex-wrap gap-1.5 p-4"
     >
       <MailAttachmentList accountId={accountId} attachments={attachments} />
     </section>

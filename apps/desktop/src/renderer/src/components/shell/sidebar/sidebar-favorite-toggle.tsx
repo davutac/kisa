@@ -53,7 +53,7 @@ const SidebarFavoriteToggle = ({
               pressedVariant="ghost"
               size="icon-sm"
             >
-              <StarIcon className="group-data-pressed/button:fill-current" />
+              <StarIcon className="group-data-pressed/button:text-mail-star group-data-pressed/button:fill-current" />
             </Toggle>
           }
         />

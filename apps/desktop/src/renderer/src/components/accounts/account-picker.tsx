@@ -18,13 +18,10 @@ import {
 } from "@/hotkeys";
 import type { HotkeyCommandId } from "@/hotkeys";
 import { easeInOut, NO_MOTION } from "@/lib/motion";
-import { cn } from "@/lib/utils";
 import type { Account } from "@/shared/ipc/accounts";
 
 interface AccountPickerBaseProps {
   readonly accounts: readonly Account[];
-  /** Restyles the row, e.g. to sit on the page instead of a card. */
-  readonly className?: string;
   readonly enableHotkeys?: boolean;
   readonly focusRefForAccount?: (accountId: string) => Ref<HTMLButtonElement>;
   readonly label?: string;
@@ -141,7 +138,6 @@ const AccountOptionToggle = ({
 const AccountPicker = (props: AccountPickerProps) => {
   const {
     accounts,
-    className,
     enableHotkeys = false,
     focusRefForAccount,
     label = "From",
@@ -151,20 +147,15 @@ const AccountPicker = (props: AccountPickerProps) => {
   } = props;
 
   return (
-    <div
-      className={cn(
-        "bg-card flex min-h-9 shrink-0 items-center px-4 py-1",
-        className
-      )}
-    >
-      <span className="text-muted-foreground w-10 shrink-0 text-xs/relaxed">
+    <div className="flex min-h-10 shrink-0 items-center border-b px-4 py-1">
+      <span className="text-muted-foreground w-10 shrink-0 text-xs/relaxed font-medium">
         {label}
       </span>
       {/* Arrow keys move between accounts; a press chooses one. Locked, the
           accounts stay reachable for their tooltips but can't be chosen. */}
       <ToggleGroup
         aria-label={`${label} account`}
-        className="no-scrollbar min-w-0 overflow-x-auto"
+        className="no-scrollbar -mx-0.5 min-w-0 overflow-x-auto p-0.5"
         deselectable={false}
         disabled={locked}
         onValueChange={([next]) => {

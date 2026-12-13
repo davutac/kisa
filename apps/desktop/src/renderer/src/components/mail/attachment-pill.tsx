@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 import { getAttachmentTypeLabel } from "@/shared/attachments";
 import type { MailAttachmentSummary } from "@/shared/ipc/mail";
 
-interface MailAttachmentPresentation {
+export interface MailAttachmentPresentation {
   readonly filename: string;
   readonly mediaType: string;
 }
@@ -19,8 +19,8 @@ interface MailAttachmentPillProps {
   onClick: () => void;
 }
 
-const PILL_CLASS =
-  "bg-muted text-muted-foreground max-w-56 [&>svg]:size-2.5! [&>svg]:shrink-0";
+export const attachmentPillClassName =
+  "border-border bg-card text-foreground/80 h-6 max-w-64 gap-1.5 rounded-sm border px-2 text-xs font-medium [&>svg]:size-3! [&>svg]:shrink-0";
 
 const MailAttachmentPillContent = ({
   attachment,
@@ -40,7 +40,7 @@ const MailAttachmentPillContent = ({
       <span className="min-w-0 truncate">{attachment.filename}</span>
       <span
         aria-hidden="true"
-        className="border-border/80 text-foreground/50 shrink-0 border-l pl-2 text-[0.625rem] font-semibold tracking-wide"
+        className="border-border text-muted-foreground shrink-0 border-l pl-1.5 text-[0.625rem] font-semibold tracking-wide"
       >
         {typeLabel}
       </span>
@@ -65,8 +65,8 @@ export const MailAttachmentSummaryPill = ({
     <span
       className={cn(
         buttonVariants({ size: "sm", variant: "secondary" }),
-        PILL_CLASS,
-        "pointer-events-none"
+        attachmentPillClassName,
+        "pointer-events-none min-w-0 shrink"
       )}
       title={label}
     >
@@ -97,7 +97,7 @@ const MailAttachmentPill = ({
   return (
     <Button
       aria-label={label}
-      className={`${PILL_CLASS} pointer-events-auto`}
+      className={`${attachmentPillClassName} hover:bg-muted pointer-events-auto`}
       disabled={disabled || loading}
       onClick={onClick}
       size="sm"

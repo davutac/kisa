@@ -145,7 +145,7 @@ export const MailThreadActions = ({
         // Compact, so the subject keeps the room; each message header
         // carries the detailed time.
         <MailDate
-          className={cn("text-muted-foreground mr-1", dateClassName)}
+          className={cn("text-muted-foreground mr-1 text-xs", dateClassName)}
           timestamp={latestAt}
           tooltipSide="bottom"
         />
@@ -187,7 +187,7 @@ export const MailThreadActions = ({
                   pressed={isStarred}
                   pressedVariant="ghost"
                 >
-                  <StarIcon className="group-data-pressed/button:fill-current" />
+                  <StarIcon className="group-data-pressed/button:text-mail-star group-data-pressed/button:fill-current" />
                 </Toggle>
               }
             />
@@ -316,8 +316,8 @@ const MailThreadHeader = ({
     // Sticking at top-0 with an opaque gutter keeps messages from showing
     // through the card's rounded corners and the 1px flex gap as they scroll
     // up behind it.
-    <header className="bg-background after:bg-background sticky top-0 z-10 after:absolute after:inset-x-0 after:top-full after:h-px">
-      <div className="bg-card flex min-w-0 items-center gap-2 rounded-t-lg p-4">
+    <header className="bg-background after:bg-background @container/thread sticky top-0 z-10 after:absolute after:inset-x-0 after:top-full after:h-px">
+      <div className="bg-card flex min-w-0 items-center gap-2 rounded-t-xl p-4">
         {showCloseButton ? (
           <MailThreadHeaderAction
             className="shrink-0"
@@ -329,10 +329,16 @@ const MailThreadHeader = ({
             <ArrowLeftIcon />
           </MailThreadHeaderAction>
         ) : null}
-        <h1 className="min-w-0 flex-1 truncate text-lg font-semibold select-text">
-          {actions.subject}
+        <h1
+          className="min-w-0 flex-1 truncate text-lg font-semibold select-text"
+          title={actions.subject || "(No subject)"}
+        >
+          {actions.subject || "(No subject)"}
         </h1>
-        <MailThreadActions dateClassName="text-sm" {...actions} />
+        <MailThreadActions
+          dateClassName="text-sm @max-[36rem]/thread:hidden"
+          {...actions}
+        />
       </div>
     </header>
   );

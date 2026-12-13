@@ -35,15 +35,17 @@ function TemplatesRoute() {
       {sidebar.isLoading || sidebar.totalTemplateCount > 0 ? (
         <TemplatesSidebar {...sidebar} />
       ) : null}
-      {editor === null ? (
-        <TemplateEmptyState
-          isLoading={sidebar.isLoading}
-          onCreate={createTemplate}
-          templateCount={sidebar.totalTemplateCount}
-        />
-      ) : (
-        <TemplateEditor {...editor} />
-      )}
+      <div className="bg-card mx-4 mt-1 mb-4 flex min-w-0 flex-1 flex-col overflow-hidden rounded-xl border">
+        {editor === null ? (
+          <TemplateEmptyState
+            isLoading={sidebar.isLoading}
+            onCreate={createTemplate}
+            templateCount={sidebar.totalTemplateCount}
+          />
+        ) : (
+          <TemplateEditor {...editor} />
+        )}
+      </div>
     </section>
   );
 }

@@ -8,6 +8,10 @@ import {
   ComboboxList as ComboboxListPrimitive,
 } from "@ui-sdk/react/combobox";
 
+import {
+  popupItemClassName,
+  popupListClassName,
+} from "@/components/ui/popup-styles";
 import { cn } from "@/lib/utils";
 
 export {
@@ -51,7 +55,7 @@ const ComboboxChip = <T = string,>({
 }: ClassNameProps<React.ComponentProps<typeof ComboboxChipPrimitive<T>>>) => (
   <ComboboxChipPrimitive
     className={cn(
-      "bg-secondary text-secondary-foreground focus-visible:ring-ring/50 inline-flex h-6 max-w-64 shrink-0 items-center gap-1 rounded-full pr-1.5 pl-2.5 text-xs font-medium outline-none focus-visible:ring-2",
+      "bg-secondary text-secondary-foreground focus-visible:ring-ring inline-flex h-6 max-w-64 shrink-0 items-center gap-1 rounded-full pr-1.5 pl-2.5 text-xs font-medium outline-none focus-visible:ring-2",
       className
     )}
     {...props}
@@ -66,7 +70,7 @@ const ComboboxChipRemove = ({
 >) => (
   <ComboboxChipRemovePrimitive
     className={cn(
-      "hover:bg-foreground/10 focus-visible:ring-ring/50 grid size-3.5 shrink-0 place-items-center rounded-full outline-none focus-visible:ring-2 data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:size-2.5",
+      "hover:bg-foreground/10 focus-visible:ring-ring grid size-3.5 shrink-0 place-items-center rounded-full outline-none focus-visible:ring-2 data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:size-2.5",
       className
     )}
     {...props}
@@ -85,7 +89,8 @@ const ComboboxContent = ({
     side={side}
     sideOffset={sideOffset}
     className={cn(
-      "bg-popover/70 text-popover-foreground ring-foreground/10 max-h-(--available-height) min-w-64 origin-(--transform-origin) overflow-x-hidden overflow-y-auto rounded-lg p-1 shadow-md ring-1 backdrop-blur-2xl backdrop-saturate-150 transition-[opacity,scale] duration-100 outline-none data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0",
+      popupListClassName,
+      "min-w-64 transition-[opacity,scale] duration-100 data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0",
       className
     )}
     {...props}
@@ -108,7 +113,8 @@ const ComboboxItem = <T = string,>({
 }: ClassNameProps<React.ComponentProps<typeof ComboboxItemPrimitive<T>>>) => (
   <ComboboxItemPrimitive
     className={cn(
-      "data-highlighted:bg-foreground/10 data-highlighted:text-accent-foreground relative flex min-h-7 cursor-default items-center gap-2 rounded-md px-2 py-1 text-xs/relaxed outline-hidden select-none data-disabled:pointer-events-none data-disabled:opacity-50",
+      popupItemClassName,
+
       className
     )}
     {...props}

@@ -11,6 +11,10 @@ import {
 } from "@ui-sdk/react/menu";
 import { CheckIcon, ChevronRightIcon } from "lucide-react";
 
+import {
+  popupItemClassName,
+  popupListClassName,
+} from "@/components/ui/popup-styles";
 import { cn } from "@/lib/utils";
 
 export {
@@ -26,11 +30,12 @@ export type { MenuController } from "@ui-sdk/react/menu";
 
 type ClassNameProps<Props> = Omit<Props, "className"> & { className?: string };
 
-const menuContentClassName =
-  "max-h-(--available-height) min-w-32 origin-(--transform-origin) overflow-x-hidden overflow-y-auto rounded-lg bg-popover/70 p-1 text-popover-foreground shadow-md ring-1 ring-foreground/10 backdrop-blur-2xl backdrop-saturate-150 outline-none";
+const menuContentClassName = cn(popupListClassName, "min-w-32");
 
-const menuItemClassName =
-  "relative flex min-h-7 cursor-default items-center gap-2 rounded-md text-xs/relaxed outline-hidden select-none data-highlighted:bg-foreground/10 data-highlighted:text-accent-foreground data-highlighted:**:text-accent-foreground data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-3.5";
+const menuItemClassName = cn(
+  popupItemClassName,
+  "data-highlighted:**:text-accent-foreground"
+);
 
 const MenuContent = ({
   align = "start",
@@ -64,10 +69,7 @@ const MenuItem = ({
   className,
   ...props
 }: ClassNameProps<React.ComponentProps<typeof MenuItemPrimitive>>) => (
-  <MenuItemPrimitive
-    className={cn(menuItemClassName, "px-2 py-1", className)}
-    {...props}
-  />
+  <MenuItemPrimitive className={cn(menuItemClassName, className)} {...props} />
 );
 
 const MenuCheckboxItem = ({
@@ -81,7 +83,7 @@ const MenuCheckboxItem = ({
   children?: React.ReactNode;
 }) => (
   <MenuCheckboxItemPrimitive
-    className={cn(menuItemClassName, "py-1.5 pr-8 pl-2", className)}
+    className={cn(menuItemClassName, "pr-8", className)}
     {...props}
   >
     <MenuItemIndicator className="pointer-events-none absolute right-2 flex items-center justify-center">
@@ -102,7 +104,7 @@ const MenuRadioItem = ({
   children?: React.ReactNode;
 }) => (
   <MenuRadioItemPrimitive
-    className={cn(menuItemClassName, "py-1.5 pr-8 pl-2", className)}
+    className={cn(menuItemClassName, "pr-8", className)}
     {...props}
   >
     <MenuItemIndicator className="pointer-events-none absolute right-2 flex items-center justify-center">
@@ -133,11 +135,7 @@ const MenuSubTrigger = ({
   children?: React.ReactNode;
 }) => (
   <MenuSubTriggerPrimitive
-    className={cn(
-      menuItemClassName,
-      "data-open:bg-foreground/10 px-2 py-1",
-      className
-    )}
+    className={cn(menuItemClassName, "data-open:bg-foreground/10", className)}
     {...props}
   >
     {children}

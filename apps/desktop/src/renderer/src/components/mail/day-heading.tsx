@@ -9,14 +9,12 @@ import {
 import { cn } from "@/lib/utils";
 import { getPinnedDayHeading } from "@/mail/thread-day-headings";
 
-// The band draws its own top line over its tint, a pixel above its row, where
-// it covers the divider of the row before; that divider on the plain
-// background would vanish against the tint. So a band takes 31 pixels of its
-// row, and the pinned band hides its top line above the list.
+// The top line overlaps the previous row's divider. That leaves 31 pixels
+// in the row, and the pinned band hides its top line above the list.
 const DAY_HEADING_ROW_SHARE = 31;
 
 const bandClassName =
-  "text-muted-foreground border-border/60 flex h-8 items-center border-y bg-[color-mix(in_oklab,var(--muted)_40%,var(--background))] px-4 text-xs font-medium select-none";
+  "text-muted-foreground bg-background border-border/60 flex h-8 items-center border-y px-4 text-xs font-medium select-none";
 
 /** The heading over the first conversation of a day, inside its row. */
 export const DayHeading = ({ day }: { readonly day: string }) => (

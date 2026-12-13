@@ -48,15 +48,15 @@ const TemplatesSidebar = ({
 
   if (isLoading) {
     content = (
-      <p className="text-muted-foreground flex items-center gap-2 px-2.5 py-2 text-[13px]">
+      <p className="text-muted-foreground flex items-center gap-2 px-2 py-2 text-[13px]">
         <LoaderCircleIcon className="size-3.5 animate-spin motion-reduce:animate-none" />
-        Dusting off templates…
+        Loading templates…
       </p>
     );
   } else if (templates.length === 0) {
     content = (
-      <p className="text-muted-foreground px-2.5 py-2 text-[13px]">
-        No template answers to that name.
+      <p className="text-muted-foreground px-2 py-2 text-[13px]">
+        No matching templates.
       </p>
     );
   } else {
@@ -71,8 +71,9 @@ const TemplatesSidebar = ({
             aria-describedby={summaryId}
             aria-label={template.name}
             className={cn(
-              "text-foreground/80 hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent flex h-auto w-full flex-col items-start justify-start gap-0.5 px-2.5 py-2 text-left active:not-aria-[haspopup]:scale-100",
-              isSelected && "bg-accent text-accent-foreground"
+              "text-sidebar-foreground hover:bg-sidebar-accent/65 hover:text-sidebar-accent-foreground dark:hover:bg-sidebar-accent/65 flex h-auto w-full flex-col items-start justify-start gap-0.5 px-2 py-2 text-left focus-visible:ring-inset active:not-aria-[haspopup]:scale-100",
+              isSelected &&
+                "bg-sidebar-accent text-sidebar-accent-foreground hover:bg-sidebar-accent dark:hover:bg-sidebar-accent"
             )}
             onClick={() => onSelect(template)}
             ref={isSelected ? selectedTemplateRef : undefined}
@@ -110,11 +111,11 @@ const TemplatesSidebar = ({
   }
 
   return (
-    <aside className="flex w-64 shrink-0 flex-col">
-      <div className="shrink-0 pt-1 pb-2 pl-2">
-        <InputGroup className="bg-muted/60 dark:bg-muted/60 h-8 border-0 shadow-none">
+    <aside className="@container/templates flex w-[clamp(10.5rem,31%,16rem)] shrink-0 flex-col">
+      <div className="shrink-0 pt-1 pr-0.5 pb-1 pl-4">
+        <InputGroup className="h-8 shadow-none">
           <InputGroupAddon>
-            <SearchIcon className="stroke-[1.8]" />
+            <SearchIcon className="stroke-[1.65]" />
           </InputGroupAddon>
           <Input
             aria-keyshortcuts={getHotkeyAriaLabel("templates.focusSearch")}
@@ -127,17 +128,20 @@ const TemplatesSidebar = ({
             value={query}
           />
           {query === "" ? (
-            <InputGroupAddon align="inline-end">
+            <InputGroupAddon
+              align="inline-end"
+              className="@max-[13rem]/templates:hidden"
+            >
               <HotkeyHint command="templates.focusSearch" />
             </InputGroupAddon>
           ) : null}
         </InputGroup>
       </div>
-      <div className="scroll-fade-y flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto pb-2 pl-2">
+      <div className="scroll-fade-y flex min-h-0 flex-1 scroll-py-5 flex-col gap-0.5 overflow-y-auto pt-1 pr-0.5 pb-2 pl-4 [--scroll-fade-size:0.75rem]">
         {content}
       </div>
-      <p className="text-muted-foreground flex shrink-0 items-center gap-1.5 pt-2 pr-2 pb-2 pl-4 text-xs">
-        Type <Kbd>/</Kbd> in a new email to insert one
+      <p className="text-muted-foreground flex shrink-0 items-center gap-1.5 pt-2 pb-4 pl-4 text-xs">
+        Type <Kbd>/</Kbd> in a new email
       </p>
     </aside>
   );

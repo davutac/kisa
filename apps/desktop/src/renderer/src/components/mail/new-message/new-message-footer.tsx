@@ -68,7 +68,7 @@ const SelectedDeliveryTime = ({
       <CalendarClockIcon aria-hidden="true" className="size-3.5" />
       <span className="sr-only">{label}:</span>
       <time
-        className="text-foreground font-medium"
+        className="text-foreground font-medium whitespace-nowrap tabular-nums"
         dateTime={new Date(scheduledAt).toISOString()}
         title={`${formatted} (${LOCAL_TIME_ZONE})`}
       >
@@ -132,7 +132,7 @@ const ScheduledEditButtons = ({
         variant="ghost"
       >
         <SaveIcon />
-        Save
+        <span className="@max-[32rem]/titlebar:sr-only">Save</span>
       </Button>
     </>
   );
@@ -286,7 +286,10 @@ const NewMessageFooter = ({
       {primaryIcon}
       {primaryLabel}
       <HotkeyHint
-        className={cn("ml-2", primaryFooterHintClassName)}
+        className={cn(
+          "ml-2 @max-[36rem]/titlebar:hidden",
+          primaryFooterHintClassName
+        )}
         command={isScheduleSelected ? "composer.schedule" : "composer.send"}
       />
     </Button>

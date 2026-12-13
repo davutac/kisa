@@ -359,7 +359,7 @@ function HomeRoute() {
       {openThread === null ? <MailboxBreadcrumb mailbox={mailbox} /> : null}
       <MailThreadList actions={threadActions} {...listView} />
       {openThread === null ? null : (
-        <div className="bg-background absolute inset-0 z-10 overflow-x-hidden overflow-y-auto">
+        <div className="bg-background absolute inset-0 z-10 [scrollbar-gutter:stable] overflow-x-hidden overflow-y-auto">
           <MailThreadView
             accountId={openThread.accountId}
             actions={threadActions}

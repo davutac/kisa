@@ -1,4 +1,4 @@
-import { ChevronRightIcon } from "lucide-react";
+import { CalendarClockIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import NewMessageStashPicker from "@/components/mail/new-message-stash-picker";
@@ -71,25 +71,36 @@ const ScheduledEmailTitle = ({
   const closeDisplay = getHotkeyDisplay("composer.close");
 
   return (
-    <>
+    <span className="flex items-center gap-2">
       <Button
         aria-keyshortcuts={getHotkeyAriaLabel("composer.close")}
         aria-label="Back to Scheduled"
-        className="app-titlebar-interactive text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 h-auto rounded-sm border-0 p-0 text-[length:inherit] leading-[inherit] transition-colors hover:no-underline active:not-aria-[haspopup]:scale-100 data-disabled:opacity-100"
+        className="app-titlebar-interactive text-muted-foreground hover:text-foreground h-auto rounded-sm border-0 p-0 text-[length:inherit] leading-[inherit] font-normal transition-colors hover:no-underline focus-visible:ring-inset active:not-aria-[haspopup]:scale-100 data-disabled:opacity-100 @max-[11rem]/page-title:size-6"
         disabled={disabled}
         onClick={onBack}
         title={`Back to Scheduled (${closeDisplay.bindings[0]})`}
         type="button"
         variant="link"
       >
-        Scheduled
+        <CalendarClockIcon
+          aria-hidden="true"
+          className="size-4 @min-[11rem]/page-title:hidden"
+        />
+        <span className="@max-[11rem]/page-title:hidden">Scheduled</span>
       </Button>
-      <ChevronRightIcon
+      <span
         aria-hidden="true"
-        className="text-muted-foreground mx-1 inline size-3.5 align-[-2px]"
-      />
-      {subject.length > 0 ? subject : "Scheduled email"}
-    </>
+        className="text-muted-foreground/70 shrink-0 px-0.5 @max-[5rem]/page-title:hidden"
+      >
+        /
+      </span>
+      <span
+        className="truncate font-semibold @max-[5rem]/page-title:sr-only"
+        title={subject || "Scheduled email"}
+      >
+        {subject || "Scheduled email"}
+      </span>
+    </span>
   );
 };
 
@@ -143,7 +154,7 @@ const NewMessageTitlebar = ({
         <output
           aria-atomic="true"
           aria-live="polite"
-          className="text-muted-foreground px-1.5 text-xs whitespace-nowrap"
+          className="text-muted-foreground px-1.5 text-xs whitespace-nowrap empty:sr-only"
           title={
             isOverdue
               ? "Send time passed while you were editing. It will send when you save or close."

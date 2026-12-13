@@ -219,7 +219,7 @@ const MailThreadContent = ({
   const labels = (
     <ThreadLabels
       accountId={accountId}
-      className={Titlebar === undefined ? undefined : "rounded-t-lg"}
+      className={Titlebar === undefined ? undefined : "rounded-t-xl"}
       labels={thread.labels}
       onSetLabel={handleSetLabel}
       threadId={threadId}
@@ -227,7 +227,7 @@ const MailThreadContent = ({
   );
 
   return (
-    <section className="relative flex w-full min-w-0 flex-col gap-px px-4 pb-4 *:last:rounded-b-lg">
+    <section className="relative flex w-full min-w-0 flex-col gap-px px-4 pb-4">
       <MailThreadCommands {...commands} onClose={onClose} />
       {Titlebar === undefined ? (
         <>
@@ -241,7 +241,12 @@ const MailThreadContent = ({
       ) : (
         <>
           <Titlebar
-            actions={<MailThreadActions {...actions} />}
+            actions={
+              <MailThreadActions
+                dateClassName="@max-[42rem]/titlebar:hidden"
+                {...actions}
+              />
+            }
             subject={thread.subject}
           />
           {/* With the subject and actions in the titlebar, the labels lead

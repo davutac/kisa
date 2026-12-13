@@ -20,7 +20,6 @@ import {
 } from "@/components/ui/combobox";
 import { Kbd } from "@/components/ui/kbd";
 import { useInstanceValue } from "@/hooks/use-instance-value";
-import { cn } from "@/lib/utils";
 import {
   findEmailAddressSuggestions,
   mergeUniqueEmailAddresses,
@@ -32,8 +31,6 @@ interface EmailAddressInputProps {
   actions?: ReactNode;
   accountId: string;
   autoFocus?: boolean;
-  /** Restyles the row, e.g. to sit on the page instead of a card. */
-  className?: string;
   disabled?: boolean;
   id: string;
   inputRef?: Ref<HTMLInputElement>;
@@ -67,7 +64,6 @@ const EmailAddressInput = ({
   actions,
   accountId,
   autoFocus = false,
-  className,
   disabled = false,
   id,
   inputRef,
@@ -178,10 +174,7 @@ const EmailAddressInput = ({
 
   return (
     <div
-      className={cn(
-        "bg-card dark:bg-card flex min-h-9 w-full min-w-0 items-center px-4",
-        className
-      )}
+      className="flex min-h-10 w-full min-w-0 items-center border-b px-4"
       id={id}
     >
       {/* `keepQuery` leaves the draft to this field: it empties only once
@@ -270,7 +263,7 @@ const EmailAddressInput = ({
             autoFocus={autoFocus}
             className={
               hinted === undefined
-                ? "min-w-32 flex-1"
+                ? "min-w-[min(100%,8rem)] flex-1"
                 : "field-sizing-content w-auto min-w-1 flex-none"
             }
             inputMode="email"

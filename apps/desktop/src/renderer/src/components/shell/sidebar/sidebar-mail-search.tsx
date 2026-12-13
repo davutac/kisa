@@ -110,7 +110,7 @@ const SidebarMailSearch = ({
                   isShowingResults ? `Edit search ${queryText}` : undefined
                 }
                 className={cn(
-                  "hover:bg-sidebar-accent hover:text-sidebar-accent-foreground h-8 min-w-0 flex-1 justify-start gap-2.5 px-2 text-[13px] font-normal",
+                  "hover:bg-sidebar-accent hover:text-sidebar-accent-foreground h-8 min-w-0 flex-1 justify-start gap-2.5 px-2 text-sm font-normal",
                   isShowingResults
                     ? "text-sidebar-accent-foreground"
                     : "text-muted-foreground"
@@ -120,7 +120,7 @@ const SidebarMailSearch = ({
                 type="button"
                 variant="ghost"
               >
-                <SearchIcon className="size-4 stroke-[1.8]" />
+                <SearchIcon className="size-4 stroke-[1.65]" />
                 <span className="min-w-0 flex-1 truncate text-left">
                   {isShowingResults
                     ? queryText

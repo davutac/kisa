@@ -17,20 +17,18 @@ import {
 
 const KEYBOARD_STEP = 16;
 
-/** A computed length in pixels, or 0 when it is not one. */
+// Use resolved values so an auto margin gives its actual width in the strip.
 const pixels = (element: Element, property: string): number => {
-  const value = element.computedStyleMap().get(property);
+  const value = getComputedStyle(element).getPropertyValue(property);
 
-  return value instanceof CSSUnitValue && value.unit === "px" ? value.value : 0;
+  return value.endsWith("px") ? Number(value.slice(0, -2)) : 0;
 };
 
 /**
  * The narrowest the panel can be with `anchor`, the last control of its
  * titlebar strip, still inside it: the anchor's trailing edge from the
- * panel's leading edge, plus the strip's trailing padding and the panel's
- * border. The strip's items do not shrink, so this holds at any current
- * width, and it follows the window-controls inset, which differs by
- * platform.
+ * panel's leading edge less the flexible space before it, plus the strip's
+ * trailing padding and the panel's border.
  */
 const measureMinWidth = (
   panel: HTMLElement | null,
@@ -45,7 +43,9 @@ const measureMinWidth = (
   const border = pixels(panel, "border-right-width");
 
   const edge =
-    anchor.getBoundingClientRect().right - panel.getBoundingClientRect().left;
+    anchor.getBoundingClientRect().right -
+    panel.getBoundingClientRect().left -
+    pixels(anchor, "margin-left");
 
   return clampSidebarWidth(Math.ceil(edge + trailingPadding + border));
 };

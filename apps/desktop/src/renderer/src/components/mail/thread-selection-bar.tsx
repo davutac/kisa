@@ -99,7 +99,7 @@ const SelectionStarButton = ({
     hint={isStarred ? "Remove star" : "Star"}
     onClick={onToggle}
   >
-    <StarIcon className={cn(isStarred && "fill-current")} />
+    <StarIcon className={cn(isStarred && "text-mail-star fill-current")} />
   </SelectionBarButton>
 );
 

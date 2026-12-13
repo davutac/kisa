@@ -18,7 +18,7 @@ export { createColorPickerController } from "@ui-sdk/react/color-picker";
 type ClassNameProps<Props> = Omit<Props, "className"> & { className?: string };
 
 const thumbClassName =
-  "size-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-(--color-picker-color) shadow-[0_0_0_1px_rgb(0_0_0/0.3),0_1px_2px_rgb(0_0_0/0.3)] outline-none focus-visible:ring-2 focus-visible:ring-ring/50 data-disabled:opacity-50";
+  "size-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-(--color-picker-color) shadow-[0_0_0_1px_rgb(0_0_0/0.3),0_1px_2px_rgb(0_0_0/0.3)] outline-none focus-visible:ring-2 focus-visible:ring-ring data-disabled:opacity-50";
 
 const ColorPicker = ({
   className,

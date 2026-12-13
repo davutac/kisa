@@ -223,7 +223,7 @@ const SignatureItemsEditor = ({
               >
                 <SortableListHandle
                   aria-label={`Reorder ${itemLabel}`}
-                  className="text-muted-foreground hover:text-foreground focus-visible:ring-ring/30 flex size-6 shrink-0 cursor-grab items-center justify-center rounded outline-none focus-visible:ring-2 active:cursor-grabbing"
+                  className="text-muted-foreground hover:text-foreground focus-visible:ring-ring flex size-6 shrink-0 cursor-grab items-center justify-center rounded outline-none focus-visible:ring-2 active:cursor-grabbing"
                 >
                   <GripVerticalIcon aria-hidden="true" className="size-3.5" />
                 </SortableListHandle>

@@ -10,6 +10,7 @@ import type { RefObject } from "react";
 
 import AccountChip from "@/components/accounts/account-chip";
 import MailDate from "@/components/mail/mail-date";
+import UnreadDot from "@/components/mail/unread-dot";
 import {
   Command,
   CommandGroup,
@@ -121,13 +122,16 @@ const ConversationItem = ({
     >
       <MailSearchItemIcon className="mt-0.5 self-start" icon={MailIcon} />
       <span className="flex min-w-0 flex-1 flex-col">
-        <span
-          className={cn(
-            "text-foreground truncate",
-            thread.isUnread && "font-semibold"
-          )}
-        >
-          {sender.name ?? sender.email}
+        <span className="flex min-w-0 items-center gap-2">
+          {thread.isUnread ? <UnreadDot /> : null}
+          <bdi
+            className={cn(
+              "text-foreground truncate",
+              thread.isUnread && "font-semibold"
+            )}
+          >
+            {sender.name ?? sender.email}
+          </bdi>
         </span>{" "}
         <span className="text-muted-foreground truncate text-xs/5">
           {thread.subject}
@@ -135,17 +139,8 @@ const ConversationItem = ({
       </span>{" "}
       {showAccount ? (
         <>
-          <AccountChip
-            accountId={thread.accountId}
-            className="text-muted-foreground max-w-32 shrink-0"
-          />{" "}
+          <AccountChip accountId={thread.accountId} />{" "}
         </>
-      ) : null}
-      {thread.isUnread ? (
-        <span
-          aria-hidden="true"
-          className="bg-primary size-1.5 shrink-0 rounded-full"
-        />
       ) : null}
       <MailDate
         className={cn(
@@ -412,7 +407,7 @@ const MailSearchCommandBar = ({
   return (
     <Dialog onOpenChange={onOpenChange} open={open}>
       <DialogContent
-        className="top-[14vh] translate-y-0 gap-0 overflow-hidden rounded-2xl p-0 shadow-2xl shadow-black/40 sm:max-w-[40rem]"
+        className="top-[14vh] translate-y-0 gap-0 overflow-hidden rounded-xl p-0 shadow-2xl shadow-black/40 sm:max-w-[40rem]"
         initialFocus={() => inputRef.current}
         showCloseButton={false}
       >

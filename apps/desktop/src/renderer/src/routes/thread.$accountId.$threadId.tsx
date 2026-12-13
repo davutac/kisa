@@ -21,7 +21,7 @@ function ThreadWindowRoute() {
   useHotkeyLayer("thread", true);
 
   return (
-    <div className="bg-background min-h-full overflow-x-hidden overflow-y-auto">
+    <div className="bg-background min-h-full [scrollbar-gutter:stable] overflow-x-hidden overflow-y-auto">
       <MailThreadView
         accountId={accountId}
         actions={actions}

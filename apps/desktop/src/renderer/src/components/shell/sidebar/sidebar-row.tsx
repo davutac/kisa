@@ -19,7 +19,7 @@ import { cn } from "@/lib/utils";
 // `aria-expanded:` resets undo the ghost button's filled, menu-open look, so
 // an expanded account row reads like any other until it is current.
 export const sidebarRowClassName =
-  "aria-expanded:bg-transparent aria-expanded:text-sidebar-foreground/75 aria-expanded:hover:bg-sidebar-accent aria-expanded:hover:text-sidebar-accent-foreground aria-expanded:data-current:bg-sidebar-accent aria-expanded:data-current:text-sidebar-accent-foreground text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground data-current:bg-sidebar-accent data-current:text-sidebar-accent-foreground h-8 w-full justify-start gap-2.5 px-2 text-[13px] font-normal data-current:font-medium [&_svg:not([class*='size-'])]:size-4";
+  "aria-expanded:bg-transparent aria-expanded:text-sidebar-foreground aria-expanded:hover:bg-sidebar-accent/65 aria-expanded:hover:text-sidebar-accent-foreground aria-expanded:data-current:bg-sidebar-accent aria-expanded:data-current:text-sidebar-accent-foreground text-sidebar-foreground hover:bg-sidebar-accent/65 hover:text-sidebar-accent-foreground data-current:bg-sidebar-accent data-current:text-sidebar-accent-foreground h-8 w-full justify-start gap-2.5 px-2 text-[13px] font-normal data-current:font-medium [&_svg:not([class*='size-'])]:size-4";
 
 // A disclosure row is the trigger of the Collapsible around it, which opens
 // and closes it, so it takes no `onSelect`.
@@ -125,6 +125,7 @@ export const SidebarRow = ({
         className="flex flex-col items-start gap-1"
         data-agent-hidden={disclosure ? true : undefined}
         side="right"
+        sideOffset={10}
       >
         <span className="flex items-center gap-2">
           {label}
@@ -152,15 +153,12 @@ export const SidebarCountBadge = ({
   count === 0 ? null : (
     <Badge
       aria-hidden="true"
-      // The secondary fill is the hovered and current row's own color, so a
-      // tint of the row's text keeps the badge visible on any row.
-      className={cn(
-        "h-4 min-w-4 px-1 text-[10px] tabular-nums",
+      className={
         tone === "attention"
           ? "bg-destructive text-destructive-foreground"
-          : "bg-sidebar-foreground/10 text-sidebar-foreground/80"
-      )}
-      variant="secondary"
+          : undefined
+      }
+      variant="count"
     >
       {count > 99 ? "99+" : count}
     </Badge>

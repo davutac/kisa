@@ -1,6 +1,8 @@
+import { HouseIcon } from "lucide-react";
 import { Fragment, useMemo } from "react";
 import type { ReactNode } from "react";
 
+import AccountProviderIcon from "@/components/accounts/account-provider-icon";
 import { TitlebarSlot } from "@/components/shell/titlebar-slot";
 import {
   Breadcrumb,
@@ -11,16 +13,24 @@ import {
 } from "@/components/ui/breadcrumb";
 import { Button } from "@/components/ui/button";
 import { getHotkeyAriaLabel, getHotkeyDisplay } from "@/hotkeys";
-import { getMailboxPlaceCrumbs } from "@/mail/mailbox-place";
+import { cn } from "@/lib/utils";
+import { getMailboxPlaceCrumbs, isLabelPlace } from "@/mail/mailbox-place";
 import type { MailboxPlace } from "@/mail/mailbox-place";
 import { useScopeLabelItems } from "@/mail/use-label-places";
 import { useMailboxAccountScope } from "@/mail/use-mailbox-account-scope";
 import { useMailboxNavigation } from "@/mail/use-mailbox-navigation";
+import { useAccounts } from "@/state/accounts";
 
 // Crumbs read as text in the list's color: the link variant without its
 // color, underline, size, padding, or press nudge, and free to shrink.
 const crumbButtonClassName =
-  "app-titlebar-interactive hover:text-foreground focus-visible:ring-ring/50 block h-auto max-w-48 shrink truncate rounded-sm border-0 p-0 font-normal text-current text-[length:inherit] leading-[inherit] transition-colors hover:no-underline active:not-aria-[haspopup]:scale-100";
+  "app-titlebar-interactive hover:text-foreground block h-auto max-w-48 shrink truncate rounded-sm border-0 p-0 font-normal text-current text-[length:inherit] leading-[inherit] transition-colors hover:no-underline active:not-aria-[haspopup]:scale-100";
+
+const PathSeparator = () => (
+  <BreadcrumbSeparator className="text-muted-foreground/70 shrink-0 px-0.5">
+    /
+  </BreadcrumbSeparator>
+);
 
 interface OpenThreadCrumb {
   /** The mailbox crumb's name for leaving the conversation. */
@@ -53,6 +63,11 @@ const MailboxBreadcrumb = ({
   thread,
 }: MailboxBreadcrumbProps) => {
   const { accountIds, selectedAccountId } = useMailboxAccountScope();
+
+  const account = useAccounts().find(
+    ({ email }) => email === selectedAccountId
+  );
+
   const labelItems = useScopeLabelItems(accountIds);
   const { openAccount, openAllAccounts, openMailbox } = useMailboxNavigation();
 
@@ -65,6 +80,7 @@ const MailboxBreadcrumb = ({
   const crumbs = getMailboxPlaceCrumbs(mailbox, labelKeys);
   const closeDisplay = getHotkeyDisplay("thread.close");
   const handleBack = thread?.onBack;
+  const subject = thread?.subject;
 
   return (
     <TitlebarSlot>
@@ -72,10 +88,14 @@ const MailboxBreadcrumb = ({
           crumbs take the row's inset to line up with the rows' text; with the
           sidebar hidden they follow the shell's buttons. */}
       <Breadcrumb className="flex min-w-0 flex-1 items-center in-data-[titlebar-inset=trailing]:pl-4">
-        <BreadcrumbList className="min-w-0 flex-nowrap text-[13px]">
-          <BreadcrumbItem className="min-w-0">
+        <BreadcrumbList className="min-w-0 flex-nowrap gap-2 text-sm">
+          <BreadcrumbItem className="min-w-4">
             <Button
-              className={crumbButtonClassName}
+              aria-label={scopeName}
+              className={cn(
+                crumbButtonClassName,
+                "flex max-w-full min-w-4 items-center gap-2"
+              )}
               onClick={() => {
                 if (selectedAccountId === null) {
                   openAllAccounts();
@@ -87,7 +107,22 @@ const MailboxBreadcrumb = ({
               type="button"
               variant="link"
             >
-              {scopeName}
+              {account === undefined ? (
+                <HouseIcon aria-hidden="true" className="size-4 shrink-0" />
+              ) : (
+                <AccountProviderIcon
+                  className="size-4 shrink-0"
+                  provider={account.provider}
+                />
+              )}
+              <span
+                className={cn(
+                  "truncate",
+                  thread !== undefined && "@max-[42rem]/titlebar:hidden"
+                )}
+              >
+                {scopeName}
+              </span>
             </Button>
           </BreadcrumbItem>
           {crumbs.map(({ name, place }) => {
@@ -131,22 +166,27 @@ const MailboxBreadcrumb = ({
 
             return (
               <Fragment key={place === undefined ? "current" : place.label}>
-                <BreadcrumbSeparator />
-                <BreadcrumbItem className="min-w-0">{crumb}</BreadcrumbItem>
+                <PathSeparator />
+                <BreadcrumbItem
+                  className={isLabelPlace(mailbox) ? "min-w-0" : "shrink-0"}
+                >
+                  {crumb}
+                </BreadcrumbItem>
               </Fragment>
             );
           })}
-          {thread?.subject === undefined ? null : (
+          {subject === undefined ? null : (
             <>
-              <BreadcrumbSeparator />
-              {/* The path's crumbs are capped, so a long subject gives up
-                  most of the room when the titlebar runs short. */}
+              <PathSeparator />
               <BreadcrumbItem className="min-w-0">
                 <BreadcrumbPage
-                  className="font-heading block truncate font-medium select-none"
-                  title={thread.subject}
+                  className="font-heading block truncate text-sm font-semibold select-none"
+                  render={({ children, ...props }) => (
+                    <h1 {...props}>{children}</h1>
+                  )}
+                  title={subject || "(No subject)"}
                 >
-                  {thread.subject}
+                  {subject || "(No subject)"}
                 </BreadcrumbPage>
               </BreadcrumbItem>
             </>

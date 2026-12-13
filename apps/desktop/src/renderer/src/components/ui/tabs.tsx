@@ -41,7 +41,7 @@ const TabsTab = ({
 }: ClassNameProps<React.ComponentProps<typeof TabsTabPrimitive>>) => (
   <TabsTabPrimitive
     className={cn(
-      "text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-ring/30 data-selected:bg-muted data-selected:text-foreground dark:hover:bg-muted/50 dark:data-selected:bg-muted inline-flex h-8 min-w-0 items-center gap-2.5 rounded-md px-2 text-[13px] whitespace-nowrap outline-none select-none focus-visible:ring-2 data-disabled:opacity-50 data-selected:font-medium data-[orientation=vertical]:w-full data-[orientation=vertical]:justify-start [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+      "text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-ring data-selected:bg-muted data-selected:text-foreground dark:hover:bg-muted/50 dark:data-selected:bg-muted data-[orientation=vertical]:data-selected:bg-sidebar-accent inline-flex h-8 min-w-0 items-center gap-2.5 rounded-md px-2 text-[13px] whitespace-nowrap outline-none select-none focus-visible:ring-2 focus-visible:ring-inset data-disabled:opacity-50 data-selected:font-medium data-[orientation=vertical]:w-full data-[orientation=vertical]:justify-start [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
       className
     )}
     {...props}

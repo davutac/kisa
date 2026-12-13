@@ -1,6 +1,10 @@
 import { useMemo, useState } from "react";
 
-import MailAttachmentPill from "@/components/mail/attachment-pill";
+import MailAttachmentPill, {
+  MailAttachmentSummaryPill,
+} from "@/components/mail/attachment-pill";
+import type { MailAttachmentPresentation } from "@/components/mail/attachment-pill";
+import { Badge } from "@/components/ui/badge";
 import { toast } from "@/components/ui/toast";
 import { runWithCleanup } from "@/lib/run-with-cleanup";
 import { getMailApi } from "@/platform/desktop";
@@ -92,6 +96,60 @@ const MailAttachmentList = ({
       />
     );
   });
+};
+
+const VISIBLE_ATTACHMENT_COUNT = 3;
+
+// Scheduled mail carries only names and media types. Only a mailbox row
+// has the account and attachment identifiers needed to open an attachment.
+type RowAttachmentsProps =
+  | MailAttachmentListProps
+  | {
+      accountId?: undefined;
+      attachments: readonly MailAttachmentPresentation[];
+    };
+
+export const MailRowAttachments = ({
+  accountId,
+  attachments,
+}: RowAttachmentsProps) => {
+  if (attachments.length === 0) {
+    return null;
+  }
+
+  const hiddenCount = attachments.length - VISIBLE_ATTACHMENT_COUNT;
+
+  return (
+    <div
+      aria-label="Attachments"
+      className="flex min-w-0 items-center gap-1.5 pt-1 [&>button]:min-w-0 [&>button]:shrink"
+    >
+      {accountId === undefined ? (
+        attachments
+          .slice(0, VISIBLE_ATTACHMENT_COUNT)
+          .map((attachment, index) => (
+            <MailAttachmentSummaryPill
+              attachment={attachment}
+              key={`${attachment.filename}:${attachment.mediaType}:${index}`}
+            />
+          ))
+      ) : (
+        <MailAttachmentList
+          accountId={accountId}
+          attachments={attachments.slice(0, VISIBLE_ATTACHMENT_COUNT)}
+        />
+      )}
+      {hiddenCount > 0 ? (
+        <Badge variant="count">
+          <span aria-hidden="true">+{hiddenCount}</span>
+          <span className="sr-only">
+            {hiddenCount} more{" "}
+            {hiddenCount === 1 ? "attachment" : "attachments"}
+          </span>
+        </Badge>
+      ) : null}
+    </div>
+  );
 };
 
 export default MailAttachmentList;

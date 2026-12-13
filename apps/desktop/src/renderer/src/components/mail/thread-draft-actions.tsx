@@ -3,6 +3,7 @@ import { ForwardIcon, ReplyAllIcon, ReplyIcon, Trash2Icon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { getHotkeyAriaLabel, getHotkeyDisplay, HotkeyHint } from "@/hotkeys";
 import { quietDestructiveClassName } from "@/lib/action-hierarchy";
+import { cn } from "@/lib/utils";
 import type { MailMessageAction } from "@/mail/reply-recipients";
 
 const ACTION_COPY = {
@@ -42,27 +43,28 @@ const MailThreadDraftActions = ({
   return (
     <section
       aria-label="Saved draft"
-      className="bg-background flex items-stretch gap-px overflow-hidden"
+      className="bg-card mt-3 flex items-center justify-between gap-2 rounded-xl border p-2"
     >
       <Button
         aria-label="Discard draft"
-        className={quietDestructiveClassName}
+        className={cn("text-muted-foreground", quietDestructiveClassName)}
         data-agent-confirm="Deletes this saved draft and what it says"
         disabled={disabled}
         onClick={onDiscard}
-        size="footer-icon"
+        size="icon-lg"
         title="Discard draft"
         type="button"
-        variant="secondary"
+        variant="ghost"
       >
         <Trash2Icon />
       </Button>
       {targetAvailable ? (
         <Button
           aria-keyshortcuts={getHotkeyAriaLabel(command)}
+          className="rounded-full"
           disabled={disabled}
           onClick={onContinue}
-          size="footer"
+          size="lg"
           title={`${display.label} (${display.bindings[0]})`}
           type="button"
           variant="secondary"

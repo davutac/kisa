@@ -154,7 +154,7 @@ const NewMessageStashPicker = ({
       >
         <ArchiveIcon data-icon="inline-start" />
         Stash
-        <Badge className="ml-2 h-4 px-1 text-xs">{drafts.length}</Badge>
+        <Badge variant="count">{drafts.length}</Badge>
       </PopoverTrigger>
       <PopoverContent
         align="end"

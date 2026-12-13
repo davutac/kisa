@@ -158,7 +158,9 @@ export const NewMessagePageShell = ({
       {...handlers}
     >
       <FileDropOverlay isDraggingFiles={isDraggingFiles} />
-      <div className="flex min-h-0 w-full flex-1 flex-col">{children}</div>
+      <div className="flex min-h-0 w-full flex-1 flex-col px-4 pt-1 pb-4">
+        {children}
+      </div>
     </section>
   );
 };

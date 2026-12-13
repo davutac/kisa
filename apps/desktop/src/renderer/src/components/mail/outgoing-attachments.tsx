@@ -2,7 +2,7 @@ import { PaperclipIcon, XIcon } from "lucide-react";
 import { AnimatePresence, m, useReducedMotionConfig } from "motion/react";
 import type { Ref } from "react";
 
-import { Badge } from "@/components/ui/badge";
+import { attachmentPillClassName } from "@/components/mail/attachment-pill";
 import { Button } from "@/components/ui/button";
 import { FileInput, FileInputTrigger } from "@/components/ui/file-input";
 import type { FileInputController } from "@/components/ui/file-input";
@@ -106,7 +106,7 @@ export const OutgoingAttachmentList = ({
     <section
       aria-label="Attachments"
       className={cn(
-        "bg-card relative flex max-h-24 shrink-0 flex-wrap gap-1 overflow-y-auto px-2 py-1.5",
+        "bg-card relative flex max-h-26 shrink-0 flex-wrap gap-1.5 overflow-y-auto px-4 py-2",
         className
       )}
     >
@@ -114,7 +114,7 @@ export const OutgoingAttachmentList = ({
         {attachments.map((attachment) => (
           <m.div
             animate={{ opacity: 1, scale: 1, x: 0 }}
-            className="flex"
+            className="flex max-w-full min-w-0"
             exit={{ opacity: 0, scale: 0.96, x: -4 }}
             initial={
               shouldReduceMotion ? false : { opacity: 0, scale: 0.96, x: -4 }
@@ -123,18 +123,21 @@ export const OutgoingAttachmentList = ({
             layout={shouldReduceMotion ? false : "position"}
             transition={shouldReduceMotion ? NO_MOTION : easeInOut(0.16)}
           >
-            <Badge
-              className="h-7 max-w-72 gap-1.5 pr-1.5 pl-2.5"
-              variant="secondary"
+            <span
+              className={cn(
+                attachmentPillClassName,
+                "inline-flex min-w-0 items-center pr-1"
+              )}
+              title={attachment.filename}
             >
               <PaperclipIcon aria-hidden="true" />
               <span className="min-w-0 truncate">{attachment.filename}</span>
-              <span className="text-muted-foreground shrink-0">
+              <span className="border-border text-muted-foreground shrink-0 border-l pl-1.5 text-[0.625rem] font-semibold tabular-nums">
                 {formatAttachmentSize(attachment.size)}
               </span>
               <Button
                 aria-label={`Remove ${attachment.filename}`}
-                className="hover:bg-foreground/10 size-4 rounded-full"
+                className="hover:bg-foreground/10 size-4 rounded-sm"
                 onClick={() => onRemove(attachment.id)}
                 size="icon-xs"
                 type="button"
@@ -142,7 +145,7 @@ export const OutgoingAttachmentList = ({
               >
                 <XIcon className="size-2.5" />
               </Button>
-            </Badge>
+            </span>
           </m.div>
         ))}
       </AnimatePresence>
