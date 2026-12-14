@@ -153,6 +153,7 @@ const MailThreadMessage = ({
             copyText={split?.copyText}
             fallbackText={message.snippet}
             onFramePointerDown={selectThisMessage}
+            selected={selected && expanded}
           />
           {split === null || split.quotes.length === 0 ? null : (
             <MailMessageQuotes

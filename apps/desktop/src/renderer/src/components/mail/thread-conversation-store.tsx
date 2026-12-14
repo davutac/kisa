@@ -11,6 +11,7 @@ interface ThreadConversationState {
   openMessage: (messageId: string) => void;
   reconcileMessages: (messageIds: readonly string[]) => void;
   selectMessage: (messageId: string) => void;
+  toggleAllMessages: (messageIds: readonly string[]) => void;
   toggleMessage: (messageId: string) => void;
 }
 
@@ -67,6 +68,13 @@ export const createThreadConversationStore = (initialMessageId: string) =>
       );
     },
     selectedMessageId: initialMessageId,
+    toggleAllMessages: (messageIds) => {
+      set(({ expandedMessageIds }) => ({
+        expandedMessageIds: messageIds.every((id) => expandedMessageIds.has(id))
+          ? new Set<string>()
+          : new Set(messageIds),
+      }));
+    },
     toggleMessage: (messageId) => {
       set((state) => {
         const expandedMessageIds = new Set(state.expandedMessageIds);

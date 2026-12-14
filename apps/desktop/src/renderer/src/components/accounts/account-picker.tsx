@@ -13,7 +13,7 @@ import {
 import {
   AppCommand,
   COMPOSER_ACCOUNT_COMMAND_IDS,
-  getHotkeyAriaLabel,
+  useHotkey,
   HotkeyHint,
 } from "@/hotkeys";
 import type { HotkeyCommandId } from "@/hotkeys";
@@ -79,6 +79,7 @@ const AccountOptionToggle = ({
   label,
   value,
 }: AccountOptionToggleProps) => {
+  const display = useHotkey(command);
   const shouldReduceMotion = useReducedMotionConfig();
 
   return (
@@ -86,9 +87,7 @@ const AccountOptionToggle = ({
       <TooltipTrigger
         render={
           <Toggle
-            aria-keyshortcuts={
-              command === undefined ? undefined : getHotkeyAriaLabel(command)
-            }
+            aria-keyshortcuts={display.aria}
             aria-label={ariaLabel}
             className="h-7 min-w-7 shrink justify-start gap-0 overflow-visible rounded-full p-0"
             ref={focusRef}

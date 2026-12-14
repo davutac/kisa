@@ -7,7 +7,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 
 import App from "./app";
-import { validateHotkeyCommands } from "./hotkeys/commands";
+import { validateHotkeyCommands } from "./hotkeys/keymap";
 import { isWebEnvironment } from "./platform/desktop";
 import { getRouter } from "./router";
 

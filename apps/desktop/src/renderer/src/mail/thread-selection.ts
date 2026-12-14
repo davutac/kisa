@@ -1,3 +1,4 @@
+import { MAX_BULK_THREADS } from "@/shared/ipc/mail";
 import type { MailThreadSummary } from "@/shared/ipc/mail";
 
 export type ThreadSelectionDirection = -1 | 1;
@@ -10,6 +11,11 @@ export interface ThreadSelection {
 /** How far a press on a row moves, in CSS pixels, before it paints rows. */
 export const THREAD_SELECTION_DRAG_THRESHOLD = 15;
 const THREAD_SELECTION_RAPID_NAVIGATION_INTERVAL_MS = 150;
+
+export const selectionLimitMessage = (count: number) =>
+  count > MAX_BULK_THREADS
+    ? `Select up to ${MAX_BULK_THREADS.toLocaleString()} conversations. Narrow the selection first.`
+    : undefined;
 
 export const getThreadSelectionKey = (
   thread: Pick<MailThreadSummary, "accountId" | "threadId">

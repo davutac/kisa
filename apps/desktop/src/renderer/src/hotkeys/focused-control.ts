@@ -1,4 +1,4 @@
-import { parseHotkeyBinding } from "@/hotkeys/commands";
+import { parseHotkeyBinding } from "@/hotkeys/bindings";
 
 // Input types that aren't text fields, with the plain keys each one keeps.
 const NON_TEXT_INPUTS = new Map<string, readonly string[]>([
@@ -93,8 +93,7 @@ const keepsVerticalArrow = (element: Element, key: string): boolean => {
   );
 };
 
-// The plain keys a control handles itself, after the WAI-ARIA keyboard
-// patterns, for the keys Kisa binds: Enter, the vertical arrows, and letters.
+// The plain keys a focused control handles itself, including grid navigation.
 const keepsKey = (element: Element, key: string, shift: boolean): boolean => {
   if (key === "Enter") {
     return !shift && keepsEnter(element);
@@ -104,18 +103,44 @@ const keepsKey = (element: Element, key: string, shift: boolean): boolean => {
     return keepsVerticalArrow(element, key);
   }
 
+  if (key === "Space") {
+    return (
+      keepsEnter(element) ||
+      element.matches("input, [role=checkbox], [role=switch], [role=radio]")
+    );
+  }
+
+  if (
+    key === "ArrowLeft" ||
+    key === "ArrowRight" ||
+    key === "Home" ||
+    key === "End" ||
+    key === "PageUp" ||
+    key === "PageDown"
+  ) {
+    return (
+      VERTICAL_ROLES.has(roleOf(element)) ||
+      element.matches(
+        'input, [role="separator"], [role="tablist"], [role="toolbar"]'
+      )
+    );
+  }
+
   return key.length === 1 && TYPEAHEAD_ROLES.has(roleOf(element));
 };
 
 // A text field keeps every key from the app; a control keeps the plain keys
 // it handles, like Enter on a button or arrows and typeahead in a menu.
-export const isBindingKeptByFocus = (binding: string): boolean => {
+export const isBindingKeptByFocus = (
+  binding: string,
+  doc = document
+): boolean => {
   const { key, modifiers } = parseHotkeyBinding(binding);
   const chord = modifiers.some((modifier) => modifier !== "Shift");
   const shift = modifiers.includes("Shift");
 
   for (
-    let element = document.activeElement;
+    let element = doc.activeElement;
     element !== null;
     element = element.parentElement
   ) {

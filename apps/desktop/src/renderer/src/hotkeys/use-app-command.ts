@@ -1,10 +1,16 @@
 import { registerShortcut } from "@ui-sdk/core/shortcuts";
-import { useEffect, useEffectEvent } from "react";
+import { useEffectEvent, useLayoutEffect } from "react";
 
 import { useIsHotkeyScopeActive } from "@/hotkeys/app-hotkeys-provider";
-import { HOTKEY_COMMANDS, toShortcutKeys } from "@/hotkeys/commands";
+import { toShortcutKeys, worksInText } from "@/hotkeys/bindings";
+import { HOTKEY_COMMANDS } from "@/hotkeys/commands";
 import type { HotkeyCommandId } from "@/hotkeys/commands";
 import { isBindingKeptByFocus } from "@/hotkeys/focused-control";
+import {
+  canUseMessageKeys,
+  watchFocusedMessage,
+} from "@/hotkeys/message-frame";
+import { useHotkeyBindings } from "@/hotkeys/preferences";
 
 export interface UseAppCommandOptions {
   readonly enabled?: boolean;
@@ -25,20 +31,28 @@ interface AppCommandProps {
 const hasFocusIn = (element: HTMLElement | null): boolean =>
   element?.contains(document.activeElement) ?? false;
 
-const registerAppCommand = (
+const registerInDocument = (
   commandId: HotkeyCommandId,
+  bindings: readonly string[],
   onCommand: () => void,
-  { layer, target }: Pick<UseAppCommandOptions, "layer" | "target">
+  { layer, target }: Pick<UseAppCommandOptions, "layer" | "target">,
+  message?: Document
 ): (() => void) => {
   const command = HOTKEY_COMMANDS[commandId];
 
-  const unregister = command.bindings.flatMap((binding) => {
+  const unregister = bindings.flatMap((binding) => {
+    const allowInText = worksInText(commandId, binding);
     const guards: (() => boolean)[] = [];
 
     // ui-sdk's `"modifier"` still runs Mod chords in text fields, and its idea
     // of a text field includes read-only ones, so an `ignore` command checks
     // focus itself rather than passing `false`.
-    if (command.input === "ignore") {
+    if (message) {
+      guards.push(
+        () =>
+          canUseMessageKeys(message) && !isBindingKeptByFocus(binding, message)
+      );
+    } else if (!allowInText) {
       guards.push(() => !isBindingKeptByFocus(binding));
     }
 
@@ -52,14 +66,25 @@ const registerAppCommand = (
         ? {}
         : { when: () => guards.every((guard) => guard()) };
 
+    const owner =
+      layer === undefined ? message?.documentElement : () => layer.current;
+
     return toShortcutKeys(binding).map((keys) =>
-      registerShortcut(keys, () => onCommand(), {
-        allowInInput: command.input === "allow" ? true : "modifier",
-        description: command.label,
-        repeat: command.repeat === "allow",
-        layer: layer === undefined ? undefined : () => layer.current,
-        ...when,
-      })
+      registerShortcut(
+        keys,
+        (event) => {
+          if (!message || event.isTrusted) {
+            onCommand();
+          }
+        },
+        {
+          allowInInput: allowInText ? true : "modifier",
+          description: command.label,
+          repeat: command.repeat === "allow",
+          layer: owner,
+          ...when,
+        }
+      )
     );
   });
 
@@ -75,21 +100,41 @@ export const useAppCommand = (
   onCommand: () => void,
   options: UseAppCommandOptions = {}
 ): void => {
-  const scopeActive = useIsHotkeyScopeActive(HOTKEY_COMMANDS[commandId].scope);
+  const { scope } = HOTKEY_COMMANDS[commandId];
+  const scopeActive = useIsHotkeyScopeActive(scope);
+  const bindings = useHotkeyBindings(commandId);
   const active = scopeActive && (options.enabled ?? true);
   const { layer, target } = options;
   const runCommand = useEffectEvent(onCommand);
 
-  useEffect(() => {
-    if (!active) {
+  useLayoutEffect(() => {
+    if (!active || bindings.length === 0) {
       return;
     }
 
-    return registerAppCommand(commandId, () => runCommand(), {
-      layer,
-      target,
-    });
-  }, [active, commandId, layer, target]);
+    const register = (message?: Document) =>
+      registerInDocument(
+        commandId,
+        bindings,
+        () => runCommand(),
+        { layer, target },
+        message
+      );
+
+    const removePage = register();
+
+    // Keep composer commands (including Send) and popup controls out of mail.
+    if (target || layer || (scope !== "thread" && scope !== "app")) {
+      return removePage;
+    }
+
+    const removeFrame = watchFocusedMessage(register);
+
+    return () => {
+      removeFrame();
+      removePage();
+    };
+  }, [active, bindings, commandId, layer, scope, target]);
 };
 
 export const AppCommand = ({ callback, command, options }: AppCommandProps) => {

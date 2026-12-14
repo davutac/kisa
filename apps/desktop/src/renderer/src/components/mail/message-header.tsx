@@ -5,6 +5,7 @@ import MailDate from "@/components/mail/mail-date";
 import MailMessageParticipants from "@/components/mail/message-participants";
 import { AccordionHeader, AccordionTrigger } from "@/components/ui/accordion";
 import { useCalendar } from "@/hooks/use-calendar";
+import { useHotkey } from "@/hotkeys";
 import { cn } from "@/lib/utils";
 import { formatMailDate } from "@/mail/mail-date";
 import type { ThreadMessage } from "@/shared/ipc/mail";
@@ -25,6 +26,7 @@ const MailMessageHeader = ({
   selected,
 }: MailMessageHeaderProps) => {
   const calendar = useCalendar();
+  const toggle = useHotkey(selected ? "thread.toggleMessage" : undefined);
   // The time tells apart two messages from one sender, as the header shows it.
   const sentAt = formatMailDate(message.sentAt, calendar, "detailed");
 
@@ -43,9 +45,11 @@ const MailMessageHeader = ({
       >
         <AccordionTrigger
           aria-current={selected ? "true" : undefined}
+          aria-keyshortcuts={toggle.aria}
           aria-label={`${expanded ? "Collapse" : "Expand"} message from ${message.from}, ${sentAt}`}
           className="hover:bg-foreground/4 absolute inset-0 h-auto cursor-pointer rounded-none border-0 p-0 transition-colors focus-visible:ring-inset active:not-aria-[haspopup]:scale-100"
           ref={buttonRef}
+          title={toggle.title(expanded ? "Collapse message" : "Expand message")}
           variant="link"
         />
       </AccordionHeader>

@@ -20,18 +20,13 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import {
-  AppCommand,
-  getHotkeyAriaLabel,
-  getHotkeyDisplay,
-  HotkeyHint,
-  useAppCommand,
-} from "@/hotkeys";
+import { AppCommand, useHotkey, HotkeyHint, useAppCommand } from "@/hotkeys";
 import type { HotkeyCommandId } from "@/hotkeys";
 import { quietDestructiveClassName } from "@/lib/action-hierarchy";
 import { cn } from "@/lib/utils";
 
 interface MailThreadHeaderActionProps {
+  alternate?: HotkeyCommandId;
   children: ReactNode;
   className?: string;
   command?: HotkeyCommandId;
@@ -42,6 +37,7 @@ interface MailThreadHeaderActionProps {
 }
 
 const MailThreadHeaderAction = ({
+  alternate,
   children,
   className,
   command,
@@ -49,37 +45,40 @@ const MailThreadHeaderAction = ({
   label,
   onClick,
   variant = "ghost",
-}: MailThreadHeaderActionProps) => (
-  <Tooltip>
-    <TooltipTrigger
-      render={
-        <Button
-          aria-keyshortcuts={
-            command === undefined ? undefined : getHotkeyAriaLabel(command)
-          }
-          aria-label={label}
-          className={className}
-          data-agent-confirm={confirm}
-          onClick={onClick}
-          size="icon"
-          type="button"
-          variant={variant}
-        >
-          {children}
-        </Button>
-      }
-    />
-    <TooltipContent className="flex items-center gap-2" side="bottom">
-      {label}
-      {command === undefined ? null : <HotkeyHint command={command} />}
-    </TooltipContent>
-  </Tooltip>
-);
+}: MailThreadHeaderActionProps) => {
+  const display = useHotkey(command, alternate);
+
+  return (
+    <Tooltip>
+      <TooltipTrigger
+        render={
+          <Button
+            aria-keyshortcuts={display.aria}
+            aria-label={label}
+            className={className}
+            data-agent-confirm={confirm}
+            onClick={onClick}
+            size="icon"
+            type="button"
+            variant={variant}
+          >
+            {children}
+          </Button>
+        }
+      />
+      <TooltipContent className="flex items-center gap-2" side="bottom">
+        {label}
+        {command === undefined ? null : (
+          <HotkeyHint command={command} alternate={alternate} />
+        )}
+      </TooltipContent>
+    </Tooltip>
+  );
+};
 
 interface MailThreadActionsProps {
   /** Sizes the date to its surroundings: the titlebar or the header card. */
   dateClassName?: string;
-  isSpam: boolean;
   isStarred: boolean;
   isUnread: boolean;
   latestAt?: number;
@@ -87,7 +86,7 @@ interface MailThreadActionsProps {
   onArchive?: () => void;
   onDeleteForever?: () => void;
   onMoveToInbox?: () => void;
-  onNotSpam: () => void;
+  onNotSpam?: () => void;
   onPopOut?: () => void;
   onReportSpam?: () => void;
   onToggleRead: () => void;
@@ -105,7 +104,6 @@ interface MailThreadActionsProps {
  */
 export const MailThreadActions = ({
   dateClassName,
-  isSpam,
   isStarred,
   isUnread,
   latestAt,
@@ -121,8 +119,9 @@ export const MailThreadActions = ({
   subject,
 }: MailThreadActionsProps) => {
   const toggleReadLabel = isUnread ? "Mark as read" : "Mark as unread";
-  const popOutDisplay = getHotkeyDisplay("thread.popout");
-  const trashDisplay = getHotkeyDisplay("thread.trashThread");
+  const star = useHotkey("thread.toggleThreadStar");
+  const popOutDisplay = useHotkey("thread.popout");
+  const trashDisplay = useHotkey("thread.trashThread");
 
   const destructiveLabel =
     onDeleteForever === undefined ? trashDisplay.label : "Delete forever";
@@ -151,11 +150,15 @@ export const MailThreadActions = ({
         />
       )}
       <div className="flex shrink-0 items-center gap-1">
-        {isSpam ? (
-          <MailThreadHeaderAction label="Not spam" onClick={onNotSpam}>
+        {onNotSpam === undefined ? null : (
+          <MailThreadHeaderAction
+            command="thread.notSpam"
+            label="Not spam"
+            onClick={onNotSpam}
+          >
             <InboxIcon />
           </MailThreadHeaderAction>
-        ) : null}
+        )}
         {onArchive === undefined ? null : (
           <MailThreadHeaderAction
             command="thread.archiveThread"
@@ -179,9 +182,7 @@ export const MailThreadActions = ({
             <TooltipTrigger
               render={
                 <Toggle
-                  aria-keyshortcuts={getHotkeyAriaLabel(
-                    "thread.toggleThreadStar"
-                  )}
+                  aria-keyshortcuts={star.aria}
                   aria-label="Star"
                   onPressedChange={onToggleStar}
                   pressed={isStarred}
@@ -198,6 +199,7 @@ export const MailThreadActions = ({
           </Tooltip>
         )}
         <MailThreadHeaderAction
+          alternate={isUnread ? "thread.markRead" : "thread.markUnread"}
           command="thread.toggleThreadRead"
           label={toggleReadLabel}
           onClick={onToggleRead}
@@ -245,10 +247,11 @@ export const MailThreadActions = ({
 };
 
 interface MailThreadCommandsProps {
+  isUnread: boolean;
   onArchive?: () => void;
-  onClose: () => void;
   onDeleteForever?: () => void;
   onMoveToInbox?: () => void;
+  onNotSpam?: () => void;
   onPopOut?: () => void;
   onReportSpam?: () => void;
   onToggleRead: () => void;
@@ -261,10 +264,11 @@ interface MailThreadCommandsProps {
  * rather than by its buttons, so they hold however the buttons are placed.
  */
 export const MailThreadCommands = ({
+  isUnread,
   onArchive,
-  onClose,
   onDeleteForever,
   onMoveToInbox,
+  onNotSpam,
   onPopOut,
   onReportSpam,
   onToggleRead,
@@ -276,7 +280,6 @@ export const MailThreadCommands = ({
   // as its button does.
   const inboxAction = onArchive ?? onMoveToInbox;
 
-  useAppCommand("thread.close", onClose);
   useAppCommand("thread.archiveThread", () => inboxAction?.(), {
     enabled: inboxAction !== undefined,
   });
@@ -287,6 +290,11 @@ export const MailThreadCommands = ({
     enabled: onReportSpam !== undefined,
   });
   useAppCommand("thread.toggleThreadRead", onToggleRead);
+  useAppCommand("thread.markRead", onToggleRead, { enabled: isUnread });
+  useAppCommand("thread.markUnread", onToggleRead, { enabled: !isUnread });
+  useAppCommand("thread.notSpam", () => onNotSpam?.(), {
+    enabled: onNotSpam !== undefined,
+  });
   useAppCommand("thread.trashThread", () => destructiveAction?.(), {
     enabled: destructiveAction !== undefined,
   });
@@ -310,7 +318,7 @@ const MailThreadHeader = ({
   showCloseButton = true,
   ...actions
 }: MailThreadHeaderProps) => {
-  const closeDisplay = getHotkeyDisplay("thread.close");
+  const closeDisplay = useHotkey("thread.close");
 
   return (
     // Sticking at top-0 with an opaque gutter keeps messages from showing

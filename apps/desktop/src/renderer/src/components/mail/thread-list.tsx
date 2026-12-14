@@ -21,6 +21,7 @@ import {
 } from "@/components/mail/delete-forever-confirmation";
 import MailThreadItem from "@/components/mail/thread-item";
 import ThreadSelectionBar from "@/components/mail/thread-selection-bar";
+import { useConversationNavigation } from "@/components/mail/use-conversation-navigation";
 import { Button } from "@/components/ui/button";
 import {
   Empty,
@@ -34,7 +35,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { useCalendar } from "@/hooks/use-calendar";
 import type { Calendar } from "@/hooks/use-calendar";
 import { useInstanceValue } from "@/hooks/use-instance-value";
-import { useAppCommand, useHotkeyLayer } from "@/hotkeys";
+import { useAppCommand, useHotkey, useHotkeyLayer } from "@/hotkeys";
 import { cn } from "@/lib/utils";
 import { getMailboxSystemLabel, hasStarredLabel } from "@/mail/label";
 import { formatMailDayHeading } from "@/mail/mail-date";
@@ -57,7 +58,6 @@ import {
   getThreadDestructiveAction,
 } from "@/mail/thread-destructive-action";
 import { getThreadSelectionKey } from "@/mail/thread-selection";
-import { useOpenThread } from "@/mail/use-open-thread";
 import type { ThreadActions } from "@/mail/use-thread-actions";
 import type {
   MailListActivateDetails,
@@ -65,10 +65,10 @@ import type {
 } from "@/primitives/mail-list";
 import { MailListRoot } from "@/primitives/mail-list-root";
 import type { MailThreadSummary } from "@/shared/ipc/mail";
+import { isListedIn } from "@/shared/mailbox-places";
 import {
   useCheckedThreadIds,
   useMailboxStore,
-  useOpenThreadId,
   useSelectedThreadId,
 } from "@/state/mailbox";
 
@@ -223,12 +223,22 @@ const getThreadListPlaceholderView = (
   };
 };
 
-const RetryLoadButton = ({ onRetry }: { readonly onRetry?: () => void }) =>
-  onRetry === undefined ? null : (
-    <Button onClick={onRetry} size="xs" type="button" variant="secondary">
+const RetryLoadButton = ({ onRetry }: { readonly onRetry?: () => void }) => {
+  const reload = useHotkey("mailbox.reload");
+
+  return onRetry === undefined ? null : (
+    <Button
+      aria-keyshortcuts={reload.aria}
+      onClick={onRetry}
+      size="xs"
+      title={reload.title("Try again")}
+      type="button"
+      variant="secondary"
+    >
       Try again
     </Button>
   );
+};
 
 /** What the list shows in place of rows: loading, empty, or a failed load. */
 const ThreadListPlaceholderPane = ({
@@ -301,12 +311,10 @@ const conversationCount = (count: number): string =>
 const selectedMessage = (count: number): string =>
   count === 0 ? "Selection cleared" : `${conversationCount(count)} selected`;
 
-/**
- * Archive, Star and Report spam for the focused conversation or the checked
- * ones, through their shortcuts, and the same actions for the selection bar.
- * A selection acts on the conversations each applies to: Archive on those in
- * the Inbox, so Undo returns only what left it.
- */
+const inSpam = (places: readonly string[]) => isListedIn(places, "spam");
+
+// Shortcuts and the selection bar share targets. For example, only archive
+// checked conversations in the Inbox so undo returns only what left it.
 const useMailboxThreadCommands = ({
   actions,
   bulkDestructiveAction,
@@ -343,6 +351,9 @@ const useMailboxThreadCommands = ({
 
   const canReportChecked = bulkDestructiveAction === "trash";
 
+  const canRestoreChecked =
+    isChecking && checkedThreads.every((thread) => inSpam(thread.places));
+
   /** Whether a command has a target: the selection, or the focused row. */
   const hasTarget = (
     hasCheckedTarget: boolean,
@@ -363,6 +374,48 @@ const useMailboxThreadCommands = ({
   const reportCheckedSpam = (): void => {
     actions.bulkReportSpam(checkedThreads);
   };
+
+  const markNotSpam = (): void => {
+    if (isChecking) {
+      actions.bulkNotSpam(checkedThreads);
+    } else if (selectedThread !== undefined) {
+      actions.notSpam(selectedThread);
+    }
+  };
+
+  const setReadState = (isUnread: boolean): void => {
+    if (isChecking) {
+      actions.bulkSetReadState(
+        checkedThreads.filter((thread) => thread.isUnread !== isUnread),
+        isUnread
+      );
+    } else if (
+      selectedThread !== undefined &&
+      selectedThread.isUnread !== isUnread
+    ) {
+      actions.toggleRead(selectedThread);
+    }
+  };
+
+  const hasUnread = isChecking
+    ? checkedThreads.some((thread) => thread.isUnread)
+    : selectedThread?.isUnread === true;
+
+  const hasRead = isChecking
+    ? checkedThreads.some((thread) => !thread.isUnread)
+    : selectedThread?.isUnread === false;
+
+  const markRead = () => setReadState(false);
+  const markUnread = () => setReadState(true);
+
+  useAppCommand("mailbox.markRead", markRead, { enabled: hasUnread });
+  useAppCommand("mailbox.markUnread", markUnread, { enabled: hasRead });
+  useAppCommand("mailbox.toggleThreadRead", hasUnread ? markRead : markUnread, {
+    enabled: hasRead || hasUnread,
+  });
+  useAppCommand("mailbox.notSpam", markNotSpam, {
+    enabled: hasTarget(canRestoreChecked, inSpam),
+  });
 
   useAppCommand(
     "mailbox.archiveThread",
@@ -402,10 +455,59 @@ const useMailboxThreadCommands = ({
     selectionBar: {
       isStarred: !getBulkStarTarget(starrable),
       onArchive: archivable.length === 0 ? undefined : archiveChecked,
+      onMarkRead: hasUnread ? markRead : undefined,
+      onMarkUnread: hasRead ? markUnread : undefined,
+      onNotSpam: canRestoreChecked ? markNotSpam : undefined,
       onReportSpam: canReportChecked ? reportCheckedSpam : undefined,
       onToggleStar: starrable.length === 0 ? undefined : toggleCheckedStar,
     },
     toggleStar,
+  };
+};
+
+const useThreadRows = (threads: readonly MailThreadSummary[]) => {
+  const selectedThreadKey = useSelectedThreadId();
+  const checkedThreadIds = useCheckedThreadIds();
+
+  // Share one account-aware index across navigation, the virtual rows and
+  // bulk actions. Checking a row only needs to look up the checked keys.
+  const threadsByKey = useMemo(
+    () =>
+      new Map(
+        threads.map((thread, index) => [
+          getThreadSelectionKey(thread),
+          { index, thread },
+        ])
+      ),
+    [threads]
+  );
+
+  const threadKeys = useMemo(() => [...threadsByKey.keys()], [threadsByKey]);
+  const checkedKeys = useMemo(() => [...checkedThreadIds], [checkedThreadIds]);
+
+  const checkedThreads = useMemo(
+    () =>
+      checkedKeys.flatMap((key) => {
+        const row = threadsByKey.get(key);
+
+        return row === undefined ? [] : [row.thread];
+      }),
+    [checkedKeys, threadsByKey]
+  );
+
+  const selectedThread =
+    selectedThreadKey === null
+      ? undefined
+      : threadsByKey.get(selectedThreadKey)?.thread;
+
+  return {
+    checkedKeys,
+    checkedThreadIds,
+    checkedThreads,
+    selectedThread,
+    selectedThreadKey,
+    threadKeys,
+    threadsByKey,
   };
 };
 
@@ -431,11 +533,17 @@ const MailThreadList = ({
   const confirm = useConfirm();
   const scrollElementRef = useRef<HTMLElement>(null);
   const list = useInstanceValue(() => createController<MailListController>());
-  const selectedThreadKey = useSelectedThreadId();
-  const checkedThreadIds = useCheckedThreadIds();
-  // A conversation read over the list covers it, so the list keeps no keys.
-  const isCovered = useOpenThreadId() !== null;
-  const openThread = useOpenThread();
+
+  const {
+    checkedKeys,
+    checkedThreadIds,
+    checkedThreads,
+    selectedThread,
+    selectedThreadKey,
+    threadKeys,
+    threadsByKey,
+  } = useThreadRows(threads);
+
   const checkThread = useMailboxStore((state) => state.checkThread);
 
   const clearCheckedThreads = useMailboxStore(
@@ -446,18 +554,6 @@ const MailThreadList = ({
   const selectThread = useMailboxStore((state) => state.selectThread);
   const previousScrollResetKeyRef = useRef(scrollResetKey);
 
-  const threadKeys = useMemo(
-    () => threads.map((thread) => getThreadSelectionKey(thread)),
-    [threads]
-  );
-
-  const threadsByKey = useMemo(
-    () =>
-      new Map(threads.map((thread) => [getThreadSelectionKey(thread), thread])),
-    [threads]
-  );
-
-  const checkedKeys = useMemo(() => [...checkedThreadIds], [checkedThreadIds]);
   const calendar = useCalendar();
   const isGroupedByDay = useMemo(() => isNewestFirst(threads), [threads]);
   // The trailing row can be a paging trigger or a passive note. Auto-load still
@@ -475,26 +571,22 @@ const MailThreadList = ({
   const bottomClearance = checkedThreadIds.size > 0 ? 80 : 16;
   const [lastRenderedIndex, setLastRenderedIndex] = useState<number>();
 
-  const selectedThread =
-    selectedThreadKey === null
-      ? undefined
-      : threadsByKey.get(selectedThreadKey);
-
-  const checkedThreads = useMemo(
-    () =>
-      threads.filter((thread) =>
-        checkedThreadIds.has(getThreadSelectionKey(thread))
-      ),
-    [checkedThreadIds, threads]
-  );
-
   const bulkDestructiveAction = getBulkThreadDestructiveAction(checkedThreads);
+
+  const { isCovered, openThread, openShortcut, selectAllShortcut } =
+    useConversationNavigation({
+      hasCheckedThreads: checkedThreadIds.size > 0,
+      list,
+      selectedThread,
+      threadKeys,
+      threadsByKey,
+    });
 
   // Checked state is read at event time, not captured, so these props stay
   // stable and toggling one row doesn't re-render the memoized others.
   const handleActivate = useCallback(
     (key: string, { source }: MailListActivateDetails): void => {
-      const target = threadsByKey.get(key);
+      const target = threadsByKey.get(key)?.thread;
       const { checkedThreadIds: checked } = useMailboxStore.getState();
 
       if (target === undefined) {
@@ -534,7 +626,7 @@ const MailThreadList = ({
   );
 
   const labelOf = useCallback(
-    (key: string): string => threadsByKey.get(key)?.subject ?? key,
+    (key: string): string => threadsByKey.get(key)?.thread.subject ?? key,
     [threadsByKey]
   );
 
@@ -583,53 +675,12 @@ const MailThreadList = ({
     });
 
   useHotkeyLayer("mailbox", true);
-  useAppCommand(
-    "mailbox.nextThread",
-    () => {
-      list.move(1);
-    },
-    { enabled: threads.length > 0 }
-  );
-  useAppCommand(
-    "mailbox.previousThread",
-    () => {
-      list.move(-1);
-    },
-    { enabled: threads.length > 0 }
-  );
-  useAppCommand("mailbox.clearSelection", () => {
-    list.clear();
+
+  useAppCommand("mailbox.reload", () => onRetryLoad?.(), {
+    enabled:
+      onRetryLoad !== undefined && !isInitialLoading && !isLoadingNextPage,
   });
-  useAppCommand(
-    "mailbox.toggleThreadSelection",
-    () => {
-      if (selectedThreadKey !== null) {
-        list.toggle(selectedThreadKey);
-      }
-    },
-    { enabled: selectedThread !== undefined }
-  );
-  useAppCommand(
-    "mailbox.openThread",
-    () => {
-      if (selectedThread !== undefined) {
-        openThread(selectedThread);
-      }
-    },
-    { enabled: selectedThread !== undefined && checkedThreads.length === 0 }
-  );
-  useAppCommand(
-    "mailbox.toggleThreadRead",
-    () => {
-      if (checkedThreads.length > 0) {
-        const markUnread = checkedThreads.every((thread) => !thread.isUnread);
-        actions.bulkSetReadState(checkedThreads, markUnread);
-      } else if (selectedThread !== undefined) {
-        actions.toggleRead(selectedThread);
-      }
-    },
-    { enabled: selectedThread !== undefined || checkedThreads.length > 0 }
-  );
+
   useAppCommand(
     "mailbox.trashThread",
     () => {
@@ -709,6 +760,7 @@ const MailThreadList = ({
           ) : null
         }
         aria-label={presentation.label}
+        aria-keyshortcuts={selectAllShortcut}
         before={
           <ThreadListPlaceholderPane
             copy={{
@@ -750,7 +802,7 @@ const MailThreadList = ({
         {(rows) => (
           <AnimatePresence initial={false}>
             {rows.map((row) => {
-              const thread = threadsByKey.get(row.key);
+              const thread = threadsByKey.get(row.key)?.thread;
 
               return thread === undefined ? null : (
                 <MailThreadItem
@@ -760,6 +812,9 @@ const MailThreadList = ({
                   hasCheckedThreads={checkedThreadIds.size > 0}
                   isChecked={checkedThreadIds.has(row.key)}
                   isSelected={row.key === selectedThreadKey}
+                  openShortcut={
+                    row.key === selectedThreadKey ? openShortcut : undefined
+                  }
                   key={row.key}
                   mailboxLabel={presentation.mailboxLabel}
                   {...getRowDestructiveActions(
@@ -772,7 +827,9 @@ const MailThreadList = ({
                       ? actions.archive
                       : undefined
                   }
-                  onNotSpam={mailbox === "spam" ? actions.notSpam : undefined}
+                  onNotSpam={
+                    inSpam(thread.places) ? actions.notSpam : undefined
+                  }
                   onToggleRead={handleToggleRead}
                   onToggleSelection={handleToggleSelection}
                   onToggleStar={

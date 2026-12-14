@@ -52,6 +52,8 @@ export interface MailListController {
   clear: () => void;
   focusCurrent: () => void;
   move: (direction: ThreadSelectionDirection) => void;
+  reveal: (index: number) => void;
+  selectAll: () => void;
   toggle: (key: string) => void;
 }
 
@@ -254,14 +256,18 @@ export const mailList = definePrimitive({
       change("current", key, { event, reason });
     };
 
-    const focusRow = (key: string, behavior: ScrollBehavior): void => {
+    const focusRow = (
+      key: string,
+      behavior: ScrollBehavior,
+      align: "center" | "auto" = "center"
+    ): void => {
       const index = indexOf(key);
 
       if (index === -1) {
         return;
       }
 
-      virtual.scrollToIndex(index, { align: "center", behavior });
+      virtual.scrollToIndex(index, { align, behavior });
       // The list scrolls itself, smoothly unless moves come quickly, so
       // focusing must not scroll as well.
       const el = context.element("open", key);
@@ -667,7 +673,7 @@ export const mailList = definePrimitive({
         if (current === null || indexOf(current) === -1) {
           scroller?.focus({ preventScroll: true });
         } else {
-          focusRow(current, "auto");
+          focusRow(current, "auto", "auto");
         }
       },
       focusIn(key: string, event: FocusEvent): void {
@@ -707,11 +713,28 @@ export const mailList = definePrimitive({
           }
         };
 
+        // Measure the initial row before paint. Later changes (such as the
+        // next row gaining a day heading after Archive) resize the observed
+        // scroll area too. Don't write its height during observer delivery.
         measure();
-        const observer = new ResizeObserver(measure);
+        let pending: number | undefined;
+
+        const observer = new ResizeObserver(() => {
+          pending ??= requestAnimationFrame(() => {
+            pending = undefined;
+            measure();
+          });
+        });
+
         observer.observe(el);
 
-        return () => observer.disconnect();
+        return () => {
+          observer.disconnect();
+
+          if (pending !== undefined) {
+            cancelAnimationFrame(pending);
+          }
+        };
       },
       move(direction: ThreadSelectionDirection): void {
         move(direction, "shortcut");
@@ -759,11 +782,25 @@ export const mailList = definePrimitive({
         });
       },
       recovery,
+      reveal(index: number): void {
+        // While reading over the list, move the viewport without stealing focus.
+        virtual.scrollToIndex(index, { align: "center", behavior: "auto" });
+      },
       roving,
       rowItems(): { label: string; value: string }[] {
         const labelOf = context.options().labelOf ?? ((key: string) => key);
 
         return keys().map((key) => ({ label: labelOf(key), value: key }));
+      },
+      selectAll(): void {
+        const count = keys().length;
+
+        if (checkable() && store.get().checked.length < count) {
+          selection.toggleAll({ reason: "shortcut" });
+          announce(
+            (context.options().selectedMessage ?? defaultSelectedMessage)(count)
+          );
+        }
       },
       toggle(row: string): void {
         if (!checkable()) {

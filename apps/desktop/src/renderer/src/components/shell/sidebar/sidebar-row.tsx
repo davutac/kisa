@@ -7,12 +7,13 @@ import {
   CollapsiblePanel,
   CollapsibleTrigger,
 } from "@/components/ui/collapsible";
+import { Kbd } from "@/components/ui/kbd";
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { getHotkeyAriaLabel, HotkeyHint, isModHotkeyCommand } from "@/hotkeys";
+import { HotkeyHint, useHotkey } from "@/hotkeys";
 import type { HotkeyCommandId } from "@/hotkeys";
 import { cn } from "@/lib/utils";
 
@@ -65,11 +66,12 @@ export const SidebarRow = ({
   tooltipDetail,
   trailing,
 }: SidebarRowProps) => {
+  const { aria, modHint } = useHotkey(command);
+
   const rowProps = {
     "aria-busy": ariaBusy,
     "aria-current": isCurrent ? ("page" as const) : undefined,
-    "aria-keyshortcuts":
-      command === undefined ? undefined : getHotkeyAriaLabel(command),
+    "aria-keyshortcuts": aria,
     "aria-label": ariaLabel,
     className: cn(sidebarRowClassName, className),
     "data-current": isCurrent ? "" : undefined,
@@ -80,7 +82,7 @@ export const SidebarRow = ({
     <>
       {icon}
       <span className="min-w-0 flex-1 truncate text-left">{label}</span>
-      {command === undefined || !isModHotkeyCommand(command) ? (
+      {modHint === undefined ? (
         trailing
       ) : (
         <>
@@ -89,10 +91,12 @@ export const SidebarRow = ({
               {trailing}
             </span>
           )}
-          <HotkeyHint
+          <Kbd
+            aria-hidden="true"
             className="hidden in-data-[hotkey-hints]:inline-flex motion-safe:transition-opacity motion-safe:starting:opacity-0"
-            command={command}
-          />
+          >
+            {modHint}
+          </Kbd>
         </>
       )}
     </>

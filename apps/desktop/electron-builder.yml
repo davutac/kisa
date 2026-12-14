@@ -7,13 +7,11 @@ extraMetadata:
     electron-updater: ^6.8.9
 directories:
   buildResources: build
+# Keep earlier installers in dist out of builds that use a custom output path.
+# Electron Builder adds package.json and production dependencies separately.
 files:
-  - "!**/.vscode/*"
-  - "!src/*"
-  - "!electron.vite.config.{js,ts,mjs,cjs}"
-  - "!{.eslintcache,eslint.config.mjs,.prettierignore,.prettierrc.yaml,dev-app-update.yml,CHANGELOG.md,README.md}"
-  - "!{.env,.env.*,.npmrc,bun.lock,bunfig.toml}"
-  - "!{tsconfig.json,tsconfig.node.json,tsconfig.web.json}"
+  - "out/**/*"
+  - "resources/**/*"
 asarUnpack:
   - resources/**
 extraResources:

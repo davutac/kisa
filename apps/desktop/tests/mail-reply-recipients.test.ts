@@ -1,5 +1,6 @@
 import { describe, expect, it } from "@effect/vitest";
 
+import { parseEmailAddressList } from "../src/renderer/src/mail/address";
 import {
   getInitialReplyRecipients,
   shouldShowReplyAll,
@@ -21,6 +22,21 @@ const messageFrom = (
   snippet: "",
   subject: "",
   ...headers,
+});
+
+describe(parseEmailAddressList, () => {
+  it("rejects the whole delivery list if a recipient would be silently shortened", () => {
+    expect(
+      parseEmailAddressList("first@example.com, name@@other@example.com")
+    ).toStrictEqual([]);
+    expect(parseEmailAddressList("first@example.com@")).toStrictEqual([]);
+  });
+
+  it("keeps all intended recipients when a list mixes bare and named addresses", () => {
+    expect(
+      parseEmailAddressList("first@example.com; Alex <alex+work@example.com>")
+    ).toStrictEqual(["first@example.com", "alex+work@example.com"]);
+  });
 });
 
 describe(getInitialReplyRecipients, () => {

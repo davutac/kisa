@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { InputGroup, InputGroupAddon } from "@/components/ui/input-group";
 import { Kbd } from "@/components/ui/kbd";
-import { getHotkeyAriaLabel, getHotkeyDisplay, HotkeyHint } from "@/hotkeys";
+import { useHotkey, HotkeyHint } from "@/hotkeys";
 import { cn } from "@/lib/utils";
 import type { ComposerTemplate } from "@/shared/ipc/templates";
 
@@ -36,7 +36,9 @@ const TemplatesSidebar = ({
   selectedTemplateId,
   templates,
 }: TemplatesSidebarProps) => {
-  const searchDisplay = getHotkeyDisplay("templates.focusSearch");
+  const searchDisplay = useHotkey("templates.focusSearch");
+  const next = useHotkey("templates.next");
+  const previous = useHotkey("templates.previous");
   const selectedTemplateRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
@@ -101,7 +103,9 @@ const TemplatesSidebar = ({
 
     content = (
       <ul
-        aria-keyshortcuts={`${getHotkeyAriaLabel("templates.next")} ${getHotkeyAriaLabel("templates.previous")}`}
+        aria-keyshortcuts={
+          [next.aria, previous.aria].filter(Boolean).join(" ") || undefined
+        }
         aria-label="Template list"
         className="flex flex-col gap-0.5"
       >
@@ -118,7 +122,7 @@ const TemplatesSidebar = ({
             <SearchIcon className="stroke-[1.65]" />
           </InputGroupAddon>
           <Input
-            aria-keyshortcuts={getHotkeyAriaLabel("templates.focusSearch")}
+            aria-keyshortcuts={searchDisplay.aria}
             aria-label={searchDisplay.label}
             className="text-[13px] md:text-[13px]"
             onChange={(event) => onQueryChange(event.currentTarget.value)}
@@ -127,7 +131,7 @@ const TemplatesSidebar = ({
             type="search"
             value={query}
           />
-          {query === "" ? (
+          {query === "" && searchDisplay.aria !== undefined ? (
             <InputGroupAddon
               align="inline-end"
               className="@max-[13rem]/templates:hidden"

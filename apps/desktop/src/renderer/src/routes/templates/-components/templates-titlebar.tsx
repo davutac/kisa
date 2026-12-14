@@ -2,7 +2,7 @@ import { LoaderCircleIcon, PlusIcon, SaveIcon } from "lucide-react";
 
 import { PageTitlebar } from "@/components/shell/page-titlebar";
 import { Button } from "@/components/ui/button";
-import { getHotkeyAriaLabel, getHotkeyDisplay, HotkeyHint } from "@/hotkeys";
+import { useHotkey, HotkeyHint } from "@/hotkeys";
 import {
   primaryFooterActionClassName,
   primaryFooterHintClassName,
@@ -51,19 +51,19 @@ export const TemplatesTitlebarActions = ({
   editor,
   onCreate,
 }: TemplatesTitlebarActionsProps) => {
-  const newDisplay = getHotkeyDisplay("templates.new");
-  const saveDisplay = getHotkeyDisplay("templates.save");
+  const newDisplay = useHotkey("templates.new");
+  const saveDisplay = useHotkey("templates.save");
   const status = editor === null ? null : getSaveStatus(editor);
 
   return (
     <>
       <Button
-        aria-keyshortcuts={getHotkeyAriaLabel("templates.new")}
+        aria-keyshortcuts={newDisplay.aria}
         aria-label={newDisplay.label}
         className="text-muted-foreground hover:text-foreground"
         onClick={onCreate}
         size="icon"
-        title={`${newDisplay.label} (${newDisplay.bindings[0]})`}
+        title={newDisplay.title()}
         type="button"
         variant="ghost"
       >
@@ -80,11 +80,11 @@ export const TemplatesTitlebarActions = ({
             </output>
           )}
           <Button
-            aria-keyshortcuts={getHotkeyAriaLabel("templates.save")}
+            aria-keyshortcuts={saveDisplay.aria}
             className={cn(primaryFooterActionClassName, "px-2.5")}
             disabled={!editor.isDirty || editor.isSaving}
             form={TEMPLATE_EDITOR_FORM_ID}
-            title={`${saveDisplay.label} (${saveDisplay.bindings[0]})`}
+            title={saveDisplay.title()}
             type="submit"
             variant="default"
           >

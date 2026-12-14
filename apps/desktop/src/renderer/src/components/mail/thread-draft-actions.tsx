@@ -1,9 +1,8 @@
-import { ForwardIcon, ReplyAllIcon, ReplyIcon, Trash2Icon } from "lucide-react";
+import { ForwardIcon, ReplyAllIcon, ReplyIcon } from "lucide-react";
 
+import DiscardReplyButton from "@/components/mail/discard-reply-button";
 import { Button } from "@/components/ui/button";
-import { getHotkeyAriaLabel, getHotkeyDisplay, HotkeyHint } from "@/hotkeys";
-import { quietDestructiveClassName } from "@/lib/action-hierarchy";
-import { cn } from "@/lib/utils";
+import { useHotkey, HotkeyHint } from "@/hotkeys";
 import type { MailMessageAction } from "@/mail/reply-recipients";
 
 const ACTION_COPY = {
@@ -38,34 +37,26 @@ const MailThreadDraftActions = ({
   targetAvailable?: boolean;
 }) => {
   const { command, icon: ActionIcon, label } = ACTION_COPY[action];
-  const display = getHotkeyDisplay(command);
+  const display = useHotkey(command);
 
   return (
     <section
       aria-label="Saved draft"
       className="bg-card mt-3 flex items-center justify-between gap-2 rounded-xl border p-2"
     >
-      <Button
-        aria-label="Discard draft"
-        className={cn("text-muted-foreground", quietDestructiveClassName)}
-        data-agent-confirm="Deletes this saved draft and what it says"
+      <DiscardReplyButton
+        command="thread.discardDraft"
         disabled={disabled}
-        onClick={onDiscard}
-        size="icon-lg"
-        title="Discard draft"
-        type="button"
-        variant="ghost"
-      >
-        <Trash2Icon />
-      </Button>
+        onDiscard={onDiscard}
+      />
       {targetAvailable ? (
         <Button
-          aria-keyshortcuts={getHotkeyAriaLabel(command)}
+          aria-keyshortcuts={display.aria}
           className="rounded-full"
           disabled={disabled}
           onClick={onContinue}
           size="lg"
-          title={`${display.label} (${display.bindings[0]})`}
+          title={display.title()}
           type="button"
           variant="secondary"
         >

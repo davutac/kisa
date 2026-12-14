@@ -14,6 +14,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { HotkeyHint, useHotkey } from "@/hotkeys";
 import { quietDestructiveClassName } from "@/lib/action-hierarchy";
 import { cn } from "@/lib/utils";
 import type { Account } from "@/shared/ipc/accounts";
@@ -69,6 +70,7 @@ const TemplateEditor = ({
   variablePreviewContext,
 }: TemplateEditorProps) => {
   const contentKey = `${draft.id}:${editorVersion}`;
+  const deleteShortcut = useHotkey("templates.delete");
 
   return (
     <form
@@ -112,6 +114,7 @@ const TemplateEditor = ({
           <TooltipTrigger
             render={
               <Button
+                aria-keyshortcuts={deleteShortcut.aria}
                 aria-label="Delete template"
                 className={quietDestructiveClassName}
                 disabled={isCreating || isSaving}
@@ -125,7 +128,9 @@ const TemplateEditor = ({
               </Button>
             }
           />
-          <TooltipContent side="bottom">Delete template</TooltipContent>
+          <TooltipContent side="bottom">
+            Delete template <HotkeyHint command="templates.delete" />
+          </TooltipContent>
         </Tooltip>
       </div>
       <AccountPicker
@@ -169,6 +174,7 @@ const TemplateEditor = ({
       </InputGroup>
       <EmailComposer
         ariaLabel="Template body"
+        focusCommand="templates.focusMessage"
         className="border-border divide-border min-h-40 flex-1 border-b-0"
         contentKey={contentKey}
         defaultValue={draft.body.html}

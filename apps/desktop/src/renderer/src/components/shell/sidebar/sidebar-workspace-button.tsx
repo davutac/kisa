@@ -6,7 +6,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { getHotkeyAriaLabel, getHotkeyDisplay, HotkeyHint } from "@/hotkeys";
+import { useHotkey, HotkeyHint } from "@/hotkeys";
 
 type SidebarWorkspaceCommand = "app.openTemplates";
 
@@ -25,14 +25,14 @@ const SidebarWorkspaceButton = ({
   readonly isOpen: boolean;
   readonly onToggle: () => void;
 }) => {
-  const display = getHotkeyDisplay(command);
+  const display = useHotkey(command);
 
   return (
     <Tooltip>
       <TooltipTrigger
         render={
           <Toggle
-            aria-keyshortcuts={getHotkeyAriaLabel(command)}
+            aria-keyshortcuts={display.aria}
             aria-label={display.label}
             className="not-data-pressed:text-muted-foreground not-data-pressed:hover:text-foreground"
             onPressedChange={onToggle}

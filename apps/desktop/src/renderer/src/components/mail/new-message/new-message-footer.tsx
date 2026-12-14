@@ -13,12 +13,7 @@ import { SendWithScheduleMenu } from "@/components/mail/schedule-send-menu";
 import { Button } from "@/components/ui/button";
 import { createMenuController } from "@/components/ui/menu";
 import { useInstanceValue } from "@/hooks/use-instance-value";
-import {
-  getHotkeyAriaLabel,
-  getHotkeyDisplay,
-  HotkeyHint,
-  useAppCommand,
-} from "@/hotkeys";
+import { useHotkey, HotkeyHint, useAppCommand } from "@/hotkeys";
 import {
   primaryFooterActionClassName,
   primaryFooterHintClassName,
@@ -57,6 +52,12 @@ const SelectedDeliveryTime = ({
   onRemove,
   scheduledAt,
 }: SelectedDeliveryTimeProps) => {
+  const clear = useHotkey("composer.clearSchedule");
+
+  useAppCommand("composer.clearSchedule", () => onRemove?.(), {
+    enabled: scheduledAt !== undefined && onRemove !== undefined,
+  });
+
   if (scheduledAt === undefined) {
     return null;
   }
@@ -76,10 +77,11 @@ const SelectedDeliveryTime = ({
       </time>
       {onRemove === undefined ? null : (
         <Button
+          aria-keyshortcuts={clear.aria}
           aria-label="Clear selected send time"
           onClick={onRemove}
           size="icon-xs"
-          title="Clear selected send time"
+          title={clear.title("Clear selected send time")}
           type="button"
           variant="ghost"
         >
@@ -100,13 +102,13 @@ const ScheduledEditButtons = ({
   readonly canSend: boolean;
   readonly disabled: boolean;
 }) => {
-  const discardDisplay = getHotkeyDisplay("composer.discard");
-  const saveDisplay = getHotkeyDisplay("composer.stash");
+  const discardDisplay = useHotkey("composer.discard");
+  const saveDisplay = useHotkey("composer.stash");
 
   return (
     <>
       <Button
-        aria-keyshortcuts={getHotkeyAriaLabel("composer.discard")}
+        aria-keyshortcuts={discardDisplay.aria}
         aria-label="Permanently discard scheduled email"
         className={cn("text-muted-foreground", quietDestructiveClassName)}
         disabled={disabled}
@@ -114,20 +116,20 @@ const ScheduledEditButtons = ({
           void onDiscard();
         }}
         size="icon"
-        title={`Discard scheduled email (${discardDisplay.bindings[0]})`}
+        title={discardDisplay.title("Discard scheduled email")}
         type="button"
         variant="ghost"
       >
         <Trash2Icon />
       </Button>
       <Button
-        aria-keyshortcuts={getHotkeyAriaLabel("composer.stash")}
+        aria-keyshortcuts={saveDisplay.aria}
         className="text-muted-foreground hover:text-foreground"
         disabled={disabled || !isDirty || !canSend}
         onClick={() => {
           void onSave();
         }}
-        title={`Save scheduled email (${saveDisplay.bindings[0]})`}
+        title={saveDisplay.title("Save scheduled email")}
         type="button"
         variant="ghost"
       >
@@ -156,7 +158,6 @@ interface NewMessageFooterProps {
   readonly onSend: () => Promise<void>;
   readonly onStash: () => void;
   readonly scheduled: ScheduledComposerControls;
-  readonly sendShortcutLabel: string;
   /** The stash picker, placed between Stash and Send on the page. */
   readonly stashPicker?: ReactNode;
 }
@@ -170,7 +171,6 @@ const NewMessageFooter = ({
   onSend,
   onStash,
   scheduled,
-  sendShortcutLabel,
   stashPicker,
 }: NewMessageFooterProps) => {
   const [selectedScheduledAt, setSelectedScheduledAt] = useState<
@@ -195,7 +195,13 @@ const NewMessageFooter = ({
   const displayedScheduledAt = selectedScheduledAt ?? scheduledAt;
   const isBusy = isSending || isScheduling;
   const primaryLabel = getComposerDeliveryLabel(isEdit, selectedScheduledAt);
-  const scheduleDisplay = getHotkeyDisplay("composer.schedule");
+
+  const primaryCommand = isScheduleSelected
+    ? "composer.schedule"
+    : "composer.send";
+
+  const primaryDisplay = useHotkey(primaryCommand);
+  const stashDisplay = useHotkey("composer.stash");
   let deliveryTimeLabel = "Selected send time";
 
   if (isEdit) {
@@ -253,16 +259,14 @@ const NewMessageFooter = ({
   const deliveryTime = (
     <SelectedDeliveryTime
       label={deliveryTimeLabel}
-      onRemove={isEdit ? undefined : handleRemoveSchedule}
+      onRemove={isEdit || isBusy ? undefined : handleRemoveSchedule}
       scheduledAt={displayedScheduledAt}
     />
   );
 
   const primaryAction = (
     <Button
-      aria-keyshortcuts={getHotkeyAriaLabel(
-        isScheduleSelected ? "composer.schedule" : "composer.send"
-      )}
+      aria-keyshortcuts={primaryDisplay.aria}
       aria-label={PRIMARY_ACTION_NAMES[primaryLabel]}
       className={cn(primaryFooterActionClassName, "rounded-r-none px-2.5")}
       data-agent-confirm={describeComposerDelivery(
@@ -277,8 +281,10 @@ const NewMessageFooter = ({
       ref={primaryActionRef}
       title={
         isScheduleSelected
-          ? `${isEdit ? "Reschedule" : "Schedule"} for ${formatScheduledAt(selectedScheduledAt)} (${scheduleDisplay.bindings[0]})`
-          : sendShortcutLabel
+          ? primaryDisplay.title(
+              `${isEdit ? "Reschedule" : "Schedule"} for ${formatScheduledAt(selectedScheduledAt)}`
+            )
+          : primaryDisplay.title()
       }
       type="button"
       variant="default"
@@ -290,7 +296,7 @@ const NewMessageFooter = ({
           "ml-2 @max-[36rem]/titlebar:hidden",
           primaryFooterHintClassName
         )}
-        command={isScheduleSelected ? "composer.schedule" : "composer.send"}
+        command={primaryCommand}
       />
     </Button>
   );
@@ -308,13 +314,13 @@ const NewMessageFooter = ({
       ) : (
         <Button
           aria-label="Stash draft"
-          aria-keyshortcuts={getHotkeyAriaLabel("composer.stash")}
+          aria-keyshortcuts={stashDisplay.aria}
           className="text-muted-foreground hover:text-foreground"
           disabled={!canStash}
           onClick={onStash}
           onMouseDown={(event) => event.preventDefault()}
           size="icon"
-          title="Stash draft"
+          title={stashDisplay.title()}
           type="button"
           variant="ghost"
         >

@@ -15,7 +15,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { getHotkeyAriaLabel, getHotkeyDisplay, HotkeyHint } from "@/hotkeys";
+import { useHotkey, HotkeyHint } from "@/hotkeys";
 import type { ThreadLabelChange } from "@/mail/use-thread-actions";
 import type { MailLabelSummary } from "@/shared/ipc/mail";
 
@@ -42,7 +42,7 @@ const ThreadLabelPicker = ({
   onSetLabel,
   pendingLabelIds,
 }: ThreadLabelPickerProps) => {
-  const display = getHotkeyDisplay("thread.manageLabels");
+  const display = useHotkey("thread.manageLabels");
 
   return (
     <Menu controller={controller} onOpenChange={onOpenChange} open={isOpen}>
@@ -52,7 +52,7 @@ const ThreadLabelPicker = ({
             <MenuTrigger
               render={
                 <Button
-                  aria-keyshortcuts={getHotkeyAriaLabel("thread.manageLabels")}
+                  aria-keyshortcuts={display.aria}
                   aria-label={display.label}
                   className="rounded-full"
                   size="icon-sm"

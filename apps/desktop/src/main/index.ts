@@ -1,4 +1,4 @@
-import { electronApp, is, optimizer } from "@electron-toolkit/utils";
+import { electronApp, is } from "@electron-toolkit/utils";
 import { Effect } from "effect";
 import { app, session } from "electron";
 
@@ -9,6 +9,7 @@ import { configureDevelopmentAiLogging } from "./ai/development-logging";
 import { stopThreadCategorization } from "./ai/thread-categorization";
 import { registerAppActivation } from "./app/app-activation";
 import { setDevelopmentDockIcon } from "./app/app-icon";
+import { installApplicationMenu } from "./app/application-menu";
 import { configureLinuxSecretStorage } from "./app/linux-secret-storage";
 import { beginQuit } from "./app/quit-state";
 import { createShutdown } from "./app/shutdown";
@@ -64,10 +65,10 @@ if (hasSingleInstanceLock) {
 
     // Set app user model id for windows
     electronApp.setAppUserModelId("com.kisa.app");
+    installApplicationMenu(is.dev);
 
     // Apply shared behavior to main, thread, and preview windows.
     app.on("browser-window-created", (_, window) => {
-      optimizer.watchWindowShortcuts(window);
       installWindowVisibility(window);
     });
 

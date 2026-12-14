@@ -255,6 +255,9 @@ export const useTemplateWorkspace = () => {
     }
   };
 
+  useAppCommand("templates.delete", requestDelete, {
+    enabled: original !== null && draft !== null && !isSaving,
+  });
   useAppCommand("templates.new", createTemplate);
   useAppCommand("templates.next", () => moveTemplateSelection(1), {
     enabled: filteredTemplates.length > 0,

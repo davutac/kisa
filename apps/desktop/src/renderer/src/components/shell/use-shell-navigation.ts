@@ -60,7 +60,10 @@ export const useShellNavigation = (): ShellNavigation => {
   const navigate = useNavigate();
   const mailbox = useMailbox();
   const selectedAccountId = useSelectedAccountId();
-  const { openAccount, openAllAccounts, openMailbox } = useMailboxNavigation();
+
+  const { openAccount, openAllAccounts, openInbox, openMailbox } =
+    useMailboxNavigation();
+
   const { attentionCount, hasScheduledMail } = useScheduledTitlebarState();
   const { setUnreadFilter, showUnread } = useUnreadFilter();
   const accounts = useAccounts();
@@ -134,16 +137,40 @@ export const useShellNavigation = (): ShellNavigation => {
     selectMailbox({ accountId: selectedAccountId, mailbox: target });
   };
 
+  // All accounts is the first stop. Cycling also reaches accounts past the
+  // eight numbered shortcuts, in the same order as the sidebar.
+  const moveAccount = (direction: -1 | 1) => {
+    const scopes = [null, ...accounts.map(({ email }) => email)];
+    const current = Math.max(0, scopes.indexOf(selectedAccountId));
+
+    const target =
+      scopes[(current + direction + scopes.length) % scopes.length];
+
+    if (target === null) {
+      openAllAccounts();
+    } else if (target !== undefined) {
+      openAccount(target);
+    }
+  };
+
   useAppCommand("app.composeMessage", () => toggleWorkspace("/compose"), {
     enabled: canCompose,
   });
   useAppCommand("app.openAllAccounts", openAllAccounts);
+  useAppCommand("app.openInbox", openInbox);
+  useAppCommand("app.nextAccount", () => moveAccount(1), {
+    enabled: accounts.length > 0,
+  });
+  useAppCommand("app.previousAccount", () => moveAccount(-1), {
+    enabled: accounts.length > 0,
+  });
   useAppCommand("app.openScheduled", () => toggleWorkspace("/scheduled"), {
     enabled: showScheduled,
   });
   useAppCommand("app.openTemplates", () => toggleWorkspace("/templates"));
   useAppCommand("app.toggleSent", () => toggleMailbox("sent"));
   useAppCommand("app.toggleSpam", () => toggleMailbox("spam"));
+  useAppCommand("app.toggleStarred", () => toggleMailbox("starred"));
   useAppCommand("app.toggleTrash", () => toggleMailbox("trash"));
   useAppCommand("app.toggleUnread", () => setUnreadFilter(!showUnread));
 
@@ -152,6 +179,7 @@ export const useShellNavigation = (): ShellNavigation => {
     history,
     openAccount,
     openAllAccounts,
+    openInbox,
     scheduledAttentionCount: attentionCount,
     selectMailbox,
     setUnreadFilter,

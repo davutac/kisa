@@ -7,6 +7,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { HotkeyHint, useAppCommand, useHotkey } from "@/hotkeys";
 import { getRuntimeCapabilities } from "@/platform/desktop";
 
 /**
@@ -17,6 +18,10 @@ import { getRuntimeCapabilities } from "@/platform/desktop";
  */
 const SidebarAddAccountButton = () => {
   const { accounts } = getRuntimeCapabilities();
+  const add = useHotkey("app.addAccount");
+  useAppCommand("app.addAccount", openAccountSetup, {
+    enabled: accounts !== undefined,
+  });
 
   if (accounts === undefined) {
     return null;
@@ -27,7 +32,8 @@ const SidebarAddAccountButton = () => {
       <TooltipTrigger
         render={
           <Button
-            aria-label="Add account"
+            aria-keyshortcuts={add.aria}
+            aria-label={add.label}
             className="text-muted-foreground hover:text-foreground"
             onClick={() => {
               void openAccountSetup();
@@ -40,7 +46,10 @@ const SidebarAddAccountButton = () => {
           </Button>
         }
       />
-      <TooltipContent side="top">Add account</TooltipContent>
+      <TooltipContent className="flex items-center gap-2" side="top">
+        {add.label}
+        <HotkeyHint command="app.addAccount" />
+      </TooltipContent>
     </Tooltip>
   );
 };

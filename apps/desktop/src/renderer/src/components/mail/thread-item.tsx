@@ -1,5 +1,5 @@
 import { MessagesSquareIcon, SendIcon, StarIcon } from "lucide-react";
-import { m, useReducedMotionConfig } from "motion/react";
+import { m, useIsPresent, useReducedMotionConfig } from "motion/react";
 import { memo, useState } from "react";
 
 import AccountChip from "@/components/accounts/account-chip";
@@ -35,6 +35,7 @@ interface MailThreadItemProps {
   isSelected: boolean;
   /** The listed mailbox's own system label, which every row would repeat. */
   mailboxLabel?: string;
+  openShortcut?: string;
   onArchive?: (thread: MailThreadSummary) => void;
   onDeleteForever?: (thread: MailThreadSummary) => void;
   onNotSpam?: (thread: MailThreadSummary) => void;
@@ -254,12 +255,14 @@ const MailThreadItem = ({
   isSelected,
   mailboxLabel,
   onToggleSelection,
+  openShortcut,
   showAccount = false,
   thread,
   top,
   ...rowActions
 }: MailThreadItemProps) => {
   const shouldReduceMotion = useReducedMotionConfig();
+  const isPresent = useIsPresent();
   const calendar = useCalendar();
   const [isHovered, setIsHovered] = useState(false);
 
@@ -274,6 +277,7 @@ const MailThreadItem = ({
   return (
     <MailListRow
       className="border-border/60 absolute left-0 w-full border-b"
+      inert={!isPresent}
       render={
         <m.div
           animate={shouldReduceMotion ? undefined : { opacity: 1 }}
@@ -312,6 +316,7 @@ const MailThreadItem = ({
           isHovered={isHovered}
           isSelected={isSelected}
           openLabel={getThreadRowLabel(thread, calendar, showAccount)}
+          openShortcut={openShortcut}
         >
           <ThreadSenderHeader
             isChecked={isChecked}
@@ -331,7 +336,7 @@ const MailThreadItem = ({
           />
         </MailRowCell>
         <MailThreadQuickActions
-          hotkeysEnabled={isSelected}
+          hotkeysEnabled={isSelected && !hasCheckedThreads}
           isRevealed={areQuickActionsRevealed}
           isStarred={hasStarredLabel(thread.labels)}
           isUnread={thread.isUnread}

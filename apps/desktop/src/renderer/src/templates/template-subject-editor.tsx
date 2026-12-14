@@ -1,10 +1,16 @@
 import type { EditorProps } from "@tiptap/pm/view";
 import { EditorContent, useEditor } from "@tiptap/react";
 import { StarterKit } from "@tiptap/starter-kit";
-import { useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { InputGroupAddon } from "@/components/ui/input-group";
+import {
+  createComposerHotkeyGuard,
+  editorShortcutAttributes,
+  focusEditor,
+} from "@/editor/composer-hotkey-guard";
 import { resetEditorHistory } from "@/editor/reset-history";
+import { useAppCommand, useHotkey } from "@/hotkeys";
 import type { TemplateVariableContext } from "@/shared/template-variables";
 import {
   TemplateVariable,
@@ -41,6 +47,7 @@ const SUBJECT_EXTENSIONS = [
   }),
   TemplateVariable,
   TemplateSubjectLimit,
+  createComposerHotkeyGuard(),
 ];
 
 const normalizePastedSubject = (value: string): string =>
@@ -90,6 +97,18 @@ const TemplateSubjectEditor = ({
   previewContext,
 }: TemplateSubjectEditorProps) => {
   const contentKeyRef = useRef(contentKey);
+  const focus = useHotkey("templates.focusSubject");
+
+  const editorProps = useMemo(
+    () => ({
+      ...SUBJECT_EDITOR_PROPS,
+      attributes: {
+        ...SUBJECT_EDITOR_PROPS.attributes,
+        ...editorShortcutAttributes(focus.aria),
+      },
+    }),
+    [focus.aria]
+  );
 
   const [editorContent, setEditorContent] = useState(() =>
     templateTextToVariableDocument(defaultValue)
@@ -97,12 +116,16 @@ const TemplateSubjectEditor = ({
 
   const editor = useEditor({
     content: editorContent,
-    editorProps: SUBJECT_EDITOR_PROPS,
+    editorProps,
     extensions: SUBJECT_EXTENSIONS,
     onUpdate: ({ editor: currentEditor }) => {
       onChange(variableDocumentToTemplateText(currentEditor.getJSON()));
     },
     shouldRerenderOnTransaction: false,
+  });
+
+  useAppCommand("templates.focusSubject", () => focusEditor(editor), {
+    enabled: editor !== null,
   });
 
   useLayoutEffect(() => {

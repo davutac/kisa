@@ -12,7 +12,7 @@ import {
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
 import { Button } from "@/components/ui/button";
-import { getHotkeyAriaLabel, getHotkeyDisplay } from "@/hotkeys";
+import { useHotkey } from "@/hotkeys";
 import { cn } from "@/lib/utils";
 import { getMailboxPlaceCrumbs, isLabelPlace } from "@/mail/mailbox-place";
 import type { MailboxPlace } from "@/mail/mailbox-place";
@@ -69,7 +69,7 @@ const MailboxBreadcrumb = ({
   );
 
   const labelItems = useScopeLabelItems(accountIds);
-  const { openAccount, openAllAccounts, openMailbox } = useMailboxNavigation();
+  const { openInbox, openMailbox } = useMailboxNavigation();
 
   const labelKeys = useMemo(
     () => new Set(labelItems.map(({ key }) => key)),
@@ -78,7 +78,8 @@ const MailboxBreadcrumb = ({
 
   const scopeName = selectedAccountId ?? "All accounts";
   const crumbs = getMailboxPlaceCrumbs(mailbox, labelKeys);
-  const closeDisplay = getHotkeyDisplay("thread.close");
+  const closeDisplay = useHotkey("thread.close");
+  const inbox = useHotkey("app.openInbox");
   const handleBack = thread?.onBack;
   const subject = thread?.subject;
 
@@ -91,19 +92,14 @@ const MailboxBreadcrumb = ({
         <BreadcrumbList className="min-w-0 flex-nowrap gap-2 text-sm">
           <BreadcrumbItem className="min-w-4">
             <Button
+              aria-keyshortcuts={inbox.aria}
               aria-label={scopeName}
               className={cn(
                 crumbButtonClassName,
                 "flex max-w-full min-w-4 items-center gap-2"
               )}
-              onClick={() => {
-                if (selectedAccountId === null) {
-                  openAllAccounts();
-                } else {
-                  openAccount(selectedAccountId);
-                }
-              }}
-              title={`${scopeName} Inbox`}
+              onClick={openInbox}
+              title={inbox.title(`${scopeName} Inbox`)}
               type="button"
               variant="link"
             >
@@ -152,10 +148,10 @@ const MailboxBreadcrumb = ({
             } else {
               crumb = (
                 <Button
-                  aria-keyshortcuts={getHotkeyAriaLabel("thread.close")}
+                  aria-keyshortcuts={closeDisplay.aria}
                   className={crumbButtonClassName}
                   onClick={handleBack}
-                  title={`${thread.backLabel} (${closeDisplay.bindings[0]})`}
+                  title={closeDisplay.title(thread.backLabel)}
                   type="button"
                   variant="link"
                 >

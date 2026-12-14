@@ -6,7 +6,7 @@ import { attachmentPillClassName } from "@/components/mail/attachment-pill";
 import { Button } from "@/components/ui/button";
 import { FileInput, FileInputTrigger } from "@/components/ui/file-input";
 import type { FileInputController } from "@/components/ui/file-input";
-import { getHotkeyAriaLabel, getHotkeyDisplay } from "@/hotkeys";
+import { useHotkey } from "@/hotkeys";
 import { easeInOut, NO_MOTION } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import type { MailDraftAttachment } from "@/shared/ipc/mail";
@@ -59,7 +59,7 @@ export const OutgoingAttachmentButton = ({
   onFiles,
   picker,
 }: OutgoingAttachmentButtonProps) => {
-  const display = getHotkeyDisplay(command);
+  const display = useHotkey(command);
 
   return (
     <FileInput
@@ -74,11 +74,11 @@ export const OutgoingAttachmentButton = ({
       value={NO_FILES}
     >
       <FileInputTrigger
-        aria-keyshortcuts={getHotkeyAriaLabel(command)}
+        aria-keyshortcuts={display.aria}
         aria-label={display.label}
         ref={focusRef}
         size="icon"
-        title={`${display.label} (${display.bindings[0]})`}
+        title={display.title()}
       >
         <PaperclipIcon />
       </FileInputTrigger>

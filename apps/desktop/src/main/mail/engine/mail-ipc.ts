@@ -8,6 +8,7 @@ import { Effect, Exit } from "effect";
 import { hasSnapshotImage } from "../../../shared/email-signature";
 import type { EmailSignatureSnapshot } from "../../../shared/email-signature";
 import { stitchEmailSignature } from "../../../shared/email-signature-render";
+import { MAX_BULK_THREADS } from "../../../shared/ipc/mail";
 import type {
   MailMessageSendRequest,
   MailThreadMessageSendRequest,
@@ -199,8 +200,6 @@ const splitRound = Effect.fn("MailIpc.splitRound")(function* splitRound(
   };
 });
 
-const MAX_BULK_THREADS = 5000;
-
 /**
  * Conversations per server round; a failure leaves the other rounds done. No
  * more than one thread list event carries (`MAX_UPSERTS` in the engine), so
@@ -215,35 +214,37 @@ const BULK_CHUNK_SIZE = 200;
  */
 export const bulkMutateThreads = Effect.fn("MailIpc.bulkMutateThreads")(
   function* bulkMutateThreads(request: MailBulkThreadMutationRequest) {
-    const threads = [
-      ...new Map(
-        request.threads.map((thread) => [
-          `${thread.accountId}\u0000${thread.threadId}`,
-          thread,
-        ])
-      ).values(),
-    ];
-
-    if (threads.length === 0 || threads.length > MAX_BULK_THREADS) {
+    if (
+      request.threads.length === 0 ||
+      request.threads.length > MAX_BULK_THREADS
+    ) {
       return yield* new MailEngineError({
         message: `Select between 1 and ${MAX_BULK_THREADS} conversations`,
       });
     }
 
     const action = toThreadAction(request.operation);
-    const byAccount = new Map<string, MailThreadRequest[]>();
+    // Thread IDs are unique only within one account. Group and deduplicate
+    // in the same pass, without copying a growing array on every selection.
+    const byAccount = new Map<string, Map<string, MailThreadRequest>>();
 
-    for (const thread of threads) {
-      byAccount.set(thread.accountId, [
-        ...(byAccount.get(thread.accountId) ?? []),
-        thread,
-      ]);
+    for (const thread of request.threads) {
+      let group = byAccount.get(thread.accountId);
+
+      if (!group) {
+        group = new Map();
+        byAccount.set(thread.accountId, group);
+      }
+
+      group.set(thread.threadId, thread);
     }
 
     const succeeded: MailThreadRequest[] = [];
     const failed: MailThreadRequest[] = [];
 
-    for (const [accountId, accountThreads] of byAccount) {
+    for (const [accountId, group] of byAccount) {
+      const accountThreads = [...group.values()];
+
       for (
         let start = 0;
         start < accountThreads.length;

@@ -6,7 +6,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { getHotkeyAriaLabel, getHotkeyDisplay, HotkeyHint } from "@/hotkeys";
+import { useHotkey, HotkeyHint } from "@/hotkeys";
 
 /**
  * The unread-only filter beside sidebar search. It also narrows search
@@ -20,14 +20,14 @@ const SidebarUnreadToggle = ({
   readonly onPressedChange: (pressed: boolean) => void;
   readonly pressed: boolean;
 }) => {
-  const display = getHotkeyDisplay("app.toggleUnread");
+  const display = useHotkey("app.toggleUnread");
 
   return (
     <Tooltip>
       <TooltipTrigger
         render={
           <Toggle
-            aria-keyshortcuts={getHotkeyAriaLabel("app.toggleUnread")}
+            aria-keyshortcuts={display.aria}
             aria-label={display.label}
             className="not-data-pressed:text-muted-foreground not-data-pressed:hover:text-foreground"
             onPressedChange={onPressedChange}
