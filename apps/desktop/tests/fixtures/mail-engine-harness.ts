@@ -74,7 +74,8 @@ export const insertAccount = (
   dialect: "generic" | "gmail",
   provider: "gmail" | "icloud" | "imap" | "outlook" = dialect === "gmail"
     ? "gmail"
-    : "icloud"
+    : "icloud",
+  id = accountId
 ): void => {
   connection
     .prepare(
@@ -84,7 +85,7 @@ export const insertAccount = (
        VALUES (?, 0, X'00', ?, ?, 'imap.example.com', 993, 'tls', ?,
         'smtp.example.com', 465, 'tls', 0, 0, ?)`
     )
-    .run(accountId, dialect, accountId, provider, accountId);
+    .run(id, dialect, id, provider, id);
 };
 
 export const scopeFor = (
@@ -159,6 +160,7 @@ export const messageRow = (messageId: string) =>
 
 export const resetDatabase = (): void => {
   for (const table of [
+    "account_settings",
     "mail_accounts",
     "mail_inline_images",
     "mail_labels",

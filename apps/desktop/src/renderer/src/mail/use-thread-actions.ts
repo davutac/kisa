@@ -59,6 +59,7 @@ export interface ThreadActions {
     isStarred: boolean
   ) => void;
   bulkTrash: (threads: readonly MailThreadRequest[]) => void;
+  copyOneTimeCode: (thread: ThreadActionTarget) => Promise<boolean>;
   deleteForever: (thread: MailThreadRequest, onLeave?: OnLeave) => void;
   /** Archive's way back, for a conversation that left the Inbox. */
   moveToInbox: (thread: MailThreadRequest) => void;
@@ -87,6 +88,7 @@ const NO_THREAD_ACTIONS: ThreadActions = {
   bulkSetReadState: doNothing,
   bulkSetStarred: doNothing,
   bulkTrash: doNothing,
+  copyOneTimeCode: () => Promise.resolve(false),
   deleteForever: doNothing,
   moveToInbox: doNothing,
   notSpam: doNothing,
@@ -193,6 +195,30 @@ export const useThreadActions = ({
       const request = toRequest(thread);
 
       run({ ...plan, send: () => send(request), threads: [request] });
+    };
+
+    const setReadState = (
+      thread: MailThreadRequest,
+      isUnread: boolean,
+      feedback: ThreadActionPlan["feedback"] = "toast"
+    ) => {
+      const failureMessage = "Could not update email";
+
+      runOne(
+        thread,
+        {
+          change: { isUnread, kind: "setReadState" },
+          failureMessage,
+          feedback,
+          message: isUnread ? "Marked as unread" : "Marked as read",
+        },
+        (request) =>
+          fromThreadReply(
+            request,
+            () => mailApi.setThreadReadState({ ...request, isUnread }),
+            failureMessage
+          )
+      );
     };
 
     const setSystemLabel = (
@@ -316,6 +342,23 @@ export const useThreadActions = ({
           },
         });
       },
+      copyOneTimeCode: async (thread) => {
+        const reply = await mailApi
+          .copyOneTimeCode(toRequest(thread))
+          .catch(() => null);
+
+        if (!reply?.ok) {
+          toast.error("Could not copy one-time code");
+
+          return false;
+        }
+
+        if (thread.isUnread) {
+          setReadState(thread, false, "inline");
+        }
+
+        return true;
+      },
       deleteForever: (thread, onLeave) => {
         const failureMessage = "Could not permanently delete email";
 
@@ -428,25 +471,7 @@ export const useThreadActions = ({
             )
         );
       },
-      toggleRead: (thread) => {
-        const isUnread = !thread.isUnread;
-        const failureMessage = "Could not update email";
-
-        runOne(
-          thread,
-          {
-            change: { isUnread, kind: "setReadState" },
-            failureMessage,
-            message: isUnread ? "Marked as unread" : "Marked as read",
-          },
-          (request) =>
-            fromThreadReply(
-              request,
-              () => mailApi.setThreadReadState({ ...request, isUnread }),
-              failureMessage
-            )
-        );
-      },
+      toggleRead: (thread) => setReadState(thread, !thread.isUnread),
       toggleStar: (thread) => {
         const isStarred = !thread.isStarred;
         const failureMessage = "Could not update email";

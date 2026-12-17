@@ -82,6 +82,8 @@ export interface MessageMetadata {
   readonly from: MailAddress;
   readonly inReplyTo?: string | undefined;
   readonly messageId: MessageId;
+  /** All occurrences, including duplicates. Undefined until checked. */
+  readonly otpHeaders?: readonly MessageHeader[] | undefined;
   readonly receivedAt: number;
   readonly replyTo?: string | undefined;
   readonly rfc822MessageId?: string | undefined;

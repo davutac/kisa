@@ -11,12 +11,15 @@ section  (the scroller and a ui-sdk scroll area's viewport, named after the plac
 └── grid  aria-rowcount, aria-multiselectable in the mailbox
     └── row  aria-rowindex, aria-selected when checked
         ├── gridcell  the conversation
+        │   ├── button  Copy code, when a one-time code is available
         │   ├── button  the open control, named by the row's label, aria-current while it has mailbox focus
         │   └── checkbox  "Select <subject>", in the mailbox only
         └── gridcell  the quick actions, Kisa Buttons and the Star toggle, named for their row
 ```
 
 The unread dot sits directly before the sender. Hovering or focusing a row slides the checkbox in from the left, moving the dot and sender together by 24 pixels. The subject, preview and attachments keep their left edge. With reduced motion the same change is immediate. A checked row keeps its tick and a stronger fill when the pointer leaves. While any rows are checked, the bulk selection bar takes over the actions. A separate leading line marks the current conversation, including when it is also checked.
+
+When a conversation has a [one-time code](mail-engine.md#one-time-codes), **Copy code** fills an 88-pixel-wide column at the left edge of the row. The sender, subject and preview stay together in the middle as the checkbox appears and the quick actions slide in from the right. Clicking it copies the latest code and marks the conversation read without opening or checking it. On success, the icon and label fade and slide into a checkmark and **Copied** for one second. Copying again restarts the timer. Reduced motion keeps only the fade, and disabling animations makes the swap instant. Only errors show a toast. A failed copy leaves read state alone.
 
 The row slides aside by 48 pixels per column to reveal its quick actions. Each button fills its cell edge to edge, with the icon centered and the keyboard focus outline inside the cell. The first column holds Mark as read or unread with Star (Not spam in Spam). The second holds Archive for conversations in the Inbox and Trash or Delete forever. Two actions share a single column. An action alone in its column fills the height.
 
@@ -35,7 +38,7 @@ Mailbox focus, the conversation `J` and `K` move to, is DOM focus on that row's 
 - The grid is one tab stop at the current row's open control or the first row rendered. `Tab` and `Shift+Tab` move between controls and can leave the grid in both directions.
 - `J` and `K` are `@/hotkeys` commands that call the list's controller. The vertical arrows are commands while focus is outside the list; inside it, `@/hotkeys` leaves them to the grid, as it does for any grid, so a press moves once. Both paths run the same move.
 - A fresh move starts from the first row in view going down, or the last going up. Ordinary moves center the row smoothly; moves less than 150 ms apart scroll at once. The list scrolls itself and focuses with `preventScroll`, so focus never jumps the scroll.
-- `ArrowRight` and `ArrowLeft` step from the open control to the row's quick actions and back, swapped in right-to-left layouts. With conversations checked, the quick actions are hidden and the arrows stay put.
+- `ArrowRight` and `ArrowLeft` follow the visual order of Copy code (when present), the open control and the quick actions. The order reverses in right-to-left layouts. With conversations checked, only the quick actions are hidden. Pressing `Enter` or `Space` on Copy code copies the code.
 - `Enter` or `Space` activates the open control. `L` or `O` opens the focused conversation and `Mod+Enter` opens it in a separate window. They leave the list in place while any conversations are checked. A click on a row while conversations are checked adds or removes it instead.
 - `H` or `Escape` clears the checked rows and mailbox focus, and moves focus from a row to the list itself.
 - When the current row leaves, as after `Mod+D`, mailbox focus moves to the row that takes its place, or to the row before it at the end (`item-removed`). Focus inside the row that left follows it there through `createFocusRecovery`.

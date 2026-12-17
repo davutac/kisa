@@ -5,6 +5,7 @@ import {
   MAIL_INDEX_PROGRESS_CHANNEL,
   MAIL_LABEL_CATALOG_CHANGED_CHANNEL,
   MAIL_BULK_MUTATE_THREADS_CHANNEL,
+  MAIL_COPY_ONE_TIME_CODE_CHANNEL,
   MAIL_CREATE_LABEL_CHANNEL,
   MAIL_DELETE_LABEL_CHANNEL,
   MAIL_UPDATE_LABEL_CHANNEL,
@@ -57,6 +58,7 @@ export const mailApi: Pick<
   | "discardMailDraft"
   | "bulkMutateThreads"
   | "authorizeOutgoingAttachments"
+  | "copyOneTimeCode"
   | "createLabel"
   | "deleteLabel"
   | "updateLabel"
@@ -107,6 +109,8 @@ export const mailApi: Pick<
     }),
   bulkMutateThreads: (request) =>
     ipcRenderer.invoke(MAIL_BULK_MUTATE_THREADS_CHANNEL, request),
+  copyOneTimeCode: (request) =>
+    ipcRenderer.invoke(MAIL_COPY_ONE_TIME_CODE_CHANNEL, request),
   createLabel: (request) =>
     ipcRenderer.invoke(MAIL_CREATE_LABEL_CHANNEL, request),
   deleteLabel: (request) =>

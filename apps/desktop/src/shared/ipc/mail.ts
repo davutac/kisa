@@ -46,6 +46,7 @@ export const MailThreadSummary = Schema.Struct({
   attachments: Schema.Array(MailAttachmentSummary),
   from: Schema.String,
   hasAttachments: Schema.Boolean,
+  hasOneTimeCode: Schema.Boolean,
   isUnread: Schema.Boolean,
   labels: Schema.Array(Schema.String),
   latestAt: Schema.Finite,

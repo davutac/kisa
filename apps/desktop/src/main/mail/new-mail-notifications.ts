@@ -1,3 +1,4 @@
+import type { MailStoreError } from "@repo/mail/errors";
 import { Effect, Schema } from "effect";
 import { app, nativeImage, Notification } from "electron";
 import type { NativeImage } from "electron";
@@ -9,37 +10,31 @@ import type {
   MailThreadRequest,
 } from "../../shared/ipc/mail";
 import { isListedIn } from "../../shared/mailbox-places";
-import { withDatabaseClient } from "../database-query";
 import {
   createWindow,
   getMainWindow,
   openThreadWindow,
 } from "../window/create-window";
+import type { MailDatabase } from "./engine/mail-database";
+import type { NewMailNotificationMessage } from "./engine/mail-reads";
 
-const INBOX_LABEL = "INBOX";
-const UNREAD_LABEL = "UNREAD";
-const MAX_NOTIFICATION_CANDIDATES = 25;
-const MAX_NOTIFICATIONS_PER_SYNC = 5;
 const MAX_NOTIFICATION_BODY_BYTES = 128;
 const MAX_NOTIFICATION_HEADING_BYTES = 64;
 const MAX_CACHED_BRAND_ICONS = 50;
 const MAX_ACTIVE_NOTIFICATIONS = 50;
 const BRAND_ICON_SIZE = 128;
-const OPEN_ACTION_INDEX = 0;
-const MARK_AS_READ_ACTION_INDEX = 1;
-const TRASH_ACTION_INDEX = 2;
 
 const UNSAFE_RASTER_SVG_PATTERN =
   /<image|<style|@import|\b(?:href|src)\s*=|url\(/iu;
 
-export interface NewMailNotificationMessage {
-  readonly accountId: string;
-  readonly fromAddress: string;
-  readonly fromName?: string;
-  readonly messageId: string;
-  readonly snippet: string;
-  readonly subject: string;
-  readonly threadId: string;
+type ArrivalAction = (
+  request: MailThreadRequest
+) => Effect.Effect<void, unknown>;
+
+export interface ArrivalActions {
+  readonly copyCode: ArrivalAction;
+  readonly markRead: ArrivalAction;
+  readonly trash: ArrivalAction;
 }
 
 export interface NewMailNotificationCopy {
@@ -63,31 +58,9 @@ export interface NewMailNotificationDependencies {
   readonly createWindow: () => NewMailNotificationMainWindow;
   readonly focusApplication: () => void;
   readonly getMainWindow: () => NewMailNotificationMainWindow | undefined;
-  readonly loadMessages: (
-    accountId: string,
-    addedMessageIds: readonly string[]
-  ) => Effect.Effect<
-    readonly NewMailNotificationMessage[],
-    NewMailNotificationError
-  >;
   readonly openThreadWindow: (
     request: MailThreadRequest
   ) => Promise<NewMailNotificationWindow>;
-}
-
-export interface NewMailNotificationMessageRow {
-  readonly fromAddress: string;
-  readonly fromName: string | null;
-  readonly internalDate: number;
-  readonly labelIds: readonly string[] | null;
-  readonly messageId: string;
-  readonly subject: string;
-  readonly threadId: string;
-}
-
-export interface NewMailNotificationThreadRow {
-  readonly snippet: string;
-  readonly threadId: string;
 }
 
 // oxlint-disable-next-line unicorn/throw-new-error
@@ -156,6 +129,17 @@ export const toNewMailNotificationCopy = (
   message: NewMailNotificationMessage,
   platform: NodeJS.Platform = process.platform
 ): NewMailNotificationCopy => {
+  if (message.hasOneTimeCode) {
+    return {
+      body: "Click to copy the latest code and mark as read.",
+      subtitle: "",
+      title: truncateNotificationText(
+        `One-time code from ${message.fromAddress}`,
+        MAX_NOTIFICATION_HEADING_BYTES
+      ),
+    };
+  }
+
   const senderName = cleanNotificationText(message.fromName ?? "");
   const senderAddress = cleanNotificationText(message.fromAddress);
   const subject = cleanNotificationText(message.subject) || "(No subject)";
@@ -201,7 +185,7 @@ const focusMainWindow = (
 
 const openNotificationThread = Effect.fn("openNotificationThread")(
   function* openNotificationThread(
-    message: NewMailNotificationMessage,
+    request: MailThreadRequest,
     dependencies: NewMailNotificationDependencies
   ) {
     const window = yield* Effect.tryPromise({
@@ -209,11 +193,7 @@ const openNotificationThread = Effect.fn("openNotificationThread")(
         new NewMailNotificationError({
           message: "Could not open a notification conversation",
         }),
-      try: () =>
-        dependencies.openThreadWindow({
-          accountId: message.accountId,
-          threadId: message.threadId,
-        }),
+      try: () => dependencies.openThreadWindow(request),
     });
 
     if (window.isDestroyed()) {
@@ -225,13 +205,16 @@ const openNotificationThread = Effect.fn("openNotificationThread")(
     window.show();
     dependencies.focusApplication();
     window.focus();
-  }
+  },
+  (effect, _request, dependencies) =>
+    effect.pipe(
+      Effect.catchTag("NewMailNotificationError", () =>
+        Effect.try(() => focusMainWindow(dependencies)).pipe(Effect.ignore)
+      )
+    )
 );
 
-const activeNotifications = new Map<
-  Notification,
-  Pick<NewMailNotificationMessage, "accountId" | "threadId">
->();
+const activeNotifications = new Map<Notification, MailThreadRequest>();
 
 const brandIcons = new Map<string, NativeImage>();
 
@@ -332,11 +315,31 @@ const toBrandIcon = Effect.fn("toBrandIcon")(function* toBrandIcon(
   return icon;
 });
 
+const copyNotificationCode = Effect.fn("copyNotificationCode")(
+  function* copyNotificationCode(
+    request: MailThreadRequest,
+    actions: ArrivalActions
+  ) {
+    const copied = yield* Effect.isSuccess(actions.copyCode(request));
+
+    if (copied) {
+      return yield* actions.markRead(request);
+    }
+
+    yield* Effect.try(() =>
+      new Notification({
+        title: "Could not copy one-time code",
+        body: "Open Kisa to check the latest message.",
+        silent: true,
+      }).show()
+    ).pipe(Effect.ignore);
+  }
+);
+
 const showNotification = (
   message: NewMailNotificationMessage,
   brandIcon: NativeImage | null,
-  markThreadRead: (request: MailThreadRequest) => void,
-  trashThread: (request: MailThreadRequest) => void,
+  actions: ArrivalActions,
   dependencies: NewMailNotificationDependencies
 ): void => {
   const copy = toNewMailNotificationCopy(message);
@@ -346,12 +349,19 @@ const showNotification = (
     MAX_NOTIFICATION_HEADING_BYTES
   );
 
+  const request = { accountId: message.accountId, threadId: message.threadId };
+
+  const open = () => openNotificationThread(request, dependencies);
+  const copyCode = () => copyNotificationCode(request, actions);
+
+  const buttons = [
+    { text: "Open", activate: open },
+    { text: "Mark as read", activate: () => actions.markRead(request) },
+    { text: "Trash", activate: () => actions.trash(request) },
+  ];
+
   const notification = new Notification({
-    actions: [
-      { text: "Open", type: "button" },
-      { text: "Mark as read", type: "button" },
-      { text: "Trash", type: "button" },
-    ],
+    actions: buttons.map(({ text }) => ({ text, type: "button" })),
     body: copy.body,
     groupId: message.accountId,
     groupTitle: accountTitle,
@@ -365,67 +375,29 @@ const showNotification = (
     activeNotifications.delete(notification);
   };
 
-  const request = {
-    accountId: message.accountId,
-    threadId: message.threadId,
-  };
-
   let wasActivated = false;
 
-  const runOnce = (action: () => void): void => {
+  // Electron can deliver both an action and a click for a single activation.
+  const runOnce = (action: () => Effect.Effect<void, unknown>): void => {
     if (wasActivated) {
       return;
     }
 
     wasActivated = true;
     release();
-    action();
-  };
-
-  const activate = (): void => {
-    runOnce(() => {
-      void Effect.runPromise(
-        openNotificationThread(message, dependencies).pipe(
-          Effect.catchTag("NewMailNotificationError", () =>
-            Effect.try({
-              catch: () =>
-                new NewMailNotificationError({
-                  message: "Could not focus the application window",
-                }),
-              try: () => focusMainWindow(dependencies),
-            }).pipe(Effect.ignore)
-          )
-        )
-      );
-    });
-  };
-
-  const markAsRead = (): void => {
-    runOnce(() => markThreadRead(request));
-  };
-
-  const trash = (): void => {
-    runOnce(() => trashThread(request));
+    void Effect.runPromiseExit(action());
   };
 
   notification.once("action", ({ actionIndex }) => {
-    if (actionIndex === TRASH_ACTION_INDEX) {
-      trash();
+    const button = buttons[actionIndex];
 
-      return;
-    }
-
-    if (actionIndex === MARK_AS_READ_ACTION_INDEX) {
-      markAsRead();
-
-      return;
-    }
-
-    if (actionIndex === OPEN_ACTION_INDEX) {
-      activate();
+    if (button !== undefined) {
+      runOnce(button.activate);
     }
   });
-  notification.once("click", activate);
+  notification.once("click", () =>
+    runOnce(message.hasOneTimeCode ? copyCode : open)
+  );
   notification.once("close", release);
   notification.once("failed", release);
 
@@ -438,145 +410,37 @@ const showNotification = (
     }
   }
 
-  activeNotifications.set(notification, message);
+  activeNotifications.set(notification, request);
   notification.show();
 };
-
-export const selectNewMailNotificationMessages = (
-  accountId: string,
-  messages: readonly NewMailNotificationMessageRow[],
-  threads: readonly NewMailNotificationThreadRow[]
-): readonly NewMailNotificationMessage[] => {
-  const eligible = messages
-    .filter(
-      (message) =>
-        message.labelIds?.includes(INBOX_LABEL) === true &&
-        message.labelIds.includes(UNREAD_LABEL)
-    )
-    .slice(0, MAX_NOTIFICATIONS_PER_SYNC);
-
-  const snippetsByThread = new Map(
-    threads.map((thread) => [thread.threadId, thread.snippet] as const)
-  );
-
-  return eligible.map((message) => {
-    const notification = {
-      accountId,
-      fromAddress: message.fromAddress,
-      messageId: message.messageId,
-      snippet: snippetsByThread.get(message.threadId) ?? "",
-      subject: message.subject,
-      threadId: message.threadId,
-    };
-
-    return message.fromName === null
-      ? notification
-      : { ...notification, fromName: message.fromName };
-  });
-};
-
-const loadNotificationMessages = Effect.fn("loadNotificationMessages")(
-  function* loadNotificationMessages(
-    accountId: string,
-    addedMessageIds: readonly string[]
-  ) {
-    if (addedMessageIds.length === 0) {
-      return [];
-    }
-
-    const candidateIds = addedMessageIds.slice(-MAX_NOTIFICATION_CANDIDATES);
-
-    return yield* withDatabaseClient(async (database) => {
-      const settings = await database.query.accountSettings.findFirst({
-        columns: { notificationsEnabled: true },
-        where: { accountEmail: accountId },
-      });
-
-      if (settings?.notificationsEnabled === false) {
-        return [];
-      }
-
-      const messages = await database.query.mailMessages.findMany({
-        columns: {
-          fromAddress: true,
-          fromName: true,
-          labelIds: true,
-          messageId: true,
-          receivedAt: true,
-          subject: true,
-          threadId: true,
-        },
-        orderBy: { receivedAt: "desc" },
-        where: { accountId, messageId: { in: candidateIds } },
-      });
-
-      const eligible = messages
-        .filter(
-          (message) =>
-            message.labelIds.includes(INBOX_LABEL) &&
-            message.labelIds.includes(UNREAD_LABEL)
-        )
-        .slice(0, MAX_NOTIFICATIONS_PER_SYNC)
-        .map(({ receivedAt, ...message }) => ({
-          ...message,
-          internalDate: receivedAt,
-        }));
-
-      if (eligible.length === 0) {
-        return [];
-      }
-
-      const threads = await database.query.mailThreads.findMany({
-        columns: { snippet: true, threadId: true },
-        where: {
-          accountId,
-          threadId: {
-            in: [...new Set(eligible.map(({ threadId }) => threadId))],
-          },
-        },
-      });
-
-      return selectNewMailNotificationMessages(accountId, eligible, threads);
-    }).pipe(
-      Effect.mapError(
-        () =>
-          new NewMailNotificationError({
-            message: "Could not load new email notifications",
-          })
-      )
-    );
-  }
-);
 
 const liveNotificationDependencies: NewMailNotificationDependencies = {
   createWindow,
   focusApplication: () => app.focus({ steal: true }),
   getMainWindow,
-  loadMessages: loadNotificationMessages,
   openThreadWindow,
 };
 
 type ResolveSenderBrand = (
   message: NewMailNotificationMessage
-) => Effect.Effect<MailSenderBrand | null, unknown>;
+) => Effect.Effect<MailSenderBrand | null, unknown, MailDatabase>;
 
 export const showNewMailNotifications = Effect.fn("showNewMailNotifications")(
   function* showNewMailNotifications(
-    accountId: string,
-    addedMessageIds: readonly string[],
+    loadMessages: Effect.Effect<
+      readonly NewMailNotificationMessage[],
+      MailStoreError,
+      MailDatabase
+    >,
     resolveSenderBrand: ResolveSenderBrand,
-    markThreadRead: (request: MailThreadRequest) => void,
-    trashThread: (request: MailThreadRequest) => void,
+    actions: ArrivalActions,
     dependencies: NewMailNotificationDependencies = liveNotificationDependencies
   ) {
     if (!Notification.isSupported()) {
       return;
     }
 
-    const messages = yield* dependencies.loadMessages(
-      accountId,
-      addedMessageIds
-    );
+    const messages = yield* loadMessages;
 
     for (const message of messages) {
       const brand = yield* resolveSenderBrand(message).pipe(
@@ -592,14 +456,7 @@ export const showNewMailNotifications = Effect.fn("showNewMailNotifications")(
           new NewMailNotificationError({
             message: "Could not show a new email notification",
           }),
-        try: () =>
-          showNotification(
-            message,
-            brandIcon,
-            markThreadRead,
-            trashThread,
-            dependencies
-          ),
+        try: () => showNotification(message, brandIcon, actions, dependencies),
       }).pipe(Effect.ignore);
     }
   }

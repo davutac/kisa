@@ -58,6 +58,7 @@
     "nodemailer": "catalog:",
     "pdfjs-dist": "catalog:",
     "sharp": "catalog:",
+    "structured-headers": "catalog:",
     "tailwind-merge": "catalog:",
     "tldts": "catalog:",
     "zod": "catalog:",

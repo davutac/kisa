@@ -5,6 +5,11 @@ export interface MessageHeader {
   readonly value: string;
 }
 
+export const OTP_TOKEN_HEADER = "otp-token";
+
+export const isOtpHeader = (header: MessageHeader): boolean =>
+  header.name.toLowerCase() === OTP_TOKEN_HEADER;
+
 /** More than any real message carries; beyond it the rest is ignored. */
 const MAX_HEADERS = 1000;
 
@@ -115,7 +120,15 @@ export const parseHeaderBlock = (
 
   const flush = (): void => {
     if (name !== undefined && headers.length < MAX_HEADERS) {
-      headers.push({ name, value: decodeEncodedWords(value.trim()) });
+      // OTP-Token is a structured field. Encoded words have no meaning in it.
+      const raw = value.trim();
+      headers.push({
+        name,
+        value:
+          name.toLowerCase() === OTP_TOKEN_HEADER
+            ? raw
+            : decodeEncodedWords(raw),
+      });
     }
 
     name = undefined;
@@ -138,7 +151,9 @@ export const parseHeaderBlock = (
     flush();
 
     if (headers.length >= MAX_HEADERS) {
-      break;
+      // A discarded field could be a second OTP-Token. Never accept one
+      // from a truncated block as unique.
+      return headers.filter((header) => !isOtpHeader(header));
     }
 
     const colon = line.indexOf(":");

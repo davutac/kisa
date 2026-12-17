@@ -66,6 +66,7 @@ import {
   fromBigIntText,
   inJson,
   insertRows,
+  storedCodeState,
   toBigIntText,
   unique,
   updateEach,
@@ -78,6 +79,7 @@ import {
   prepareBody,
 } from "./message-content";
 import type { PreparedBody } from "./message-content";
+import { validateOtpHeaders } from "./otp-token";
 
 const NO_CHANGES: ThreadChanges = { changed: [], removed: [] };
 
@@ -239,6 +241,7 @@ const recomputeThreads = async (
     const messages = await transaction
       .select({
         attachments: mailMessages.attachments,
+        hasCode: storedCodeState,
         fromAddress: mailMessages.fromAddress,
         fromName: mailMessages.fromName,
         isUnread: mailMessages.isUnread,
@@ -325,6 +328,9 @@ const recomputeThreads = async (
         group.toReversed().find((message) => message.snippet.length > 0)
           ?.snippet ?? "";
 
+      // Never offer an older code while a newer message's headers are pending.
+      const candidate = group.findLast((message) => message.hasCode !== 0);
+
       const places = conversationPlaces(messagesOfThread);
 
       changed.push(ThreadId.make(threadId));
@@ -341,6 +347,7 @@ const recomputeThreads = async (
         latestAt: latest?.receivedAt ?? 0,
         latestMessageId: latest?.messageId ?? threadId,
         messageCount: group.length,
+        otpMessageId: candidate?.hasCode === 1 ? candidate.messageId : null,
         snippet,
         spamAddedAt: places.isInSpam
           ? (spamAddedAt.get(threadId) ?? now)
@@ -369,6 +376,7 @@ const recomputeThreads = async (
             "latestAt",
             "latestMessageId",
             "messageCount",
+            "otpMessageId",
             "snippet",
             "spamAddedAt",
             "subject",
@@ -586,6 +594,11 @@ const toMessageRow = (
   firstReference: message.firstReference ?? null,
   fromAddress: message.from.address,
   fromName: message.from.name ?? null,
+  // Only seed new rows. Another copy must never replace full body headers.
+  headers:
+    message.otpHeaders === undefined
+      ? null
+      : validateOtpHeaders(message.otpHeaders),
   inReplyTo: message.inReplyTo ?? null,
   isDraft: labels.includes(SystemLabel.draft),
   isStarred: labels.includes(SystemLabel.starred),

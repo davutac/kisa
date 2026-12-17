@@ -1,7 +1,12 @@
 import { gunzipSync } from "node:zlib";
 
 import type { RemoteDatabaseClient } from "@repo/database/remote-client";
-import { mailLabels, mailMessages, mailThreads } from "@repo/database/schemas";
+import {
+  accountSettings,
+  mailLabels,
+  mailMessages,
+  mailThreads,
+} from "@repo/database/schemas";
 import type { StoredMailAttachment } from "@repo/database/schemas";
 import {
   SystemLabel,
@@ -10,7 +15,18 @@ import {
   userLabelPath,
 } from "@repo/mail/ids";
 import { listedMessages } from "@repo/mail/listing";
-import { and, asc, desc, eq, gt, inArray, lt, or, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  gt,
+  inArray,
+  isNull,
+  lt,
+  or,
+  sql,
+} from "drizzle-orm";
 
 import type {
   MailAttachmentSummary,
@@ -19,6 +35,7 @@ import type {
   MailLabelCatalog,
   MailboxPlace,
   ThreadMessage,
+  MailThreadRequest,
   MailThreadSummary,
   MailUnreadCounts,
   MailUnreadLabels,
@@ -27,6 +44,8 @@ import { isMailboxLabelPlace } from "../../../shared/ipc/mail";
 import { labelTextColor } from "../../../shared/label-color";
 import { listingPlaces } from "../../../shared/mailbox-places";
 import { toDisplayedAttachment } from "../attachment-filename";
+import { storedCodeState } from "./mail-database";
+import { readOtpToken } from "./otp-token";
 
 export const THREAD_PAGE_SIZE = 50;
 
@@ -104,6 +123,7 @@ export const toThreadSummary = (row: ThreadRow): MailThreadSummary => ({
   ),
   from: formatMailbox(row.fromName, row.fromAddress),
   hasAttachments: row.hasAttachments,
+  hasOneTimeCode: row.otpMessageId !== null,
   isUnread: row.isUnread,
   labels: row.labelIds.map(toLabelName),
   latestAt: row.latestAt,
@@ -255,6 +275,102 @@ export const readThreadSummaries = async (
     .all();
 
   return rows.map(toThreadSummary);
+};
+
+const MAX_NOTIFICATION_CANDIDATES = 25;
+const MAX_NOTIFICATIONS_PER_SYNC = 5;
+
+/**
+ * Only the arrival's own header changes its click action. A shared
+ * snippet may still come from an earlier code while bodies download.
+ */
+export const readNotificationMessages = async (
+  database: RemoteDatabaseClient,
+  accountId: string,
+  arrived: readonly string[]
+) => {
+  if (arrived.length === 0) {
+    return [];
+  }
+
+  const rows = await database
+    .select({
+      accountId: mailMessages.accountId,
+      fromAddress: mailMessages.fromAddress,
+      fromName: mailMessages.fromName,
+      hasCode: storedCodeState,
+      messageId: mailMessages.messageId,
+      snippet: sql<string>`CASE WHEN ${mailThreads.otpMessageId} IS NULL THEN ${mailThreads.snippet} ELSE '' END`,
+      subject: mailMessages.subject,
+      threadId: mailMessages.threadId,
+    })
+    .from(mailMessages)
+    .innerJoin(
+      mailThreads,
+      and(
+        eq(mailThreads.accountId, mailMessages.accountId),
+        eq(mailThreads.threadId, mailMessages.threadId)
+      )
+    )
+    .leftJoin(
+      accountSettings,
+      eq(accountSettings.accountEmail, mailMessages.accountId)
+    )
+    .where(
+      and(
+        eq(mailMessages.accountId, accountId),
+        inArray(
+          mailMessages.messageId,
+          arrived.slice(-MAX_NOTIFICATION_CANDIDATES)
+        ),
+        or(
+          isNull(accountSettings.accountEmail),
+          eq(accountSettings.notificationsEnabled, true)
+        ),
+        eq(mailMessages.isUnread, true),
+        sql`EXISTS (SELECT 1 FROM json_each(${mailMessages.labelIds}) WHERE value = ${SystemLabel.inbox})`
+      )
+    )
+    .orderBy(desc(mailMessages.receivedAt), desc(mailMessages.messageId))
+    .limit(MAX_NOTIFICATIONS_PER_SYNC);
+
+  return rows.map(({ hasCode, snippet, subject, ...message }) => ({
+    ...message,
+    hasOneTimeCode: hasCode === 1,
+    snippet: hasCode === 1 ? "" : snippet,
+    subject: hasCode === 1 ? "" : subject,
+  }));
+};
+
+export type NewMailNotificationMessage = Awaited<
+  ReturnType<typeof readNotificationMessages>
+>[number];
+
+/** Resolve the projection at click time, even if a newer code just arrived. */
+export const readThreadCode = async (
+  database: RemoteDatabaseClient,
+  { accountId, threadId }: MailThreadRequest
+): Promise<string | undefined> => {
+  const [row] = await database
+    .select({ headers: mailMessages.headers })
+    .from(mailThreads)
+    .innerJoin(
+      mailMessages,
+      and(
+        eq(mailMessages.accountId, mailThreads.accountId),
+        eq(mailMessages.threadId, mailThreads.threadId),
+        eq(mailMessages.messageId, mailThreads.otpMessageId)
+      )
+    )
+    .where(
+      and(
+        eq(mailThreads.accountId, accountId),
+        eq(mailThreads.threadId, threadId)
+      )
+    )
+    .limit(1);
+
+  return readOtpToken(row?.headers ?? []);
 };
 
 const formatAddresses = (addresses: readonly string[]): string | undefined =>

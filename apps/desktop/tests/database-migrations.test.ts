@@ -469,7 +469,7 @@ describe("database baseline", () => {
         connection
           .prepare(
             `SELECT account_id AS accountId, attachments,
-                    has_attachments AS hasAttachments, snippet
+                    has_attachments AS hasAttachments, snippet, otp_message_id AS otpMessageId
              FROM mail_threads ORDER BY account_id`
           )
           .all()
@@ -478,12 +478,14 @@ describe("database baseline", () => {
           accountId: "g@example.com",
           attachments: "[]",
           hasAttachments: 0,
+          otpMessageId: null,
           snippet: "",
         },
         {
           accountId: "m@gmail.com",
           attachments: '[{"filename":"a.pdf"}]',
           hasAttachments: 1,
+          otpMessageId: null,
           snippet: "gmailbody",
         },
       ]);

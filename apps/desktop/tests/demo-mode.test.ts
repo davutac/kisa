@@ -27,13 +27,19 @@ import {
   enterDemoProfile,
   removeDemoProfile,
 } from "../src/main/demo/demo-profile";
+import {
+  readThreadCode,
+  readThreadPage,
+} from "../src/main/mail/engine/mail-reads";
 import { composeMessage } from "../src/main/mail/engine/outgoing-message";
 import {
   connection,
+  remoteDatabase,
   resetDatabase,
   run,
   syncFully,
 } from "./fixtures/mail-engine-harness";
+import { found } from "./fixtures/rows";
 
 const NOW = Date.UTC(2026, 10, 25, 9);
 
@@ -493,6 +499,30 @@ describe("demo mailbox", () => {
       body_text: "Countersigned — Zoë has the copy ✓",
       subject: `Re: ${subject} — für Zoë`,
     });
+  });
+
+  it("offers the latest of three sign-in codes at the top of the demo inbox", async () => {
+    const servers = createDemoMailServers(NOW);
+
+    for (const account of DEMO_ACCOUNTS) {
+      // oxlint-disable-next-line eslint/no-await-in-loop
+      await connect(servers, account);
+    }
+
+    const { threads } = await readThreadPage(remoteDatabase, {
+      accountIds: DEMO_ACCOUNTS.map((account) => account.accountId),
+    });
+
+    const first = found(threads[0]);
+
+    expect(first).toMatchObject({
+      accountId: gmail.accountId,
+      hasOneTimeCode: true,
+      isUnread: true,
+      messageCount: 3,
+      subject: "Your Nordwind Air sign-in code",
+    });
+    await expect(readThreadCode(remoteDatabase, first)).resolves.toBe("042817");
   });
 
   it("reads the Gmail account as Gmail keeps it: one copy, with labels", async () => {

@@ -29,6 +29,7 @@ interface DemoMessage {
   readonly isUnread?: boolean;
   /** How long before the app started the message was sent. */
   readonly minutesAgo: number;
+  readonly oneTimeCode?: string;
   /** Whom it is to, when not the account or the thread's other side. */
   readonly to?: readonly Person[];
 }
@@ -862,7 +863,31 @@ const MAILBOX_ALERT: Person = {
   name: "Mail Administrator",
 };
 
+const signInCode = (minutesAgo: number, code: string, isUnread = false) =>
+  mail(
+    { address: "signin@nordwindair.example", name: NORDWIND.name },
+    minutesAgo,
+    sheet(
+      "#1d4ed8",
+      [
+        "<p>Use this code to sign in to Nordwind Air.</p>",
+        heading(code),
+        smallPrint("Only your latest code works. It expires in 10 minutes."),
+      ].join("")
+    ),
+    { isUnread, oneTimeCode: code }
+  );
+
 const gmailThreads = (): readonly DemoThread[] => [
+  thread(
+    "Your Nordwind Air sign-in code",
+    [INBOX],
+    [
+      signInCode(9, "738251"),
+      signInCode(5, "594603"),
+      signInCode(1, "042817", true),
+    ]
+  ),
   thread(
     "Your trip to Lisbon is confirmed",
     [INBOX, "Travel"],
@@ -1563,7 +1588,7 @@ const deliveriesOf = (
     const messageId = `demo-${index + 1}-${position + 1}@${domainOf(message.from.address)}`;
     const replyTo = otherSide === undefined ? [] : [otherSide];
 
-    const raw = composeMessage({
+    const { sentCopy } = composeMessage({
       attachments: message.attachments ?? [],
       bcc: [],
       body: { html: message.html, text: toIndexText(message.html) },
@@ -1576,7 +1601,18 @@ const deliveriesOf = (
       subject:
         position === 0 ? conversation.subject : `Re: ${conversation.subject}`,
       to: message.to ?? (isOwn ? replyTo : [self]),
-    }).sentCopy;
+    });
+
+    // Only the demo sender adds this header. Kisa's composer never sends it.
+    const raw =
+      message.oneTimeCode === undefined
+        ? sentCopy
+        : Buffer.concat([
+            Buffer.from(
+              `OTP-Token: "${message.oneTimeCode}"; origin="https://${domainOf(message.from.address)}"\r\n`
+            ),
+            sentCopy,
+          ]);
 
     const flags = [
       ...(message.isUnread === true ? [] : ["\\Seen"]),

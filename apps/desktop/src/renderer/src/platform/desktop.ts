@@ -52,6 +52,7 @@ export interface AccountsApi {
 export interface MailApi {
   authorizeOutgoingAttachments: DesktopBridge["authorizeOutgoingAttachments"];
   bulkMutateThreads: DesktopBridge["bulkMutateThreads"];
+  copyOneTimeCode: DesktopBridge["copyOneTimeCode"];
   createLabel: DesktopBridge["createLabel"];
   deleteLabel: DesktopBridge["deleteLabel"];
   updateLabel: DesktopBridge["updateLabel"];
@@ -217,6 +218,7 @@ const getDesktopCapabilities = (bridge: DesktopBridge): DesktopCapabilities => {
     mail: {
       authorizeOutgoingAttachments: bridge.authorizeOutgoingAttachments,
       bulkMutateThreads: bridge.bulkMutateThreads,
+      copyOneTimeCode: bridge.copyOneTimeCode,
       createLabel: bridge.createLabel,
       deleteLabel: bridge.deleteLabel,
       deleteThreadForever: bridge.deleteThreadForever,

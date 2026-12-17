@@ -11,6 +11,7 @@ import type { MessageBodies } from "@repo/mail/store";
 
 import { toIndexText } from "../message-text";
 import { isAuthenticatedSender } from "../sender-authentication";
+import { validateOtpHeaders } from "./otp-token";
 
 const gzipAsync = promisify(gzip);
 
@@ -82,7 +83,7 @@ export const prepareBody = async (
   body: MessageBodies,
   context: { readonly dialect: DialectKind; readonly fromAddress: string }
 ): Promise<PreparedBody> => {
-  const headers = body.headers.map(({ name, value }) => ({ name, value }));
+  const headers = validateOtpHeaders(body.headers);
 
   if (body.failed === true) {
     return {

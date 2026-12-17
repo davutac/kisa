@@ -1,27 +1,41 @@
-import type { RemoteDatabaseClient } from "@repo/database/remote-client";
+import { gmailDialect } from "@repo/mail/dialects";
+import { ThreadId } from "@repo/mail/ids";
+import { setThreadRead } from "@repo/mail/mutations";
+import { syncAccount } from "@repo/mail/sync";
 import { Effect } from "effect";
 import type * as Electron from "electron";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { copyThreadCode } from "../src/main/mail/engine/copy-thread-code";
+import { readNotificationMessages } from "../src/main/mail/engine/mail-reads";
+import type { NewMailNotificationMessage } from "../src/main/mail/engine/mail-reads";
 import {
   dismissInactiveThreadNotifications,
   dismissThreadNotifications,
-  selectNewMailNotificationMessages,
   showNewMailNotifications,
   toNewMailNotificationCopy,
 } from "../src/main/mail/new-mail-notifications";
-import type { NewMailNotificationDependencies } from "../src/main/mail/new-mail-notifications";
+import type {
+  ArrivalActions,
+  NewMailNotificationDependencies,
+} from "../src/main/mail/new-mail-notifications";
 import type { MailThreadRequest } from "../src/shared/ipc/mail";
-
-interface TestMessageRow {
-  readonly fromAddress: string;
-  readonly fromName: string | null;
-  readonly internalDate: number;
-  readonly labelIds: readonly string[];
-  readonly messageId: string;
-  readonly subject: string;
-  readonly threadId: string;
-}
+import { FakeImapServer } from "./fixtures/fake-imap-server";
+import {
+  ALL_MAIL,
+  GMAIL_MAILBOXES,
+  TestDatabase,
+  TestStore,
+  accountId as demoAccountId,
+  gmailMessage,
+  insertAccount,
+  remoteDatabase,
+  resetDatabase,
+  run,
+  scopeFor,
+  syncFully,
+  threadRow,
+} from "./fixtures/mail-engine-harness";
 
 interface TestWindow {
   readonly focus: ReturnType<typeof vi.fn<() => void>>;
@@ -37,6 +51,7 @@ const mocks = vi.hoisted(() => ({
   appFocus: vi.fn<typeof Electron.app.focus>(),
   brandIcon: { isEmpty: () => false },
   closedNotificationIds: [] as string[],
+  copyCode: vi.fn<ArrivalActions["copyCode"]>(),
   createdNotifications: [] as Electron.NotificationConstructorOptions[],
   mainWindow: {
     focus: vi.fn<() => void>(),
@@ -45,19 +60,13 @@ const mocks = vi.hoisted(() => ({
     restore: vi.fn<() => void>(),
     show: vi.fn<() => void>(),
   },
-  markThreadRead: vi.fn<(request: MailThreadRequest) => void>(),
-  messages: [] as TestMessageRow[],
+  markThreadRead: vi.fn<ArrivalActions["markRead"]>(),
+  messages: [] as Omit<NewMailNotificationMessage, "accountId">[],
   notificationListeners: [] as Map<string, (...arguments_: never[]) => void>[],
-  notificationsEnabled: true,
   openThreadWindow:
-    vi.fn<
-      (request: {
-        readonly accountId: string;
-        readonly threadId: string;
-      }) => Promise<TestWindow>
-    >(),
-  threads: [] as { readonly snippet: string; readonly threadId: string }[],
-  trashThread: vi.fn<(request: MailThreadRequest) => void>(),
+    vi.fn<(request: MailThreadRequest) => Promise<TestWindow>>(),
+  trashThread: vi.fn<ArrivalActions["trash"]>(),
+  writeText: vi.fn<typeof Electron.clipboard.writeText>(),
 }));
 
 vi.mock(import("electron"), async (importOriginal) => {
@@ -103,21 +112,14 @@ vi.mock(import("electron"), async (importOriginal) => {
       ...original.app,
       focus: mocks.appFocus,
     },
+    clipboard: Object.assign(vi.fn(), original.clipboard, {
+      writeText: mocks.writeText,
+    }),
     nativeImage: Object.assign(vi.fn(), original.nativeImage, {
       createFromBuffer: vi.fn<() => typeof mocks.brandIcon>(
         () => mocks.brandIcon
       ),
     }),
-  };
-});
-
-vi.mock(import("../src/main/database-query"), async () => {
-  const { Effect: EffectModule } = await import("effect");
-
-  return {
-    withDatabaseClient: <A>(
-      _run: (database: RemoteDatabaseClient) => Promise<A>
-    ) => EffectModule.die("Unexpected notification database query"),
   };
 });
 
@@ -140,45 +142,43 @@ const notificationDependencies = {
     mocks.appFocus({ steal: true });
   },
   getMainWindow: () => mocks.mainWindow,
-  loadMessages: (accountId: string) =>
-    Effect.succeed(
-      mocks.notificationsEnabled
-        ? selectNewMailNotificationMessages(
-            accountId,
-            mocks.messages,
-            mocks.threads
-          )
-        : []
-    ),
   openThreadWindow: mocks.openThreadWindow,
 } satisfies NewMailNotificationDependencies;
 
-const makeMessage = (
-  messageId: string,
-  labelIds: readonly string[]
-): TestMessageRow => ({
+const makeMessage = (messageId: string) => ({
   fromAddress: "sender@example.com",
   fromName: "Sender",
-  internalDate: 1,
-  labelIds,
+  hasOneTimeCode: false,
   messageId,
+  snippet: "A short preview",
   subject: "A subject",
   threadId: `thread-${messageId}`,
 });
 
+const codeMessage = {
+  ...makeMessage("code"),
+  hasOneTimeCode: true,
+  snippet: "Your code is 042817",
+  subject: "Your code is 042817",
+};
+
 const showNotifications = (
   accountId: string,
-  addedMessageIds: readonly string[],
-  resolveSenderBrand: Parameters<typeof showNewMailNotifications>[2]
+  resolveSenderBrand: Parameters<typeof showNewMailNotifications>[1] = () =>
+    Effect.succeed(null)
 ) =>
   showNewMailNotifications(
-    accountId,
-    addedMessageIds,
+    Effect.succeed(
+      mocks.messages.map((message) => ({ ...message, accountId }))
+    ),
     resolveSenderBrand,
-    mocks.markThreadRead,
-    mocks.trashThread,
+    {
+      copyCode: mocks.copyCode,
+      markRead: mocks.markThreadRead,
+      trash: mocks.trashThread,
+    },
     notificationDependencies
-  );
+  ).pipe(Effect.provide(TestDatabase));
 
 const emitNotification = (
   notificationIndex: number,
@@ -204,25 +204,25 @@ describe(showNewMailNotifications, () => {
     mocks.appFocus.mockClear();
     mocks.closedNotificationIds.length = 0;
     mocks.createdNotifications.length = 0;
+    mocks.copyCode.mockReset().mockReturnValue(Effect.void);
     mocks.notificationListeners.length = 0;
     mocks.messages = [];
     mocks.mainWindow.focus.mockClear();
     mocks.mainWindow.restore.mockClear();
     mocks.mainWindow.show.mockClear();
-    mocks.markThreadRead.mockClear();
-    mocks.notificationsEnabled = true;
+    mocks.markThreadRead.mockReset().mockReturnValue(Effect.void);
     mocks.openThreadWindow.mockReset();
     mocks.openThreadWindow.mockResolvedValue({
       focus: vi.fn<() => void>(),
       isDestroyed: () => false,
       show: vi.fn<() => void>(),
     });
-    mocks.threads = [];
-    mocks.trashThread.mockClear();
+    mocks.trashThread.mockReset().mockReturnValue(Effect.void);
   });
 
   it("bounds and strips control characters from sender-owned text", () => {
     const copy = toNewMailNotificationCopy({
+      hasOneTimeCode: false,
       accountId: "user@example.com",
       fromAddress: "sender@example.com",
       fromName: `Trusted\u0000\u202Eevil${"🙂".repeat(40)}`,
@@ -237,33 +237,23 @@ describe(showNewMailNotifications, () => {
     expect(Buffer.byteLength(copy.title, "utf-8")).toBeLessThanOrEqual(64);
   });
 
-  it("does no notification or brand work for a disabled account", async () => {
-    mocks.notificationsEnabled = false;
-
+  it("does no notification or brand work when no messages qualify", async () => {
     const resolveBrand = vi.fn<() => Effect.Effect<null>>(() =>
       Effect.succeed(null)
     );
 
     await Effect.runPromise(
-      showNotifications("user@example.com", ["new"], resolveBrand)
+      showNotifications("user@example.com", resolveBrand)
     );
 
     expect(resolveBrand).not.toHaveBeenCalled();
     expect(mocks.createdNotifications).toStrictEqual([]);
   });
 
-  it("shows the stored snippet as the plain text it is", () => {
-    const [notification] = selectNewMailNotificationMessages(
-      "user@example.com",
-      [makeMessage("new", ["INBOX", "UNREAD"])],
-      [{ snippet: "it's <here> & &amp; now", threadId: "thread-new" }]
-    );
-
-    expect(notification?.snippet).toBe("it's <here> & &amp; now");
-  });
-
   it("escapes the decoded body back to text only for Linux markup servers", () => {
     const message = {
+      hasOneTimeCode: false,
+      fromName: null,
       accountId: "user@example.com",
       fromAddress: "sender@example.com",
       messageId: "new",
@@ -283,24 +273,15 @@ describe(showNewMailNotifications, () => {
     });
   });
 
-  it("notifies only for unread Inbox messages", async () => {
-    mocks.messages = [
-      makeMessage("new", ["INBOX", "UNREAD"]),
-      makeMessage("read", ["INBOX"]),
-      makeMessage("archived", ["UNREAD"]),
-    ];
-    mocks.threads = [{ snippet: "A short preview", threadId: "thread-new" }];
+  it("shows the ordinary alert and its actions", async () => {
+    mocks.messages = [makeMessage("new")];
 
     const resolveBrand = vi.fn<() => Effect.Effect<null>>(() =>
       Effect.succeed(null)
     );
 
     await Effect.runPromise(
-      showNotifications(
-        "user@example.com",
-        ["new", "read", "archived"],
-        resolveBrand
-      )
+      showNotifications("user@example.com", resolveBrand)
     );
 
     expect(resolveBrand).toHaveBeenCalledOnce();
@@ -321,17 +302,13 @@ describe(showNewMailNotifications, () => {
     "dismisses only the matching account and thread via %s",
     async (source) => {
       mocks.messages = [
-        { ...makeMessage("first", ["INBOX", "UNREAD"]), threadId: "shared" },
-        { ...makeMessage("second", ["INBOX", "UNREAD"]), threadId: "shared" },
-        makeMessage("other", ["INBOX", "UNREAD"]),
+        { ...makeMessage("first"), threadId: "shared" },
+        { ...makeMessage("second"), threadId: "shared" },
+        makeMessage("other"),
       ];
       await Promise.all(
         ["user@example.com", "other@example.com"].map((accountId) =>
-          Effect.runPromise(
-            showNotifications(accountId, ["first", "second", "other"], () =>
-              Effect.succeed(null)
-            )
-          )
+          Effect.runPromise(showNotifications(accountId))
         )
       );
 
@@ -374,13 +351,10 @@ describe(showNewMailNotifications, () => {
   ])(
     "dismisses $state threads while preserving unread Inbox and other-account alerts",
     async ({ isUnread, labels, places }) => {
-      mocks.messages = [makeMessage("new", ["INBOX", "UNREAD"])];
-      mocks.threads = [{ snippet: "Preview", threadId: "thread-new" }];
+      mocks.messages = [makeMessage("new")];
       await Promise.all(
         ["user@example.com", "other@example.com"].map((accountId) =>
-          Effect.runPromise(
-            showNotifications(accountId, ["new"], () => Effect.succeed(null))
-          )
+          Effect.runPromise(showNotifications(accountId))
         )
       );
 
@@ -389,6 +363,7 @@ describe(showNewMailNotifications, () => {
         attachments: [],
         from: "sender@example.com",
         hasAttachments: false,
+        hasOneTimeCode: false,
         isUnread: true,
         labels: ["INBOX"],
         latestAt: 1,
@@ -437,8 +412,7 @@ describe(showNewMailNotifications, () => {
   ])(
     "opens the account-scoped thread when the notification receives %s",
     async (_activation, event, details) => {
-      mocks.messages = [makeMessage("new", ["INBOX", "UNREAD"])];
-      mocks.threads = [{ snippet: "Preview", threadId: "thread-new" }];
+      mocks.messages = [makeMessage("new")];
       const focused = Promise.withResolvers<null>();
       mocks.openThreadWindow.mockResolvedValueOnce({
         focus: vi.fn<() => void>(() => focused.resolve(null)),
@@ -446,11 +420,7 @@ describe(showNewMailNotifications, () => {
         show: vi.fn<() => void>(),
       });
 
-      await Effect.runPromise(
-        showNotifications("user@example.com", ["new"], () =>
-          Effect.succeed(null)
-        )
-      );
+      await Effect.runPromise(showNotifications("user@example.com"));
 
       emitNotification(0, event, details);
 
@@ -463,13 +433,149 @@ describe(showNewMailNotifications, () => {
     }
   );
 
-  it("marks the account-scoped thread as read from the notification action", async () => {
-    mocks.messages = [makeMessage("new", ["INBOX", "UNREAD"])];
-    mocks.threads = [{ snippet: "Preview", threadId: "thread-new" }];
+  it("hides the code in notification text and waits for an explicit click", async () => {
+    mocks.messages = [codeMessage];
+    await Effect.runPromise(showNotifications("second@example.com"));
+
+    expect(mocks.createdNotifications).toHaveLength(1);
+    expect(mocks.createdNotifications[0]).toMatchObject({
+      title: "One-time code from sender@example.com",
+      body: "Click to copy the latest code and mark as read.",
+    });
+    expect(JSON.stringify(mocks.createdNotifications)).not.toContain("042817");
+    expect(mocks.copyCode).not.toHaveBeenCalled();
+  });
+
+  it("copies the newer arrival when clicking an older alert before either body downloads", async () => {
+    resetDatabase();
+    insertAccount("gmail");
+    const server = new FakeImapServer(GMAIL_MAILBOXES);
+    const scope = scopeFor(server, gmailDialect);
+    await syncFully(scope);
+
+    const deliver = (id: string, code: string) =>
+      server.deliver(
+        ALL_MAIL,
+        gmailMessage(id, "501", {
+          flags: [],
+          headers: { "OTP-Token": `"${code}"; origin="https://example.com"` },
+        })
+      );
+
+    deliver("501", "first");
+    const changes = await run(syncAccount(scope));
+
+    const messages = await readNotificationMessages(
+      remoteDatabase,
+      demoAccountId,
+      changes.arrived ?? []
+    );
+
+    const marked = Promise.withResolvers<null>();
+    mocks.writeText.mockResolvedValueOnce();
 
     await Effect.runPromise(
-      showNotifications("user@example.com", ["new"], () => Effect.succeed(null))
+      showNewMailNotifications(
+        Effect.succeed(messages),
+        () => Effect.succeed(null),
+        {
+          copyCode: (request) =>
+            copyThreadCode(request).pipe(Effect.provide(TestDatabase)),
+          markRead: (request) =>
+            setThreadRead(scope, ThreadId.make(request.threadId), true).pipe(
+              Effect.provide(TestStore),
+              Effect.tap(() => Effect.sync(() => marked.resolve(null))),
+              Effect.asVoid
+            ),
+          trash: mocks.trashThread,
+        },
+        notificationDependencies
+      ).pipe(Effect.provide(TestDatabase))
     );
+
+    expect(mocks.createdNotifications).toHaveLength(1);
+    deliver("502", "042817");
+    await run(syncAccount(scope));
+    emitNotification(0, "click");
+    await marked.promise;
+
+    expect(mocks.writeText).toHaveBeenCalledExactlyOnceWith("042817");
+    expect(threadRow("501")?.is_unread).toBe(0);
+    expect(mocks.openThreadWindow).not.toHaveBeenCalled();
+  });
+
+  it("copies once and marks only the matching thread read after success", async () => {
+    mocks.messages = [codeMessage];
+
+    const copied = Promise.withResolvers<null>();
+    const marked = Promise.withResolvers<null>();
+    mocks.copyCode.mockReturnValueOnce(
+      Effect.promise(() => copied.promise).pipe(Effect.asVoid)
+    );
+    mocks.markThreadRead.mockReturnValueOnce(
+      Effect.sync(() => marked.resolve(null))
+    );
+
+    await Effect.runPromise(showNotifications("second@example.com"));
+
+    emitNotification(0, "click");
+    emitNotification(0, "action", { actionIndex: 0 });
+
+    const target = {
+      accountId: "second@example.com",
+      threadId: codeMessage.threadId,
+    };
+
+    expect(mocks.copyCode).toHaveBeenCalledExactlyOnceWith(target);
+    expect(mocks.markThreadRead).not.toHaveBeenCalled();
+    copied.resolve(null);
+    await marked.promise;
+    expect(mocks.markThreadRead).toHaveBeenCalledExactlyOnceWith(target);
+    expect(mocks.openThreadWindow).not.toHaveBeenCalled();
+    expect(mocks.appFocus).not.toHaveBeenCalled();
+  });
+
+  it("leaves a code unread and reports a private copy failure without exposing it", async () => {
+    mocks.messages = [codeMessage];
+    mocks.copyCode.mockReturnValueOnce(Effect.fail("private error 042817"));
+    await Effect.runPromise(showNotifications("user@example.com"));
+
+    emitNotification(0, "click");
+    expect(mocks.createdNotifications[1]?.title).toBe(
+      "Could not copy one-time code"
+    );
+    expect(JSON.stringify(mocks.createdNotifications)).not.toContain("042817");
+    expect(mocks.markThreadRead).not.toHaveBeenCalled();
+    expect(mocks.openThreadWindow).not.toHaveBeenCalled();
+  });
+
+  it("keeps Open explicit for codes and opens an ordinary reply to a code normally", async () => {
+    mocks.messages = [
+      codeMessage,
+      {
+        ...makeMessage("reply"),
+        threadId: codeMessage.threadId,
+        subject: "Follow-up",
+        snippet: "",
+      },
+    ];
+    await Effect.runPromise(showNotifications("user@example.com"));
+
+    expect(mocks.createdNotifications[1]).toMatchObject({
+      body: "",
+      subtitle: "Follow-up",
+    });
+    emitNotification(0, "action", { actionIndex: 0 });
+    emitNotification(0, "click");
+    emitNotification(1, "click");
+    expect(mocks.openThreadWindow).toHaveBeenCalledTimes(2);
+    expect(mocks.copyCode).not.toHaveBeenCalled();
+  });
+
+  it("marks the account-scoped thread as read from the notification action", async () => {
+    mocks.messages = [makeMessage("new")];
+
+    await Effect.runPromise(showNotifications("user@example.com"));
 
     emitNotification(0, "action", { actionIndex: 1 });
 
@@ -481,12 +587,9 @@ describe(showNewMailNotifications, () => {
   });
 
   it("moves the account-scoped thread to trash from the notification action", async () => {
-    mocks.messages = [makeMessage("new", ["INBOX", "UNREAD"])];
-    mocks.threads = [{ snippet: "Preview", threadId: "thread-new" }];
+    mocks.messages = [makeMessage("new")];
 
-    await Effect.runPromise(
-      showNotifications("user@example.com", ["new"], () => Effect.succeed(null))
-    );
+    await Effect.runPromise(showNotifications("user@example.com"));
 
     emitNotification(0, "action", { actionIndex: 2 });
 
@@ -499,17 +602,14 @@ describe(showNewMailNotifications, () => {
   });
 
   it("focuses the main window when the notification thread cannot open", async () => {
-    mocks.messages = [makeMessage("new", ["INBOX", "UNREAD"])];
-    mocks.threads = [{ snippet: "Preview", threadId: "thread-new" }];
+    mocks.messages = [makeMessage("new")];
     mocks.openThreadWindow.mockRejectedValue(new Error("load failed"));
     const focused = Promise.withResolvers<null>();
     mocks.mainWindow.focus.mockImplementationOnce(() => {
       focused.resolve(null);
     });
 
-    await Effect.runPromise(
-      showNotifications("user@example.com", ["new"], () => Effect.succeed(null))
-    );
+    await Effect.runPromise(showNotifications("user@example.com"));
 
     mocks.notificationListeners[0]?.get("click")?.();
 
@@ -518,15 +618,14 @@ describe(showNewMailNotifications, () => {
   });
 
   it("rasterizes an authenticated BIMI logo for the native icon", async () => {
-    mocks.messages = [makeMessage("branded", ["INBOX", "UNREAD"])];
-    mocks.threads = [{ snippet: "Preview", threadId: "thread-branded" }];
+    mocks.messages = [makeMessage("branded")];
 
     const svg = Buffer.from(
       '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><rect width="16" height="16" fill="red"/></svg>'
     ).toString("base64");
 
     await Effect.runPromise(
-      showNotifications("user@example.com", ["branded"], () =>
+      showNotifications("user@example.com", () =>
         Effect.succeed({
           domain: "example.com",
           imageDataUrl: `data:image/svg+xml;base64,${svg}`,

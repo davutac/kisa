@@ -3,19 +3,14 @@ import type { MessageId } from "@repo/mail/ids";
 import { and, eq, inArray } from "drizzle-orm";
 import { Effect } from "effect";
 
-import type { MailThreadRequest } from "../../../shared/ipc/mail";
 import { isAutomaticCategorizationEnabled } from "../../settings/account-settings";
 import { showNewMailNotifications } from "../new-mail-notifications";
-import type { NewMailNotificationMessage } from "../new-mail-notifications";
+import type { ArrivalActions } from "../new-mail-notifications";
 import { publishNewMailThreads } from "../new-thread-events";
 import { getSenderBrand, hasCachedSenderBrand } from "../sender-brand";
 import { MailDatabase } from "./mail-database";
-
-/** What a notification's buttons do. */
-export interface ArrivalActions {
-  readonly markRead: (request: MailThreadRequest) => void;
-  readonly trash: (request: MailThreadRequest) => void;
-}
+import { readNotificationMessages } from "./mail-reads";
+import type { NewMailNotificationMessage } from "./mail-reads";
 
 /**
  * A logo only from the cache, checked against the message's own
@@ -117,14 +112,13 @@ export const announceArrivals = Effect.fn("MailArrivals.announce")(
       return;
     }
 
-    const context = yield* Effect.context<MailDatabase>();
+    const database = yield* MailDatabase;
     yield* showNewMailNotifications(
-      accountId,
-      arrived,
-      (message) =>
-        resolveSenderBrand(message).pipe(Effect.provideContext(context)),
-      actions.markRead,
-      actions.trash
+      database.use("Could not load new email notifications", (db) =>
+        readNotificationMessages(db, accountId, arrived)
+      ),
+      resolveSenderBrand,
+      actions
     ).pipe(Effect.ignore);
 
     if (

@@ -1,0 +1,403 @@
+import { accountSettings } from "@repo/database/schemas";
+import { genericDialect, gmailDialect } from "@repo/mail/dialects";
+import { parseHeaderBlock } from "@repo/mail/headers";
+import { AccountId } from "@repo/mail/ids";
+import { bodyStep } from "@repo/mail/sync";
+import { Effect, Schema } from "effect";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import { copyOneTimeCode } from "../src/main/ipc/methods/mail-code";
+import type { MailDatabase } from "../src/main/mail/engine/mail-database";
+import {
+  readNotificationMessages,
+  readThreadCode,
+  readThreadPage,
+  readThreadSummaries,
+} from "../src/main/mail/engine/mail-reads";
+import { readOtpToken } from "../src/main/mail/engine/otp-token";
+import { mailApi } from "../src/preload/mail-api";
+import { MailThreadMutationReply } from "../src/shared/ipc/mail";
+import type { MailThreadRequest } from "../src/shared/ipc/mail";
+import { FakeImapServer, envelope } from "./fixtures/fake-imap-server";
+import {
+  accountId,
+  ALL_MAIL,
+  genericMessage,
+  GMAIL_MAILBOXES,
+  gmailMessage,
+  ICLOUD_MAILBOXES,
+  insertAccount,
+  messageRow,
+  remoteDatabase,
+  resetDatabase,
+  run,
+  scopeFor,
+  syncFully,
+  TestDatabase,
+  TRASH,
+} from "./fixtures/mail-engine-harness";
+import { found } from "./fixtures/rows";
+
+const writeText = vi.hoisted(() => vi.fn<(text: string) => Promise<void>>());
+
+const invoke = vi.hoisted(() =>
+  vi.fn<
+    (
+      channel: string,
+      input: MailThreadRequest
+    ) => Promise<MailThreadMutationReply>
+  >()
+);
+
+// oxlint-disable-next-line vitest/prefer-import-in-mock
+vi.mock("electron", () => ({
+  clipboard: { writeText },
+  ipcRenderer: { invoke },
+}));
+
+// oxlint-disable-next-line vitest/prefer-import-in-mock
+vi.mock("../src/main/mail/engine/mail-engine", () => ({
+  inAccountEngine: <A, E>(
+    _account: string,
+    operation: Effect.Effect<A, E, MailDatabase>
+  ) => Effect.provide(operation, TestDatabase),
+}));
+
+const request = { accountId, threadId: "501" };
+const token = (code: string) => `"${code}"; origin="https://example.com"`;
+
+const read = (block: string) =>
+  readOtpToken(parseHeaderBlock(Buffer.from(block)));
+
+const seedCode = async (id = accountId, code = "old-code") => {
+  insertAccount("gmail", "gmail", id);
+  const server = new FakeImapServer(GMAIL_MAILBOXES);
+  const scope = { ...scopeFor(server, gmailDialect), accountId: id };
+
+  const deliver = (messageId: string, received: number, value: string) =>
+    server.deliver(
+      ALL_MAIL,
+      gmailMessage(messageId, request.threadId, {
+        flags: [],
+        headers: { "OTP-Token": token(value) },
+        internalDate: received,
+      })
+    );
+
+  deliver("501", 1000, code);
+  await syncFully(scope);
+  await run(bodyStep(scope));
+
+  return { deliver, scope, server };
+};
+
+describe("copy one-time code", () => {
+  beforeEach(() => {
+    resetDatabase();
+    writeText.mockReset().mockResolvedValue();
+  });
+
+  it("uses only one structured, top-level header with a canonical HTTPS origin", () => {
+    expect(
+      read('OtP-ToKeN: "00A-1b";\r\n origin="https://example.com"; other=?1')
+    ).toBe("00A-1b");
+
+    for (const invalid of [
+      `Subject: Your code is 123456\r\n\r\nOTP-Token: ${token("123456")}`,
+      `X-OTP: ${token("123456")}`,
+      `OTP-Token: ${token("123456")}\r\notp-token: ${token("123456")}`,
+      `OTP-Token: ${token("123456")}\n${"List-Id: x\n".repeat(999)}OTP-Token: ${token("654321")}`,
+      'OTP-Token: "123456"',
+      'OTP-Token: "=?UTF-8?Q?123456?="; origin="https://example.com"',
+      'OTP-Token: 123456; origin="https://example.com"',
+      'OTP-Token: "123456"; origin="http://example.com"',
+      'OTP-Token: "123456"; origin="https://example.com/path"',
+      `OTP-Token: ${token("")}`,
+      `OTP-Token: ${token("a".repeat(65))}`,
+      `OTP-Token: ${token("abc;xyz")}`,
+      `OTP-Token: ${token("123456")}, "654321"`,
+    ]) {
+      expect(read(invalid)).toBeUndefined();
+    }
+  });
+
+  it("uses received order for incremental arrivals before the body download", async () => {
+    const { deliver, scope } = await seedCode();
+
+    const page = await readThreadPage(remoteDatabase, {
+      accountIds: [accountId],
+    });
+
+    expect(page.threads[0]?.hasOneTimeCode).toBeTruthy();
+    expect(JSON.stringify(page)).not.toContain("old-code");
+
+    deliver("502", 3000, "00A-1b");
+    deliver("503", 2000, "middle-code");
+    await syncFully(scope);
+    expect(messageRow("502")?.body_state).toBe("none");
+    await expect(readThreadCode(remoteDatabase, request)).resolves.toBe(
+      "00A-1b"
+    );
+    await run(bodyStep(scope));
+    await expect(readThreadCode(remoteDatabase, request)).resolves.toBe(
+      "00A-1b"
+    );
+  });
+
+  it("keeps the latest code when an ordinary reply arrives before body downloads", async () => {
+    const { scope, server } = await seedCode();
+
+    server.deliver(ALL_MAIL, gmailMessage("504", request.threadId));
+    await syncFully(scope);
+    await expect(readThreadCode(remoteDatabase, request)).resolves.toBe(
+      "old-code"
+    );
+    await run(bodyStep(scope));
+    await expect(readThreadCode(remoteDatabase, request)).resolves.toBe(
+      "old-code"
+    );
+  });
+
+  it("keeps a code and its preview off alerts, even for an ordinary reply in the same thread", async () => {
+    const { scope, server } = await seedCode();
+
+    server.deliver(
+      ALL_MAIL,
+      gmailMessage("502", request.threadId, {
+        envelope: envelope({ subject: "Use 042817" }),
+        flags: [],
+        headers: { "oTp-ToKeN": token("042817") },
+        sections: { "1": "Your code is 042817" },
+      })
+    );
+    await syncFully(scope);
+
+    const alerts = await readNotificationMessages(remoteDatabase, accountId, [
+      "502",
+    ]);
+
+    expect(alerts).toMatchObject([
+      { hasOneTimeCode: true, subject: "", snippet: "" },
+    ]);
+    expect(JSON.stringify(alerts)).not.toContain("042817");
+    await run(bodyStep(scope));
+    expect(messageRow("502")?.snippet).toContain("042817");
+
+    server.deliver(
+      ALL_MAIL,
+      gmailMessage("503", request.threadId, { flags: [] })
+    );
+    await syncFully(scope);
+
+    await expect(
+      readNotificationMessages(remoteDatabase, accountId, ["503"])
+    ).resolves.toMatchObject([
+      { hasOneTimeCode: false, snippet: "", subject: "Subject 501" },
+    ]);
+  });
+
+  it("selects only unread Inbox arrivals and respects per-account notification preferences", async () => {
+    const { scope, server } = await seedCode();
+    const other = AccountId.make("alerts@example.com");
+    await seedCode(other, "another-code");
+    await remoteDatabase
+      .insert(accountSettings)
+      .values({
+        accountEmail: other,
+        notificationsEnabled: false,
+        updatedAt: 1,
+      })
+      .run();
+
+    server.deliver(ALL_MAIL, gmailMessage("502", "502"));
+    server.deliver(
+      ALL_MAIL,
+      gmailMessage("503", "503", { flags: [], gmailLabels: [] })
+    );
+    server.deliver(
+      ALL_MAIL,
+      gmailMessage("504", "504", {
+        flags: [],
+        headers: { "List-Id": "mention OTP-Token in a different field" },
+        sections: { "1": "it's &lt;here&gt; &amp; now" },
+      })
+    );
+    await syncFully(scope);
+    await run(bodyStep(scope));
+
+    const ids = ["501", "502", "503", "504"];
+    await expect(
+      readNotificationMessages(remoteDatabase, other, ids)
+    ).resolves.toStrictEqual([]);
+    await expect(
+      readNotificationMessages(remoteDatabase, accountId, ids)
+    ).resolves.toMatchObject([
+      {
+        accountId,
+        messageId: "504",
+        hasOneTimeCode: false,
+        snippet: "it's <here> & now",
+      },
+      { accountId, messageId: "501", hasOneTimeCode: true },
+    ]);
+  });
+
+  it("copies through the bridge without opening the message or returning the code", async () => {
+    const { deliver, scope } = await seedCode();
+
+    invoke.mockImplementationOnce(async (channel, input) => {
+      expect(channel).toBe(copyOneTimeCode.channel);
+
+      const reply = await Effect.runPromise(copyOneTimeCode.handler(input));
+
+      return Schema.decodeUnknownSync(MailThreadMutationReply)(reply);
+    });
+
+    // The row was rendered before a newer code arrived for the same thread.
+    deliver("502", 2000, "new-code");
+    await syncFully(scope);
+
+    expect(copyOneTimeCode.channel).toBe("desktop:mail:copy-one-time-code");
+    await expect(mailApi.copyOneTimeCode(request)).resolves.toStrictEqual({
+      data: undefined,
+      ok: true,
+    });
+    expect(writeText).toHaveBeenCalledExactlyOnceWith("new-code");
+    expect(messageRow("502")?.is_unread).toBe(1);
+  });
+
+  it("excludes a newer code in Trash from an Inbox conversation", async () => {
+    const { scope, server } = await seedCode();
+
+    server.deliver(
+      TRASH,
+      gmailMessage("502", request.threadId, {
+        gmailLabels: ["\\Trash"],
+        headers: { "OTP-Token": token("hidden-code") },
+      })
+    );
+    await syncFully(scope);
+    await run(bodyStep(scope));
+
+    expect(messageRow("502")?.body_state).toBe("ready");
+    await expect(readThreadCode(remoteDatabase, request)).resolves.toBe(
+      "old-code"
+    );
+  });
+
+  it("redacts a failed clipboard write", async () => {
+    await seedCode();
+    writeText.mockRejectedValueOnce(new Error("private clipboard error"));
+    await expect(
+      Effect.runPromise(copyOneTimeCode.handler(request))
+    ).resolves.toStrictEqual({
+      error: "Could not copy one-time code",
+      ok: false,
+    });
+  });
+
+  it("keeps matching thread and message ids separate in All Accounts", async () => {
+    const otherId = AccountId.make("other@example.com");
+
+    await seedCode(accountId, "first");
+    await seedCode(otherId, "second");
+
+    const page = await readThreadPage(remoteDatabase, {
+      accountIds: [accountId, otherId],
+    });
+
+    expect(page.threads.map((t) => t.hasOneTimeCode)).toStrictEqual([
+      true,
+      true,
+    ]);
+    await Effect.runPromise(
+      copyOneTimeCode.handler({ ...request, accountId: otherId })
+    );
+    expect(writeText).toHaveBeenCalledExactlyOnceWith("second");
+    await expect(readThreadCode(remoteDatabase, request)).resolves.toBe(
+      "first"
+    );
+  });
+
+  it("rejects malformed requests and never writes when no code is available", async () => {
+    const error = await Effect.runPromise(
+      Effect.flip(copyOneTimeCode.handler({ ...request, accountId: "" }))
+    );
+
+    expect(Schema.isSchemaError(error)).toBeTruthy();
+    await expect(
+      Effect.runPromise(copyOneTimeCode.handler(request))
+    ).resolves.toMatchObject({ ok: false });
+    expect(writeText).not.toHaveBeenCalled();
+  });
+
+  it("keeps IMAP References when requesting a code for an arriving reply", async () => {
+    insertAccount("generic");
+    const server = new FakeImapServer(ICLOUD_MAILBOXES, ["IDLE"]);
+    const scope = scopeFor(server, genericDialect);
+    server.deliver("INBOX", genericMessage("first"));
+    await syncFully(scope);
+    server.deliver(
+      "INBOX",
+      genericMessage("reply", {
+        flags: [],
+        headers: {
+          references: "<first@example.com>",
+          "otp-token": token("042817"),
+        },
+        internalDate: 1_700_000_001_000,
+      })
+    );
+    await syncFully(scope);
+
+    const { threads } = await readThreadPage(remoteDatabase, {
+      accountIds: [accountId],
+    });
+
+    expect(threads).toHaveLength(1);
+    const thread = found(threads[0]);
+    expect(thread).toMatchObject({ hasOneTimeCode: true, messageCount: 2 });
+    await expect(readThreadCode(remoteDatabase, thread)).resolves.toBe(
+      "042817"
+    );
+  });
+
+  it("publishes availability for ordinary IMAP and ignores duplicate fields", async () => {
+    insertAccount("generic");
+    const server = new FakeImapServer(ICLOUD_MAILBOXES, ["IDLE"]);
+
+    for (const id of ["one", "two"]) {
+      server.deliver(
+        "INBOX",
+        genericMessage(id, {
+          headers:
+            id === "two"
+              ? { "otp-token": token("000042"), "OTP-Token": token("000043") }
+              : { "otp-token": token("000042") },
+          sections: { "1": "Your verification code is 111111" },
+          structure: { size: 32, type: "text/plain" },
+        })
+      );
+    }
+
+    const scope = scopeFor(server, genericDialect);
+    await syncFully(scope);
+    await run(bodyStep(scope));
+
+    const { threads } = await readThreadPage(remoteDatabase, {
+      accountIds: [accountId],
+    });
+
+    const summaries = await readThreadSummaries(
+      remoteDatabase,
+      accountId,
+      threads.map((t) => t.threadId)
+    );
+
+    const withCode = summaries.filter((t) => t.hasOneTimeCode);
+    expect(withCode.map((t) => t.subject)).toStrictEqual(["one"]);
+    await expect(
+      readThreadCode(remoteDatabase, found(withCode[0]))
+    ).resolves.toBe("000042");
+  });
+});

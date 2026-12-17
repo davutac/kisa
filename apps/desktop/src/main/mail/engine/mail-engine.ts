@@ -79,6 +79,7 @@ import {
   toImageDataUrl,
 } from "../inline-images";
 import { dismissInactiveThreadNotifications } from "../new-mail-notifications";
+import type { ArrivalActions } from "../new-mail-notifications";
 import { getSenderBrand } from "../sender-brand";
 import { loadTrustedImageSenderCheck } from "../trusted-image-senders";
 import { refreshUnreadBadge } from "../unread-badge";
@@ -88,6 +89,7 @@ import type {
   AccountWorker,
   SyncRequestSource,
 } from "./account-worker";
+import { copyThreadCode } from "./copy-thread-code";
 import { ImapFlowConnectorLive } from "./imap-session";
 import {
   DAY_MS,
@@ -106,7 +108,6 @@ import type {
   KeptInlineImage,
 } from "./inline-image-cache";
 import { announceArrivals } from "./mail-arrivals";
-import type { ArrivalActions } from "./mail-arrivals";
 import { MailDatabase } from "./mail-database";
 import { MailDatabaseLive } from "./mail-database-live";
 import { readConversation, readThreadSummaries } from "./mail-reads";
@@ -526,16 +527,15 @@ const publishProgress = Effect.fn("MailEngine.publishProgress")(
  */
 const actFromNotification =
   (action: ThreadAction): ArrivalActions["markRead"] =>
-  (request) => {
-    void accountMailWorkSupervisor.run(request.accountId, async (signal) => {
-      await runEngineExit(
-        applyThreadActions(request.accountId, [request.threadId], action),
-        { signal }
-      );
-    });
-  };
+  (request) =>
+    inAccountEngine(
+      request.accountId,
+      applyThreadActions(request.accountId, [request.threadId], action)
+    );
 
 const notificationActions: ArrivalActions = {
+  copyCode: (request) =>
+    inAccountEngine(request.accountId, copyThreadCode(request)),
   markRead: actFromNotification({ kind: "setRead", read: true }),
   trash: actFromNotification({ kind: "trash" }),
 };

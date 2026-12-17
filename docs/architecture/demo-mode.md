@@ -10,7 +10,7 @@ A packaged build takes the same switch: `open -n -a Kisa --args --demo` on macOS
 
 ## What it shows
 
-Four accounts of one invented person, one on each provider Kisa connects to, with 43 conversations between them:
+Four accounts of one invented person, one on each provider Kisa connects to, with 44 conversations between them:
 
 | Account | Provider | Read as | Sent copy filed by |
 | --- | --- | --- | --- |
@@ -20,6 +20,8 @@ Four accounts of one invented person, one on each provider Kisa connects to, wit
 | `maya.lindqvist@outlook.example`, housing and paperwork | Outlook | Folders, under Outlook's names | The server |
 
 Each shows its provider's icon and behaves as that provider does, as far as the engine tells them apart. Between them they hold threads with replies (each reply in the Harbor Coffee rebrand quotes the one before it, as Gmail, Apple Mail and Outlook would, so its last message holds a chain of three), unread and starred mail, designed newsletters and receipts, PDF and image attachments, folders and labels (one nested, and `Receipts` in two accounts, which the sidebar merges), Gmail's Important marker, and mail in Sent, Archive, Spam and Trash. Messages are dated back from the moment the app starts, so the list always reads as today's.
+
+To try **Copy code**, look for **Your Nordwind Air sign-in code** at the top of All Accounts or the Gmail inbox. The three messages have different `OTP-Token` headers. Click the **Copy code** square at the left of the row and paste into a text field. The newest code is `042817`, including the leading zero. The thread becomes read without opening. Copy again to check that it stays read.
 
 The mail is written out in `apps/desktop/src/main/demo/demo-mailbox.ts`. Every name and company is invented, and every address is on the reserved `.example` domain (RFC 2606), which no real mailbox or server can have. The attachments are drawn in code (`demo-attachments.ts`), so the repository carries no sample files. No message refers to a remote image or any other remote resource.
 

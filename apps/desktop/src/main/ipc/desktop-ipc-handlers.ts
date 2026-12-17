@@ -66,6 +66,7 @@ import {
   trustImages,
   updateLabel,
 } from "./methods/mail";
+import { copyOneTimeCode } from "./methods/mail-code";
 import { getIndexProgress, reindexMail } from "./methods/mail-index";
 import {
   beginScheduledMailEdit,
@@ -136,6 +137,7 @@ export const installDesktopIpcHandlers = Effect.fn(
   yield* ipc.handle(getUnreadCounts);
   yield* ipc.handle(getUnreadLabels);
   yield* ipc.handle(listCachedPage);
+  yield* ipc.handle(copyOneTimeCode);
   yield* ipc.handle(listLabels);
   yield* ipc.handle(createLabel);
   yield* ipc.handle(deleteLabel);
