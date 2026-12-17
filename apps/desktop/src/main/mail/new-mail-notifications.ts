@@ -1,4 +1,3 @@
-import type { MailStoreError } from "@repo/mail/errors";
 import { Effect, Schema } from "effect";
 import { app, nativeImage, Notification } from "electron";
 import type { NativeImage } from "electron";
@@ -427,21 +426,11 @@ type ResolveSenderBrand = (
 
 export const showNewMailNotifications = Effect.fn("showNewMailNotifications")(
   function* showNewMailNotifications(
-    loadMessages: Effect.Effect<
-      readonly NewMailNotificationMessage[],
-      MailStoreError,
-      MailDatabase
-    >,
+    messages: readonly NewMailNotificationMessage[],
     resolveSenderBrand: ResolveSenderBrand,
     actions: ArrivalActions,
     dependencies: NewMailNotificationDependencies = liveNotificationDependencies
   ) {
-    if (!Notification.isSupported()) {
-      return;
-    }
-
-    const messages = yield* loadMessages;
-
     for (const message of messages) {
       const brand = yield* resolveSenderBrand(message).pipe(
         Effect.orElseSucceed(() => null)

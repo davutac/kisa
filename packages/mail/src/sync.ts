@@ -8,6 +8,7 @@ import {
   isOtpHeader,
   getHeaderValue,
   parseHeaderBlock,
+  parseHeaderBlockWithStatus,
   parseMessageIds,
 } from "./headers";
 import type {
@@ -1237,7 +1238,7 @@ export const skeletonStep = Effect.fn("MailSync.skeletonStep")(
 // --------------------------------------------------------------- bodies
 
 interface PlannedMessage {
-  readonly headers: ReturnType<typeof parseHeaderBlock>;
+  readonly block: ReturnType<typeof parseHeaderBlockWithStatus>;
   readonly messageId: MessageId;
   readonly plan: ReturnType<typeof planMessageStructure>;
   readonly uid: number;
@@ -1311,18 +1312,18 @@ export const fetchBodies = Effect.fn("MailSync.fetchBodies")(
           continue;
         }
 
-        const headers =
+        const block =
           message.headers === undefined
-            ? []
-            : parseHeaderBlock(message.headers);
+            ? { headers: [], truncated: false }
+            : parseHeaderBlockWithStatus(message.headers);
 
         if (message.structure === undefined) {
-          bodies.push({ failed: true, headers, messageId });
+          bodies.push({ failed: true, headers: block.headers, messageId });
           continue;
         }
 
         planned.push({
-          headers,
+          block,
           messageId,
           plan: planMessageStructure(message.structure),
           uid: message.uid,
@@ -1366,7 +1367,7 @@ export const fetchBodies = Effect.fn("MailSync.fetchBodies")(
             // message with no text at all.
             bodies.push({
               failed: true,
-              headers: member.headers,
+              headers: member.block.headers,
               messageId: member.messageId,
             });
             continue;
@@ -1387,7 +1388,8 @@ export const fetchBodies = Effect.fn("MailSync.fetchBodies")(
           }
 
           bodies.push({
-            headers: member.headers,
+            headers: member.block.headers,
+            headersTruncated: member.block.truncated,
             html: html.length === 0 ? undefined : html.join("\n"),
             messageId: member.messageId,
             structure: member.plan,

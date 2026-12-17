@@ -120,7 +120,12 @@ describe("thread actions in the engine", () => {
     expect(announceArrivals).toHaveBeenCalledWith(
       accountId,
       ["1001"],
-      expect.anything()
+      expect.anything(),
+      expect.objectContaining({
+        accountId,
+        fetch: expect.any(Function),
+        publish: expect.any(Function),
+      })
     );
   });
 
@@ -178,7 +183,8 @@ describe("thread actions in the engine", () => {
     expect(announceArrivals).toHaveBeenCalledWith(
       accountId,
       ["1001"],
-      expect.anything()
+      expect.anything(),
+      undefined
     );
   });
 });

@@ -107,7 +107,9 @@ export interface MailboxWatchOptions<R = never> {
    * Told what a refresh changed in the cache, so the caller can show it. A
    * refresh follows a report that mail left the mailbox or a flag changed.
    */
-  readonly refreshed: (changes: ThreadChanges) => Effect.Effect<void, never, R>;
+  readonly refreshed: (
+    changes: ThreadChanges
+  ) => Effect.Effect<void, MailTransportError, R>;
   /** Refreshes begin at least this far apart, however often the server reports. */
   readonly refreshSpacingMs: number;
   /** Completed to end the wait, leaving the connection ready for a pass. */

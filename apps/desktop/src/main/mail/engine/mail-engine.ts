@@ -13,10 +13,15 @@ import type { ThreadAction } from "@repo/mail/mutations";
 import type { ImapConnector, ImapSession } from "@repo/mail/session";
 import type { SmtpTransport } from "@repo/mail/smtp";
 import { MailEngineStore } from "@repo/mail/store";
-import type { MailAccount, ThreadChanges } from "@repo/mail/store";
+import type {
+  BodyCandidate,
+  MailAccount,
+  ThreadChanges,
+} from "@repo/mail/store";
 import {
   NO_THREAD_CHANGES,
   bodyStep,
+  fetchBodies,
   loadThreadBodies,
   makeDriftMemory,
   mergeThreadChanges,
@@ -264,14 +269,15 @@ const scopeOf = Effect.fnUntraced(function* scopeOf(
   account: MailAccount,
   session: ImapSession
 ) {
-  const context = yield* Effect.context<MailDatabase>();
+  const context = yield* Effect.context<MailDatabase | MailEngineStore>();
 
   return {
     accountId: account.accountId,
     dialect: dialects[account.dialect],
     salvage: (saved) =>
       publishRefreshed(account.accountId, saved).pipe(
-        Effect.provideContext(context)
+        Effect.provideContext(context),
+        Effect.ignore
       ),
     session,
   } satisfies SyncScope;
@@ -540,6 +546,13 @@ const notificationActions: ArrivalActions = {
   trash: actFromNotification({ kind: "trash" }),
 };
 
+const arrivalSource = (scope: SyncScope) => ({
+  accountId: scope.accountId,
+  fetch: (candidates: readonly BodyCandidate[]) =>
+    fetchBodies(scope, candidates),
+  publish: publishChanges,
+});
+
 /** Each account's last clearing of unused inline images. */
 const inlineImageClearings = new Map<string, InlineImageClearing>();
 
@@ -652,8 +665,9 @@ const backgroundCycle = Effect.fn("MailEngine.backgroundCycle")(
         yield* announceArrivals(
           accountId,
           synced.arrived ?? [],
-          notificationActions
-        ).pipe(Effect.ignore);
+          notificationActions,
+          arrivalSource(scope)
+        );
         yield* publishProgress(accountId, true);
         yield* clearUnusedInlineImagesWhenDue(accountId);
 
@@ -708,15 +722,20 @@ const backgroundCycle = Effect.fn("MailEngine.backgroundCycle")(
  * and announces mail it was the first to see: the pass that follows takes
  * that mail as known.
  */
-const publishRefreshed = (accountId: string, changes: ThreadChanges) =>
+const publishRefreshed = (
+  accountId: string,
+  changes: ThreadChanges,
+  scope?: SyncScope
+) =>
   publishChanges(accountId, changes).pipe(
     Effect.catch(() => Effect.logWarning("Could not announce changed mail")),
     Effect.andThen(
       announceArrivals(
         accountId,
         changes.arrived ?? [],
-        notificationActions
-      ).pipe(Effect.ignore)
+        notificationActions,
+        scope && arrivalSource(scope)
+      )
     )
   );
 
@@ -764,7 +783,7 @@ const watchAccount = Effect.fn("MailEngine.watchAccount")(
             compare: options.compare,
             maxMs: WATCH_SPAN_MS,
             refreshSpacingMs,
-            refreshed: (changes) => publishRefreshed(accountId, changes),
+            refreshed: (changes) => publishRefreshed(accountId, changes, scope),
             stop,
           }
         )
@@ -1302,21 +1321,33 @@ const runAction = <A, E>(
     withCacheLock(account.accountId, action(scope))
   ).pipe(
     Effect.tap((result) =>
-      publishChanges(account.accountId, changesOf(result), actedOn).pipe(
-        Effect.tapError(() =>
-          Effect.sync(() => requestMailSync(account.accountId))
-        ),
-        Effect.ignore,
-        // A refresh after the change may be the first to see new mail; the
-        // next background pass would take it as known and stay quiet.
-        Effect.andThen(
-          announceArrivals(
+      Effect.gen(function* publishAction() {
+        const changes = changesOf(result);
+        const arrived = changes.arrived ?? [];
+
+        yield* publishChanges(account.accountId, changes, actedOn).pipe(
+          Effect.tapError(() =>
+            Effect.sync(() => requestMailSync(account.accountId))
+          ),
+          Effect.ignore
+        );
+
+        // A refresh after the action can discover new mail. Release the
+        // connection and let the action finish before fetching alert bodies.
+        if (arrived.length > 0) {
+          yield* forkAccountWork(
             account.accountId,
-            changesOf(result).arrived ?? [],
-            notificationActions
-          ).pipe(Effect.ignore)
-        )
-      )
+            announceArrivals(account.accountId, arrived, notificationActions, {
+              accountId: account.accountId,
+              fetch: (candidates) =>
+                withForeground(account, (scope) =>
+                  fetchBodies(scope, candidates)
+                ),
+              publish: publishChanges,
+            }).pipe(Effect.ignore)
+          );
+        }
+      })
     ),
     Effect.onError(() => Effect.sync(() => requestMailSync(account.accountId)))
   );

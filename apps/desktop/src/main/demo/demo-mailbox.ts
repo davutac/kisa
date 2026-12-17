@@ -1114,6 +1114,25 @@ const gmailThreads = (): readonly DemoThread[] => [
 
 const icloudThreads = (): readonly DemoThread[] => [
   thread(
+    "Anmeldung bei Fjordrad",
+    [INBOX],
+    [
+      mail(
+        { address: "konto@fjordrad.example", name: "Fjordrad" },
+        3,
+        sheet(
+          "#047857",
+          [
+            "<p>Gib diese Nummer ein, um dich bei Fjordrad anzumelden.</p>",
+            heading("073946"),
+            smallPrint("Die Nummer ist zehn Minuten gültig."),
+          ].join("")
+        ),
+        { isUnread: true }
+      ),
+    ]
+  ),
+  thread(
     "Dinner on Saturday?",
     [INBOX, "Family"],
     [

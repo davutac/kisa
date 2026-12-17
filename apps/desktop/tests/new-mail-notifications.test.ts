@@ -1,12 +1,13 @@
 import { gmailDialect } from "@repo/mail/dialects";
 import { ThreadId } from "@repo/mail/ids";
 import { setThreadRead } from "@repo/mail/mutations";
-import { syncAccount } from "@repo/mail/sync";
-import { Effect } from "effect";
+import { fetchBodies, syncAccount } from "@repo/mail/sync";
+import { Effect, Layer } from "effect";
 import type * as Electron from "electron";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { copyThreadCode } from "../src/main/mail/engine/copy-thread-code";
+import { announceArrivals } from "../src/main/mail/engine/mail-arrivals";
 import { readNotificationMessages } from "../src/main/mail/engine/mail-reads";
 import type { NewMailNotificationMessage } from "../src/main/mail/engine/mail-reads";
 import {
@@ -20,7 +21,7 @@ import type {
   NewMailNotificationDependencies,
 } from "../src/main/mail/new-mail-notifications";
 import type { MailThreadRequest } from "../src/shared/ipc/mail";
-import { FakeImapServer } from "./fixtures/fake-imap-server";
+import { FakeImapServer, envelope } from "./fixtures/fake-imap-server";
 import {
   ALL_MAIL,
   GMAIL_MAILBOXES,
@@ -29,6 +30,7 @@ import {
   accountId as demoAccountId,
   gmailMessage,
   insertAccount,
+  messageRow,
   remoteDatabase,
   resetDatabase,
   run,
@@ -134,6 +136,14 @@ vi.mock(import("../src/main/window/create-window"), () => ({
     Promise.reject(new Error("Unexpected live notification thread open")),
 }));
 
+vi.mock(import("../src/main/mail/sender-brand"), () => ({
+  hasCachedSenderBrand: () => Effect.succeed(false),
+}));
+
+vi.mock(import("../src/main/settings/account-settings"), () => ({
+  isAutomaticCategorizationEnabled: () => Effect.succeed(false),
+}));
+
 const notificationDependencies = {
   createWindow: () => {
     throw new Error("Unexpected window creation");
@@ -168,9 +178,7 @@ const showNotifications = (
     Effect.succeed(null)
 ) =>
   showNewMailNotifications(
-    Effect.succeed(
-      mocks.messages.map((message) => ({ ...message, accountId }))
-    ),
+    mocks.messages.map((message) => ({ ...message, accountId })),
     resolveSenderBrand,
     {
       copyCode: mocks.copyCode,
@@ -446,6 +454,167 @@ describe(showNewMailNotifications, () => {
     expect(mocks.copyCode).not.toHaveBeenCalled();
   });
 
+  it("keeps the alert private and returns a dropped fetch to the session owner", async () => {
+    resetDatabase();
+    insertAccount("gmail");
+    const server = new FakeImapServer(GMAIL_MAILBOXES);
+    const scope = scopeFor(server, gmailDialect);
+    await syncFully(scope);
+    server.deliver(
+      ALL_MAIL,
+      gmailMessage("501", "501", {
+        envelope: envelope({ subject: "Sign in with 001379" }),
+        flags: [],
+        sections: { "1": "<h2>001379</h2>" },
+      })
+    );
+    const changes = await run(syncAccount(scope));
+    server.dropFetch = () => true;
+
+    const failure = await Effect.runPromise(
+      announceArrivals(
+        demoAccountId,
+        changes.arrived ?? [],
+        {
+          copyCode: mocks.copyCode,
+          markRead: mocks.markThreadRead,
+          trash: mocks.trashThread,
+        },
+        {
+          accountId: scope.accountId,
+          fetch: (candidates) => fetchBodies(scope, candidates),
+          publish: () => Effect.void,
+        }
+      ).pipe(Effect.provide(Layer.merge(TestDatabase, TestStore)), Effect.flip)
+    );
+
+    expect(failure._tag).toBe("MailConnectionError");
+    expect(messageRow("501")?.body_state).toBe("none");
+    expect(mocks.createdNotifications).toMatchObject([
+      { id: `${demoAccountId}:501`, body: "", subtitle: "(No subject)" },
+    ]);
+    expect(JSON.stringify(mocks.createdNotifications)).not.toContain("001379");
+  });
+
+  it("skips oversized downloads and rechecks unread state after fetching alert bodies", async () => {
+    resetDatabase();
+    insertAccount("gmail");
+    const server = new FakeImapServer(GMAIL_MAILBOXES);
+    const scope = scopeFor(server, gmailDialect);
+    await syncFully(scope);
+    server.deliver(
+      ALL_MAIL,
+      gmailMessage("501", "501", {
+        flags: [],
+        size: 128 * 1024 + 1,
+      })
+    );
+    server.deliver(
+      ALL_MAIL,
+      gmailMessage("502", "502", {
+        flags: [],
+        sections: { "1": "<h2>001379</h2>" },
+      })
+    );
+    const changes = await run(syncAccount(scope));
+
+    await Effect.runPromise(
+      announceArrivals(
+        demoAccountId,
+        changes.arrived ?? [],
+        {
+          copyCode: mocks.copyCode,
+          markRead: mocks.markThreadRead,
+          trash: mocks.trashThread,
+        },
+        {
+          accountId: scope.accountId,
+          fetch: (candidates) =>
+            fetchBodies(scope, candidates).pipe(
+              Effect.tap(() => setThreadRead(scope, ThreadId.make("502"), true))
+            ),
+          publish: () => Effect.void,
+        }
+      ).pipe(Effect.provide(Layer.merge(TestDatabase, TestStore)))
+    );
+
+    expect(messageRow("501")?.body_state).toBe("none");
+    expect(messageRow("502")).toMatchObject({
+      body_state: "ready",
+      is_unread: 0,
+    });
+    expect(mocks.createdNotifications).toMatchObject([
+      { id: `${demoAccountId}:501` },
+    ]);
+  });
+
+  it("checks only pending alert bodies and copies the latest fallback from an older alert", async () => {
+    resetDatabase();
+    insertAccount("gmail");
+    const server = new FakeImapServer(GMAIL_MAILBOXES);
+    const scope = scopeFor(server, gmailDialect);
+    await syncFully(scope);
+    server.deliver(ALL_MAIL, gmailMessage("999", "999"));
+    server.deliver(
+      ALL_MAIL,
+      gmailMessage("501", "501", {
+        flags: [],
+        headers: { "OTP-Token": '"old"; origin="https://example.com"' },
+      })
+    );
+    server.deliver(
+      ALL_MAIL,
+      gmailMessage("502", "501", {
+        flags: [],
+        sections: { "1": "<p>Confirmer</p><h2>001379</h2>" },
+      })
+    );
+    const changes = await run(syncAccount(scope));
+    const marked = Promise.withResolvers<null>();
+    const publish = vi.fn<() => Effect.Effect<void>>(() => Effect.void);
+    mocks.writeText.mockResolvedValueOnce();
+
+    await Effect.runPromise(
+      announceArrivals(
+        demoAccountId,
+        changes.arrived ?? [],
+        {
+          copyCode: (request) =>
+            copyThreadCode(request).pipe(Effect.provide(TestDatabase)),
+          markRead: () =>
+            Effect.sync(() => {
+              marked.resolve(null);
+            }),
+          trash: mocks.trashThread,
+        },
+        {
+          accountId: scope.accountId,
+          fetch: (candidates) => fetchBodies(scope, candidates),
+          publish,
+        }
+      ).pipe(Effect.provide(Layer.merge(TestDatabase, TestStore)))
+    );
+
+    expect(
+      ["999", "501", "502"].map((id) => messageRow(id)?.body_state)
+    ).toStrictEqual(["none", "none", "ready"]);
+    expect(publish).toHaveBeenCalledOnce();
+    expect(mocks.createdNotifications).toMatchObject([
+      {
+        id: `${demoAccountId}:501`,
+        body: "Click to copy the latest code and mark as read.",
+      },
+      {
+        id: `${demoAccountId}:502`,
+        body: "Click to copy the latest code and mark as read.",
+      },
+    ]);
+    expect(JSON.stringify(mocks.createdNotifications)).not.toContain("001379");
+    emitNotification(0, "click");
+    await marked.promise;
+    expect(mocks.writeText).toHaveBeenCalledExactlyOnceWith("001379");
+  });
+
   it("copies the newer arrival when clicking an older alert before either body downloads", async () => {
     resetDatabase();
     insertAccount("gmail");
@@ -476,7 +645,7 @@ describe(showNewMailNotifications, () => {
 
     await Effect.runPromise(
       showNewMailNotifications(
-        Effect.succeed(messages),
+        messages,
         () => Effect.succeed(null),
         {
           copyCode: (request) =>

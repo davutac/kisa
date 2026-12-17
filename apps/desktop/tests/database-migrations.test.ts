@@ -273,6 +273,7 @@ describe("database baseline", () => {
     expect(tables).toStrictEqual(
       [
         "mail_accounts",
+        "mail_body_codes",
         "mail_drafts",
         "mail_inline_images",
         "mail_labels",
@@ -315,6 +316,40 @@ describe("database baseline", () => {
     expect(matches(connection, "quarterly")).toStrictEqual([]);
     expect(matches(connection, "annual")).toStrictEqual([{ messageId: "m1" }]);
     expect(matches(connection, "friday")).toStrictEqual([]);
+  });
+
+  it("keeps indexed mail intact on upgrade and cascades code offsets after reopening", () => {
+    const connection = openDatabaseWith(
+      ...readdirSync(migrationsFolder).filter(
+        (name) => name < "20261217202640_mail_body_codes"
+      )
+    );
+
+    insertMessage(connection, "m1", "Login", "Your number 001379");
+
+    const before = rowsOf(connection);
+    applyDatabaseMigrations(createDatabaseClient(connection), migrationsFolder);
+    expect(rowsOf(connection)).toStrictEqual(before);
+    expect(matches(connection, "001379")).toStrictEqual([{ messageId: "m1" }]);
+    expect(
+      connection.prepare("SELECT * FROM mail_body_codes").all()
+    ).toStrictEqual([]);
+
+    connection
+      .prepare("INSERT INTO mail_body_codes VALUES ('a@example.com', 'm1', 12)")
+      .run();
+    const file = connection.name;
+    connection.close();
+
+    const reopened = openDatabaseConnection(file);
+    openConnections.push(reopened);
+    expect(
+      reopened.prepare("SELECT offset FROM mail_body_codes").get()
+    ).toStrictEqual({ offset: 12 });
+    reopened.prepare("DELETE FROM mail_messages WHERE message_id = 'm1'").run();
+    expect(
+      reopened.prepare("SELECT * FROM mail_body_codes").all()
+    ).toStrictEqual([]);
   });
 
   it("drops the sign-in kind and avatars but keeps the account and its templates", () => {

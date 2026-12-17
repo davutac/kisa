@@ -1,6 +1,7 @@
 import type { RemoteDatabaseClient } from "@repo/database/remote-client";
 import {
   mailAccounts,
+  mailBodyCodes,
   mailInlineImages,
   mailLabels,
   mailMailboxes,
@@ -328,7 +329,7 @@ const recomputeThreads = async (
         group.toReversed().find((message) => message.snippet.length > 0)
           ?.snippet ?? "";
 
-      // Never offer an older code while a newer message's headers are pending.
+      // Never offer an older code while a newer message is still being checked.
       const candidate = group.findLast((message) => message.hasCode !== 0);
 
       const places = conversationPlaces(messagesOfThread);
@@ -1087,10 +1088,40 @@ const saveBodyRows = async (
           eq(mailMessages.messageId, sql`body.column1`)
         )
       )
-      .returning({ threadId: mailMessages.threadId })
+      .returning({
+        messageId: mailMessages.messageId,
+        threadId: mailMessages.threadId,
+      })
       .all();
 
     threadIds.push(...saved.map((row) => row.threadId));
+
+    // Replace the offsets in the same transaction as the bodies. A concurrent
+    // removal can leave a prepared body with no matching message to update.
+    const codes = saved.flatMap(({ messageId }) => {
+      const offset = latest.get(messageId)?.codeOffset;
+
+      return offset === undefined ? [] : [{ accountId, messageId, offset }];
+    });
+
+    // oxlint-disable-next-line eslint/no-await-in-loop
+    await transaction
+      .delete(mailBodyCodes)
+      .where(
+        and(
+          eq(mailBodyCodes.accountId, accountId),
+          inJson(
+            mailBodyCodes.messageId,
+            saved.map((row) => row.messageId)
+          )
+        )
+      )
+      .run();
+
+    if (codes.length > 0) {
+      // oxlint-disable-next-line eslint/no-await-in-loop
+      await transaction.run(insertRows(mailBodyCodes, codes));
+    }
   }
 
   return recomputeThreads(transaction, accountId, threadIds, now);
@@ -1245,7 +1276,13 @@ export const MailEngineStoreLive = Layer.effect(
             client,
             and(
               eq(mailMessages.accountId, accountId),
-              eq(mailMessages.bodyState, "none"),
+              options.messageIds === undefined
+                ? eq(mailMessages.bodyState, "none")
+                : and(
+                    inArray(mailMessages.messageId, [...options.messageIds]),
+                    // Look up just these arrivals rather than scanning the body queue.
+                    eq(sql`+${mailMessages.bodyState}`, "none")
+                  ),
               options.receivedAfter === undefined
                 ? undefined
                 : gte(mailMessages.receivedAt, options.receivedAfter)
@@ -1894,7 +1931,10 @@ export const MailEngineStoreLive = Layer.effect(
                 .limit(1)
                 .all();
 
-              const senders = new Map<string, string>();
+              const messages = new Map<
+                string,
+                { fromAddress: string; subject: string }
+              >();
 
               for (const ids of chunk(
                 bodies.map((body): string => body.messageId),
@@ -1905,6 +1945,7 @@ export const MailEngineStoreLive = Layer.effect(
                   .select({
                     fromAddress: mailMessages.fromAddress,
                     messageId: mailMessages.messageId,
+                    subject: mailMessages.subject,
                   })
                   .from(mailMessages)
                   .where(
@@ -1916,13 +1957,13 @@ export const MailEngineStoreLive = Layer.effect(
                   .all();
 
                 for (const row of rows) {
-                  senders.set(row.messageId, row.fromAddress);
+                  messages.set(row.messageId, row);
                 }
               }
 
               return {
                 dialect: account?.dialect ?? ("generic" satisfies DialectKind),
-                senders,
+                messages,
               };
             }
           );
@@ -1938,14 +1979,15 @@ export const MailEngineStoreLive = Layer.effect(
             try: () =>
               Promise.all(
                 bodies.flatMap((body) => {
-                  const fromAddress = context.senders.get(body.messageId);
+                  const message = context.messages.get(body.messageId);
 
-                  return fromAddress === undefined
+                  return message === undefined
                     ? []
                     : [
                         prepareBody(body, {
                           dialect: context.dialect,
-                          fromAddress,
+                          fromAddress: message.fromAddress,
+                          subject: message.subject,
                         }),
                       ];
                 })

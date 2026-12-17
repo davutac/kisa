@@ -111,9 +111,7 @@ export const decodeEncodedWords = (value: string): string => {
  * unfolded, decoded fields. Bytes that are not valid UTF-8 are replaced, and
  * lines that are not fields are skipped.
  */
-export const parseHeaderBlock = (
-  block: Uint8Array
-): readonly MessageHeader[] => {
+export const parseHeaderBlockWithStatus = (block: Uint8Array) => {
   const headers: MessageHeader[] = [];
   let name: string | undefined;
   let value = "";
@@ -153,7 +151,10 @@ export const parseHeaderBlock = (
     if (headers.length >= MAX_HEADERS) {
       // A discarded field could be a second OTP-Token. Never accept one
       // from a truncated block as unique.
-      return headers.filter((header) => !isOtpHeader(header));
+      return {
+        headers: headers.filter((header) => !isOtpHeader(header)),
+        truncated: true,
+      };
     }
 
     const colon = line.indexOf(":");
@@ -167,8 +168,11 @@ export const parseHeaderBlock = (
 
   flush();
 
-  return headers;
+  return { headers, truncated: false };
 };
+
+export const parseHeaderBlock = (block: Uint8Array): readonly MessageHeader[] =>
+  parseHeaderBlockWithStatus(block).headers;
 
 export const getHeaderValues = (
   headers: readonly MessageHeader[],

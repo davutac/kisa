@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import {
   blob,
+  foreignKey,
   index,
   integer,
   primaryKey,
@@ -124,5 +125,23 @@ export const mailMessages = sqliteTable(
       table.receivedAt,
       table.threadId
     ),
+  ]
+);
+
+/** Sparse so projections never need to read through a message's body columns. */
+export const mailBodyCodes = sqliteTable(
+  "mail_body_codes",
+  {
+    accountId: text("account_id").notNull(),
+    messageId: text("message_id").notNull(),
+    /** UTF-16 offset in bodyText. No second stored copy of the code. */
+    offset: integer("offset").notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.accountId, table.messageId] }),
+    foreignKey({
+      columns: [table.accountId, table.messageId],
+      foreignColumns: [mailMessages.accountId, mailMessages.messageId],
+    }).onDelete("cascade"),
   ]
 );

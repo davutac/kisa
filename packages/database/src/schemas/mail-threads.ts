@@ -38,7 +38,7 @@ export const mailThreads = sqliteTable(
     latestAt: integer("latest_at").notNull(),
     latestMessageId: text("latest_message_id").notNull(),
     messageCount: integer("message_count").notNull(),
-    /** Newest listed message with a usable OTP-Token. The code stays in its headers. */
+    /** Newest listed message with a code. The code stays in its header or body. */
     otpMessageId: text("otp_message_id"),
     snippet: text("snippet").notNull(),
     /** When the thread first appeared in Spam, for the new-spam indicator. */

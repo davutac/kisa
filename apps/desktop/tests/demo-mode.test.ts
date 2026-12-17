@@ -523,6 +523,18 @@ describe("demo mailbox", () => {
       subject: "Your Nordwind Air sign-in code",
     });
     await expect(readThreadCode(remoteDatabase, first)).resolves.toBe("042817");
+
+    const bodyOnly = found(
+      threads.find((thread) => thread.subject === "Anmeldung bei Fjordrad")
+    );
+
+    expect(bodyOnly).toMatchObject({
+      accountId: icloud.accountId,
+      hasOneTimeCode: true,
+    });
+    await expect(readThreadCode(remoteDatabase, bodyOnly)).resolves.toBe(
+      "073946"
+    );
   });
 
   it("reads the Gmail account as Gmail keeps it: one copy, with labels", async () => {

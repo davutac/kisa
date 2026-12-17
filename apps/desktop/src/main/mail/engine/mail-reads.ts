@@ -3,6 +3,7 @@ import { gunzipSync } from "node:zlib";
 import type { RemoteDatabaseClient } from "@repo/database/remote-client";
 import {
   accountSettings,
+  mailBodyCodes,
   mailLabels,
   mailMessages,
   mailThreads,
@@ -44,6 +45,7 @@ import { isMailboxLabelPlace } from "../../../shared/ipc/mail";
 import { labelTextColor } from "../../../shared/label-color";
 import { listingPlaces } from "../../../shared/mailbox-places";
 import { toDisplayedAttachment } from "../attachment-filename";
+import { MAX_CODE_TEXT, readBodyCode } from "./body-code";
 import { storedCodeState } from "./mail-database";
 import { readOtpToken } from "./otp-token";
 
@@ -279,10 +281,11 @@ export const readThreadSummaries = async (
 
 const MAX_NOTIFICATION_CANDIDATES = 25;
 const MAX_NOTIFICATIONS_PER_SYNC = 5;
+const MAX_NOTIFICATION_FETCH_BYTES = 128 * 1024;
 
 /**
- * Only the arrival's own header changes its click action. A shared
- * snippet may still come from an earlier code while bodies download.
+ * Only the arrival's own code changes its click action. A thread preview
+ * could contain another message's code, so use only the arrival's snippet.
  */
 export const readNotificationMessages = async (
   database: RemoteDatabaseClient,
@@ -298,9 +301,11 @@ export const readNotificationMessages = async (
       accountId: mailMessages.accountId,
       fromAddress: mailMessages.fromAddress,
       fromName: mailMessages.fromName,
+      bodyState: mailMessages.bodyState,
       hasCode: storedCodeState,
       messageId: mailMessages.messageId,
-      snippet: sql<string>`CASE WHEN ${mailThreads.otpMessageId} IS NULL THEN ${mailThreads.snippet} ELSE '' END`,
+      size: mailMessages.size,
+      snippet: sql<string>`CASE WHEN ${mailThreads.otpMessageId} IS NULL THEN ${mailMessages.snippet} ELSE '' END`,
       subject: mailMessages.subject,
       threadId: mailMessages.threadId,
     })
@@ -334,17 +339,27 @@ export const readNotificationMessages = async (
     .orderBy(desc(mailMessages.receivedAt), desc(mailMessages.messageId))
     .limit(MAX_NOTIFICATIONS_PER_SYNC);
 
-  return rows.map(({ hasCode, snippet, subject, ...message }) => ({
-    ...message,
-    hasOneTimeCode: hasCode === 1,
-    snippet: hasCode === 1 ? "" : snippet,
-    subject: hasCode === 1 ? "" : subject,
-  }));
+  return rows.map(
+    ({ bodyState, hasCode, size, snippet, subject, ...message }) => ({
+      ...message,
+      needsBody:
+        hasCode === null &&
+        bodyState === "none" &&
+        size <= MAX_NOTIFICATION_FETCH_BYTES,
+      hasOneTimeCode: hasCode === 1,
+      snippet: hasCode === 0 ? snippet : "",
+      subject:
+        hasCode === 1 || (bodyState !== "ready" && /\p{Nd}{6}/u.test(subject))
+          ? ""
+          : subject,
+    })
+  );
 };
 
-export type NewMailNotificationMessage = Awaited<
-  ReturnType<typeof readNotificationMessages>
->[number];
+export type NewMailNotificationMessage = Omit<
+  Awaited<ReturnType<typeof readNotificationMessages>>[number],
+  "needsBody"
+>;
 
 /** Resolve the projection at click time, even if a newer code just arrived. */
 export const readThreadCode = async (
@@ -352,7 +367,13 @@ export const readThreadCode = async (
   { accountId, threadId }: MailThreadRequest
 ): Promise<string | undefined> => {
   const [row] = await database
-    .select({ headers: mailMessages.headers })
+    .select({
+      headers: mailMessages.headers,
+      offset: mailBodyCodes.offset,
+      text: sql<
+        string | null
+      >`CASE WHEN ${mailBodyCodes.offset} IS NOT NULL THEN substr(${mailMessages.bodyText}, 1, ${MAX_CODE_TEXT}) END`,
+    })
     .from(mailThreads)
     .innerJoin(
       mailMessages,
@@ -360,6 +381,13 @@ export const readThreadCode = async (
         eq(mailMessages.accountId, mailThreads.accountId),
         eq(mailMessages.threadId, mailThreads.threadId),
         eq(mailMessages.messageId, mailThreads.otpMessageId)
+      )
+    )
+    .leftJoin(
+      mailBodyCodes,
+      and(
+        eq(mailBodyCodes.accountId, mailMessages.accountId),
+        eq(mailBodyCodes.messageId, mailMessages.messageId)
       )
     )
     .where(
@@ -370,7 +398,16 @@ export const readThreadCode = async (
     )
     .limit(1);
 
-  return readOtpToken(row?.headers ?? []);
+  if (!row) {
+    return;
+  }
+
+  return (
+    readOtpToken(row.headers ?? []) ??
+    (row.offset === null || row.text === null
+      ? undefined
+      : readBodyCode(row.text, row.offset))
+  );
 };
 
 const formatAddresses = (addresses: readonly string[]): string | undefined =>
