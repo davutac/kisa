@@ -465,7 +465,7 @@ describe(showNewMailNotifications, () => {
       gmailMessage("501", "501", {
         envelope: envelope({ subject: "Sign in with 001379" }),
         flags: [],
-        sections: { "1": "<h2>001379</h2>" },
+        sections: { "1": "<p>Login code</p><h2>001379</h2>" },
       })
     );
     const changes = await run(syncAccount(scope));
@@ -513,7 +513,7 @@ describe(showNewMailNotifications, () => {
       ALL_MAIL,
       gmailMessage("502", "502", {
         flags: [],
-        sections: { "1": "<h2>001379</h2>" },
+        sections: { "1": "<p>Login code</p><h2>001379</h2>" },
       })
     );
     const changes = await run(syncAccount(scope));
@@ -566,7 +566,7 @@ describe(showNewMailNotifications, () => {
       ALL_MAIL,
       gmailMessage("502", "501", {
         flags: [],
-        sections: { "1": "<p>Confirmer</p><h2>001379</h2>" },
+        sections: { "1": "<p>Your sign-in code is <span>001379</span>.</p>" },
       })
     );
     const changes = await run(syncAccount(scope));

@@ -166,21 +166,25 @@ describe("copy one-time code", () => {
   });
 
   it.each([
+    ["Your sign-in code", "Enter 002347 to continue.", "002347"],
+    ["Welcome", "Your verification code is: 002347.", "002347"],
+    ["Welcome", "002347 is your login code.", "002347"],
+    ["Sign in", "Device 987654. Security code: 002347.", "002347"],
+    ["Welcome", "Postal code 987654. Login code: 002347.", "002347"],
+    ["Welcome", "Your OTP is 002347. It expires in 10 minutes.", "002347"],
     ["Giriş", "Merhaba\n\n002347\n\nSüre: 5 dakika", "002347"],
     ["الدخول", "رمز الدخول\n٠١٢٣٤٥\n", "٠١٢٣٤٥"],
     ["認証 ０４２８１７", "番号は ０４２８１７ です。", "０４２８１７"],
     ["Bestätigung 072314", "Nutze 072314 zum Anmelden.", "072314"],
-  ])(
-    "recognizes a single numeric code using structure in %s",
-    (subject, body, code) => {
-      const offset = findBodyCode(subject, body);
-      expect(offset).toBe(body.indexOf(code));
-      expect(readBodyCode(body, body.indexOf(code))).toBe(code);
-    }
-  );
+  ])("recognizes verification language in %s", (subject, body, code) => {
+    const offset = findBodyCode(subject, body);
+    expect(offset).toBe(body.indexOf(code));
+    expect(readBodyCode(body, body.indexOf(code))).toBe(code);
+  });
 
-  it("uses visible HTML blocks and ignores markup, quotes, and hidden content", () => {
+  it("uses visible text regardless of HTML styling and ignores links, quotes and hidden content", () => {
     for (const html of [
+      "<p>Enter <span>042817</span> to continue.</p>",
       "<p>Confirmer</p><div><span>042817</span></div>",
       "登入<br>042817<br>謝謝",
       '<table><tr><td style="font-size: 32px">042817</td></tr></table>',
@@ -195,7 +199,6 @@ describe("copy one-time code", () => {
       '<div class="gmail_quote"><p>042817</p></div>',
       "<blockquote><strong>042817</strong></blockquote>",
       '<a href="https://example.com"><b>042817</b></a>',
-      "<p>Order <span>042817</span></p>",
       "<p>042817</p><p>921356</p>",
       "<p>Hi</p><script>042817</script><!-- <p>042817</p> -->",
     ]) {
@@ -205,6 +208,13 @@ describe("copy one-time code", () => {
 
   it("rejects ambiguous numbers, receipts, URLs, quoted history and overlong messages", () => {
     for (const [subject, body] of [
+      ["Order confirmation", "Your order number is 042817"],
+      ["Order number", "042817"],
+      ["Discount code", "Use 042817 to save today."],
+      ["Sign in", "Verification code: 042817. Login code: 123456."],
+      ["Sign in", "https://example.com/pay/042817"],
+      ["Sign in", "€ 042817"],
+      ["Sign in", "> Verification code: 042817"],
       ["Invoice #042817", "Invoice #042817"],
       ["042817", "https://example.com/pay/042817"],
       ["042817", "€ 042817"],
@@ -222,13 +232,86 @@ describe("copy one-time code", () => {
     }
   });
 
+  it("does not promote a styled order number or a hidden keyword to a code", () => {
+    for (const html of [
+      "<p>Order number</p><h2>456789</h2>",
+      "<p>Order <span>042817</span></p>",
+      "<p>Order number 456789. Sign in to track it.</p>",
+      "<div hidden>Verification code</div><b>456789</b>",
+      "<blockquote>Login code</blockquote><p>456789</p>",
+    ]) {
+      expect(
+        findBodyCode("Your order number", toIndexText(html), html)
+      ).toBeUndefined();
+    }
+  });
+
+  it("keeps an inline code out of the first alert and leaves order alerts alone", async () => {
+    const { scope, server } = await seedCode();
+    server.deliver(
+      ALL_MAIL,
+      gmailMessage("502", "502", {
+        flags: [],
+        sections: { "1": "<p>Your sign-in code is 654321.</p>" },
+      })
+    );
+    server.deliver(
+      ALL_MAIL,
+      gmailMessage("503", "503", {
+        envelope: envelope({ subject: "Your order number" }),
+        flags: [],
+        sections: { "1": "<p>Order number</p><h2>456789</h2>" },
+      })
+    );
+    await syncFully(scope);
+    await run(bodyStep(scope));
+
+    const alerts = await readNotificationMessages(remoteDatabase, accountId, [
+      "502",
+      "503",
+    ]);
+
+    expect(alerts).toMatchObject([
+      {
+        messageId: "503",
+        hasOneTimeCode: false,
+        snippet: "Order number 456789",
+      },
+      { messageId: "502", hasOneTimeCode: true, subject: "", snippet: "" },
+    ]);
+    expect(JSON.stringify(alerts)).not.toContain("654321");
+    await expect(
+      readThreadCode(remoteDatabase, { accountId, threadId: "503" })
+    ).resolves.toBeUndefined();
+  });
+
+  it("keeps conflicting codes private without offering to copy either one", async () => {
+    const { scope, server } = await seedCode();
+    server.deliver(
+      ALL_MAIL,
+      gmailMessage("502", "502", {
+        flags: [],
+        envelope: envelope({ subject: "Login code: 123456" }),
+        sections: { "1": "<p>Login code: 654321</p>" },
+      })
+    );
+    await syncFully(scope);
+    await run(bodyStep(scope));
+
+    await expect(
+      readNotificationMessages(remoteDatabase, accountId, ["502"])
+    ).resolves.toMatchObject([
+      { hasOneTimeCode: false, subject: "", snippet: "" },
+    ]);
+  });
+
   it("replaces an older header code with a newer body code without exposing it in alerts", async () => {
     const { scope, server } = await seedCode();
     server.deliver(
       ALL_MAIL,
       gmailMessage("502", request.threadId, {
         flags: [],
-        sections: { "1": "<p>🔑 Bestätigung</p><h1>006173</h1>" },
+        sections: { "1": "<p>Your sign-in code is 006173.</p>" },
       })
     );
     await syncFully(scope);
@@ -252,20 +335,18 @@ describe("copy one-time code", () => {
   it("prefers an explicit header and skips fallback on malformed fields and list mail", async () => {
     await seedCode();
 
-    await replaceBody(
-      [{ name: "OTP-Token", value: token("00A-1b") }],
-      "006173"
-    );
+    const text = "Your verification code is 006173";
+    await replaceBody([{ name: "OTP-Token", value: token("00A-1b") }], text);
     await expect(readThreadCode(remoteDatabase, request)).resolves.toBe(
       "00A-1b"
     );
-    await replaceBody([{ name: "OTP-Token", value: "invalid" }], "006173");
+    await replaceBody([{ name: "OTP-Token", value: "invalid" }], text);
     await expect(
       readThreadCode(remoteDatabase, request)
     ).resolves.toBeUndefined();
     await replaceBody(
       [{ name: "List-Unsubscribe", value: "<https://example.com>" }],
-      "006173"
+      text
     );
     await expect(
       readThreadCode(remoteDatabase, request)
@@ -280,7 +361,7 @@ describe("copy one-time code", () => {
         headers: {
           "OTP-Token": `${token("first")}\r\n${"References: <x@example.com>\r\n".repeat(999)}OTP-Token: ${token("second")}`,
         },
-        sections: { "1": "<h2>006173</h2>" },
+        sections: { "1": "<p>Verification code</p><h2>006173</h2>" },
       })
     );
     await syncFully(scope);
@@ -293,7 +374,7 @@ describe("copy one-time code", () => {
 
   it("removes the old position when a body is replaced or deleted", async () => {
     await seedCode();
-    await replaceBody([], "012345");
+    await replaceBody([], "Login code: 012345");
     await expect(readThreadCode(remoteDatabase, request)).resolves.toBe(
       "012345"
     );
@@ -301,7 +382,7 @@ describe("copy one-time code", () => {
     await expect(
       readThreadCode(remoteDatabase, request)
     ).resolves.toBeUndefined();
-    await replaceBody([], "012345");
+    await replaceBody([], "Login code: 012345");
     connection
       .prepare(
         "DELETE FROM mail_messages WHERE account_id = ? AND message_id = ?"
@@ -469,7 +550,7 @@ describe("copy one-time code", () => {
 
     await seedCode(accountId, "first");
     await seedCode(otherId, "second");
-    await replaceBody([], "🔑\n012378");
+    await replaceBody([], "🔑 OTP\n012378");
 
     const page = await readThreadPage(remoteDatabase, {
       accountIds: [accountId, otherId],

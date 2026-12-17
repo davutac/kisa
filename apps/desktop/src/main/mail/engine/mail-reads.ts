@@ -45,7 +45,7 @@ import { isMailboxLabelPlace } from "../../../shared/ipc/mail";
 import { labelTextColor } from "../../../shared/label-color";
 import { listingPlaces } from "../../../shared/mailbox-places";
 import { toDisplayedAttachment } from "../attachment-filename";
-import { MAX_CODE_TEXT, readBodyCode } from "./body-code";
+import { hasCodeHint, MAX_CODE_TEXT, readBodyCode } from "./body-code";
 import { storedCodeState } from "./mail-database";
 import { readOtpToken } from "./otp-token";
 
@@ -340,19 +340,28 @@ export const readNotificationMessages = async (
     .limit(MAX_NOTIFICATIONS_PER_SYNC);
 
   return rows.map(
-    ({ bodyState, hasCode, size, snippet, subject, ...message }) => ({
-      ...message,
-      needsBody:
-        hasCode === null &&
-        bodyState === "none" &&
-        size <= MAX_NOTIFICATION_FETCH_BYTES,
-      hasOneTimeCode: hasCode === 1,
-      snippet: hasCode === 0 ? snippet : "",
-      subject:
-        hasCode === 1 || (bodyState !== "ready" && /\p{Nd}{6}/u.test(subject))
-          ? ""
-          : subject,
-    })
+    ({ bodyState, hasCode, size, snippet, subject, ...message }) => {
+      // A message can look like a sign-in alert even when two numbers or
+      // an incomplete body make it unsafe to choose one for the clipboard.
+      const hidePreview =
+        hasCode === 1 ||
+        (hasCodeHint(subject, snippet) &&
+          (/\p{Nd}{6}/u.test(subject) || /\p{Nd}{6}/u.test(snippet)));
+
+      return {
+        ...message,
+        needsBody:
+          hasCode === null &&
+          bodyState === "none" &&
+          size <= MAX_NOTIFICATION_FETCH_BYTES,
+        hasOneTimeCode: hasCode === 1,
+        snippet: hasCode === 0 && !hidePreview ? snippet : "",
+        subject:
+          hidePreview || (bodyState !== "ready" && /\p{Nd}{6}/u.test(subject))
+            ? ""
+            : subject,
+      };
+    }
   );
 };
 

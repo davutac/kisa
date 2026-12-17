@@ -10,7 +10,7 @@ The first sync of an account, a mailbox started over after a `UIDVALIDITY` chang
 
 ## One-time codes
 
-An unread Inbox message with a [one-time code](mail-engine.md#one-time-codes) gets the title **One-time code from …** and the instruction **Click to copy the latest code and mark as read.** Kisa omits the subject and preview from that alert. An ordinary reply in the same conversation keeps its normal click behavior and omits the preview while the thread has a code.
+An unread Inbox message with a [one-time code](mail-engine.md#one-time-codes) gets the title **One-time code from …** and the instruction **Click to copy the latest code and mark as read.** Kisa omits the subject and preview from that alert. If the subject or preview suggests a sign-in code and contains six consecutive digits, Kisa hides both fields even when it cannot safely choose a code. In that case clicking still opens the conversation. An ordinary reply in the same conversation keeps its normal click behavior and omits the preview while the thread has a code.
 
 A valid `OTP-Token` header lets Kisa show the alert immediately. For arrivals still awaiting a code check, Kisa fetches missing bodies only for eligible alerts with a reported message size of at most 128 KiB. It uses the normal IMAP body fetch outside the cache lock and publishes any changes to the mailbox. Sync and mailbox watches reuse their session. When a foreground action discovers mail, the account supervisor handles the alerts separately so the action can finish.
 
