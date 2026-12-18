@@ -54,6 +54,9 @@ export const MAIL_REINDEX_CHANNEL = "desktop:mail:reindex";
 export const MAIL_BULK_MUTATE_THREADS_CHANNEL =
   "desktop:mail:bulk-mutate-threads";
 
+export const MAIL_COPY_ONE_TIME_CODE_CHANNEL =
+  "desktop:mail:copy-one-time-code";
+
 export const MAIL_DRAFT_CHANGED_CHANNEL = "desktop:mail:draft-changed";
 export const MAIL_DISCARD_DRAFT_CHANNEL = "desktop:mail:discard-draft";
 

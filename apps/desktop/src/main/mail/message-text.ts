@@ -111,9 +111,9 @@ const withinMarkup = (
  * Flattens a message's HTML into the plain text the search index stores.
  *
  * This is deliberately a regex pass rather than a DOM parse: it runs once per
- * message across an entire mailbox, and the output is only ever fed to FTS5 —
- * it is never rendered, so a mangled tag costs a missed token at worst. The
- * renderer keeps showing the original HTML from `body_html`.
+ * message across an entire mailbox. Code detection confirms candidates
+ * against parsed markup separately. The renderer keeps showing the original
+ * HTML from `body_html`.
  *
  * The HTML is sender-controlled and this runs in Electron main, so every step
  * has to stay linear in its length.

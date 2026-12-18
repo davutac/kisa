@@ -362,7 +362,12 @@ export const mailList = definePrimitive({
 
       const forward = event.key === (isRTL(grid) ? "ArrowLeft" : "ArrowRight");
 
+      const leading = context
+        .element("cell", key)
+        ?.querySelector<HTMLElement>("button[data-mail-row-leading-action]");
+
       const stops = [
+        leading ?? undefined,
         context.element("open", key),
         ...actionButtons(key),
       ].filter((el): el is HTMLElement => el !== undefined);

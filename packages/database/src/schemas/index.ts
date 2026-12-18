@@ -32,7 +32,7 @@ export { mailMailboxes } from "./mail-mailboxes";
 
 export { mailMessageLocations } from "./mail-message-locations";
 
-export { mailMessages } from "./mail-messages";
+export { mailBodyCodes, mailMessages } from "./mail-messages";
 
 export type { StoredMailAttachment, StoredMailHeader } from "./mail-messages";
 

@@ -45,6 +45,8 @@ export interface ThreadActionPlan {
   readonly change: PendingThreadChange;
   /** The headline when only some conversations changed. */
   readonly failureMessage: string;
+  /** A control can confirm success inline while failures still get a toast. */
+  readonly feedback?: "inline" | "toast";
   /** Shown with the change, before the server answers. */
   readonly message: string;
   /** Takes the user away from the conversation, such as closing it. */
@@ -162,7 +164,7 @@ const amendToast = async (
   ports: ThreadActionPorts,
   outcome: Promise<ThreadActionOutcome>,
   failureMessage: string,
-  toastId: ToastId
+  toastId: ToastId | undefined
 ): Promise<void> => {
   const amended = toUndoOutcome(await outcome, failureMessage);
 
@@ -249,7 +251,7 @@ export const runThreadAction = (
       ports,
       outcome,
       plan.failureMessage,
-      ports.notifySuccess(plan.message)
+      plan.feedback === "inline" ? undefined : ports.notifySuccess(plan.message)
     );
 
     return outcome;

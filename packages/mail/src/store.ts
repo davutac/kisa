@@ -82,6 +82,8 @@ export interface MessageMetadata {
   readonly from: MailAddress;
   readonly inReplyTo?: string | undefined;
   readonly messageId: MessageId;
+  /** All occurrences, including duplicates. Undefined until checked. */
+  readonly otpHeaders?: readonly MessageHeader[] | undefined;
   readonly receivedAt: number;
   readonly replyTo?: string | undefined;
   readonly rfc822MessageId?: string | undefined;
@@ -124,6 +126,8 @@ export interface MessageBodies {
   /** The parts could not be read; the message keeps its metadata. */
   readonly failed?: boolean;
   readonly headers: readonly MessageHeader[];
+  /** A dropped field might have ruled out guessing a code from the body. */
+  readonly headersTruncated?: boolean;
   readonly html?: string | undefined;
   readonly messageId: MessageId;
   readonly structure?: MessageStructure | undefined;
@@ -215,7 +219,11 @@ export interface MailEngineStoreService {
   /** Newest first. `receivedAfter` limits the pass to recent mail. */
   readonly bodyCandidates: (
     accountId: AccountId,
-    options: { readonly limit: number; readonly receivedAfter?: number }
+    options: {
+      readonly limit: number;
+      readonly receivedAfter?: number;
+      readonly messageIds?: readonly MessageId[];
+    }
   ) => Effect.Effect<readonly BodyCandidate[], MailStoreError>;
   /**
    * Deletes messages left without any copy. Does nothing until every synced

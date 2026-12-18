@@ -1,4 +1,5 @@
 import type { RemoteDatabaseClient } from "@repo/database/remote-client";
+import { mailBodyCodes, mailMessages } from "@repo/database/schemas";
 import type { MailStoreError } from "@repo/mail/errors";
 import { getColumns, sql } from "drizzle-orm";
 import type { InferInsertModel, SQL } from "drizzle-orm";
@@ -23,6 +24,26 @@ export class MailDatabase extends Context.Service<
     ) => Effect.Effect<A, MailStoreError>;
   }
 >()("kisa/main/mail/engine/MailDatabase") {}
+
+/**
+ * NULL means we haven't finished checking. Skip JSON parsing for ordinary mail,
+ * but only an exact field name can match, never a mention in another value.
+ * Both header write paths discard invalid OTP fields before storing them.
+ */
+export const storedCodeState = sql<number | null>`CASE
+  WHEN ${mailMessages.headers} IS NULL THEN NULL
+  WHEN ${mailMessages.headers} LIKE '%otp-token%' AND EXISTS (
+    SELECT 1 FROM json_each(${mailMessages.headers}) AS header
+    WHERE lower(json_extract(header.value, '$.name')) = 'otp-token'
+  ) THEN 1
+  WHEN ${mailMessages.isDraft} OR ${mailMessages.labelIds} LIKE '%"SENT"%' THEN 0
+  WHEN ${mailMessages.bodyState} = 'none' THEN NULL
+  ELSE EXISTS (
+    SELECT 1 FROM ${mailBodyCodes}
+    WHERE ${mailBodyCodes.accountId} = ${mailMessages.accountId}
+      AND ${mailBodyCodes.messageId} = ${mailMessages.messageId}
+  )
+END`;
 
 /**
  * Every statement is a round trip to the database process, so writes are

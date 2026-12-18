@@ -5,6 +5,11 @@ export interface MessageHeader {
   readonly value: string;
 }
 
+export const OTP_TOKEN_HEADER = "otp-token";
+
+export const isOtpHeader = (header: MessageHeader): boolean =>
+  header.name.toLowerCase() === OTP_TOKEN_HEADER;
+
 /** More than any real message carries; beyond it the rest is ignored. */
 const MAX_HEADERS = 1000;
 
@@ -106,16 +111,22 @@ export const decodeEncodedWords = (value: string): string => {
  * unfolded, decoded fields. Bytes that are not valid UTF-8 are replaced, and
  * lines that are not fields are skipped.
  */
-export const parseHeaderBlock = (
-  block: Uint8Array
-): readonly MessageHeader[] => {
+export const parseHeaderBlockWithStatus = (block: Uint8Array) => {
   const headers: MessageHeader[] = [];
   let name: string | undefined;
   let value = "";
 
   const flush = (): void => {
     if (name !== undefined && headers.length < MAX_HEADERS) {
-      headers.push({ name, value: decodeEncodedWords(value.trim()) });
+      // OTP-Token is a structured field. Encoded words have no meaning in it.
+      const raw = value.trim();
+      headers.push({
+        name,
+        value:
+          name.toLowerCase() === OTP_TOKEN_HEADER
+            ? raw
+            : decodeEncodedWords(raw),
+      });
     }
 
     name = undefined;
@@ -138,7 +149,12 @@ export const parseHeaderBlock = (
     flush();
 
     if (headers.length >= MAX_HEADERS) {
-      break;
+      // A discarded field could be a second OTP-Token. Never accept one
+      // from a truncated block as unique.
+      return {
+        headers: headers.filter((header) => !isOtpHeader(header)),
+        truncated: true,
+      };
     }
 
     const colon = line.indexOf(":");
@@ -152,8 +168,11 @@ export const parseHeaderBlock = (
 
   flush();
 
-  return headers;
+  return { headers, truncated: false };
 };
+
+export const parseHeaderBlock = (block: Uint8Array): readonly MessageHeader[] =>
+  parseHeaderBlockWithStatus(block).headers;
 
 export const getHeaderValues = (
   headers: readonly MessageHeader[],

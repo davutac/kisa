@@ -24,6 +24,7 @@ interface MailRowCellProps {
   readonly isChecked?: boolean;
   readonly isHovered: boolean;
   readonly isSelected: boolean;
+  readonly leadingAction?: ReactNode;
   readonly openLabel: string;
   readonly openShortcut?: string;
 }
@@ -36,14 +37,26 @@ export const MailRowCell = ({
   isChecked,
   isHovered,
   isSelected,
+  leadingAction,
   openLabel,
   openShortcut,
 }: MailRowCellProps) => {
   const reduceMotion = useReducedMotionConfig();
 
+  const rowBackground = cn(
+    isHovered && "bg-foreground/4",
+    isSelected && "bg-foreground/7",
+    isChecked && "bg-foreground/10"
+  );
+
   return (
     <MailListCell
-      className="bg-background relative z-10"
+      className={cn(
+        "bg-background relative z-10",
+        leadingAction && "grid grid-cols-[5.5rem_minmax(0,1fr)]",
+        isSelected &&
+          "before:bg-foreground/65 before:pointer-events-none before:absolute before:inset-y-0 before:left-0 before:z-20 before:w-0.5"
+      )}
       render={
         <m.div
           animate={{ marginRight: actionsWidth }}
@@ -52,14 +65,18 @@ export const MailRowCell = ({
         />
       }
     >
+      {leadingAction && (
+        <div
+          className={cn("grid transition-colors duration-100", rowBackground)}
+        >
+          {leadingAction}
+        </div>
+      )}
       <Item
         className={cn(
           "relative grid grid-cols-[minmax(0,1fr)] items-start rounded-none border-0 px-4 py-3",
           className,
-          isHovered && "bg-foreground/4",
-          isSelected &&
-            "bg-foreground/7 before:bg-foreground/65 before:absolute before:inset-y-0 before:left-0 before:w-0.5",
-          isChecked && "bg-foreground/10"
+          rowBackground
         )}
       >
         <MailListOpen

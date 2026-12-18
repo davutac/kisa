@@ -630,7 +630,10 @@ const MailThreadList = ({
     [threadsByKey]
   );
 
-  const handleToggleRead = actions.toggleRead;
+  const {
+    copyOneTimeCode: handleCopyOneTimeCode,
+    toggleRead: handleToggleRead,
+  } = actions;
 
   const requestDeleteForever = useCallback(
     async (thread: MailThreadSummary): Promise<void> => {
@@ -827,6 +830,7 @@ const MailThreadList = ({
                       ? actions.archive
                       : undefined
                   }
+                  onCopyOneTimeCode={handleCopyOneTimeCode}
                   onNotSpam={
                     inSpam(thread.places) ? actions.notSpam : undefined
                   }

@@ -1,0 +1,1 @@
+ALTER TABLE `mail_threads` ADD `otp_message_id` text;

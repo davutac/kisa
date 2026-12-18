@@ -156,6 +156,9 @@ export interface DesktopBridge {
   bulkMutateThreads: (
     request: MailBulkThreadMutationRequest
   ) => Promise<MailBulkThreadMutationReply>;
+  copyOneTimeCode: (
+    request: MailThreadRequest
+  ) => Promise<MailThreadMutationReply>;
   cancelDatabaseImport: (
     request: DatabaseImportSession
   ) => Promise<DatabaseImportCancelReply>;

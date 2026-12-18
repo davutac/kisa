@@ -3,7 +3,14 @@ import { Effect } from "effect";
 import type { Dialect, MessageIdentity, UserLabel } from "./dialects";
 import { MailHiddenError } from "./errors";
 import type { MailStoreError, MailTransportError } from "./errors";
-import { getHeaderValue, parseHeaderBlock, parseMessageIds } from "./headers";
+import {
+  OTP_TOKEN_HEADER,
+  isOtpHeader,
+  getHeaderValue,
+  parseHeaderBlock,
+  parseHeaderBlockWithStatus,
+  parseMessageIds,
+} from "./headers";
 import type {
   AccountId,
   LabelId,
@@ -14,6 +21,7 @@ import type {
 import { planMessageStructure } from "./mime-structure";
 import type {
   FetchedMessage,
+  FetchFields,
   ImapMailbox,
   ImapSession,
   MailboxState,
@@ -62,7 +70,7 @@ const messageFlags = (flags: readonly string[]): readonly string[] =>
 
 /**
  * Header fields kept with a body: sender branding reads the receiving
- * server's authentication results, and replies and unsubscribe read the rest.
+ * server's authentication results, and replies, unsubscribe and code copying read the rest.
  * Asking for named fields also bounds what a sender can make Kisa download.
  */
 export const BODY_HEADER_FIELDS = [
@@ -73,6 +81,7 @@ export const BODY_HEADER_FIELDS = [
   "list-unsubscribe",
   "list-unsubscribe-post",
   "message-id",
+  OTP_TOKEN_HEADER,
   "references",
   "reply-to",
 ] as const;
@@ -258,7 +267,8 @@ const toSender = (envelope: MessageEnvelope): MailAddress => {
 
 export const toMessageMetadata = (
   message: FetchedMessage,
-  identity: MessageIdentity
+  identity: MessageIdentity,
+  requestedHeaders?: FetchFields["headers"]
 ): MessageMetadata => {
   const { envelope = EMPTY_ENVELOPE } = message;
 
@@ -280,6 +290,12 @@ export const toMessageMetadata = (
     from: toSender(envelope),
     inReplyTo,
     messageId: identity.messageId,
+    otpHeaders:
+      message.headers !== undefined &&
+      (requestedHeaders === true ||
+        requestedHeaders?.includes(OTP_TOKEN_HEADER))
+        ? headers.filter(isOtpHeader)
+        : undefined,
     receivedAt: message.internalDate ?? envelope.date ?? 0,
     replyTo,
     rfc822MessageId,
@@ -374,6 +390,16 @@ export const rereadCopies = Effect.fn("MailSync.rereadCopies")(
   }
 );
 
+// A new-mail notification needs the code header before bodies download.
+// Preserve the dialect's threading fields and leave backfills alone.
+const arrivalFields = (fields: FetchFields): FetchFields =>
+  fields.headers === true
+    ? fields
+    : {
+        ...fields,
+        headers: [...(fields.headers ?? []), OTP_TOKEN_HEADER],
+      };
+
 /** Fetches skeleton metadata for UIDs and commits it with `progress`. */
 const storeSkeleton = Effect.fn("MailSync.storeSkeleton")(
   function* storeSkeleton(
@@ -381,7 +407,8 @@ const storeSkeleton = Effect.fn("MailSync.storeSkeleton")(
     mailbox: ImapMailbox,
     uidValidity: bigint,
     uids: readonly number[],
-    progress: { readonly skeletonFloor?: number }
+    progress: { readonly skeletonFloor?: number },
+    fields: FetchFields = scope.dialect.skeletonFields
   ) {
     const store = yield* MailEngineStore;
 
@@ -389,7 +416,7 @@ const storeSkeleton = Effect.fn("MailSync.storeSkeleton")(
       mailbox.path,
       uidValidity,
       { kind: "uids", uids },
-      scope.dialect.skeletonFields
+      fields
     );
 
     const identified = identifyAll(scope.dialect, fetched);
@@ -399,7 +426,7 @@ const storeSkeleton = Effect.fn("MailSync.storeSkeleton")(
         toLocation(scope.dialect, mailbox, entry)
       ),
       messages: identified.map((entry) =>
-        toMessageMetadata(entry.message, entry.identity)
+        toMessageMetadata(entry.message, entry.identity, fields.headers)
       ),
       path: mailbox.path,
       progress,
@@ -912,10 +939,18 @@ export const syncMailbox = Effect.fn("MailSync.syncMailbox")(
         }
 
         const batches = chunk(newUids, SKELETON_BATCH_SIZE);
+        const fields = arrivalFields(scope.dialect.skeletonFields);
 
         for (const uids of batches) {
           results.push(
-            yield* storeSkeleton(scope, mailbox, status.uidValidity, uids, {})
+            yield* storeSkeleton(
+              scope,
+              mailbox,
+              status.uidValidity,
+              uids,
+              {},
+              fields
+            )
           );
         }
       }
@@ -1203,7 +1238,7 @@ export const skeletonStep = Effect.fn("MailSync.skeletonStep")(
 // --------------------------------------------------------------- bodies
 
 interface PlannedMessage {
-  readonly headers: ReturnType<typeof parseHeaderBlock>;
+  readonly block: ReturnType<typeof parseHeaderBlockWithStatus>;
   readonly messageId: MessageId;
   readonly plan: ReturnType<typeof planMessageStructure>;
   readonly uid: number;
@@ -1277,16 +1312,18 @@ export const fetchBodies = Effect.fn("MailSync.fetchBodies")(
           continue;
         }
 
+        const block =
+          message.headers === undefined
+            ? { headers: [], truncated: false }
+            : parseHeaderBlockWithStatus(message.headers);
+
         if (message.structure === undefined) {
-          bodies.push({ failed: true, headers: [], messageId });
+          bodies.push({ failed: true, headers: block.headers, messageId });
           continue;
         }
 
         planned.push({
-          headers:
-            message.headers === undefined
-              ? []
-              : parseHeaderBlock(message.headers),
+          block,
           messageId,
           plan: planMessageStructure(message.structure),
           uid: message.uid,
@@ -1330,7 +1367,7 @@ export const fetchBodies = Effect.fn("MailSync.fetchBodies")(
             // message with no text at all.
             bodies.push({
               failed: true,
-              headers: member.headers,
+              headers: member.block.headers,
               messageId: member.messageId,
             });
             continue;
@@ -1351,7 +1388,8 @@ export const fetchBodies = Effect.fn("MailSync.fetchBodies")(
           }
 
           bodies.push({
-            headers: member.headers,
+            headers: member.block.headers,
+            headersTruncated: member.block.truncated,
             html: html.length === 0 ? undefined : html.join("\n"),
             messageId: member.messageId,
             structure: member.plan,

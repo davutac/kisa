@@ -6,11 +6,14 @@ import type {
   StoredMailHeader,
 } from "@repo/database/schemas";
 import type { DialectKind } from "@repo/mail/dialects";
+import { isOtpHeader } from "@repo/mail/headers";
 import type { MessagePart } from "@repo/mail/mime-structure";
 import type { MessageBodies } from "@repo/mail/store";
 
 import { toIndexText } from "../message-text";
 import { isAuthenticatedSender } from "../sender-authentication";
+import { findBodyCode } from "./body-code";
+import { validateOtpHeaders } from "./otp-token";
 
 const gzipAsync = promisify(gzip);
 
@@ -62,6 +65,7 @@ export const isListedAttachment = (attachment: StoredMailAttachment): boolean =>
 export interface PreparedBody {
   readonly attachments: readonly StoredMailAttachment[] | null;
   readonly bodyHtml: Buffer | null;
+  readonly codeOffset?: number | undefined;
   readonly bodyState: "failed" | "ready";
   readonly bodyText: string | null;
   readonly hasAttachments: boolean;
@@ -80,9 +84,13 @@ export interface PreparedBody {
  */
 export const prepareBody = async (
   body: MessageBodies,
-  context: { readonly dialect: DialectKind; readonly fromAddress: string }
+  context: {
+    readonly dialect: DialectKind;
+    readonly fromAddress: string;
+    readonly subject: string;
+  }
 ): Promise<PreparedBody> => {
-  const headers = body.headers.map(({ name, value }) => ({ name, value }));
+  const headers = validateOtpHeaders(body.headers);
 
   if (body.failed === true) {
     return {
@@ -106,6 +114,18 @@ export const prepareBody = async (
   const bodyText =
     body.html === undefined ? (body.text ?? "") : toIndexText(body.html);
 
+  const hasAttachments = attachments.some(isListedAttachment);
+
+  // Never reinterpret a malformed or duplicate structured field as a guess.
+  const allowFallback =
+    !hasAttachments &&
+    !body.headersTruncated &&
+    !body.headers.some(
+      (header) =>
+        isOtpHeader(header) ||
+        /^(?:list-id|list-unsubscribe)$/iu.test(header.name)
+    );
+
   return {
     attachments,
     bodyHtml:
@@ -114,7 +134,10 @@ export const prepareBody = async (
         : await gzipAsync(Buffer.from(body.html, "utf-8")),
     bodyState: "ready",
     bodyText,
-    hasAttachments: attachments.some(isListedAttachment),
+    codeOffset: allowFallback
+      ? findBodyCode(context.subject, bodyText, body.html)
+      : undefined,
+    hasAttachments,
     hasBlockedRemoteImages:
       body.html !== undefined && REMOTE_REFERENCE_PATTERN.test(body.html),
     headers,

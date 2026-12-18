@@ -1,6 +1,12 @@
-import { MessagesSquareIcon, SendIcon, StarIcon } from "lucide-react";
+import {
+  CheckIcon,
+  CopyIcon,
+  MessagesSquareIcon,
+  SendIcon,
+  StarIcon,
+} from "lucide-react";
 import { m, useIsPresent, useReducedMotionConfig } from "motion/react";
-import { memo, useState } from "react";
+import { memo, useEffect, useState } from "react";
 
 import AccountChip from "@/components/accounts/account-chip";
 import { MailRowAttachments } from "@/components/mail/attachment-list";
@@ -12,6 +18,7 @@ import MailThreadQuickActions, {
   getMailThreadQuickActionsWidth,
 } from "@/components/mail/thread-quick-actions";
 import UnreadDot from "@/components/mail/unread-dot";
+import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { ItemDescription, ItemHeader, ItemTitle } from "@/components/ui/item";
 import { useCalendar } from "@/hooks/use-calendar";
@@ -37,6 +44,7 @@ interface MailThreadItemProps {
   mailboxLabel?: string;
   openShortcut?: string;
   onArchive?: (thread: MailThreadSummary) => void;
+  onCopyOneTimeCode: (thread: MailThreadSummary) => Promise<boolean>;
   onDeleteForever?: (thread: MailThreadSummary) => void;
   onNotSpam?: (thread: MailThreadSummary) => void;
   onToggleRead?: (thread: MailThreadSummary) => void;
@@ -75,6 +83,79 @@ export const getThreadControlName = (
   const subject = thread.subject.trim() || "No subject";
 
   return showAccount ? `${subject} in ${thread.accountId}` : subject;
+};
+
+const copyLabelClassName =
+  "col-start-1 row-start-1 flex flex-col items-center gap-1.5 transition-[opacity,translate,scale] duration-150 ease-in-out";
+
+const CopyCodeButton = ({
+  onCopyOneTimeCode,
+  showAccount = false,
+  thread,
+}: Pick<
+  MailThreadItemProps,
+  "onCopyOneTimeCode" | "showAccount" | "thread"
+>) => {
+  const [copyCount, setCopyCount] = useState(0);
+  const copied = copyCount > 0;
+
+  // A second copy restarts the delay without replaying the transition.
+  useEffect(() => {
+    if (copyCount === 0) {
+      return;
+    }
+
+    const timer = window.setTimeout(() => setCopyCount(0), 1000);
+
+    return () => window.clearTimeout(timer);
+  }, [copyCount]);
+
+  const handleCopy = async () => {
+    const success = await onCopyOneTimeCode(thread);
+    setCopyCount((count) => (success ? count + 1 : 0));
+  };
+
+  return (
+    <Button
+      aria-label={`Copy one-time code for ${getThreadControlName(thread, showAccount)}${thread.isUnread ? " and mark as read" : ""}`}
+      className="border-e-border/60 text-muted-foreground grid h-auto min-h-22 w-full self-stretch rounded-none border-0 border-e text-[11px] transition-colors hover:bg-transparent focus-visible:ring-inset active:not-aria-[haspopup]:scale-100 dark:hover:bg-transparent"
+      data-mail-row-leading-action=""
+      onClick={handleCopy}
+      tabIndex={-1}
+      title={
+        thread.isUnread
+          ? "Copy latest one-time code and mark as read"
+          : "Copy latest one-time code"
+      }
+      type="button"
+      variant="ghost"
+    >
+      <span
+        aria-hidden="true"
+        className={cn(
+          copyLabelClassName,
+          copied && "opacity-0 motion-safe:-translate-y-1 motion-safe:scale-95"
+        )}
+      >
+        <CopyIcon className="size-4" />
+        Copy code
+      </span>
+      <span
+        aria-hidden="true"
+        className={cn(
+          copyLabelClassName,
+          "text-emerald-700 dark:text-emerald-400",
+          !copied && "opacity-0 motion-safe:translate-y-1 motion-safe:scale-95"
+        )}
+      >
+        <CheckIcon className="size-4" />
+        Copied
+      </span>
+      <span aria-live="polite" className="sr-only">
+        {copied ? "Copied" : ""}
+      </span>
+    </Button>
+  );
 };
 
 const bindThreadAction = (
@@ -254,6 +335,7 @@ const MailThreadItem = ({
   isFirstOfDay = false,
   isSelected,
   mailboxLabel,
+  onCopyOneTimeCode,
   onToggleSelection,
   openShortcut,
   showAccount = false,
@@ -315,6 +397,15 @@ const MailThreadItem = ({
           isChecked={isChecked}
           isHovered={isHovered}
           isSelected={isSelected}
+          leadingAction={
+            thread.hasOneTimeCode ? (
+              <CopyCodeButton
+                onCopyOneTimeCode={onCopyOneTimeCode}
+                showAccount={showAccount}
+                thread={thread}
+              />
+            ) : undefined
+          }
           openLabel={getThreadRowLabel(thread, calendar, showAccount)}
           openShortcut={openShortcut}
         >
