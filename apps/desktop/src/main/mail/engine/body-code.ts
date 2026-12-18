@@ -80,14 +80,33 @@ const hiddenOrQuoted = (element: DefaultTreeAdapterTypes.Element) =>
         ))
   );
 
-// The search rendition includes hidden and quoted text. Confirm both the
-// keyword and the number against visible text without executing any markup.
-const visibleText = (html: string) => {
+// Headings often contain order numbers. Require more specific formatting
+// before treating the presentation alone as evidence.
+const emphasizesCode = (element: DefaultTreeAdapterTypes.Element) =>
+  element.tagName === "code" ||
+  element.attrs.some(
+    ({ name, value }) =>
+      name === "style" &&
+      /(?:^|;)\s*letter-spacing\s*:\s*(?:[1-9]\d*(?:\.\d+)?px|(?:0?\.[1-9]\d*|[1-9]\d*)r?em)\b/iu.test(
+        value
+      )
+  );
+
+// Keep visual line breaks distinct from whitespace in the HTML source.
+// The search rendition also includes quoted and hidden text.
+const visibleBody = (text: string, digits: string, html?: string) => {
+  if (html === undefined) {
+    return /^\s*>|^-{3,}/mu.test(text)
+      ? undefined
+      : { emphasized: false, text };
+  }
+
   if ((html.match(/</gu)?.length ?? 0) > MAX_MARKUP_TAGS) {
-    return "";
+    return;
   }
 
   const parts: string[] = [];
+  let emphasized = false;
 
   const visit = (node: DefaultTreeAdapterTypes.ParentNode, depth: number) => {
     if (depth > 48) {
@@ -96,16 +115,40 @@ const visibleText = (html: string) => {
 
     for (const child of node.childNodes) {
       if ("value" in child) {
-        parts.push(child.value);
+        parts.push(child.value.replaceAll(/\s+/gu, " "));
       } else if ("tagName" in child && !hiddenOrQuoted(child)) {
+        const block = /^(?:br|div|p|h[1-6]|pre)$/u.test(child.tagName);
+
+        if (block) {
+          parts.push("\n");
+        }
+
+        const start = parts.length;
         visit(child, depth + 1);
+
+        if (
+          emphasizesCode(child) &&
+          parts.slice(start).join("").trim() === digits
+        ) {
+          emphasized = true;
+        }
+
+        if (block) {
+          parts.push("\n");
+        }
       }
     }
   };
 
   visit(parseFragment(html), 0);
 
-  return parts.join(" ").replaceAll(/\s+/gu, " ").trim();
+  const visible = parts.join(" ").replaceAll(/ +/gu, " ").trim();
+
+  if (visible.length > MAX_CODE_TEXT || selectNumber(visible)?.[0] !== digits) {
+    return;
+  }
+
+  return { emphasized, text: visible };
 };
 
 export const hasCodeHint = (subject: string, text: string) =>
@@ -113,21 +156,18 @@ export const hasCodeHint = (subject: string, text: string) =>
   CODE_PHRASE.test(subject) ||
   CODE_PHRASE.test(text);
 
-const candidateIn = (subject: string, text: string) => {
-  if (text.length > MAX_CODE_TEXT || !hasCodeHint(subject, text)) {
-    return;
-  }
+const betweenParagraphs = (text: string, digits: string) => {
+  const lines = text
+    .split(/[\r\n]/u)
+    .map((line) => line.trim())
+    .filter(Boolean);
 
-  const match = selectNumber(text);
-
-  if (
-    !match ||
-    (/\p{Nd}{4}/u.test(subject) && selectNumber(subject)?.[0] !== match[0])
-  ) {
-    return;
-  }
-
-  return match;
+  return lines.some(
+    (line, index) =>
+      line === digits &&
+      /\p{L}/u.test(lines[index - 1] ?? "") &&
+      /\p{L}/u.test(lines[index + 1] ?? "")
+  );
 };
 
 /** The offset points into the same plain rendition used for local search. */
@@ -141,17 +181,29 @@ export const findBodyCode = (subject: string, text: string, html?: string) => {
     return;
   }
 
-  const match = candidateIn(subject, text);
+  const match = selectNumber(text);
 
   if (!match) {
     return;
   }
 
-  if (html === undefined) {
-    return /^\s*>|^-{3,}/mu.test(text) ? undefined : match.index;
+  const [digits] = match;
+  const inSubject = selectNumber(subject)?.[0] === digits;
+
+  if (!inSubject && /\p{Nd}{4}/u.test(subject)) {
+    return;
   }
 
-  return candidateIn(subject, visibleText(html))?.[0] === match[0]
+  const body = visibleBody(text, digits, html);
+
+  if (!body) {
+    return;
+  }
+
+  const matchesLayout =
+    inSubject || body.emphasized || betweenParagraphs(body.text, digits);
+
+  return matchesLayout || hasCodeHint(subject, body.text)
     ? match.index
     : undefined;
 };

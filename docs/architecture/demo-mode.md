@@ -23,7 +23,7 @@ Each shows its provider's icon and behaves as that provider does, as far as the 
 
 To try **Copy code**, look for **Your Nordwind Air sign-in code** at the top of All Accounts or the Gmail inbox. The three messages have different `OTP-Token` headers. Click the **Copy code** square at the left of the row and paste into a text field. The newest code is `042817`, including the leading zero. The thread becomes read without opening. Copy again to check that it stays read.
 
-For a message without a code header, try **Anmeldung bei Fjordrad** in the iCloud inbox. Once its HTML body downloads, **Copy code** copies `073946`. Both examples also work from All Accounts. With the conversation row focused, press Left and then Enter or Space to copy.
+For a message without a code header, try **Anmeldung bei Fjordrad** in the iCloud inbox. The six digits stand alone between two paragraphs in the HTML body. Once it downloads, **Copy code** copies `073946`. Both examples also work from All Accounts. With the conversation row focused, press Left and then Enter or Space to copy.
 
 The mail is written out in `apps/desktop/src/main/demo/demo-mailbox.ts`. Every name and company is invented, and every address is on the reserved `.example` domain (RFC 2606), which no real mailbox or server can have. The attachments are drawn in code (`demo-attachments.ts`), so the repository carries no sample files. No message refers to a remote image or any other remote resource.
 

@@ -182,6 +182,48 @@ describe("copy one-time code", () => {
     expect(readBodyCode(body, body.indexOf(code))).toBe(code);
   });
 
+  it.each([
+    ["Fjordrad · ०१२३४५", "इसे दर्ज करें: ०१२३४५।", "०१२३४५"],
+    [
+      "Välkommen",
+      "Ange följande nummer\n\n005872\n\nGäller i tio minuter.",
+      "005872",
+    ],
+    ["Είσοδος", "Πληκτρολογήστε\r\n002315\r\nΜην το κοινοποιήσετε.", "002315"],
+  ])(
+    "recognizes a code without a language hint in %s",
+    (subject, body, code) => {
+      const offset = findBodyCode(subject, body);
+      expect(offset).toBe(body.indexOf(code));
+      expect(readBodyCode(body, body.indexOf(code))).toBe(code);
+    }
+  );
+
+  it("uses the visible layout when no sign-in words are recognized", () => {
+    for (const html of [
+      "<p>Confirmez votre identité</p><h2>042817</h2><p>Valable dix minutes.</p>",
+      "请输入<br>042817<br>请勿与他人分享",
+      '<p>Accedi</p><span style="letter-spacing: 6px">042817</span>',
+      "<p>Masukkan <code>042817</code></p>",
+    ]) {
+      const text = toIndexText(html);
+      expect(findBodyCode("Fjordrad", text, html)).toBe(text.indexOf("042817"));
+    }
+  });
+
+  it("does not mistake HTML source whitespace, quoted history or competing numbers for layout evidence", () => {
+    for (const html of [
+      "<p>Artikel\n042817\nist verfügbar.</p>",
+      "<p>Artikel</p><span hidden>042817</span><p>Verfügbar</p>",
+      "<p>Artikel</p><blockquote><code>042817</code></blockquote><p>Verfügbar</p>",
+      "<p>Artikel</p><code>042817</code><p>931256</p>",
+      "<p>Artikel</p><p>€ 042817</p><p>Verfügbar</p>",
+      "<p>Artikel</p><p><a href='https://example.com'>042817</a></p><p>Verfügbar</p>",
+    ]) {
+      expect(findBodyCode("Fjordrad", toIndexText(html), html)).toBeUndefined();
+    }
+  });
+
   it("uses visible text regardless of HTML styling and ignores links, quotes and hidden content", () => {
     for (const html of [
       "<p>Enter <span>042817</span> to continue.</p>",
@@ -335,7 +377,7 @@ describe("copy one-time code", () => {
   it("prefers an explicit header and skips fallback on malformed fields and list mail", async () => {
     await seedCode();
 
-    const text = "Your verification code is 006173";
+    const text = "Your verification code is\n006173\nKeep this number private.";
     await replaceBody([{ name: "OTP-Token", value: token("00A-1b") }], text);
     await expect(readThreadCode(remoteDatabase, request)).resolves.toBe(
       "00A-1b"

@@ -548,72 +548,83 @@ describe(showNewMailNotifications, () => {
     ]);
   });
 
-  it("checks only pending alert bodies and copies the latest fallback from an older alert", async () => {
-    resetDatabase();
-    insertAccount("gmail");
-    const server = new FakeImapServer(GMAIL_MAILBOXES);
-    const scope = scopeFor(server, gmailDialect);
-    await syncFully(scope);
-    server.deliver(ALL_MAIL, gmailMessage("999", "999"));
-    server.deliver(
-      ALL_MAIL,
-      gmailMessage("501", "501", {
-        flags: [],
-        headers: { "OTP-Token": '"old"; origin="https://example.com"' },
-      })
-    );
-    server.deliver(
-      ALL_MAIL,
-      gmailMessage("502", "501", {
-        flags: [],
-        sections: { "1": "<p>Your sign-in code is <span>001379</span>.</p>" },
-      })
-    );
-    const changes = await run(syncAccount(scope));
-    const marked = Promise.withResolvers<null>();
-    const publish = vi.fn<() => Effect.Effect<void>>(() => Effect.void);
-    mocks.writeText.mockResolvedValueOnce();
+  it.each([
+    ["labeled", "<p>Your sign-in code is <span>001379</span>.</p>"],
+    [
+      "isolated",
+      "<p>Confirmez votre identité</p><h2>001379</h2><p>Valable dix minutes.</p>",
+    ],
+  ])(
+    "checks only pending alert bodies and copies the latest %s code from an older alert",
+    async (_kind, html) => {
+      resetDatabase();
+      insertAccount("gmail");
+      const server = new FakeImapServer(GMAIL_MAILBOXES);
+      const scope = scopeFor(server, gmailDialect);
+      await syncFully(scope);
+      server.deliver(ALL_MAIL, gmailMessage("999", "999"));
+      server.deliver(
+        ALL_MAIL,
+        gmailMessage("501", "501", {
+          flags: [],
+          headers: { "OTP-Token": '"old"; origin="https://example.com"' },
+        })
+      );
+      server.deliver(
+        ALL_MAIL,
+        gmailMessage("502", "501", {
+          flags: [],
+          sections: { "1": html },
+        })
+      );
+      const changes = await run(syncAccount(scope));
+      const marked = Promise.withResolvers<null>();
+      const publish = vi.fn<() => Effect.Effect<void>>(() => Effect.void);
+      mocks.writeText.mockResolvedValueOnce();
 
-    await Effect.runPromise(
-      announceArrivals(
-        demoAccountId,
-        changes.arrived ?? [],
+      await Effect.runPromise(
+        announceArrivals(
+          demoAccountId,
+          changes.arrived ?? [],
+          {
+            copyCode: (request) =>
+              copyThreadCode(request).pipe(Effect.provide(TestDatabase)),
+            markRead: () =>
+              Effect.sync(() => {
+                marked.resolve(null);
+              }),
+            trash: mocks.trashThread,
+          },
+          {
+            accountId: scope.accountId,
+            fetch: (candidates) => fetchBodies(scope, candidates),
+            publish,
+          }
+        ).pipe(Effect.provide(Layer.merge(TestDatabase, TestStore)))
+      );
+
+      expect(
+        ["999", "501", "502"].map((id) => messageRow(id)?.body_state)
+      ).toStrictEqual(["none", "none", "ready"]);
+      expect(publish).toHaveBeenCalledOnce();
+      expect(mocks.createdNotifications).toMatchObject([
         {
-          copyCode: (request) =>
-            copyThreadCode(request).pipe(Effect.provide(TestDatabase)),
-          markRead: () =>
-            Effect.sync(() => {
-              marked.resolve(null);
-            }),
-          trash: mocks.trashThread,
+          id: `${demoAccountId}:501`,
+          body: "Click to copy the latest code and mark as read.",
         },
         {
-          accountId: scope.accountId,
-          fetch: (candidates) => fetchBodies(scope, candidates),
-          publish,
-        }
-      ).pipe(Effect.provide(Layer.merge(TestDatabase, TestStore)))
-    );
-
-    expect(
-      ["999", "501", "502"].map((id) => messageRow(id)?.body_state)
-    ).toStrictEqual(["none", "none", "ready"]);
-    expect(publish).toHaveBeenCalledOnce();
-    expect(mocks.createdNotifications).toMatchObject([
-      {
-        id: `${demoAccountId}:501`,
-        body: "Click to copy the latest code and mark as read.",
-      },
-      {
-        id: `${demoAccountId}:502`,
-        body: "Click to copy the latest code and mark as read.",
-      },
-    ]);
-    expect(JSON.stringify(mocks.createdNotifications)).not.toContain("001379");
-    emitNotification(0, "click");
-    await marked.promise;
-    expect(mocks.writeText).toHaveBeenCalledExactlyOnceWith("001379");
-  });
+          id: `${demoAccountId}:502`,
+          body: "Click to copy the latest code and mark as read.",
+        },
+      ]);
+      expect(JSON.stringify(mocks.createdNotifications)).not.toContain(
+        "001379"
+      );
+      emitNotification(0, "click");
+      await marked.promise;
+      expect(mocks.writeText).toHaveBeenCalledExactlyOnceWith("001379");
+    }
+  );
 
   it("copies the newer arrival when clicking an older alert before either body downloads", async () => {
     resetDatabase();
