@@ -1429,11 +1429,14 @@ fn crash(driver: &mut Driver) {
 fn teardown(driver: &mut Driver) {
     driver.load(message("<p>last</p>", Images::Blocked));
     driver.main(|_, _| native::watch(&window(TITLE)));
-    let start = LOG.len();
-    driver.main(|state, _| {
+    let start = driver.main(|state, _| {
         let view = state.view.take().expect("a view");
+        // Counted here, where events arrive: the last message may have said that it is drawn only
+        // just now.
+        let start = LOG.len();
         // The load is overtaken by the end of the view.
         view.load(message("<p>never shown</p>", Images::Blocked));
+        start
     });
     driver.check(
         "the web view is freed with the last handle",
