@@ -100,6 +100,7 @@ pub fn run() -> Result<(), StartError> {
     let places = Places::new(WindowStates::new(profile.own_data.clone(), writer.clone()));
     let main_place = kisa_ui::host::Host::last_place(&places, Placed::Main);
     kisa_webview::set_rules_directory(file(MESSAGE_RULES));
+    kisa_webview::make_room_for_messages();
 
     let shared_mailbox = profile.shared_mailbox.clone();
     let is_demo = profile.demo.is_some();

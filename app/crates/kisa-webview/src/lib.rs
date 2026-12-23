@@ -78,6 +78,12 @@ pub fn set_main_thread(
     main_thread::set(run);
 }
 
+/// Makes sure that Rune's windows can hold messages. Call it before the app opens its first one.
+pub fn make_room_for_messages() {
+    #[cfg(windows)]
+    windows::make_room_for_pages();
+}
+
 /// Gets ready for messages of this look, so that the first need not wait for the rule lists or for
 /// WebKit. Call it on the main thread once the app runs. It does nothing in a headless run.
 pub fn prepare(appearance: Appearance) {

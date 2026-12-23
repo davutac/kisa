@@ -2,6 +2,7 @@
 
 mod browser;
 mod picture;
+mod software;
 mod view;
 mod waiting;
 
@@ -26,6 +27,10 @@ thread_local! {
 /// WebView2 wants a folder, though nothing about a message is written there.
 pub(crate) fn set_rules_directory(directory: std::path::PathBuf) {
     browser::set_folder(directory);
+}
+
+pub(crate) fn make_room_for_pages() {
+    software::make_room_for_pages();
 }
 
 pub(crate) fn start() {

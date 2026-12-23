@@ -355,6 +355,18 @@ fn heights(driver: &mut Driver) {
             LOG.since(start),
         ),
     );
+    if narrow.is_none() {
+        // Without frames a page never hears of its new width.
+        let page = driver.eval(
+            "const drawn = await Promise.race([
+                 new Promise((done) => requestAnimationFrame(() => done(true))),
+                 new Promise((done) => setTimeout(() => done(false), 1000)),
+             ]);
+             return `${window.innerWidth} wide, ${document.visibilityState}, drawn: ${drawn}`;",
+        );
+        driver.note(format!("the page: {page:?}"));
+    }
+
     let start = LOG.len();
     driver.main(|state, _| state.narrow = false);
     let back = LOG.wait(start, |event| match event {
