@@ -61,6 +61,28 @@ pub fn open_in_place(path: &Path) -> io::Result<File> {
     options.open(path)
 }
 
+/// Whether two paths lead to one file: spelled differently, through a link, or as a second name of it.
+///
+/// Neither is opened where that can be helped. One of them may be the open database, and on Unix
+/// closing any other handle to that lets go of `SQLite`'s locks on it.
+pub fn is_same_file(one: &Path, other: &Path) -> io::Result<bool> {
+    Ok(numbers_at(one)? == numbers_at(other)?)
+}
+
+#[cfg(unix)]
+fn numbers_at(path: &Path) -> io::Result<(u64, u64)> {
+    use std::os::unix::fs::MetadataExt;
+
+    let metadata = fs::metadata(path)?;
+
+    Ok((metadata.dev(), metadata.ino()))
+}
+
+#[cfg(windows)]
+fn numbers_at(path: &Path) -> io::Result<(u64, u64)> {
+    numbers(&File::open(path)?)
+}
+
 /// Which file on which volume, whatever its name.
 ///
 /// The Electron app kept both as JavaScript numbers, which round what is above 2^53, as the ids on

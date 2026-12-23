@@ -12,6 +12,7 @@ workspace = true
 [dependencies]
 kisa-contracts.workspace = true
 kisa-db.workspace = true
+kisa-files.workspace = true
 kisa-secrets.workspace = true
 jiff.workspace = true
 serde.workspace = true

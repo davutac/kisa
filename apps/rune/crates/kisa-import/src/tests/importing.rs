@@ -163,13 +163,18 @@ async fn attaches_dropped_files_without_returning_their_paths() {
 #[tokio::test]
 async fn refuses_the_current_database_however_it_is_named() {
     let profile = Profile::new();
-    let link = profile.path("link.sqlite");
+    let twin = profile.path("twin.sqlite");
+    fs::hard_link(&profile.database, &twin).unwrap();
+    let mut names = vec![profile.database.clone(), twin];
+    // On Windows only an administrator may make one.
     #[cfg(unix)]
-    std::os::unix::fs::symlink(&profile.database, &link).unwrap();
-    #[cfg(not(unix))]
-    fs::hard_link(&profile.database, &link).unwrap();
+    {
+        let link = profile.path("link.sqlite");
+        std::os::unix::fs::symlink(&profile.database, &link).unwrap();
+        names.push(link);
+    }
 
-    for path in [profile.database.clone(), link] {
+    for path in names {
         let import = profile.setup(&Arc::default()).build();
         let session = profile.choose_files(&import).await;
         let kind = ImportFileKind::Database;

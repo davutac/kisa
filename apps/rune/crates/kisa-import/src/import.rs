@@ -605,10 +605,6 @@ fn is_expected(path: &Path, kind: ImportFileKind) -> bool {
 
 /// However the two are written: the current database is open and cannot replace itself.
 fn is_same_file(chosen: &Path, current: &Path) -> io::Result<bool> {
-    match current.canonicalize() {
-        Ok(current) => Ok(chosen.canonicalize()? == current),
-        // Nothing there to be the same as.
-        Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(false),
-        Err(error) => Err(error),
-    }
+    // Without one there is nothing to be the same as.
+    Ok(current.try_exists()? && kisa_files::is_same_file(chosen, current)?)
 }
