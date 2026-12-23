@@ -98,8 +98,8 @@ fn network(driver: &mut Driver, plain_rules: PathBuf) {
         });
     }
 
-    // Its programs may have to start first.
-    let deadline = Instant::now() + Duration::from_secs(30);
+    // Its programs may have to start first, which took WebView2 45 seconds on a new machine.
+    let deadline = Instant::now() + Duration::from_secs(120);
 
     while control.kinds().is_empty() && Instant::now() < deadline {
         std::thread::sleep(Duration::from_millis(50));
