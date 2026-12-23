@@ -186,8 +186,8 @@ view's own process is the boundary that hostile content meets.
 Rune is pinned to one revision in `Cargo.toml`. Look again at these when moving it:
 
 - **Windows without a graphics card.** Rune paints there without a place for a page, so messages
-  would stay blank. `kisa-webview` tells it to draw as elsewhere, with `RUNE_CPU_FIRST` and
-  `WGPU_DX12_PRESENTATION_SYSTEM`, and asks `rune::gpu::pick`, which Rune does not document.
+  would stay blank. `kisa-webview` makes it draw as elsewhere by naming Windows' own renderer in
+  `WGPU_ADAPTER_NAME`, and asks `rune::gpu::pick`, which Rune does not document.
 - `[profile.dev.package.rune-runtime-a11y]` turns off a check that stops debug builds.
 - `selection_for` in `kisa-kit/src/theme.rs`: Rune always gives the system scheme's selection colour.
 - `name_plus_key` in `kisa-app/src/menu.rs`: Rune names menu keys by their place on a US keyboard.
