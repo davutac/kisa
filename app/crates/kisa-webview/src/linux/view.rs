@@ -211,12 +211,16 @@ impl View {
 
         match answer {
             Answer::Strip(strip) => self.draw(strip),
-            Answer::Report(Report::Drawn { view }) => self.send(Order::Next { view }),
+            Answer::Report(Report::Drawn { view }) => {
+                self.send(Order::Next { view });
+                self.check_drawn();
+            }
             Answer::Report(Report::Shown { load, .. }) => {
                 self.state.showing.set(load == self.state.load.get());
             }
             Answer::Report(Report::Said { message, .. }) => {
                 looks_different = hosted::hear(self, &message);
+                self.check_drawn();
             }
             Answer::Report(Report::Result { call, value, .. }) => {
                 let waiting = self.calls.borrow_mut().remove(&call);
@@ -257,6 +261,23 @@ impl View {
                 .pixels
                 .set_shared(strip.width, strip.height, Arc::clone(&bytes));
             piece.drawn = Some((strip.width, bytes));
+        }
+    }
+
+    /// Says so once every strip of the message at its height has come.
+    fn check_drawn(&self) {
+        let is_placed = self
+            .state
+            .awaits_drawing()
+            .is_some_and(|wanted| (self.height.get() - wanted).abs() < 1.0);
+
+        let is_whole = {
+            let strips = self.strips.borrow();
+            !strips.is_empty() && strips.values().all(|piece| piece.drawn.is_some())
+        };
+
+        if is_placed && is_whole {
+            self.state.drawn();
         }
     }
 

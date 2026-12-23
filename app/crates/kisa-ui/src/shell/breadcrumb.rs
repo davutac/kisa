@@ -67,12 +67,16 @@ pub fn breadcrumb(ui: &Ui, look: Look, cx: &mut Cx<Ui>) -> El {
             part
         });
     }
-    let thread = ui.main().reader.as_ref().and_then(|reader| reader.thread());
-    if let Some(thread) = thread {
-        let subject = if thread.subject.is_empty() {
+    let subject = ui
+        .main()
+        .reader
+        .as_ref()
+        .and_then(|reader| reader.subject());
+    if let Some(subject) = subject {
+        let subject = if subject.is_empty() {
             "(No subject)".to_owned()
         } else {
-            thread.subject.clone()
+            subject.to_owned()
         };
         parts.push(slash(look));
         parts.push(here(look, subject, true).shrink());

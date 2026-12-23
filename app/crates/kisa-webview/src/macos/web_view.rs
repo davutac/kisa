@@ -11,11 +11,11 @@ use objc2_app_kit::{
     NSEvent, NSEventModifierFlags, NSEventPhase, NSMenu, NSMenuItem,
     NSUserInterfaceItemIdentification, NSView,
 };
-use objc2_core_foundation::CGRect;
+use objc2_core_foundation::{CGRect, CGSize};
 use objc2_foundation::{NSString, ns_string};
 use objc2_web_kit::{WKWebView, WKWebViewConfiguration};
 
-use super::page;
+use super::page::{self, await_drawing};
 use crate::event::Event;
 use crate::keys::{Key, PageFocus, stays_in_page};
 use crate::scroll::{Gesture, Phase, Target};
@@ -85,6 +85,20 @@ define_class!(
                 // SAFETY: as in `key_down`.
                 _ => unsafe { msg_send![super(self), keyUp: event] },
             }
+        }
+
+        #[unsafe(method(setFrameSize:))]
+        fn set_frame_size(&self, size: CGSize) {
+            // SAFETY: as in `key_down`.
+            let () = unsafe { msg_send![super(self), setFrameSize: size] };
+            await_drawing(self, &self.ivars().state);
+        }
+
+        #[unsafe(method(viewDidMoveToWindow))]
+        fn moved_to_window(&self) {
+            // SAFETY: as in `key_down`.
+            let () = unsafe { msg_send![super(self), viewDidMoveToWindow] };
+            await_drawing(self, &self.ivars().state);
         }
 
         // Both sides track modifiers: the page for selection, Rune for shortcuts.

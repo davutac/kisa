@@ -99,6 +99,7 @@ impl MessageView {
                 width: self.inner.width,
             });
             emit(Event::Ready);
+            emit(Event::Drawn);
         } else {
             emit(Event::Failed(crate::Failure::Unsupported));
         }

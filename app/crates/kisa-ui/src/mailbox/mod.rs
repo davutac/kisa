@@ -135,6 +135,12 @@ pub fn open(ui: &mut Ui, key: ThreadKey, place: Where, tx: &mut Tx) {
     );
 }
 
+/// A conversation as the list has it, if it does.
+pub(crate) fn listed(ui: &Ui, key: &ThreadKey) -> Option<Rc<ThreadSummary>> {
+    let row = ui.main().mailbox.list.get(key)?;
+    Some(Rc::clone(&row.thread))
+}
+
 // ---------------------------------------------------------------- What the list holds
 
 /// The list is about to hold something else: another scope, place or filter. Nothing of the old list

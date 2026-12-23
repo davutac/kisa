@@ -3,7 +3,7 @@
 use super::attachments::attachments;
 use super::bodies::{self, BodyId, Part};
 use super::body_view::body;
-use super::conversation::Step;
+use super::conversation::{FOLD, FOLDED, Step};
 use super::images_notice::images_notice;
 use super::participants::participants;
 use super::quotes::quotes;
@@ -12,17 +12,23 @@ use crate::ui::Ui;
 use crate::windows::{TITLEBAR_HEIGHT, WindowId};
 use kisa_contracts::{MessageId, ThreadMessage};
 use kisa_kit::icons::lucide::CHEVRON_DOWN;
-use kisa_kit::island::shown;
-use kisa_kit::motion::secs;
+use kisa_kit::island::{shown, still};
+use kisa_kit::motion::{TW, secs};
 use kisa_kit::paint::{corners_over, radius};
 use kisa_kit::theme::pct;
 use kisa_kit::{Look, font};
-use rune::{Color, Current, Cursor, El, PointerButton, PointerEvent, Tx, col, el, icon, row, text};
+use rune::{
+    Anim, Color, Current, Cursor, El, PointerButton, PointerEvent, Transition, Tx, col, el, icon,
+    row, text,
+};
 
 /// How far under the top of the page a message comes to stand when the keyboard goes to it, clear of
 /// the labels that stay there.
 const MARGIN: f32 = 80.0;
 const EDGE: Option<f32> = Some(0.0);
+/// The page's margins beside the messages, and a message's own.
+pub const SIDE: f32 = 16.0;
+pub const INSET: f32 = 16.0;
 
 /// The button that covers a message's header.
 fn header_key(id: &MessageId) -> String {
@@ -42,6 +48,7 @@ pub fn message(ui: &Ui, win: WindowId, look: Look, message: &ThreadMessage, is_l
         .as_ref()
         .is_none_or(|thread| thread.messages.len() < 2);
     let is_expanded = reader.conversation.is_expanded(&message.id);
+    let is_unfolded = reader.conversation.is_unfolded(&message.id);
     let is_selected = reader.conversation.is_selected(&message.id);
 
     // A bar down the selected message's edge, through its header and body, marks what a reply or
@@ -63,18 +70,38 @@ pub fn message(ui: &Ui, win: WindowId, look: Look, message: &ThreadMessage, is_l
         let radii = [0.0, 0.0, radius::XL, radius::XL];
         corners_over(radii, look.theme.background).key("corners")
     });
+    let slide = if reader.conversation.is_at_once(&message.id) {
+        Anim::INSTANT
+    } else {
+        look.motion.css_safe(FOLD.as_secs_f32(), TW)
+    };
+    let panel = is_unfolded.then(|| panel(ui, win, look, message, is_selected));
     col()
         .key(article_key(&message.id))
         .role("article")
         .w_full()
         .items_stretch()
-        .gap(1.0)
         .clip_x()
         .clip_y()
         .child(header(ui, win, look, message, is_expanded, is_selected))
-        .children(is_expanded.then(|| panel(ui, win, look, message, is_selected)))
+        .child(fold(is_expanded, slide, panel))
         .children(bar)
         .children(round)
+}
+
+/// The place under a header, which slides open and shut. It is there with nothing in it too, or it
+/// would have nothing to open from. What is in it stays whole and is cut off: a web view can only be
+/// moved and cut, not faded.
+fn fold(is_open: bool, slide: Anim, panel: Option<El>) -> El {
+    let place = col()
+        .key("fold")
+        .w_full()
+        .items_stretch()
+        .animated_changes()
+        .transition(Transition::none())
+        .animated_height_auto(is_open, slide)
+        .children(panel.map(still));
+    if is_open { place } else { place.inert() }
 }
 
 fn header(
@@ -119,7 +146,7 @@ fn header(
         .expanded(is_expanded)
         .on_press(move |ui: &mut Ui, tx: &mut Tx| {
             ui.reader_mut(win).conversation.toggle(&id);
-            bodies::sync(ui, win, tx);
+            folded(ui, win, tx);
         })
         .build();
 
@@ -167,7 +194,7 @@ fn header(
                 .min_w(0.0)
                 .items_start()
                 .gap(12.0)
-                .px(16.0)
+                .px(INSET)
                 .py(12.0)
                 .child(participants(ui, win, look, message, picture))
                 .child(when),
@@ -197,6 +224,7 @@ fn panel(ui: &Ui, win: WindowId, look: Look, message: &ThreadMessage, is_selecte
         .w_full()
         .items_stretch()
         .gap(1.0)
+        .pt(1.0)
         // A press anywhere in an open message selects it, as its header does, without opening or
         // closing it. Presses inside a web view arrive as its own event.
         .on_any_press(
@@ -215,12 +243,35 @@ fn panel(ui: &Ui, win: WindowId, look: Look, message: &ThreadMessage, is_selecte
         .children(attachments(ui, win, look, message))
 }
 
-// ---------------------------------------------------------------- Going to a message
+// ---------------------------------------------------------------- Folding, and going to a message
 
-/// Expands and selects a message, gives it the keyboard and brings it to the top.
+/// To be called after messages were expanded or collapsed. What was collapsed keeps its web view
+/// until it has slid shut.
+fn folded(ui: &mut Ui, win: WindowId, tx: &mut Tx) {
+    bodies::sync(ui, win, tx);
+    let Some(change) = ui.reader(win).and_then(|it| it.conversation.closing()) else {
+        return;
+    };
+    let opening = ui.reader_mut(win).opening;
+    ui.after(win, FOLDED, move |ui, tx| {
+        let reader = ui.reader_mut(win);
+        if reader.opening == opening && reader.conversation.closed(change) {
+            bodies::sync(ui, win, tx);
+        } else {
+            tx.live_only();
+        }
+    });
+}
+
+/// Expands and selects a message, gives it the keyboard and brings it to the top. It is open at
+/// once: the page jumps to it, and must be long enough for that.
 pub fn go_to(ui: &mut Ui, win: WindowId, id: &MessageId, tx: &mut Tx) {
     ui.reader_mut(win).conversation.open(id);
-    bodies::sync(ui, win, tx);
+    bring_to_top(ui, win, id, tx);
+}
+
+fn bring_to_top(ui: &mut Ui, win: WindowId, id: &MessageId, tx: &mut Tx) {
+    folded(ui, win, tx);
     bodies::release_focus(ui, win);
     tx.focus_when_shown(header_key(id), true);
     tx.scroll_key_to(article_key(id), MARGIN);
@@ -240,12 +291,12 @@ pub fn toggle_selected(ui: &mut Ui, win: WindowId, tx: &mut Tx) {
     let Some(id) = conversation.selected().cloned() else {
         return;
     };
-    if !conversation.is_expanded(&id) {
-        go_to(ui, win, &id, tx);
+    conversation.toggle(&id);
+    if conversation.is_expanded(&id) {
+        bring_to_top(ui, win, &id, tx);
         return;
     }
-    conversation.toggle(&id);
-    bodies::sync(ui, win, tx);
+    folded(ui, win, tx);
     focus_selected(ui, win, tx);
 }
 
@@ -253,7 +304,7 @@ pub fn toggle_all(ui: &mut Ui, win: WindowId, tx: &mut Tx) {
     let reader = ui.reader_mut(win);
     let ids = reader.message_ids();
     reader.conversation.toggle_all(&ids);
-    bodies::sync(ui, win, tx);
+    folded(ui, win, tx);
     focus_selected(ui, win, tx);
 }
 

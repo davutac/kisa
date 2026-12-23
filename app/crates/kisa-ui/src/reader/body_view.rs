@@ -3,15 +3,19 @@
 
 use super::bodies::{self, Body, BodyId, Part};
 use super::icon_button::{IconButton, icon_button};
+use super::skeleton;
 use crate::hotkeys::{self, Command};
 use crate::ui::Ui;
 use crate::windows::WindowId;
 use kisa_contracts::ThreadMessage;
 use kisa_html::{BodyContent, TEXT_MESSAGE_LAYOUT};
 use kisa_kit::icons::lucide::{COPY, MOON, SUN};
+use kisa_kit::island::still;
+use kisa_kit::motion::TW;
 use kisa_kit::theme::pct;
 use kisa_kit::{Look, font};
-use rune::{Color, El, Icon, Tx, col, el, text};
+use kisa_webview::MIN_HEIGHT;
+use rune::{Anim, Color, El, Icon, Live, Transition, Tx, col, el, text};
 
 /// How far outside the visible part of the page a message is still drawn. WebKit is what makes
 /// scrolling dear, and it need not follow a message nobody sees.
@@ -32,20 +36,19 @@ pub fn body(
     };
     let bodies = &reader.bodies;
     let shown = bodies.body(id);
+    let is_loading = bodies.is_loading(id);
+    let near = bodies.is_near(id);
+    let is_opening = reader.conversation.is_opening(&message.id);
+    let (place, is_moving) = bodies.place(id, room(ui, win, id), is_opening);
+    let waits_in = place.get();
     let content = match bodies.parts(&message.id) {
         // Read beside the thread that draws. It takes a moment only for the longest.
-        None => filler(bodies.height(id)),
+        None => web_place(win, look, id, (place, is_moving), None),
         Some(parts) if parts.is_html(id.part) && !bodies.has_failed(id) => {
-            let height = bodies.height(id);
-            let near = bodies.is_near(id);
-            web_view(
-                win,
-                look,
-                id,
-                height,
-                ui.prefs.zoom(),
-                shown.filter(|_| near),
-            )
+            let page = shown
+                .filter(|_| near)
+                .map(|body| page(look, body, bodies.height(id), ui.prefs.zoom()));
+            web_place(win, look, id, (place, is_moving), page)
         }
         Some(_) => {
             let fallback = match id.part {
@@ -64,63 +67,93 @@ pub fn body(
         }
     };
     let corner = corner(ui, win, look, id, shown, takes_keys);
+    // Over the message and its buttons, and gone when they can be seen. The place of a message nobody
+    // sees stays empty: a skeleton breathes, which is work for every frame.
+    let cover = (is_loading && bodies.may_be_near(id)).then(|| {
+        // As high as the message will be, since its place grows while this fades. The rest is cut off.
+        let height = waits_in.max(bodies.height(id));
+        let lines = skeleton::body(look, height).fill(look.theme.card);
+        skeleton::cover(look, "loading", lines).h(height)
+    });
     col()
         .key(id.key())
         .w_full()
         .items_stretch()
         .fill(look.theme.card)
+        .clip_y()
         .child(content)
         .children(corner)
+        .children(cover)
 }
 
-fn filler(height: f32) -> El {
-    el().w_full().h(height)
+/// How much room a message is given before its height is known. The last one gets what is left of the
+/// window, so that what follows it does not come into view only to be pushed out again.
+fn room(ui: &Ui, win: WindowId, id: &BodyId) -> f32 {
+    let Some(reader) = ui.reader(win) else {
+        return MIN_HEIGHT;
+    };
+    let messages = reader.thread.as_ref().map_or(&[][..], |t| &t.messages);
+    if id.part != Part::Own || messages.last().is_none_or(|last| last.id != id.message) {
+        return MIN_HEIGHT;
+    }
+    skeleton::room(win, messages.len())
 }
 
-/// The place of a web view. It is always as high as the message, whether or not the view is in it, so
-/// that nothing moves as views come and go.
-fn web_view(
+/// What the web view shows, as high as the message is.
+fn page(look: Look, body: &Body, height: f32, zoom: f32) -> El {
+    // Its picture, under a dialog that blurs what is behind it.
+    if let Some(picture) = &body.picture {
+        let [left, top, ..] = picture.rect();
+        return el()
+            .w_full()
+            .h(height)
+            .child(picture.element().absolute(left, top));
+    }
+    body.view().set_zoom(zoom);
+    body.view().set_backdrop(look.theme.card);
+    body.view().element(height)
+}
+
+/// The place of a web view. It is as high as the message whether or not the view is in it, so that
+/// nothing moves as views come and go.
+fn web_place(
     win: WindowId,
     look: Look,
     id: &BodyId,
-    height: f32,
-    zoom: f32,
-    shown: Option<&Body>,
+    (height, is_moving): (Live<f32>, bool),
+    page: Option<El>,
 ) -> El {
-    let content = match shown {
-        // Its picture, under a dialog that blurs what is behind it.
-        Some(body) => match &body.picture {
-            Some(picture) => {
-                let [left, top, ..] = picture.rect();
-                el().w_full()
-                    .h(height)
-                    .child(picture.element().absolute(left, top))
-            }
-            None => {
-                body.view().set_zoom(zoom);
-                body.view().set_backdrop(look.theme.card);
-                body.view().element(height)
-            }
-        },
-        None => filler(height),
+    let curve = if is_moving {
+        look.motion.css_safe(bodies::REVEAL, TW)
+    } else {
+        Anim::INSTANT
     };
+    let window = rune::memo::window_height().unwrap_or(0.0);
     let id = id.clone();
     col()
         .w_full()
-        .h(height)
+        // Only its height moves. Rune would fade it in too, and hides a web view in what fades.
+        .animated_changes()
+        .transition(Transition::none())
+        .live_height(height.smooth_with(curve))
+        .clip_y()
         .items_stretch()
         .role("group")
         .label("Email message content")
         .on_layout_tx(move |ui: &mut Ui, [_, top, _, height], tx| {
             let is_near = ui.reader(win).is_some_and(|reader| {
-                let [_, from, _, visible] = reader.viewport;
-                visible > 0.0 && top < from + visible + NEAR && top + height > from - NEAR
+                // The page is laid out after what is in it, so the first time the window stands in.
+                let (from, visible) = match reader.viewport {
+                    [_, from, _, visible] if visible > 0.0 => (from, visible),
+                    _ => (0.0, window),
+                };
+                top < from + visible + NEAR && top + height > from - NEAR
             });
             if !bodies::near_changed(ui, win, &id, is_near, tx) {
                 tx.live_only();
             }
         })
-        .child(content)
+        .children(page.map(still))
 }
 
 /// Text as the sender wrote it, line breaks and all. Nothing in it is markup.
@@ -133,7 +166,7 @@ fn plain(look: Look, words: &str) -> El {
         .wrap_anywhere()
         .selectable(true)
         .w_full()
-        .min_h(kisa_webview::MIN_HEIGHT)
+        .min_h(MIN_HEIGHT)
         .padding(16.0)
         .pr(48.0)
 }

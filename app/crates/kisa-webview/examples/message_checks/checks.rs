@@ -1092,10 +1092,48 @@ fn reopened(driver: &mut Driver, body: &str) {
     });
 }
 
+/// What covers a message goes when this is reported, so it must not come before the message is there.
+fn drawn(driver: &mut Driver, body: &str) {
+    let drawings = |start| {
+        let events = LOG.since(start);
+        events.iter().filter(|it| **it == Event::Drawn).count()
+    };
+    driver.main(|state, _| state.height = kisa_webview::MIN_HEIGHT);
+    let start = LOG.len();
+    let document = message(body, Images::Blocked);
+    driver.main(move |state, _| state.view.as_ref().expect("a view").load(document));
+    LOG.wait(start, |event| (*event == Event::Ready).then_some(()));
+    std::thread::sleep(Duration::from_millis(300));
+    driver.check(
+        "a message without its height does not count as drawn",
+        drawings(start) == 0,
+        LOG.since(start),
+    );
+
+    driver.settle(start);
+    let is_drawn = LOG.wait(start, |event| (*event == Event::Drawn).then_some(()));
+    #[cfg(windows)]
+    {
+        let (x, y) = inside(driver, 300.0, 50.0);
+        let [red, green, blue] = driver.main(move |_, _| native::colour(x, y));
+        driver.check(
+            "a message that says it is drawn is on the screen",
+            red > 200 && green < 60 && blue < 60,
+            [red, green, blue],
+        );
+    }
+    std::thread::sleep(Duration::from_millis(300));
+    driver.check(
+        "a message says once that it is drawn",
+        is_drawn.is_some() && drawings(start) == 1,
+        LOG.since(start),
+    );
+}
+
 fn pictures_and_layers(driver: &mut Driver, folder: Option<PathBuf>) {
     let body = r#"<div style="height: 100px; background: rgb(255, 0, 0)"></div>
 <div style="height: 100px"></div><div style="height: 1000px; background: rgb(0, 0, 255)"></div>"#;
-    driver.load(message(body, Images::Blocked));
+    drawn(driver, body);
     let save = |driver: &Driver, name: &'static str| {
         if let Some(folder) = &folder {
             let file = folder.join(name);

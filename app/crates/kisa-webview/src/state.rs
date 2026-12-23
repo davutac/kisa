@@ -34,6 +34,10 @@ pub(crate) struct State {
     pub focus: Cell<PageFocus>,
     pub has_selection: Cell<bool>,
     pub reach: Cell<Reach>,
+    /// The height last reported, as Kisa was told it.
+    height: Cell<f32>,
+    is_ready: Cell<bool>,
+    is_drawn: Cell<bool>,
 }
 
 impl State {
@@ -49,6 +53,9 @@ impl State {
             focus: Cell::new(PageFocus::Text),
             has_selection: Cell::new(false),
             reach: Cell::new(Reach::default()),
+            height: Cell::new(0.0),
+            is_ready: Cell::new(false),
+            is_drawn: Cell::new(false),
         })
     }
 
@@ -86,6 +93,8 @@ impl State {
         self.showing.set(false);
         self.focus.set(PageFocus::Text);
         self.reach.set(Reach::default());
+        self.is_ready.set(false);
+        self.is_drawn.set(false);
 
         if self.has_selection.replace(false) {
             self.emit(Event::SelectionChanged(false));
@@ -153,7 +162,10 @@ impl State {
                     self.emit(Event::Failed(Failure::Script(name)));
                 }
             }
-            ("ready", []) => self.emit(Event::Ready),
+            ("ready", []) => {
+                self.is_ready.set(true);
+                self.emit(Event::Ready);
+            }
             _ => {}
         }
     }
@@ -165,10 +177,25 @@ impl State {
         }
 
         // Both are in the document's own pixels, which are Rune's points under the same zoom.
+        let height = crate::view::frame_height(height);
+        self.height.set(height);
         self.emit(Event::HeightChanged {
-            height: crate::view::frame_height(height),
+            height,
             width: width.round() as f32,
         });
+    }
+
+    /// How high the message has to stand before it can be called drawn. `None` when it is not ready
+    /// for that, or has been already.
+    pub fn awaits_drawing(&self) -> Option<f32> {
+        (self.is_ready.get() && !self.is_drawn.get()).then(|| self.height.get())
+    }
+
+    pub fn drawn(&self) {
+        if self.awaits_drawing().is_some() {
+            self.is_drawn.set(true);
+            self.emit(Event::Drawn);
+        }
     }
 
     fn script_name(&self, name: &str) -> Option<&'static str> {

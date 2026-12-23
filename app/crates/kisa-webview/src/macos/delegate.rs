@@ -119,6 +119,10 @@ define_class!(
 
             if let Some(message) = values::from_message(&body) {
                 self.ivars().state.receive(&message);
+
+                if let Some(web) = self.ivars().web.borrow().load() {
+                    page::await_drawing(&web, &self.ivars().state);
+                }
             }
         }
     }

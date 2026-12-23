@@ -9,6 +9,7 @@
 //! - [`conversation`]: which messages are expanded, and which one is selected
 //! - [`bodies`]: the web views, what they show and whether images load
 //! - [`commands`]: what the buttons and keys do
+//! - [`skeleton`]: what stands there while it loads
 //! - [`view`], [`header`], [`message`] and the rest: how it looks
 //!
 //! ## Messages are native views
@@ -36,6 +37,7 @@ mod participants;
 mod quotes;
 #[cfg(feature = "scenes")]
 pub(crate) mod scenes;
+mod skeleton;
 #[cfg(test)]
 mod tests;
 mod view;
@@ -48,17 +50,22 @@ use crate::preview::classic_bar::ClassicBar;
 use crate::ui::Ui;
 use crate::windows::{self, MAIN, WindowId};
 use crate::{mailbox, reply};
-use kisa_contracts::{AccountId, MailThread, MessageId, ThreadId, ThreadKey, ThreadListChange};
+use kisa_contracts::{
+    AccountId, MailThread, MessageId, ThreadId, ThreadKey, ThreadListChange, ThreadSummary,
+};
 use kisa_kit::Look;
 use kisa_kit::scroll_fade::EdgeFades;
 use kisa_kit::ui::scroll_area::ScrollBar;
 use rune::{Cx, El, Image, Tx};
 use std::collections::HashMap;
+use std::rc::Rc;
 
 pub struct State {
     key: ThreadKey,
     /// `None` until it is loaded.
     pub(crate) thread: Option<MailThread>,
+    /// What the list it was opened from knows of it, until then.
+    pub(crate) glimpse: Option<Rc<ThreadSummary>>,
     pub reply: reply::State,
     is_covered: bool,
     /// Tells this conversation from the same one opened again. Answers for another are dropped.
@@ -84,6 +91,7 @@ impl State {
         Self {
             key,
             thread: None,
+            glimpse: None,
             reply: reply::State::default(),
             is_covered: false,
             opening: bodies::next_number(),
@@ -115,6 +123,12 @@ impl State {
         &self.key
     }
 
+    /// What it is about, as soon as that is known.
+    pub fn subject(&self) -> Option<&str> {
+        let loaded = self.thread.as_ref().map(|thread| &*thread.subject);
+        loaded.or_else(|| Some(&*self.glimpse.as_ref()?.subject))
+    }
+
     /// The conversation as the engine sent it. For its labels and places ask
     /// `ui.data.pending.open_thread`, which lays the changes under way over them.
     pub fn thread(&self) -> Option<&MailThread> {
@@ -143,7 +157,9 @@ pub(crate) fn open(ui: &mut Ui, key: ThreadKey, tx: &mut Tx) {
     if ui.main().reader.is_some() {
         closing(ui, MAIN, tx);
     }
-    ui.main_mut().reader = Some(Box::new(State::new(key)));
+    let mut state = State::new(key);
+    state.glimpse = mailbox::listed(ui, &state.key);
+    ui.main_mut().reader = Some(Box::new(state));
     opened(ui, MAIN, tx);
 }
 

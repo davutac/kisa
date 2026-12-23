@@ -33,6 +33,9 @@ pub enum Event {
     /// The message is parsed, its scripts have run and its height is known. Images may still be on
     /// their way.
     Ready,
+    /// The message stands in the window as it was reported, at its height: what covered its place
+    /// until now can go. Once for every document, after [`Ready`](Self::Ready).
+    Drawn,
     /// The height the message needs at this width, in Rune's points under the zoom the view
     /// was given. At least
     /// [`MIN_HEIGHT`](crate::MIN_HEIGHT).

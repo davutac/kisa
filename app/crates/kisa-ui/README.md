@@ -330,6 +330,25 @@ pub(crate) const SCENES: &[Scene] = &[Scene::new("scheduled-list", |ui, tx| {
 .scenario(Scenario::Populated)];
 ```
 
+## While a conversation loads
+
+`reader::skeleton` stands in for it: first for the whole page, until the engine
+has read it, then for each message, until its web view says `Event::Drawn`. It has
+the measures of what it stands for, so nothing jumps.
+
+A web view cannot fade in, because Rune hides it in anything that fades. So the
+skeleton lies over the message, opaque, and is what fades out. Both changes come
+from an answer and not from a press, which is why they call `tx.animated()`: Rune
+lands such changes at once otherwise. That call also lets everything new under an
+`animated_changes()` fade in on Rune's default, so what must not says
+`.transition(Transition::none())`.
+
+A message slides open and shut the same way: whole, and cut off by the place it is
+in (`message::fold`). One that was collapsed is off `is_expanded` at once but stays
+`is_unfolded` until it has slid shut, and only then does its web view rest. Going to
+a message with the keyboard opens it without sliding, because the page jumps there
+and has to be long enough for that.
+
 ## Scenes
 
 A scene is a name and a function that brings a fresh `Ui` into a state, named
@@ -340,6 +359,9 @@ Each module lists its own in `scenes.rs`. They are how a screen is looked at wit
 cargo run -p kisa-ui --example kisa_ui_scenes -- \
     --snap out.png --scene inbox --size 900x670 --scale 2 --theme dark --settle
 ```
+
+`--settle` does not wait for a fade. For a conversation that has loaded, use
+`--frames 60` in its place, or the picture shows the skeleton.
 
 `--tree` prints the boxes. Scenes use the System theme so that `--theme` decides;
 the app's own default is Dark. A web view never appears in a headless picture; the

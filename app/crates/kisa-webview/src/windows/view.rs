@@ -364,9 +364,26 @@ impl View {
             // Another size or another visual asks for itself.
             if view.shape.get() == Some(shape) && view.bound.get() == bound {
                 view.drawn.set([shape.width, shape.height]);
+                view.check_drawn();
                 deliver(view.number, |_, _| {});
             }
         });
+    }
+
+    /// Says so once the page has drawn the message at its height.
+    fn check_drawn(&self) {
+        let Some(wanted) = self.state.awaits_drawing() else {
+            return;
+        };
+        let is_placed = (self.height.get() - wanted).abs() < 1.0;
+        let is_whole = self
+            .shape
+            .get()
+            .is_some_and(|shape| self.drawn.get() == [shape.width, shape.height]);
+
+        if is_placed && is_whole && self.bound.get() == self.slot.dcomp_generation() {
+            self.state.drawn();
+        }
     }
 
     fn evaluate(&self, script: &str, act: impl FnOnce(&Self, Option<Value>) + 'static) {
@@ -626,6 +643,7 @@ impl Owner for View {
             }
             _ => hosted::hear(self, &message),
         };
+        self.check_drawn();
 
         if looks_different {
             // The view is run again unless it is told otherwise.

@@ -367,6 +367,34 @@ fn draw_visible_part_only(web: &MessageWebView) {
     }
 }
 
+/// Asks WebKit to say when the message is on screen, if it is ready and has the height it wants. It
+/// draws in a process of its own, some frames after it was given a size.
+pub(super) fn await_drawing(web: &WKWebView, state: &Rc<State>) {
+    let height = web.frame().size.height;
+    let is_due = state
+        .awaits_drawing()
+        .is_some_and(|wanted| (height - f64::from(wanted * state.zoom.get())).abs() < 2.0);
+    if !is_due || web.window().is_none() {
+        return;
+    }
+
+    let (state, load) = (Rc::clone(state), state.load.get());
+    let handler = RcBlock::new(move |_: *mut NSImage, _: *mut NSError| {
+        if state.load.get() == load {
+            state.drawn();
+        }
+    });
+
+    // The picture is of no use. That it waits for the next drawing is.
+    // SAFETY: on the main thread, with a configuration made just now.
+    unsafe {
+        let configuration = WKSnapshotConfiguration::new(web.mtm());
+        configuration.setRect(CGRect::new(CGPoint::new(0.0, 0.0), CGSize::new(1.0, 1.0)));
+        configuration.setAfterScreenUpdates(true);
+        web.takeSnapshotWithConfiguration_completionHandler(Some(&configuration), &handler);
+    }
+}
+
 /// The new list goes in before the old one comes out, so there is no moment without one.
 fn install_rules(
     web: &MessageWebView,

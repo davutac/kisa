@@ -78,6 +78,10 @@ fn show(ui: &mut Ui, win: WindowId, opening: u64, reply: Reply<MailThread>, tx: 
     if reader.opening != opening {
         return;
     }
+    if reader.thread.is_none() {
+        // The skeleton fades.
+        tx.animated();
+    }
     match reply {
         Ok(thread) => {
             let ids: Vec<_> = thread.messages.iter().map(|m| m.id.clone()).collect();

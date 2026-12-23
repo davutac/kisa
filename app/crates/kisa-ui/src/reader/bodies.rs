@@ -28,16 +28,21 @@ use kisa_shared::sender_trust::can_apply_sender_trust;
 use kisa_webview::{
     Appearance, Area, Document, Event, Failure, Images, MIN_HEIGHT, MessageView, Script, Snapshot,
 };
-use rune::Tx;
-use std::cell::Cell;
+use rune::{Live, Tx};
+use std::cell::{Cell, RefCell};
 use std::collections::{HashMap, HashSet};
 use std::sync::atomic::{AtomicU64, Ordering};
+use std::time::{Duration, Instant};
 
 /// A message up to this many bytes is read on the thread that draws, in well under a millisecond, and
 /// so shows with the frame that opens it. A longer one is read beside it.
 const SHORT: usize = 32 * 1024;
 /// How many web views of collapsed messages a conversation keeps. Each may be a process of its own.
 const RESTING: usize = 4;
+/// How long a message that is ready may take to say that it is drawn. After that it is shown as it is.
+const DRAWING: Duration = Duration::from_millis(600);
+/// How long the place of a message takes from the height it waited in to its own.
+pub const REVEAL: f32 = 0.2;
 
 /// Numbers views and opened conversations, so that what still arrives for one that is gone finds
 /// nobody, even when the same conversation is open again.
@@ -159,6 +164,8 @@ pub struct Body {
     /// The page the message ended on, once the script that repairs its colours has said so.
     surface: Option<Surface>,
     is_ready: bool,
+    /// When its first document was on screen. What stood in its place goes then.
+    drawn_at: Option<Instant>,
     /// It is to be copied once it can be read.
     copy_when_ready: bool,
     pub picture: Option<Snapshot>,
@@ -189,24 +196,15 @@ impl Body {
 }
 
 /// How one body is shown, kept while its web view comes and goes.
+#[derive(Default)]
 struct Kept {
-    height: f32,
+    /// `None` until a web view has measured it.
+    height: Option<f32>,
     shows_own_colors: bool,
     /// The web view cannot show it, so its text stands there instead.
     failure: Option<Failure>,
     /// What it says then, if it came as HTML only.
     words: Option<String>,
-}
-
-impl Default for Kept {
-    fn default() -> Self {
-        Self {
-            height: MIN_HEIGHT,
-            shows_own_colors: false,
-            failure: None,
-            words: None,
-        }
-    }
 }
 
 #[derive(Default)]
@@ -216,7 +214,9 @@ pub struct Bodies {
     reading: HashSet<MessageId>,
     views: HashMap<BodyId, Body>,
     kept: HashMap<BodyId, Kept>,
-    near: HashSet<BodyId>,
+    places: RefCell<HashMap<BodyId, Live<f32>>>,
+    /// Whether each is near the visible part of the page, once it has been laid out there.
+    near: HashMap<BodyId, bool>,
     /// Messages whose images the reader asked for. For this one opening only.
     shown_images: HashSet<MessageId>,
     /// The quote open under a message.
@@ -252,7 +252,53 @@ impl Bodies {
         {
             return *height;
         }
-        self.kept.get(id).map_or(MIN_HEIGHT, |kept| kept.height)
+        self.known_height(id).unwrap_or(MIN_HEIGHT)
+    }
+
+    fn known_height(&self, id: &BodyId) -> Option<f32> {
+        self.kept.get(id)?.height
+    }
+
+    /// Whether there is nothing of it to see yet.
+    pub fn is_loading(&self, id: &BodyId) -> bool {
+        match self.parts(&id.message) {
+            None => true,
+            Some(parts) if parts.is_html(id.part) && !self.has_failed(id) => self
+                .views
+                .get(id)
+                .is_none_or(|body| body.drawn_at.is_none()),
+            Some(_) => false,
+        }
+    }
+
+    /// The height of its place in the page, and whether it moves there. While it loads that is `room`,
+    /// unless the message was open before. The place then moves to the height of the message once, and
+    /// follows it at once from there on.
+    ///
+    /// While the message slides open it takes its height as soon as that is known, unseen, so that
+    /// there is one movement and not two.
+    pub fn place(&self, id: &BodyId, room: f32, is_opening: bool) -> (Live<f32>, bool) {
+        let known = self.known_height(id);
+        let height = if !self.is_loading(id) {
+            Some(self.height(id))
+        } else if is_opening {
+            known
+        } else {
+            None
+        };
+        let mut places = self.places.borrow_mut();
+        let place = places
+            .entry(id.clone())
+            .or_insert_with(|| Live::new(known.unwrap_or(room)));
+        if let Some(height) = height {
+            place.set(height);
+        }
+        let is_revealed = self
+            .views
+            .get(id)
+            .and_then(|body| body.drawn_at)
+            .is_some_and(|at| at.elapsed().as_secs_f32() < REVEAL * 1.5);
+        (place.clone(), is_revealed && !is_opening)
     }
 
     pub fn has_failed(&self, id: &BodyId) -> bool {
@@ -284,7 +330,12 @@ impl Bodies {
     }
 
     pub fn is_near(&self, id: &BodyId) -> bool {
-        self.near.contains(id)
+        self.near.get(id) == Some(&true)
+    }
+
+    /// Whether it may be seen, as far as is known.
+    pub fn may_be_near(&self, id: &BodyId) -> bool {
+        self.near.get(id) != Some(&false)
     }
 
     pub fn is_forwarded_open(&self, id: &MessageId) -> bool {
@@ -363,7 +414,7 @@ fn wanted_of(ui: &Ui, win: WindowId, id: &BodyId) -> Option<Dress> {
     wanted(ui, win, message, id)
 }
 
-/// The bodies that belong on screen: of every expanded message its own and the quote open under it,
+/// The bodies that belong on screen: of every message that is not shut its own and the quote open under it,
 /// and the message being forwarded.
 fn on_screen(ui: &Ui, win: WindowId) -> Vec<(&ThreadMessage, BodyId)> {
     let Some(reader) = ui.reader(win) else {
@@ -375,7 +426,7 @@ fn on_screen(ui: &Ui, win: WindowId) -> Vec<(&ThreadMessage, BodyId)> {
     let mut shown = Vec::new();
     for message in &thread.messages {
         let id = &message.id;
-        if reader.conversation.is_expanded(id) {
+        if reader.conversation.is_unfolded(id) {
             shown.push((message, BodyId::new(id, Part::Own)));
             let quote = reader.bodies.open_quote(id);
             shown.extend(quote.map(|at| (message, BodyId::new(id, Part::Quote(at)))));
@@ -460,7 +511,8 @@ fn rest(ui: &mut Ui, win: WindowId, shown: &HashSet<BodyId>) {
             .collect()
     });
     let bodies = &mut ui.reader_mut(win).bodies;
-    bodies.near.retain(|id| shown.contains(id));
+    bodies.near.retain(|id, _| shown.contains(id));
+    bodies.places.get_mut().retain(|id, _| shown.contains(id));
     for id in outdated {
         bodies.views.remove(&id);
     }
@@ -593,6 +645,7 @@ fn load(ui: &mut Ui, win: WindowId, id: BodyId, dress: Dress, tx: &mut Tx) {
             colors: None,
             surface: None,
             is_ready: false,
+            drawn_at: None,
             copy_when_ready: false,
             picture: None,
             rests_since: None,
@@ -680,11 +733,17 @@ fn received(ui: &mut Ui, win: WindowId, id: &BodyId, number: u64, event: Event, 
     match event {
         Event::Ready => {
             body.is_ready = true;
-            if std::mem::take(&mut body.copy_when_ready) {
+            let copies = std::mem::take(&mut body.copy_when_ready);
+            if body.drawn_at.is_none() {
+                let of = id.clone();
+                ui.after(win, DRAWING, move |ui, tx| drawn(ui, win, &of, number, tx));
+            }
+            if copies {
                 copy(ui, win, id, tx);
             }
         }
-        Event::HeightChanged { height, .. } => bodies.keep(id).height = height,
+        Event::Drawn => drawn(ui, win, id, number, tx),
+        Event::HeightChanged { height, .. } => bodies.keep(id).height = Some(height),
         Event::LinkActivated(link) => open_link(link.as_str(), tx),
         // Rune does not see this press.
         Event::Pressed => {
@@ -713,6 +772,19 @@ fn received(ui: &mut Ui, win: WindowId, id: &BodyId, number: u64, event: Event, 
         | Event::SelectionChanged(_)
         | Event::Copied
         | Event::ScriptFinished { .. } => {}
+    }
+}
+
+/// The message is on screen, under what stands in its place until now.
+fn drawn(ui: &mut Ui, win: WindowId, id: &BodyId, number: u64, tx: &mut Tx) {
+    let body = ui.reader_mut(win).bodies.views.get_mut(id);
+    match body.filter(|body| body.number == number && body.drawn_at.is_none()) {
+        Some(body) => {
+            body.drawn_at = Some(Instant::now());
+            // What stood in its place fades, though nobody pressed anything.
+            tx.animated();
+        }
+        None => tx.live_only(),
     }
 }
 
@@ -752,16 +824,11 @@ pub fn width_changed(ui: &mut Ui, win: WindowId, width: f32, tx: &mut Tx) {
 /// A body has come near the visible part of the page, or left it. Answers whether that is new.
 pub fn near_changed(ui: &mut Ui, win: WindowId, id: &BodyId, is_near: bool, tx: &mut Tx) -> bool {
     let bodies = &mut ui.reader_mut(win).bodies;
-    if bodies.near.contains(id) == is_near {
+    if bodies.near.insert(id.clone(), is_near) == Some(is_near) {
         return false;
     }
-    if is_near {
-        bodies.near.insert(id.clone());
-        if !bodies.views.contains_key(id) {
-            sync(ui, win, tx);
-        }
-    } else {
-        bodies.near.remove(id);
+    if is_near && !bodies.views.contains_key(id) {
+        sync(ui, win, tx);
     }
     true
 }
@@ -856,7 +923,7 @@ pub fn cover(ui: &mut Ui, win: WindowId, is_covered: bool) {
     let bodies = &mut ui.reader_mut(win).bodies;
     for (id, body) in &mut bodies.views {
         body.picture = None;
-        if !is_covered || !bodies.near.contains(id) {
+        if !is_covered || bodies.near.get(id) != Some(&true) {
             continue;
         }
         let (post, id, number) = (post.clone(), id.clone(), body.number);

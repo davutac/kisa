@@ -1,8 +1,8 @@
 //! The conversation as a page: its states, the scroller and what stands in it.
 
-use super::message::message;
+use super::message::{SIDE, message};
 use super::message_actions::message_actions;
-use super::{bodies, commands, header};
+use super::{bodies, commands, header, skeleton};
 use crate::hotkeys::{self, Command};
 use crate::preview::classic_bar::LANE;
 use crate::shell::back_label;
@@ -11,29 +11,48 @@ use crate::windows::{MAIN, WindowId};
 use crate::{labels, reply};
 use kisa_contracts::MailThread;
 use kisa_kit::icons::lucide::MAIL_OPEN;
-use kisa_kit::island::{entrance, still};
-use kisa_kit::motion::secs;
+use kisa_kit::island::still;
 use kisa_kit::paint::radius;
-use kisa_kit::spinner::spinner;
 use kisa_kit::ui::button::{Button, Variant};
 use kisa_kit::ui::empty::Empty;
 use kisa_kit::ui::scroll_area::{BarLook, scroll_area};
 use kisa_kit::{Look, font};
-use rune::{Align, AnimExt, Cx, El, LiveRegion, ScrollSpec, Transition, Tx, col, el, row, text};
+use rune::{Align, Cx, El, ScrollSpec, Tx, col, el, row, text};
 
 pub const SCROLLER: &str = "conversation-scroll";
-/// The page's own margins, and the gutter the Electron app keeps for the scroll bar.
-const SIDE: f32 = 16.0;
 
 pub fn view(ui: &Ui, win: WindowId, look: Look, cx: &mut Cx<Ui>, layer: &mut Vec<El>) -> El {
     let Some(reader) = ui.reader(win) else {
         return el();
     };
-    let Some(thread) = &reader.thread else {
-        return match &reader.loading.error {
-            Some(error) => failed(ui, win, look, error),
-            None => pending(look),
-        };
+    let page = match (&reader.thread, &reader.loading.error) {
+        (Some(thread), _) => Some(loaded(ui, win, look, thread, cx, layer)),
+        (None, Some(error)) => Some(failed(ui, win, look, error)),
+        (None, None) => None,
+    };
+    let loading = page.is_none().then(|| {
+        let count = reader.glimpse.as_ref().map_or(1, |it| it.message_count);
+        skeleton::conversation(look, win, count as usize)
+    });
+    // Another conversation is another page: it starts at its top and is measured anew.
+    col()
+        .key(format!("conversation-{}", reader.opening))
+        .w_full()
+        .items_stretch()
+        .children(page.map(|page| page.w_full().grow(1.0).shrink().min_h(0.0)))
+        .children(loading)
+}
+
+fn loaded(
+    ui: &Ui,
+    win: WindowId,
+    look: Look,
+    thread: &MailThread,
+    cx: &mut Cx<Ui>,
+    layer: &mut Vec<El>,
+) -> El {
+    let Some(reader) = ui.reader(win) else {
+        return el();
     };
     bodies::check(ui, win, look.theme.dark);
 
@@ -123,11 +142,7 @@ fn scrolled(ui: &Ui, win: WindowId, look: Look, cx: &mut Cx<Ui>, page: El) -> El
             reader.viewport = rect;
         })
         .child(page);
-    // Another conversation is another page: it starts at its top and is measured anew.
-    let page = col()
-        .key(format!("conversation-{}", reader.opening))
-        .w_full()
-        .items_stretch();
+    let page = col().key("conversation").w_full().items_stretch();
     if cx.overlay_scroll_bars() {
         let area = scroll_area(look, SCROLLER, &reader.bar, BarLook::Plain, scroller);
         return page.child(area.w_full().grow(1.0).shrink().min_h(0.0));
@@ -149,21 +164,6 @@ fn scrolled(ui: &Ui, win: WindowId, look: Look, cx: &mut Cx<Ui>, page: El) -> El
             .child(scroller)
             .child(reader.classic_bar.view(look, SCROLLER).w(LANE)),
     )
-}
-
-/// Shown only when the cache takes longer than a glance.
-fn pending(look: Look) -> El {
-    let empty = Empty::new("Untangling the conversation…")
-        .media(spinner(look, 16.0))
-        .build(look);
-    let anim = look.motion.css_transition(secs::DEFAULT).delay(0.2);
-    let shell = col()
-        .key("conversation-pending")
-        .w_full()
-        .h_full()
-        .center()
-        .live_region(LiveRegion::Polite);
-    entrance(shell, Transition::opacity(), anim, empty)
 }
 
 fn failed(ui: &Ui, win: WindowId, look: Look, error: &str) -> El {
