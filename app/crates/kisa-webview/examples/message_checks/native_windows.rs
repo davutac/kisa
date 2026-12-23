@@ -14,8 +14,10 @@ use webview2_com::Microsoft::Web::WebView2::Win32::{
 use webview2_com::{
     CreateCoreWebView2ControllerCompletedHandler, CreateCoreWebView2EnvironmentCompletedHandler,
 };
-use windows::Win32::Foundation::{HGLOBAL, HWND, POINT, RECT};
-use windows::Win32::Graphics::Gdi::{ClientToScreen, GetDC, GetPixel, ReleaseDC};
+use windows::Win32::Foundation::{COLORREF, HGLOBAL, HWND, POINT, RECT};
+use windows::Win32::Graphics::Gdi::{
+    ClientToScreen, CreateSolidBrush, DeleteObject, FillRect, GdiFlush, GetDC, GetPixel, ReleaseDC,
+};
 use windows::Win32::System::DataExchange::{CloseClipboard, GetClipboardData, OpenClipboard};
 use windows::Win32::System::Memory::{GlobalLock, GlobalUnlock};
 use windows::Win32::UI::HiDpi::GetDpiForWindow;
@@ -24,7 +26,9 @@ use windows::Win32::UI::Input::KeyboardAndMouse::{
     MOUSE_EVENT_FLAGS, MOUSEEVENTF_HWHEEL, MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP,
     MOUSEEVENTF_WHEEL, MOUSEINPUT, SendInput, VIRTUAL_KEY, VK_CONTROL, VK_RETURN, VK_TAB,
 };
-use windows::Win32::UI::WindowsAndMessaging::{FindWindowW, SetCursorPos, SetForegroundWindow};
+use windows::Win32::UI::WindowsAndMessaging::{
+    FindWindowW, GetClientRect, SetCursorPos, SetForegroundWindow,
+};
 use windows::core::{HSTRING, PCWSTR, w};
 
 const NOTCH: i32 = 120;
@@ -332,6 +336,22 @@ pub fn colour(x: f64, y: f64) -> [u8; 3] {
     };
     let [red, green, blue, _] = colour.to_le_bytes();
     [red, green, blue]
+}
+
+/// Fills the picture Windows itself keeps of the window, which is under all that Rune draws.
+pub fn leave_old_picture([red, green, blue]: [u8; 3]) {
+    let window = handle();
+    // SAFETY: plain calls; the context and the brush are given back.
+    unsafe {
+        let mut whole = RECT::default();
+        GetClientRect(window, &mut whole).expect("the window's size");
+        let context = GetDC(Some(window));
+        let brush = CreateSolidBrush(COLORREF(u32::from_le_bytes([red, green, blue, 0])));
+        FillRect(context, &whole, brush);
+        let _ = GdiFlush();
+        let _ = DeleteObject(brush.into());
+        ReleaseDC(Some(window), context);
+    }
 }
 
 pub fn capture(_: &Window, file: &Path) {

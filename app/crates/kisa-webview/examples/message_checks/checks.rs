@@ -1031,6 +1031,63 @@ fn wheel(driver: &mut Driver) {
     rested_top(driver);
 }
 
+/// Until a message has drawn itself, the colour behind it is in its place. Windows keeps an older
+/// picture of the window under Rune's, which must not be seen there.
+#[cfg(windows)]
+fn reopened(driver: &mut Driver, body: &str) {
+    const OLD: [u8; 3] = [255, 0, 255];
+    const BEHIND: [u8; 3] = [0, 128, 64];
+    let (x, y) = inside(driver, 300.0, 50.0);
+    let height = driver.main(|state, _| {
+        state.view = None;
+        state.height
+    });
+    std::thread::sleep(Duration::from_millis(300));
+    driver.main(|_, _| native::leave_old_picture(OLD));
+
+    let mut seen: Vec<[u8; 3]> = Vec::new();
+    let document = message(body, Images::Blocked);
+    let start = LOG.len();
+    driver.main(move |state, _| {
+        let view = crate::driver::message_view();
+        view.set_backdrop(rune::Color::srgb_u8(BEHIND[0], BEHIND[1], BEHIND[2]));
+        view.load(document);
+        state.view = Some(view);
+        state.height = height;
+    });
+    let is_red = |[red, green, blue]: [u8; 3]| red > 200 && green < 60 && blue < 60;
+    let begun = Instant::now();
+
+    while begun.elapsed() < Duration::from_secs(4) {
+        let colour = native::colour(x, y);
+
+        if seen.last() != Some(&colour) {
+            seen.push(colour);
+        }
+        if is_red(colour) && begun.elapsed() > Duration::from_millis(1500) {
+            break;
+        }
+    }
+
+    driver.check(
+        "a message that opens again shows nothing of what was there before",
+        !seen.contains(&OLD),
+        &seen,
+    );
+    driver.check(
+        "it has the colour behind it until it is drawn",
+        seen.contains(&BEHIND),
+        &seen,
+    );
+    driver.check(
+        "and is seen once it is",
+        seen.last().is_some_and(|colour| is_red(*colour)),
+        &seen,
+    );
+    LOG.wait(start, |event| (*event == Event::Ready).then_some(()));
+    driver.settle(start);
+}
+
 fn pictures_and_layers(driver: &mut Driver, folder: Option<PathBuf>) {
     let body = r#"<div style="height: 100px; background: rgb(255, 0, 0)"></div>
 <div style="height: 100px"></div><div style="height: 1000px; background: rgb(0, 0, 255)"></div>"#;
@@ -1054,6 +1111,9 @@ fn pictures_and_layers(driver: &mut Driver, folder: Option<PathBuf>) {
         let colour = driver.main(move |_, _| native::colour(x, y));
         driver.check("the message is on the screen", is_red(colour), colour);
     }
+
+    #[cfg(windows)]
+    reopened(driver, body);
 
     // There a picture is what has been drawn so far.
     #[cfg(not(target_os = "macos"))]
