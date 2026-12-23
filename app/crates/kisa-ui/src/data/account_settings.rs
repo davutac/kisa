@@ -18,6 +18,17 @@ impl AllAccountSettings {
             .unwrap_or_else(|| AccountSettings::defaults(account_id.clone()))
     }
 
+    /// One switch of [`of`](Self::of), which copies the signature too: every row asks for this.
+    pub fn shows_system_labels(&self, account_id: &AccountId) -> bool {
+        self.0
+            .iter()
+            .find(|settings| settings.account_id == *account_id)
+            .map_or_else(
+                || AccountSettings::defaults(account_id.clone()).show_system_labels,
+                |settings| settings.show_system_labels,
+            )
+    }
+
     /// The accounts that have changed something.
     pub fn stored(&self) -> &[AccountSettings] {
         &self.0

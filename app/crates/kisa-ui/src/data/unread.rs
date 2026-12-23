@@ -136,17 +136,24 @@ fn read_scope(ui: &mut Ui, scope: Scope) {
     ui.ask(
         MAIN,
         |service, done| service.unread_counts(asked, done),
-        move |ui, reply, _| {
+        move |ui, reply, tx| {
             let Some(entry) = ui.data.unread.scopes.get_mut(&scope) else {
                 return;
             };
+            let before = entry.counts;
             if entry.accounts != accounts {
                 entry.read.is_stale = true;
             } else if let Ok(counts) = reply {
                 entry.counts = counts;
             }
+            if entry.counts == before {
+                tx.live_only();
+            }
             if entry.read.is_stale {
-                ui.after(MAIN, BURST_GAP, move |ui, _| read_scope(ui, scope));
+                ui.after(MAIN, BURST_GAP, move |ui, tx| {
+                    tx.live_only();
+                    read_scope(ui, scope);
+                });
             } else {
                 entry.read.is_reading = false;
             }
@@ -172,13 +179,16 @@ fn read_labels(ui: &mut Ui) {
     ui.ask(
         MAIN,
         |service, done| service.unread_labels(accounts, done),
-        |ui, reply, _| {
-            if let Ok(counts) = reply {
-                set_labels(ui, counts);
+        |ui, reply, tx| {
+            if !reply.is_ok_and(|counts| set_labels(ui, counts)) {
+                tx.live_only();
             }
             let read = &mut ui.data.unread.labels_read;
             if read.is_stale {
-                ui.after(MAIN, BURST_GAP, |ui, _| read_labels(ui));
+                ui.after(MAIN, BURST_GAP, |ui, tx| {
+                    tx.live_only();
+                    read_labels(ui);
+                });
             } else {
                 read.is_reading = false;
             }
@@ -186,7 +196,8 @@ fn read_labels(ui: &mut Ui) {
     );
 }
 
-fn set_labels(ui: &mut Ui, counts: UnreadLabels) {
+/// Returns whether a count is another one now.
+fn set_labels(ui: &mut Ui, counts: UnreadLabels) -> bool {
     let connected = |id: &AccountId| ui.data.accounts.contains(id);
     let mut by_label: HashMap<_, u64> = HashMap::new();
     for label in counts.labels {
@@ -197,12 +208,15 @@ fn set_labels(ui: &mut Ui, counts: UnreadLabels) {
                 .or_default() += u64::from(label.count);
         }
     }
-    let by_account = counts
+    let by_account: HashMap<_, u64> = counts
         .accounts
         .into_iter()
         .filter(|account| connected(&account.account_id))
         .map(|account| (account.account_id, u64::from(account.count)))
         .collect();
-    ui.data.unread.by_label = by_label;
-    ui.data.unread.by_account = by_account;
+    let unread = &mut ui.data.unread;
+    let is_changed = unread.by_label != by_label || unread.by_account != by_account;
+    unread.by_label = by_label;
+    unread.by_account = by_account;
+    is_changed
 }

@@ -81,9 +81,14 @@ pub(super) fn view(ui: &Ui, look: Look, at: &Row) -> El {
     let face = el()
         .w_full()
         .h(height)
-        .child(state.rooms.uncover(&key, room, slide, buttons, sheet))
-        .on_hover_change(move |ui: &mut Ui, is_over, _| {
-            rows::hover(&mut ui.main_mut().scheduled.hovered, &hovered, is_over);
+        .child(
+            state
+                .rooms
+                .move_to(&key, room)
+                .uncover(slide, buttons, sheet),
+        )
+        .on_hover_change(move |ui: &mut Ui, is_over, tx: &mut Tx| {
+            rows::hover(&mut ui.main_mut().scheduled.hovered, &hovered, is_over, tx);
         });
     let line = el()
         .w_full()

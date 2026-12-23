@@ -52,18 +52,26 @@ fn handle(ui: &mut Ui, event: KisaEvent, tx: &mut Tx) {
                 reply::draft_changed(ui, to, &change, tx);
             });
         }
-        KisaEvent::IndexProgressChanged(progress) => index::progress_changed(ui, progress),
-        KisaEvent::SyncStatusChanged { account_ids } => index::sync_changed(ui, account_ids),
+        KisaEvent::IndexProgressChanged(progress) => index::progress_changed(ui, progress, tx),
+        KisaEvent::SyncStatusChanged { account_ids } => index::sync_changed(ui, account_ids, tx),
         KisaEvent::LabelCatalogChanged { account_id } => labels::changed(ui, account_id),
         KisaEvent::ThreadListUpdated { changes } => {
+            // The first sync sends these by the hundred, and most are of mail that is not on screen.
             unread::threads_changed(ui, &changes);
-            mailbox::threads_changed(ui, &changes, tx);
-            search::threads_changed(ui, &changes, tx);
+            let mut is_seen = mailbox::threads_changed(ui, &changes, tx);
+            is_seen |= search::threads_changed(ui, &changes, tx);
             for win in ui.reading() {
+                if !reader::is_changed(ui, win, &changes) {
+                    continue;
+                }
+                is_seen = true;
                 let changes = changes.clone();
                 ui.in_window(win, tx, move |ui, tx| {
                     reader::threads_changed(ui, win, &changes, tx);
                 });
+            }
+            if !is_seen {
+                tx.live_only();
             }
         }
         KisaEvent::ScheduledMailChanged { key, kind } => {

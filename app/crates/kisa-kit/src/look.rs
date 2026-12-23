@@ -1,6 +1,6 @@
 //! What every component is drawn with.
 
-use crate::motion::Motion;
+use crate::motion::{Mode, Motion};
 use crate::theme::{self, Theme};
 use rune::{Color, ColorScheme, Cx};
 
@@ -37,4 +37,24 @@ impl Look {
             ),
         }
     }
+
+    /// What a part kept with `rune::memo` puts in its version. The window's size is not in it, so
+    /// that a resize keeps such parts: one that reads `window` has to add it.
+    pub fn stamp(&self) -> Stamp {
+        Stamp {
+            is_dark: self.theme.dark,
+            motion: self.motion.mode,
+            md: self.md,
+            selection: self.selection,
+        }
+    }
+}
+
+/// See [`Look::stamp`].
+#[derive(Clone, Copy, Debug, PartialEq, Hash)]
+pub struct Stamp {
+    is_dark: bool,
+    motion: Mode,
+    md: bool,
+    selection: Color,
 }

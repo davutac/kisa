@@ -5,7 +5,7 @@ use crate::data::label_names::{SENT, STARRED, UNREAD, display, is_system, sort_n
 use crate::data::labels::{label_key, name_order};
 use crate::ui::Ui;
 use crate::windows::WindowId;
-use kisa_contracts::{AccountId, AccountSettings};
+use kisa_contracts::AccountId;
 use kisa_kit::Look;
 use kisa_kit::ui::badge::count;
 use rune::{El, row};
@@ -59,7 +59,8 @@ pub fn badges(ui: &Ui, win: WindowId, look: Look, of: &Badges<'_>) -> Option<El>
 
 /// The labels to show, in order. System labels only where the account's setting asks for them.
 pub(super) fn visible(ui: &Ui, of: &Badges<'_>) -> Vec<String> {
-    let shows_system = shows_system_labels(ui, of.account_id);
+    let settings = &ui.data.account_settings;
+    let shows_system = settings.shows_system_labels(of.account_id);
     let mut labels: Vec<String> = of
         .labels
         .iter()
@@ -68,22 +69,9 @@ pub(super) fn visible(ui: &Ui, of: &Badges<'_>) -> Vec<String> {
         .cloned()
         .collect();
     if labels.len() > 1 {
-        sort_names(&name_order(ui), &mut labels);
+        sort_names(name_order(ui), &mut labels);
     }
     labels
-}
-
-/// `account_settings.of` would copy the account's signature for every row.
-fn shows_system_labels(ui: &Ui, account_id: &AccountId) -> bool {
-    ui.data
-        .account_settings
-        .stored()
-        .iter()
-        .find(|settings| settings.account_id == *account_id)
-        .map_or_else(
-            || AccountSettings::defaults(account_id.clone()).show_system_labels,
-            |settings| settings.show_system_labels,
-        )
 }
 
 /// A label's place spans accounts whose names differ only in case. A system id is only itself.

@@ -32,7 +32,7 @@ pub mod secs {
     pub const ROW_FADE: f32 = 0.16;
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Mode {
     Full,
     /// The system asks for reduced motion. Tweens stop; plain CSS transitions

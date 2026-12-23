@@ -3,9 +3,9 @@
 
 use super::label_names;
 use super::labels::{Labels, Status, label_key};
-use kisa_contracts::{AccountId, LabelColor, LabelKind};
+use kisa_contracts::{AccountId, Label, LabelColor, LabelKind};
 use kisa_text::collate::Collation;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 /// One label of a scope. Accounts that have one of the same name share it.
 #[derive(Clone, Debug, PartialEq)]
@@ -27,12 +27,28 @@ pub struct LabelRow {
 
 /// The labels of some accounts, by name.
 pub fn items(labels: &Labels, account_ids: &[AccountId], order: &Collation) -> Vec<LabelItem> {
+    merged(account_ids.iter().map(|id| (id, labels.of(id))), order)
+}
+
+/// The rows of one account.
+pub(super) fn of_account(
+    account_id: &AccountId,
+    labels: &[Label],
+    order: &Collation,
+) -> Vec<LabelRow> {
+    rows(&merged([(account_id, labels)], order), order)
+}
+
+fn merged<'a>(
+    accounts: impl IntoIterator<Item = (&'a AccountId, &'a [Label])>,
+    order: &Collation,
+) -> Vec<LabelItem> {
     let mut items: Vec<LabelItem> = Vec::new();
     let mut at: HashMap<String, usize> = HashMap::new();
     let mut disagree: Vec<usize> = Vec::new();
 
-    for account_id in account_ids {
-        for label in labels.of(account_id) {
+    for (account_id, labels) in accounts {
+        for label in labels {
             let key = label_key(&label.name);
             if label.kind != LabelKind::User || key.is_empty() {
                 continue;
@@ -65,9 +81,10 @@ pub fn items(labels: &Labels, account_ids: &[AccountId], order: &Collation) -> V
 /// Nests labels by their paths, depth first. One whose parent is not a label itself hangs from the
 /// nearest that is and keeps the rest of its path, so `Work/Clients` alone reads `Work/Clients`.
 pub fn rows(items: &[LabelItem], order: &Collation) -> Vec<LabelRow> {
+    let keys: HashSet<&str> = items.iter().map(|item| item.key.as_str()).collect();
     let mut children: HashMap<Option<&str>, Vec<(usize, String)>> = HashMap::new();
     for (index, item) in items.iter().enumerate() {
-        let (parent, name) = parent(items, item);
+        let (parent, name) = parent(&keys, item);
         children.entry(parent).or_default().push((index, name));
     }
     for siblings in children.values_mut() {
@@ -96,14 +113,14 @@ pub fn rows(items: &[LabelItem], order: &Collation) -> Vec<LabelRow> {
     rows
 }
 
-fn parent<'a>(items: &'a [LabelItem], item: &LabelItem) -> (Option<&'a str>, String) {
+fn parent<'a>(keys: &HashSet<&'a str>, item: &LabelItem) -> (Option<&'a str>, String) {
     for (at, _) in item.name.rmatch_indices('/') {
         let key = label_key(&item.name[..at]);
         if key == item.key {
             continue;
         }
-        if let Some(parent) = items.iter().find(|other| other.key == key) {
-            return (Some(&parent.key), item.name[at + 1..].to_owned());
+        if let Some(parent) = keys.get(key.as_str()) {
+            return (Some(parent), item.name[at + 1..].to_owned());
         }
     }
     (None, item.name.clone())
@@ -114,10 +131,6 @@ fn parent<'a>(items: &'a [LabelItem], item: &LabelItem) -> (Option<&'a str>, Str
 pub fn is_missing(labels: &Labels, label: &str, account_ids: &[AccountId]) -> bool {
     let key = label_key(label);
     account_ids.iter().all(|account_id| {
-        labels.status(account_id) == Some(Status::Ready)
-            && !labels
-                .of(account_id)
-                .iter()
-                .any(|other| other.kind == LabelKind::User && label_key(&other.name) == key)
+        labels.status(account_id) == Some(Status::Ready) && !labels.has_user_label(account_id, &key)
     })
 }

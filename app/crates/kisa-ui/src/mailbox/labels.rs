@@ -45,6 +45,17 @@ fn is_omitted(label: &str, omitted: &str) -> bool {
         || (!is_system(label) && !is_system(omitted) && label_key(label) == label_key(omitted))
 }
 
+/// What [`pills`] reads besides the conversation: whether system labels show, and the colours.
+pub(super) fn version(ui: &Ui, thread: &ThreadSummary) -> (bool, Vec<Option<LabelColor>>) {
+    let labels = &ui.data.labels;
+    let color = |name: &String| labels.color(&thread.account_id, name).cloned();
+    let settings = &ui.data.account_settings;
+    (
+        settings.shows_system_labels(&thread.account_id),
+        thread.labels.iter().map(color).collect(),
+    )
+}
+
 /// The row's labels, without those that its marks or its mailbox say already.
 pub(super) fn pills(
     ui: &Ui,
@@ -52,11 +63,8 @@ pub(super) fn pills(
     thread: &ThreadSummary,
     omitted: Option<&str>,
 ) -> Option<El> {
-    let shows_system = ui
-        .data
-        .account_settings
-        .of(&thread.account_id)
-        .show_system_labels;
+    let settings = &ui.data.account_settings;
+    let shows_system = settings.shows_system_labels(&thread.account_id);
     let mut names: Vec<String> = thread
         .labels
         .iter()
@@ -71,7 +79,7 @@ pub(super) fn pills(
         return None;
     }
     if names.len() > 1 {
-        sort_names(&name_order(ui), &mut names);
+        sort_names(name_order(ui), &mut names);
     }
     let pills = names.iter().take(SHOWN).map(|name| {
         let color = ui.data.labels.color(&thread.account_id, name);
@@ -146,7 +154,7 @@ fn item_id(account_id: &AccountId, label: &Label) -> String {
 fn sorted(ui: &Ui, account_id: &AccountId) -> Vec<Label> {
     let mut labels: Vec<Label> = ui.data.labels.of_user(account_id).cloned().collect();
     let order = name_order(ui);
-    labels.sort_by(|one, other| compare(&order, &one.name, &other.name));
+    labels.sort_by(|one, other| compare(order, &one.name, &other.name));
     labels
 }
 

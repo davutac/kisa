@@ -6,7 +6,7 @@
 use super::accounts::accounts;
 use super::favorites::favorites;
 use super::footer::footer;
-use super::row::{Art, Row, attention_badge};
+use super::row::{Art, Row, Trailing};
 use super::search_row::search_row;
 use super::titlebar::{AFTER_NAME, NAME, sidebar_strip};
 use crate::hotkeys::Command;
@@ -146,7 +146,7 @@ fn scheduled(ui: &Ui, look: Look, layer: &mut Vec<El>) -> Option<El> {
         .name(name)
         .command(Some(Command::AppOpenScheduled))
         .current(nav::page(ui) == Page::Scheduled)
-        .trailing(attention_badge(look.theme, count));
+        .trailing(Trailing::Attention(count));
     if count > 0 {
         item = item.details(vec![format!("{count} need attention")]);
     }

@@ -8,7 +8,7 @@ use super::commands::Command;
 use super::layers::{Layer, Scope};
 use rune::{Key, KeyEvent, PhysicalKeyCode, Tx};
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Platform {
     Mac,
     Windows,

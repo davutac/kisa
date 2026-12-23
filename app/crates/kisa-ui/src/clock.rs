@@ -4,6 +4,7 @@
 //! drawn.
 
 use jiff::Timestamp;
+use jiff::civil::Date;
 use jiff::tz::TimeZone;
 use kisa_contracts::EpochMs;
 use kisa_shared::dates::{Dates, Locale};
@@ -56,4 +57,28 @@ impl Clock {
             .map_or_else(TimeZone::system, |(_, time_zone)| time_zone.clone());
         Dates::new(self.locale, time_zone)
     }
+
+    /// What dates are written by: while it is the same, so is every date on screen. For the version
+    /// of what is kept with `rune::memo`.
+    pub fn stamp(&self) -> Stamp {
+        let dates = self.dates();
+        let now = self.now();
+        let zone = dates.time_zone();
+        let offset = Timestamp::from_millisecond(now).map(|now| zone.to_offset(now).seconds());
+        Stamp {
+            language: self.locale.tag(),
+            zone: zone.iana_name().map(str::to_owned),
+            offset: offset.unwrap_or_default(),
+            today: dates.day(now),
+        }
+    }
+}
+
+/// See [`Clock::stamp`].
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub struct Stamp {
+    language: &'static str,
+    zone: Option<String>,
+    offset: i32,
+    today: Date,
 }

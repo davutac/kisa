@@ -20,11 +20,16 @@ pub(super) struct Opening {
     index: usize,
 }
 
+/// Which attachment of this row is being opened.
+pub(super) fn opening(ui: &Ui, row: &ThreadKey) -> Option<usize> {
+    let opening = ui.main().mailbox.opening.as_ref();
+    let opening = opening.filter(|opening| opening.row == *row);
+    opening.map(|opening| opening.index)
+}
+
 pub(super) fn line(ui: &Ui, look: Look, thread: &ThreadSummary, row_key: &str) -> Option<El> {
     let key = thread.key();
-    let opening = ui.main().mailbox.opening.as_ref();
-    let opening = opening.filter(|opening| opening.row == key);
-    let opening = opening.map(|opening| opening.index);
+    let opening = opening(ui, &key);
     parts::attachments(look, &thread.attachments, |index, attachment| {
         pill(look, &key, row_key, index, attachment, opening)
     })

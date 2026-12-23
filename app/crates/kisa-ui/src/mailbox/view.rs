@@ -8,7 +8,7 @@ use crate::nav;
 use crate::ui::Ui;
 use kisa_contracts::{Mailbox, MailboxPlace};
 use kisa_kit::Look;
-use kisa_kit::glide::{glide_row, glide_stack};
+use kisa_kit::glide::glide_stack;
 use kisa_kit::ui::scroll_area::{BarLook, scroll_area};
 use rune::{Cx, El, Key, Mods, ScrollSpec, Tx, col, el};
 use std::collections::HashSet;
@@ -71,6 +71,7 @@ pub(crate) fn list_view(ui: &Ui, look: Look, layer: &mut Vec<El>, shows: Shows) 
     let shared = Shared {
         omitted: shows.omitted.as_deref(),
         shows_account: nav::scope(ui).len() > 1,
+        clock: ui.clock.stamp(),
     };
     let content = col()
         .w_full()
@@ -134,12 +135,9 @@ fn rows(ui: &Ui, look: Look, shared: &Shared<'_>) -> El {
         .map(|at| row_key(&list.rows()[*at].key))
         .collect();
     state.rooms.keep(|id| ids.contains(id));
-    let rows = shown.into_iter().map(|at| {
-        let item = &list.rows()[at];
-        let key = format!("row-{}", row_key(&item.key));
-        let content = row::view(ui, look, item, at, shared);
-        glide_row(look, key, item.top, item.height, content)
-    });
+    let rows = shown
+        .into_iter()
+        .map(|at| row::view(ui, look, &list.rows()[at], at, shared));
     glide_stack(format!("rows-{}", state.generation), list.height()).children(rows)
 }
 

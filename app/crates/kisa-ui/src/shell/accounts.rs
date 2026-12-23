@@ -1,7 +1,7 @@
 //! All accounts, then each account with its mailboxes and labels under it.
 
 use super::favorites::hold_place;
-use super::row::{self, Art, LitBy, NESTED, Row, chevron, panel, unread_badge, with_unread};
+use super::row::{self, Art, LitBy, NESTED, Row, Trailing, panel, with_unread};
 use super::{labels, row::HEIGHT};
 use crate::data;
 use crate::hotkeys::{Command, OPEN_ACCOUNT};
@@ -193,8 +193,8 @@ fn account_row(
         .expanded(is_expanded)
         .busy(matches!(status, Status::Syncing | Status::Indexing(_)))
         .lit_by(LitBy::Parent)
-        .trailing(unread_badge(look, unread.into()))
-        .trailing([chevron(look, is_expanded)])
+        .trailing(Trailing::Unread(unread.into()))
+        .trailing(Trailing::Chevron(is_expanded))
         .build(ui, look, layer, move |ui: &mut Ui, tx| {
             select(ui, &pressed, tx);
         })
@@ -283,7 +283,7 @@ fn mailboxes(
                     .inset(NESTED)
                     .current(nav::is_current(ui, &target))
                     .command(is_scope.then_some(command))
-                    .trailing(unread_badge(look, unread.into()))
+                    .trailing(Trailing::Unread(unread.into()))
                     .build(ui, look, layer, move |ui: &mut Ui, tx| {
                         nav::toggle(ui, target.clone(), tx);
                     })

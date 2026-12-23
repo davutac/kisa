@@ -36,9 +36,13 @@ pub(crate) fn reload(ui: &mut Ui) {
     ui.ask(
         MAIN,
         |service, done| service.scheduled_mail_attention_count(accounts, done),
-        move |ui, reply, _| {
-            if let (Ok(state), true) = (reply, number == ui.data.scheduled.reads) {
-                ui.data.scheduled.state = state;
+        move |ui, reply, tx| {
+            let attention = &mut ui.data.scheduled;
+            match reply {
+                Ok(state) if number == attention.reads && state != attention.state => {
+                    attention.state = state;
+                }
+                _ => tx.live_only(),
             }
         },
     );

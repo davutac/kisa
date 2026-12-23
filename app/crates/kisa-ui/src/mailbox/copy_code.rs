@@ -27,10 +27,14 @@ pub(super) fn key(row_key: &str) -> String {
     format!("{row_key}-code")
 }
 
+pub(super) fn is_copied(ui: &Ui, row: &ThreadKey) -> bool {
+    ui.main().mailbox.copied.row.as_ref() == Some(row)
+}
+
 pub(super) fn button(ui: &Ui, look: Look, thread: &ThreadSummary, row_key: &str, name: &str) -> El {
     let theme = look.theme;
     let thread_key = thread.key();
-    let is_copied = ui.main().mailbox.copied.row.as_ref() == Some(&thread_key);
+    let is_copied = is_copied(ui, &thread_key);
     let is_unread = thread.is_unread;
     let green = emerald(look);
     let face = el()

@@ -1,22 +1,25 @@
 //! One conversation of the list: its day's heading if it opens a day, who wrote, the subject, the
 //! first words, attachments, and what can be done to it.
 
-use super::labels::pills;
+use super::labels::{self, pills};
 use super::list::{HEADING, Row};
 use super::quick_actions::QuickActions;
 use super::scroll::LIST;
 use super::selection::{self, SLOP};
-use super::sender::Sender;
+use super::sender::{Sender, provider};
 use super::{attachments, copy_code, row_key};
+use crate::clock;
 use crate::data::label_names::{SENT, STARRED, has};
 use crate::rows::{self, parts};
 use crate::ui::Ui;
 use kisa_contracts::ThreadSummary;
+use kisa_kit::collapse::Width;
+use kisa_kit::glide::glide_row;
 use kisa_kit::icons::{self, lucide::MESSAGES_SQUARE};
 use kisa_kit::motion::secs;
 use kisa_kit::theme::pct;
 use kisa_kit::{Look, font};
-use rune::{El, Tx, col, el, row, text};
+use rune::{El, Tx, col, el, memo, row, text};
 
 /// The height of a day's heading. The rows know it as a point less, since it covers a line.
 const BAND: f32 = HEADING + 1.0;
@@ -26,6 +29,18 @@ const PADDING: f32 = 12.0;
 pub(super) struct Shared<'a> {
     pub omitted: Option<&'a str>,
     pub shows_account: bool,
+    /// What the rows' dates are written by.
+    pub clock: clock::Stamp,
+}
+
+/// How a row stands in the list right now.
+struct Standing {
+    is_selected: bool,
+    is_checked: bool,
+    is_active: bool,
+    shows_actions: bool,
+    /// How far it is drawn back from its buttons.
+    room: Width,
 }
 
 /// `Receipt in jo@example.com`: tells one row's controls from another's, also across accounts.
@@ -69,24 +84,75 @@ fn spoken(ui: &Ui, thread: &ThreadSummary, shows_account: bool) -> String {
     parts.join(", ")
 }
 
+/// A row in its place. It is kept from the build before while nothing it shows has changed, so that
+/// moving over the list or scrolling it builds only the rows that differ. `version` has to name all
+/// that [`content`] reads besides the row itself, and all that its handlers hold.
 pub(super) fn view(ui: &Ui, look: Look, item: &Row, index: usize, shared: &Shared<'_>) -> El {
-    let theme = look.theme;
     let state = &ui.main().mailbox;
     let thread = &*item.thread;
     let key = &item.key;
     let id = row_key(key);
-    let heading = if item.opens_day { HEADING } else { 0.0 };
-    let height = item.height - heading - 1.0;
 
     let is_selected = state.selected.as_ref() == Some(key);
     let is_checked = state.checked.contains(key);
     let is_active = is_selected || state.hovered.as_ref() == Some(key);
     let shows_actions = is_active && state.checked.is_empty();
+    let room = if shows_actions {
+        QuickActions::of(thread, "").width()
+    } else {
+        0.0
+    };
+    let standing = Standing {
+        is_selected,
+        is_checked,
+        is_active,
+        shows_actions,
+        room: state.rooms.move_to(&id, room),
+    };
+
+    let account = shared.shows_account.then(|| provider(ui, &key.account_id));
+    let version = (
+        (look.stamp(), &shared.clock, shared.omitted, account),
+        (thread, index, item.top.to_bits(), item.height.to_bits()),
+        (item.opens_day, is_selected, is_checked, is_active),
+        (shows_actions, standing.room.number()),
+        labels::version(ui, thread),
+        (
+            attachments::opening(ui, key),
+            copy_code::is_copied(ui, key),
+            (shows_actions && is_selected).then_some(&ui.keymap),
+        ),
+    );
+    let name = format!("row-{id}");
+    memo(name.clone(), version, || {
+        let content = content(ui, look, item, index, shared, &id, standing);
+        glide_row(look, name, item.top, item.height, content)
+    })
+}
+
+fn content(
+    ui: &Ui,
+    look: Look,
+    item: &Row,
+    index: usize,
+    shared: &Shared<'_>,
+    id: &str,
+    standing: Standing,
+) -> El {
+    let theme = look.theme;
+    let thread = &*item.thread;
+    let key = &item.key;
+    let heading = if item.opens_day { HEADING } else { 0.0 };
+    let height = item.height - heading - 1.0;
+    let Standing {
+        is_selected,
+        is_checked,
+        is_active,
+        shows_actions,
+        room,
+    } = standing;
 
     let name = control_name(thread, shared.shows_account);
-    let actions = QuickActions::of(thread, &name);
-    let room = if shows_actions { actions.width() } else { 0.0 };
-
     let top = item.top + heading;
     let sender = Sender {
         thread,
@@ -114,11 +180,11 @@ pub(super) fn view(ui: &Ui, look: Look, item: &Row, index: usize, shared: &Share
                 .w_full()
                 .min_w(0.0),
         )
-        .children(attachments::line(ui, look, thread, &id));
+        .children(attachments::line(ui, look, thread, id));
 
     let (hovered, pressed, dragged) = (key.clone(), key.clone(), key.clone());
     let cell = row()
-        .key(id.clone())
+        .key(id.to_owned())
         .role("row")
         .row_index(index + 1)
         .label(spoken(ui, thread, shared.shows_account))
@@ -131,8 +197,8 @@ pub(super) fn view(ui: &Ui, look: Look, item: &Row, index: usize, shared: &Share
             let y = top + event.y;
             selection::drag(ui, &dragged, y, false, event, tx);
         })
-        .on_hover_change(move |ui: &mut Ui, inside, _| {
-            rows::hover(&mut ui.main_mut().mailbox.hovered, &hovered, inside);
+        .on_hover_change(move |ui: &mut Ui, inside, tx: &mut Tx| {
+            rows::hover(&mut ui.main_mut().mailbox.hovered, &hovered, inside, tx);
         });
     let mut sheet = row().items_start().fill(theme.background).child(tint(
         look,
@@ -142,7 +208,7 @@ pub(super) fn view(ui: &Ui, look: Look, item: &Row, index: usize, shared: &Share
     ));
     if thread.has_one_time_code {
         sheet = sheet
-            .child(copy_code::button(ui, look, thread, &id, &name))
+            .child(copy_code::button(ui, look, thread, id, &name))
             .child(el().w(1.0).h_full().ml(-1.0).fill(pct(theme.border, 0.6)));
     }
     sheet = sheet.child(words);
@@ -150,9 +216,10 @@ pub(super) fn view(ui: &Ui, look: Look, item: &Row, index: usize, shared: &Share
         sheet = sheet.child(parts::current_mark(look));
     }
 
-    let actions = shows_actions.then(|| actions.view(ui, look, thread, &id, height, is_selected));
+    let actions = shows_actions
+        .then(|| QuickActions::of(thread, &name).view(ui, look, thread, id, height, is_selected));
     let slide = look.motion.motion_tween(parts::SLIDE);
-    let cell = cell.child(state.rooms.uncover(&id, room, slide, actions, sheet));
+    let cell = cell.child(room.uncover(slide, actions, sheet));
 
     let mut content = col().w_full().h(item.height);
     if item.opens_day {

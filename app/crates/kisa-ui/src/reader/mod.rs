@@ -214,6 +214,8 @@ pub(crate) fn opened(ui: &mut Ui, win: WindowId, tx: &mut Tx) {
     load::load(ui, win);
 }
 
+pub(crate) use load::is_changed;
+
 /// The engine changed rows.
 pub(crate) fn threads_changed(
     ui: &mut Ui,

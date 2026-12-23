@@ -13,7 +13,7 @@ use kisa_kit::paint::radius;
 use kisa_kit::popup::popup_shell;
 use kisa_kit::theme::pct;
 use kisa_kit::{Look, Theme};
-use rune::{Align, El, Side, col, el, row, text};
+use rune::{Align, El, Side, Tx, col, el, row, text};
 
 /// How far a tooltip stands from its control, except beside the sidebar.
 const GAP: f32 = 4.0;
@@ -50,14 +50,29 @@ impl Tips {
         self.is_gone.set(false);
     }
 
-    fn hide(&mut self, key: &str) {
-        if self.open.as_deref() == Some(key) {
+    /// Returns whether it was open.
+    fn hide(&mut self, key: &str) -> bool {
+        let was_open = self.open.as_deref() == Some(key);
+        if was_open {
             self.open = None;
         }
+        was_open
+    }
+
+    /// Returns whether that closed an open one.
+    fn press(&mut self, key: &str) -> bool {
+        let closes = self.open.as_deref() == Some(key) && !self.is_pressed;
+        self.is_pressed |= closes;
+        closes
+    }
+
+    /// The key of the control whose tooltip is open.
+    pub fn open(&self) -> Option<&str> {
+        self.open.as_deref().filter(|_| !self.is_gone.get())
     }
 
     pub fn is_open(&self) -> bool {
-        self.open.is_some() && !self.is_gone.get()
+        self.open().is_some()
     }
 
     pub fn close(&mut self) {
@@ -139,37 +154,19 @@ impl Tip {
 
     /// Gives `control`, which is keyed `key`, this tooltip. The open one goes on `layer`.
     pub fn on(self, ui: &Ui, look: Look, layer: &mut Vec<El>, key: &str, control: El) -> El {
+        self.show(ui, look, layer, key);
+        listen(key, control)
+    }
+
+    /// Puts it on `layer` if it is the open one. By itself for a control that is kept between builds,
+    /// which [`listen`]s inside what is kept.
+    pub fn show(self, ui: &Ui, look: Look, layer: &mut Vec<El>, key: &str) {
         let tips = &ui.main().shell.tips;
-        if tips.open.as_deref() == Some(key) && !tips.is_gone.get() {
+        if tips.open() == Some(key) {
             tips.is_drawn.set(true);
             self.build(ui, look, layer, key, tips.is_pressed);
         }
-        let (hovered, focused, pressed) = (key.to_owned(), key.to_owned(), key.to_owned());
-        control
-            .on_hover_change(move |ui: &mut Ui, inside, _| {
-                let tips = &mut ui.main_mut().shell.tips;
-                if inside {
-                    tips.show(&hovered);
-                } else {
-                    tips.hide(&hovered);
-                }
-            })
-            .on_focus_change(move |ui: &mut Ui, inside, tx| {
-                let tips = &mut ui.main_mut().shell.tips;
-                if !inside {
-                    tips.hide(&focused);
-                } else if tx.focus_visible() {
-                    tips.show(&focused);
-                }
-            })
-            .on_pressing_change(move |ui: &mut Ui, down, _| {
-                let tips = &mut ui.main_mut().shell.tips;
-                if down && tips.open.as_deref() == Some(pressed.as_str()) {
-                    tips.is_pressed = true;
-                }
-            })
     }
-
     fn build(self, ui: &Ui, look: Look, layer: &mut Vec<El>, key: &str, is_pressed: bool) {
         let theme = look.theme;
         let (side, gap) = (self.side, self.gap);
@@ -239,6 +236,33 @@ impl Tip {
                 .anchored_flip(false),
         );
     }
+}
+
+/// Opens and closes the tooltip of `control`, which is keyed `key`.
+pub fn listen(key: &str, control: El) -> El {
+    let (hovered, focused, pressed) = (key.to_owned(), key.to_owned(), key.to_owned());
+    control
+        .on_hover_change(move |ui: &mut Ui, inside, tx: &mut Tx| {
+            let tips = &mut ui.main_mut().shell.tips;
+            if inside {
+                tips.show(&hovered);
+            } else if !tips.hide(&hovered) {
+                tx.live_only();
+            }
+        })
+        .on_focus_change(move |ui: &mut Ui, inside, tx: &mut Tx| {
+            let tips = &mut ui.main_mut().shell.tips;
+            if inside && tx.focus_visible() {
+                tips.show(&focused);
+            } else if inside || !tips.hide(&focused) {
+                tx.live_only();
+            }
+        })
+        .on_pressing_change(move |ui: &mut Ui, down, tx: &mut Tx| {
+            if !(down && ui.main_mut().shell.tips.press(&pressed)) {
+                tx.live_only();
+            }
+        })
 }
 
 fn words(theme: &Theme, words: String) -> El {

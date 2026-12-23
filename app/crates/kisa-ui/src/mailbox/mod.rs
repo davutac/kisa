@@ -178,8 +178,11 @@ pub fn reload(ui: &mut Ui, tx: &mut Tx) {
 /// Works out the rows anew. Whoever changes what the list holds calls it afterwards, and
 /// `tx.animated()` before it if the change did not start from this window's input.
 pub(crate) fn refresh(ui: &mut Ui, tx: &mut Tx) {
-    let threads = rows_now(ui);
-    let list = list::of(threads, &ui.clock.dates());
+    let list = list::of(rows_now(ui), &ui.clock.dates());
+    replace(ui, list, tx);
+}
+
+fn replace(ui: &mut Ui, list: list::List, tx: &mut Tx) {
     let before = std::mem::replace(&mut ui.main_mut().mailbox.list, list);
     selection::follow(ui, &before, tx);
     note_neighbors(ui);
@@ -197,11 +200,20 @@ fn rows_now(ui: &Ui) -> Vec<Rc<ThreadSummary>> {
 }
 
 /// The engine changed rows: applies the changes, in order, to the cached list if its places hold them.
-pub(crate) fn threads_changed(ui: &mut Ui, changes: &[ThreadListChange], tx: &mut Tx) {
-    if feed::apply(ui, changes) && !search::shows_results(ui) {
-        tx.animated();
-        refresh(ui, tx);
+/// Returns whether that shows.
+pub(crate) fn threads_changed(ui: &mut Ui, changes: &[ThreadListChange], tx: &mut Tx) -> bool {
+    let was_loading = ui.main().mailbox.feed.is_loading();
+    if !feed::apply(ui, changes) || search::shows_results(ui) {
+        return false;
     }
+    let list = list::of(rows_now(ui), &ui.clock.dates());
+    let state = &ui.main().mailbox;
+    if list::is_same(&list, &state.list) && state.feed.is_loading() == was_loading {
+        return false;
+    }
+    tx.animated();
+    replace(ui, list, tx);
+    true
 }
 
 /// Accounts were connected or disconnected. Drops cached lists and reads the one in view anew.

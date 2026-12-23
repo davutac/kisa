@@ -1,10 +1,13 @@
 //! Each connected account's label catalog.
 
 use super::label_names;
+use super::label_rows::{self, LabelRow};
 use crate::ui::Ui;
 use crate::windows::MAIN;
 use kisa_contracts::{AccountId, Label, LabelCatalog, LabelColor, LabelKind};
+use kisa_shared::dates::Locale;
 use kisa_text::collate::Collation;
+use std::cell::OnceCell;
 use std::collections::{HashMap, HashSet};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -14,9 +17,40 @@ pub enum Status {
     Unavailable,
 }
 
+/// An account's labels, and what the views read of them in every frame, worked out once.
+struct Known {
+    catalog: LabelCatalog,
+    rows: Vec<LabelRow>,
+    /// By the exact name.
+    colors: HashMap<String, LabelColor>,
+    names: HashSet<String>,
+    /// The user's labels, by [`label_key`].
+    keys: HashSet<String>,
+}
+
+impl Known {
+    fn new(account_id: &AccountId, mut catalog: LabelCatalog, order: &Collation) -> Self {
+        label_names::sort_catalog(order, &mut catalog.labels);
+        let labels = &catalog.labels;
+        let colored = labels
+            .iter()
+            .filter_map(|label| Some((label.name.clone(), label.color.clone()?)));
+        let users = labels.iter().filter(|label| label.kind == LabelKind::User);
+        Self {
+            rows: label_rows::of_account(account_id, labels, order),
+            colors: colored.collect(),
+            names: labels.iter().map(|label| label.name.clone()).collect(),
+            keys: users.map(|label| label_key(&label.name)).collect(),
+            catalog,
+        }
+    }
+}
+
 #[derive(Default)]
 pub struct Labels {
-    catalogs: HashMap<AccountId, LabelCatalog>,
+    catalogs: HashMap<AccountId, Known>,
+    /// The user's language never changes while the app runs.
+    order: OnceCell<Collation>,
     statuses: HashMap<AccountId, Status>,
     in_flight: HashSet<AccountId>,
     /// Names a conversation carried that no catalog knew. Each is asked about once.
@@ -34,11 +68,25 @@ impl Labels {
     pub fn of(&self, account_id: &AccountId) -> &[Label] {
         self.catalogs
             .get(account_id)
-            .map_or(&[], |catalog| &catalog.labels)
+            .map_or(&[], |known| &known.catalog.labels)
     }
 
     pub fn catalog(&self, account_id: &AccountId) -> Option<&LabelCatalog> {
-        self.catalogs.get(account_id)
+        self.catalogs.get(account_id).map(|known| &known.catalog)
+    }
+
+    /// The user's labels as the sidebar lists them.
+    pub fn rows(&self, account_id: &AccountId) -> &[LabelRow] {
+        self.catalogs
+            .get(account_id)
+            .map_or(&[], |known| &known.rows)
+    }
+
+    /// Whether the user has a label of this [`label_key`].
+    pub fn has_user_label(&self, account_id: &AccountId, key: &str) -> bool {
+        self.catalogs
+            .get(account_id)
+            .is_some_and(|known| known.keys.contains(key))
     }
 
     pub fn status(&self, account_id: &AccountId) -> Option<Status> {
@@ -54,22 +102,17 @@ impl Labels {
 
     /// By the exact name a conversation carries.
     pub fn color(&self, account_id: &AccountId, name: &str) -> Option<&LabelColor> {
-        self.of(account_id)
-            .iter()
-            .rev()
-            .filter(|label| label.name == name)
-            .find_map(|label| label.color.as_ref())
+        self.catalogs.get(account_id)?.colors.get(name)
     }
 
-    fn set(&mut self, account_id: AccountId, mut catalog: LabelCatalog, order: &Collation) {
-        label_names::sort_catalog(order, &mut catalog.labels);
-        self.catalogs.insert(account_id, catalog);
+    fn order(&self, locale: Locale) -> &Collation {
+        self.order.get_or_init(|| label_names::order(locale.tag()))
     }
 }
 
 /// The order labels are listed in for this user.
-pub fn name_order(ui: &Ui) -> Collation {
-    label_names::order(ui.clock.locale().tag())
+pub fn name_order(ui: &Ui) -> &Collation {
+    ui.data.labels.order(ui.clock.locale())
 }
 
 pub(super) fn accounts_changed(ui: &mut Ui) {
@@ -123,13 +166,14 @@ fn load(ui: &mut Ui, account_id: AccountId) {
 
 /// A catalog the engine answered with, as `sync_labels` does.
 pub fn set_catalog(ui: &mut Ui, account_id: AccountId, catalog: LabelCatalog) {
-    let order = name_order(ui);
-    ui.data.labels.set(account_id, catalog, &order);
+    let known = Known::new(&account_id, catalog, name_order(ui));
+    ui.data.labels.catalogs.insert(account_id, known);
 }
 
 /// A label the engine has just created or changed, ahead of its event.
 pub fn upsert(ui: &mut Ui, account_id: &AccountId, label: Label) {
-    let Some(mut catalog) = ui.data.labels.catalogs.remove(account_id) else {
+    let known = ui.data.labels.catalogs.remove(account_id);
+    let Some(mut catalog) = known.map(|known| known.catalog) else {
         return;
     };
     catalog.labels.retain(|other| other.id != label.id);
@@ -150,7 +194,7 @@ pub fn ensure<'a>(
         let is_known = labels
             .catalogs
             .get(account_id)
-            .is_some_and(|catalog| catalog.labels.iter().any(|label| label.name == *name));
+            .is_some_and(|known| known.names.contains(name));
         if !is_known {
             is_new |= labels.attempted.insert((account_id.clone(), name.clone()));
         }

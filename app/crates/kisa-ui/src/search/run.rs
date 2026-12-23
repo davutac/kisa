@@ -181,14 +181,14 @@ pub(super) fn threads_changed(
     which: Which,
     changes: &[ThreadListChange],
     tx: &mut Tx,
-) {
+) -> bool {
     let found = found(&mut ui.main_mut().search, which);
     let Some(request) = &found.asked.wanted else {
-        return;
+        return false;
     };
     let latest = latest(changes, &request.account_ids);
     if latest.is_empty() {
-        return;
+        return false;
     }
     found.threads = std::mem::take(&mut found.threads)
         .into_iter()
@@ -202,6 +202,7 @@ pub(super) fn threads_changed(
         tx.animated();
         mailbox::refresh(ui, tx);
     }
+    true
 }
 
 /// Looks up addresses to complete `from:` or `to:` with, or none.

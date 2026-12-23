@@ -34,7 +34,7 @@ pub fn breadcrumb(ui: &Ui, look: Look, cx: &mut Cx<Ui>) -> El {
     let is_label = matches!(place, MailboxPlace::Label(_));
 
     let items = if is_label {
-        label_rows::items(&ui.data.labels, &nav::scope(ui), &name_order(ui))
+        label_rows::items(&ui.data.labels, &nav::scope(ui), name_order(ui))
     } else {
         Vec::new()
     };

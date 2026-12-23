@@ -10,6 +10,7 @@ pub(crate) mod parts;
 pub(crate) mod scroll;
 
 use crate::nav::Direction;
+use rune::Tx;
 use scroll::Scroll;
 use std::collections::HashMap;
 use std::hash::Hash;
@@ -113,10 +114,17 @@ impl<R: Placed> Rows<R> {
 }
 
 /// The pointer came to a row or left it. It can come to the next one first.
-pub(crate) fn hover<K: Clone + PartialEq>(hovered: &mut Option<K>, key: &K, is_inside: bool) {
+pub(crate) fn hover<K: Clone + PartialEq>(
+    hovered: &mut Option<K>,
+    key: &K,
+    is_inside: bool,
+    tx: &mut Tx,
+) {
     if is_inside {
         *hovered = Some(key.clone());
     } else if hovered.as_ref() == Some(key) {
         *hovered = None;
+    } else {
+        tx.live_only();
     }
 }

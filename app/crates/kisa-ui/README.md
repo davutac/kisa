@@ -78,6 +78,35 @@ new mailbox or a restored setting does not. Which is which follows the source.
 `events.rs` receives every `KisaEvent` and hands it to the module that owns the
 data, `data` first. Modules do not subscribe by themselves.
 
+## Drawing no more than needed
+
+Rune runs the whole view again after every handler, answer and event, unless told
+that nothing changed. With hundreds of labels and a long list that is the
+interface's largest cost, so:
+
+- **Say when nothing changed.** A handler, answer or event that left everything on
+  screen as it was calls `tx.live_only()`. The first sync sends events by the
+  hundred, and most are of mail that is not in view: compare before and after, as
+  `mailbox::threads_changed` and `data::unread` do.
+- **Keep rows.** Rows of the mailbox and the sidebar are in a `memo`, which hands
+  back the row of the build before while its version is equal. The version has to
+  hold everything the row shows and everything its handlers captured; what is
+  missing from it goes stale. `Look::stamp` and `Clock::stamp` stand for the look
+  and the day. Nothing in a `memo` may put something on `layer`, because a kept
+  row does not run: that is why tooltips are shown by `show_tip`, outside it.
+- **Build only rows in view.** The mailbox does it itself, the sidebar's labels
+  with `virtual_rows`.
+- **Work things out when they change, not when they are drawn.** `data::labels`
+  sorts a catalog once, when it arrives.
+
+`RUNE_VERIFY_MEMO=panic` makes a development build draw every kept row anew and
+stop at the first that differs. Run the scenes with it after touching a row:
+
+```sh
+RUNE_VERIFY_MEMO=panic cargo run -p kisa-ui --features scenes,rune/tooling \
+    --example kisa_ui_scenes -- --scene inbox --script input.json --frames 400
+```
+
 ## Changing mail
 
 Only `mailbox::actions` changes mail:

@@ -3,6 +3,7 @@
 use crate::ui::Ui;
 use crate::windows::MAIN;
 use kisa_contracts::{AccountId, EpochMs, IndexProgress, IndexStatus};
+use rune::Tx;
 use std::collections::HashMap;
 
 const MINUTE: i64 = 60_000;
@@ -152,12 +153,23 @@ pub(super) fn load(ui: &Ui) {
     );
 }
 
-pub(crate) fn progress_changed(ui: &mut Ui, progress: Vec<IndexProgress>) {
-    ui.data.index.has_progress_event = true;
-    ui.data.index.set(progress, ui.clock.now());
+pub(crate) fn progress_changed(ui: &mut Ui, progress: Vec<IndexProgress>, tx: &mut Tx) {
+    let now = ui.clock.now();
+    let index = &mut ui.data.index;
+    index.has_progress_event = true;
+    let is_same = index.progress == progress;
+    let remaining = index.remaining.clone();
+    index.set(progress, now);
+    if is_same && index.remaining == remaining {
+        tx.live_only();
+    }
 }
 
-pub(crate) fn sync_changed(ui: &mut Ui, syncing: Vec<AccountId>) {
-    ui.data.index.has_sync_event = true;
-    ui.data.index.syncing = syncing;
+pub(crate) fn sync_changed(ui: &mut Ui, syncing: Vec<AccountId>, tx: &mut Tx) {
+    let index = &mut ui.data.index;
+    index.has_sync_event = true;
+    if index.syncing == syncing {
+        tx.live_only();
+    }
+    index.syncing = syncing;
 }

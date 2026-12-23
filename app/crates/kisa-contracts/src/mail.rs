@@ -30,7 +30,7 @@ pub struct ThreadKey {
 
 // ---------------------------------------------------------------- Attachments
 
-#[derive(Clone, PartialEq, Eq)]
+#[derive(Clone, PartialEq, Eq, Hash)]
 pub struct AttachmentSummary {
     pub attachment_id: Option<AttachmentId>,
     pub filename: String,
@@ -136,7 +136,7 @@ pub fn validate_attachment_count(count: usize) -> Validity {
 // ---------------------------------------------------------------- Conversations
 
 /// A conversation as a list row.
-#[derive(Clone, PartialEq, Eq)]
+#[derive(Clone, PartialEq, Eq, Hash)]
 pub struct ThreadSummary {
     pub account_id: AccountId,
     pub attachments: Vec<AttachmentSummary>,
@@ -257,7 +257,7 @@ pub enum ThreadListChange {
 
 // ---------------------------------------------------------------- Labels
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct LabelColor {
     /// `#rrggbb`
     pub background: String,

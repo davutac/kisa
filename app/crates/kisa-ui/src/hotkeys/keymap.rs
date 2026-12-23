@@ -18,7 +18,7 @@ pub struct Conflict {
 }
 
 /// Every command's keys: the defaults with the user's changes over them.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct Keymap {
     platform: Platform,
     changed: BTreeMap<Command, Vec<String>>,

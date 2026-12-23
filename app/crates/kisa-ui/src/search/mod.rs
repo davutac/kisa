@@ -146,10 +146,11 @@ fn request(ui: &Ui, query: Query, limit: u32) -> SearchRequest {
     }
 }
 
-/// The engine changed rows: updates the ones found, and searches again.
-pub(crate) fn threads_changed(ui: &mut Ui, changes: &[ThreadListChange], tx: &mut Tx) {
-    run::threads_changed(ui, Which::Bar, changes, tx);
-    run::threads_changed(ui, Which::Results, changes, tx);
+/// The engine changed rows: updates the ones found, and searches again. Returns whether that
+/// concerned a search.
+pub(crate) fn threads_changed(ui: &mut Ui, changes: &[ThreadListChange], tx: &mut Tx) -> bool {
+    let in_bar = run::threads_changed(ui, Which::Bar, changes, tx);
+    run::threads_changed(ui, Which::Results, changes, tx) || in_bar
 }
 
 /// The rows of the results, as the index has them.

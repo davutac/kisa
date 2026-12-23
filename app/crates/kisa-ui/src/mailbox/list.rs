@@ -81,6 +81,16 @@ pub(super) fn of(threads: Vec<Rc<ThreadSummary>>, dates: &Dates) -> List {
     Rows::new(rows.collect())
 }
 
+/// Whether two lists look the same. Where a row stands follows from those above it.
+pub(super) fn is_same(one: &List, other: &List) -> bool {
+    let (one, other) = (one.rows(), other.rows());
+    one.len() == other.len()
+        && one.iter().zip(other).all(|(one, other)| {
+            one.opens_day == other.opens_day
+                && (Rc::ptr_eq(&one.thread, &other.thread) || one.thread == other.thread)
+        })
+}
+
 /// Whether the days have headings. The first row then opens one.
 pub(super) fn is_grouped(list: &List) -> bool {
     list.rows().first().is_some_and(|row| row.opens_day)

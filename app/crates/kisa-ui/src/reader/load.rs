@@ -118,6 +118,16 @@ fn last_change(
     })
 }
 
+/// Whether one of the changes is of the conversation open there.
+pub fn is_changed(ui: &Ui, win: WindowId, changes: &[ThreadListChange]) -> bool {
+    ui.reader(win).is_some_and(|reader| {
+        changes.iter().any(|change| match change {
+            ThreadListChange::Upsert(thread) => thread.key() == reader.key,
+            ThreadListChange::Remove(key) => *key == reader.key,
+        })
+    })
+}
+
 /// A summary carries no messages. When their number changed the conversation is read again from the
 /// cache; otherwise only its labels moved.
 pub fn threads_changed(ui: &mut Ui, win: WindowId, changes: &[ThreadListChange]) {

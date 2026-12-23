@@ -1,6 +1,6 @@
 //! One destination in the sidebar, and what its rows are made of.
 
-use super::tip::Tip;
+use super::tip::{self, Tip};
 use crate::hotkeys::{self, Command};
 use crate::ui::Ui;
 use crate::windows::MAIN;
@@ -14,9 +14,11 @@ use kisa_kit::theme::pct;
 use kisa_kit::ui::badge;
 use kisa_kit::ui::kbd::kbd;
 use kisa_kit::{Look, Theme, font};
-use rune::{Color, Current, Cx, El, Icon, Side, Transition, Tx, col, el, row, text};
+use rune::{Color, Current, Cx, El, Icon, Side, Transition, Tx, col, el, memo, row, text};
 
 pub const HEIGHT: f32 = 32.0;
+/// Between two rows.
+pub const GAP: f32 = 2.0;
 /// Between a row's edge, which is one point of clear border, and its icon.
 pub const INSET: f32 = 8.0;
 /// The icons of rows below an account stand this far in.
@@ -34,8 +36,51 @@ pub enum Art {
     None,
 }
 
+impl Art {
+    /// Icons are constants, so where one lies tells it from the others.
+    fn stamp(&self) -> (Option<usize>, Option<Color>) {
+        let place = |icon: &'static Icon| Some(std::ptr::from_ref(icon).addr());
+        match self {
+            Self::Icon(icon) => (place(icon), None),
+            Self::Coloured(icon, color) => (place(icon), Some(*color)),
+            Self::None => (None, None),
+        }
+    }
+}
+
+/// What a row ends with.
+#[derive(Hash)]
+pub enum Trailing {
+    /// How many conversations are unread. Nothing for none.
+    Unread(u64),
+    /// How much scheduled mail needs the user. Nothing for none.
+    Attention(u32),
+    /// Whether what the row discloses is open.
+    Chevron(bool),
+    /// The account of a label that others have too.
+    Account(String),
+}
+
+impl Trailing {
+    /// Keyed, or the chevron would hand its turn to a badge that goes away beside it.
+    fn view(self, look: Look) -> Option<El> {
+        match self {
+            Self::Unread(count) => Some(unread_badge(look, count)?.key("unread")),
+            Self::Attention(count) => Some(attention_badge(look.theme, count)?.key("attention")),
+            Self::Chevron(is_expanded) => Some(chevron(look, is_expanded).key("chevron")),
+            Self::Account(name) => Some(
+                text(name)
+                    .font(font::sized(11.0, font::leading::NORMAL))
+                    .color(look.theme.muted_foreground)
+                    .truncate()
+                    .max_w(80.0),
+            ),
+        }
+    }
+}
+
 /// What lights a row up while the pointer is over it.
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
 pub enum LitBy {
     Row,
     /// The nearest hover group around it, which also holds the account's handle.
@@ -51,7 +96,7 @@ pub struct Row {
     is_current: bool,
     command: Option<Command>,
     details: Option<Vec<String>>,
-    trailing: Vec<El>,
+    trailing: Vec<Trailing>,
     is_expanded: Option<bool>,
     is_busy: bool,
     /// The star at its end shows now, or does not; `None` has no star.
@@ -105,8 +150,8 @@ impl Row {
         self
     }
 
-    pub fn trailing(mut self, parts: impl IntoIterator<Item = El>) -> Self {
-        self.trailing.extend(parts);
+    pub fn trailing(mut self, part: Trailing) -> Self {
+        self.trailing.push(part);
         self
     }
 
@@ -130,11 +175,68 @@ impl Row {
         self
     }
 
+    /// See [`view`](Self::view) for what `on_press` may go by.
     pub fn build(
         self,
         ui: &Ui,
         look: Look,
         layer: &mut Vec<El>,
+        on_press: impl Fn(&mut Ui, &mut Tx) + 'static,
+    ) -> El {
+        self.show_tip(ui, look, layer);
+        self.view(ui, look, on_press)
+    }
+
+    fn has_tip(&self) -> bool {
+        self.command.is_some() || self.details.is_some()
+    }
+
+    /// Puts the row's tooltip on `layer` if it is the open one.
+    pub fn show_tip(&self, ui: &Ui, look: Look, layer: &mut Vec<El>) {
+        if !self.has_tip() || ui.main().shell.tips.open() != Some(self.key.as_str()) {
+            return;
+        }
+        let mut tip = Tip::new(Side::Right, self.label.as_str())
+            .gap(TIP_GAP)
+            .details(self.details.clone().unwrap_or_default());
+        if let Some(command) = self.command {
+            tip = tip.command(command);
+        }
+        tip.show(ui, look, layer, &self.key);
+    }
+
+    /// The row without its tooltip. It is kept from the build before while nothing it shows has
+    /// changed. `on_press` is kept with it, so it may go by nothing but the row's key and name.
+    pub fn view(self, ui: &Ui, look: Look, on_press: impl Fn(&mut Ui, &mut Tx) + 'static) -> El {
+        let has_tip = self.has_tip();
+        // While Mod is held a row shows its keys in place of what it ends with, so that a long
+        // address keeps its width.
+        let hint = self
+            .command
+            .filter(|_| hotkeys::hints_revealed(ui, MAIN))
+            .and_then(|command| hotkeys::mod_hint(ui, command));
+
+        let version = rune::memo::hash_of(&(
+            (look.stamp(), &self.label, &self.name, self.art.stamp()),
+            (self.inset.to_bits(), self.is_current, &hint, has_tip),
+            (&self.trailing, self.is_expanded, self.is_busy),
+            (self.has_star, self.lit_by),
+        ));
+        memo(self.key.clone(), version, || {
+            let key = self.key.clone();
+            let button = self.button(look, hint, on_press);
+            if has_tip {
+                tip::listen(&key, button)
+            } else {
+                button
+            }
+        })
+    }
+
+    fn button(
+        self,
+        look: Look,
+        hint: Option<String>,
         on_press: impl Fn(&mut Ui, &mut Tx) + 'static,
     ) -> El {
         let theme = look.theme;
@@ -169,12 +271,6 @@ impl Row {
             .shrink()
             .min_w(0.0);
 
-        // While Mod is held a row shows its keys in place of what it ends with, so that a long
-        // address keeps its width.
-        let hint = self
-            .command
-            .filter(|_| hotkeys::hints_revealed(ui, MAIN))
-            .and_then(|command| hotkeys::mod_hint(ui, command));
         let trailing = match hint {
             Some(hint) => vec![entrance(
                 el().key("hint").a11y_hidden(),
@@ -182,7 +278,10 @@ impl Row {
                 look.motion.css_safe(secs::DEFAULT, TW),
                 kbd(look, hint),
             )],
-            None => self.trailing,
+            None => {
+                let parts = self.trailing.into_iter();
+                parts.filter_map(|part| part.view(look)).collect()
+            }
         };
 
         let content = row()
@@ -229,30 +328,19 @@ impl Row {
         if let Some(is_expanded) = self.is_expanded {
             button = button.expanded(is_expanded);
         }
-        let button = button.on_press(on_press).build();
-        if self.command.is_none() && self.details.is_none() {
-            return button;
-        }
-
-        let mut tip = Tip::new(Side::Right, self.label)
-            .gap(TIP_GAP)
-            .details(self.details.unwrap_or_default());
-        if let Some(command) = self.command {
-            tip = tip.command(command);
-        }
-        tip.on(ui, look, layer, &self.key, button)
+        button.on_press(on_press).build()
     }
 }
 
 // ---------------------------------------------------------------- Counts
 
 /// `None` for nothing. The badge is not read out: the row's name has the exact number.
-pub fn unread_badge(look: Look, count: u64) -> Option<El> {
+fn unread_badge(look: Look, count: u64) -> Option<El> {
     (count > 0).then(|| badge::count(look, capped(count)).a11y_hidden())
 }
 
 /// Scheduled mail that needs the user.
-pub fn attention_badge(theme: &Theme, count: u32) -> Option<El> {
+fn attention_badge(theme: &Theme, count: u32) -> Option<El> {
     (count > 0).then(|| {
         row()
             .h(16.0)
@@ -293,7 +381,7 @@ pub fn with_unread(name: String, count: u64) -> String {
 
 // ---------------------------------------------------------------- Disclosure
 
-pub fn chevron(look: Look, is_expanded: bool) -> El {
+fn chevron(look: Look, is_expanded: bool) -> El {
     let turn = if is_expanded {
         std::f32::consts::FRAC_PI_2
     } else {
@@ -321,7 +409,7 @@ pub fn panel(
         || cx
             .window_layout_with(key, |rect| rect[3] > 0.0)
             .unwrap_or(false);
-    let content = col().w_full().items_stretch().padding(2.0).gap(2.0);
+    let content = col().w_full().items_stretch().padding(2.0).gap(GAP);
     let content = if is_seen {
         content.children(rows(cx))
     } else {

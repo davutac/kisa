@@ -1,19 +1,19 @@
 //! Labels the user starred, above the accounts, and the star that puts them there.
 
-use super::row::{Art, Row, label_color, unread_badge, with_unread};
-use super::tip::Tip;
+use super::row::{Art, Row, Trailing, label_color, with_unread};
+use super::tip::{self, Tip};
 use crate::data::label_rows;
 use crate::data::labels::label_key;
 use crate::nav::{self, Target};
 use crate::prefs::FavoriteLabel;
 use crate::ui::Ui;
 use kisa_contracts::MailboxPlace;
+use kisa_kit::Look;
 use kisa_kit::icons::{self, lucide::STAR, lucide::STAR_FILLED, lucide::TAG};
 use kisa_kit::motion::{press_scale, secs};
 use kisa_kit::paint::radius;
 use kisa_kit::theme::pct;
-use kisa_kit::{Look, font};
-use rune::{Color, El, Side, Tx, col, el, row, text};
+use rune::{Color, El, Side, Tx, col, el, memo, row};
 
 /// The row whose star shows, by its key.
 #[derive(Default)]
@@ -30,15 +30,17 @@ impl Stars {
     }
 }
 
-fn enter(shown: &mut Option<String>, key: &str, inside: bool) {
+fn enter(shown: &mut Option<String>, key: &str, inside: bool, tx: &mut Tx) {
     if inside {
         *shown = Some(key.to_owned());
     } else if shown.as_deref() == Some(key) {
         *shown = None;
+    } else {
+        tx.live_only();
     }
 }
 
-fn target(favorite: &FavoriteLabel) -> Target {
+pub fn target(favorite: &FavoriteLabel) -> Target {
     Target {
         account_id: Some(favorite.account_id.clone()),
         place: MailboxPlace::Label(favorite.label.clone()),
@@ -76,23 +78,19 @@ pub fn favorites(ui: &Ui, look: Look, layer: &mut Vec<El>) -> Option<El> {
             let is_name_shared = shown
                 .iter()
                 .any(|other| other.account_id != *account_id && label_key(&other.label) == place);
-            let account = is_name_shared.then(|| {
-                text(account_id.as_str().to_owned())
-                    .font(font::sized(11.0, font::leading::NORMAL))
-                    .color(look.theme.muted_foreground)
-                    .truncate()
-                    .max_w(80.0)
-            });
             let unread = ui.data.unread.label(account_id, label);
             let key = format!("favorite-{account_id}-{place}");
             let to = target(favorite);
-            let row = Row::new(key.as_str(), label.as_str(), tag(ui, favorite))
+            let mut row = Row::new(key.as_str(), label.as_str(), tag(ui, favorite))
                 .name(with_unread(format!("{label}, {account_id}"), unread))
                 .current(nav::is_current(ui, &to))
-                .details(vec![account_id.as_str().to_owned()])
-                .trailing(account)
-                .trailing(unread_badge(look, unread));
-            starred_row(ui, look, layer, &key, favorite, row, to)
+                .details(vec![account_id.as_str().to_owned()]);
+            if is_name_shared {
+                row = row.trailing(Trailing::Account(account_id.as_str().to_owned()));
+            }
+            let row = row.trailing(Trailing::Unread(unread));
+            show_tips(ui, look, layer, &key, favorite, &row);
+            starred_row(ui, look, &key, favorite, row, to)
         })
         .collect();
     Some(
@@ -116,10 +114,11 @@ pub fn tag(ui: &Ui, label: &FavoriteLabel) -> Art {
 
 /// A row that opens a label, with a star at its end that puts the label among the favorites or takes
 /// it out. The star shows while the pointer is over the row or the keyboard is on either.
+///
+/// Its tooltips are not in it: see [`show_tips`].
 pub fn starred_row(
     ui: &Ui,
     look: Look,
-    layer: &mut Vec<El>,
     key: &str,
     label: &FavoriteLabel,
     row: Row,
@@ -128,29 +127,59 @@ pub fn starred_row(
     let is_shown = ui.main().shell.stars.is_shown(key);
     let row = row
         .star(is_shown)
-        .build(ui, look, layer, move |ui: &mut Ui, tx: &mut Tx| {
+        .view(ui, look, move |ui: &mut Ui, tx: &mut Tx| {
             nav::toggle(ui, to.clone(), tx);
         });
-    let star = star(ui, look, layer, key, label);
+    let star = star(ui, look, key, label);
     let (hovered, focused) = (key.to_owned(), key.to_owned());
     el().key(format!("{key}-item"))
         .role("listitem")
         .w_full()
         .hover_group_pointer()
-        .on_hover_change(move |ui: &mut Ui, inside, _| {
-            enter(&mut ui.main_mut().shell.stars.hovered, &hovered, inside);
+        .on_hover_change(move |ui: &mut Ui, inside, tx: &mut Tx| {
+            enter(&mut ui.main_mut().shell.stars.hovered, &hovered, inside, tx);
         })
-        .on_focus_within_change(move |ui: &mut Ui, inside, _| {
-            enter(&mut ui.main_mut().shell.stars.focused, &focused, inside);
+        .on_focus_within_change(move |ui: &mut Ui, inside, tx: &mut Tx| {
+            enter(&mut ui.main_mut().shell.stars.focused, &focused, inside, tx);
         })
         .child(row)
         .child(star)
 }
 
-fn star(ui: &Ui, look: Look, layer: &mut Vec<El>, row_key: &str, label: &FavoriteLabel) -> El {
-    let theme = look.theme;
-    let key = format!("{row_key}-star");
+fn star_key(row_key: &str) -> String {
+    format!("{row_key}-star")
+}
+
+/// The tooltip of a [`starred_row`], or of its star, if either is open.
+pub fn show_tips(
+    ui: &Ui,
+    look: Look,
+    layer: &mut Vec<El>,
+    key: &str,
+    label: &FavoriteLabel,
+    row: &Row,
+) {
+    row.show_tip(ui, look, layer);
+    let action = if ui.prefs.is_favorite_label(label) {
+        "Remove from Favorites"
+    } else {
+        "Add to Favorites"
+    };
+    Tip::new(Side::Right, action).show(ui, look, layer, &star_key(key));
+}
+
+fn star(ui: &Ui, look: Look, row_key: &str, label: &FavoriteLabel) -> El {
+    let key = star_key(row_key);
     let is_favorite = ui.prefs.is_favorite_label(label);
+    memo(
+        key.clone(),
+        (look.stamp(), is_favorite, &label.label),
+        || tip::listen(&key, star_button(look, &key, label, is_favorite)),
+    )
+}
+
+fn star_button(look: Look, key: &str, label: &FavoriteLabel, is_favorite: bool) -> El {
+    let theme = look.theme;
     let curve = look.motion.css_transition(secs::DEFAULT);
     let art = if is_favorite {
         icons::stroke(&STAR_FILLED, 12.0, 2.0).color(theme.mail_star)
@@ -161,7 +190,7 @@ fn star(ui: &Ui, look: Look, layer: &mut Vec<El>, row_key: &str, label: &Favorit
             .group_motion(curve, curve)
     };
     let face = row()
-        .key(key.clone())
+        .key(key.to_owned())
         .size(24.0, 24.0)
         .items_center()
         .justify_center()
@@ -175,17 +204,11 @@ fn star(ui: &Ui, look: Look, layer: &mut Vec<El>, row_key: &str, label: &Favorit
         .group_motion(curve, curve)
         .child(art);
     let toggled = label.clone();
-    let button = rune_headless::Button::new(press_scale(face, look.motion))
+    rune_headless::Button::new(press_scale(face, look.motion))
         .label(format!("Favorite {}", label.label))
         .pressed(is_favorite)
         .on_press(move |ui: &mut Ui, _: &mut Tx| {
             ui.prefs.toggle_favorite_label(toggled.clone());
         })
-        .build();
-    let action = if is_favorite {
-        "Remove from Favorites"
-    } else {
-        "Add to Favorites"
-    };
-    Tip::new(Side::Right, action).on(ui, look, layer, &key, button)
+        .build()
 }

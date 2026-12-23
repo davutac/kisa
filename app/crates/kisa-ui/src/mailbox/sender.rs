@@ -181,12 +181,16 @@ pub(crate) fn unread_dot(look: Look) -> El {
         .a11y_hidden()
 }
 
+pub(super) fn provider(ui: &Ui, account_id: &AccountId) -> AccountProvider {
+    let account = ui.data.accounts.get(account_id);
+    account.map_or(AccountProvider::Imap, |account| account.provider)
+}
+
 /// Which account a conversation belongs to, where a list mixes accounts. One that is no longer
 /// connected keeps the icon of a person.
 pub(crate) fn account_chip(ui: &Ui, look: Look, account_id: &AccountId) -> El {
     let theme = look.theme;
-    let account = ui.data.accounts.get(account_id);
-    let art = match account.map_or(AccountProvider::Imap, |account| account.provider) {
+    let art = match provider(ui, account_id) {
         AccountProvider::Gmail => icons::gmail(12.0),
         AccountProvider::Icloud => icons::icloud(look, 12.0),
         AccountProvider::Outlook => icons::outlook(12.0),
