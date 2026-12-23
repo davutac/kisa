@@ -6,8 +6,10 @@
 //! colours, and whether its images may load. [`sync`] loads a document wherever the dress on screen is
 //! not the wanted one, so theme, consent and trust need no handling of their own.
 //!
-//! A web view exists only for an expanded message that has come near the visible part of the page. It
-//! goes when the message collapses; its height is remembered, so that it opens again in place.
+//! A web view is made only for an expanded message that has come near the visible part of the page.
+//! When the message collapses it rests, so that opening the message again loads nothing: it is there
+//! at once, as it was. A few rest at a time, and none that would have to look different by now. The
+//! height outlives the view, so that the message opens in place all the same.
 //!
 //! Remote images are allowed in one place, [`allows_images`], and nowhere is a sender's text made
 //! part of a document by this crate: `kisa_html` writes every document.
@@ -34,6 +36,8 @@ use std::sync::atomic::{AtomicU64, Ordering};
 /// A message up to this many bytes is read on the thread that draws, in well under a millisecond, and
 /// so shows with the frame that opens it. A longer one is read beside it.
 const SHORT: usize = 32 * 1024;
+/// How many web views of collapsed messages a conversation keeps. Each may be a process of its own.
+const RESTING: usize = 4;
 
 /// Numbers views and opened conversations, so that what still arrives for one that is gone finds
 /// nobody, even when the same conversation is open again.
@@ -158,6 +162,8 @@ pub struct Body {
     /// It is to be copied once it can be read.
     copy_when_ready: bool,
     pub picture: Option<Snapshot>,
+    /// Its message is collapsed. The later it was, the higher the number.
+    rests_since: Option<u64>,
 }
 
 impl Body {
@@ -234,8 +240,9 @@ impl Bodies {
         self.parts.get(id)
     }
 
+    /// The web view of a body that is on screen.
     pub fn body(&self, id: &BodyId) -> Option<&Body> {
-        self.views.get(id)
+        self.views.get(id).filter(|body| body.rests_since.is_none())
     }
 
     pub fn height(&self, id: &BodyId) -> f32 {
@@ -349,6 +356,13 @@ fn wanted(ui: &Ui, win: WindowId, message: &ThreadMessage, id: &BodyId) -> Optio
     })
 }
 
+/// As [`wanted`], for a web view. `None` also when its message is gone.
+fn wanted_of(ui: &Ui, win: WindowId, id: &BodyId) -> Option<Dress> {
+    let thread = ui.reader(win)?.thread.as_ref()?;
+    let message = thread.messages.iter().find(|m| m.id == id.message)?;
+    wanted(ui, win, message, id)
+}
+
 /// The bodies that belong on screen: of every expanded message its own and the quote open under it,
 /// and the message being forwarded.
 fn on_screen(ui: &Ui, win: WindowId) -> Vec<(&ThreadMessage, BodyId)> {
@@ -387,11 +401,10 @@ pub fn check(ui: &Ui, win: WindowId, is_dark: bool) {
     let bodies = &reader.bodies;
     let is_first = bodies.scheme.replace(Some(scheme)).is_none();
     let is_stale = is_first
-        || on_screen(ui, win).iter().any(|(message, id)| {
-            bodies.views.get(id).is_some_and(|body| {
-                wanted(ui, win, message, id).is_some_and(|dress| dress != body.dress)
-            })
-        });
+        || bodies
+            .views
+            .iter()
+            .any(|(id, body)| wanted_of(ui, win, id).is_some_and(|dress| dress != body.dress));
     if is_stale && !bodies.is_sync_posted.replace(true) {
         ui.poster(win)(Box::new(move |ui, tx| {
             ui.reader_mut(win).bodies.is_sync_posted.set(false);
@@ -400,8 +413,8 @@ pub fn check(ui: &Ui, win: WindowId, is_dark: bool) {
     }
 }
 
-/// Makes the web views what they should be: drops those of collapsed messages, makes the missing ones
-/// that are near, and loads a document into each that is dressed for something else.
+/// Makes the web views what they should be: lets those of collapsed messages rest, makes the missing
+/// ones that are near, and loads a document into each that is dressed for something else.
 pub fn sync(ui: &mut Ui, win: WindowId, tx: &mut Tx) {
     read_expanded(ui, win);
 
@@ -427,16 +440,57 @@ pub fn sync(ui: &mut Ui, win: WindowId, tx: &mut Tx) {
         }
     }
     let shown: HashSet<BodyId> = shown.into_iter().map(|(_, id)| id).collect();
-    let bodies = &mut ui.reader_mut(win).bodies;
-    bodies.views.retain(|id, _| shown.contains(id));
-    bodies.near.retain(|id| shown.contains(id));
-    if let Some(focused) = bodies.focused
-        && !bodies.views.values().any(|body| body.number == focused)
-    {
-        focus_changed(ui, win, focused, false);
-    }
+    rest(ui, win, &shown);
     for (id, dress) in loads {
         load(ui, win, id, dress, tx);
+    }
+}
+
+/// Sees to the web views whose messages are not on screen any more.
+fn rest(ui: &mut Ui, win: WindowId, shown: &HashSet<BodyId>) {
+    // A page nobody sees must not go on with images the reader no longer allows.
+    let outdated: Vec<BodyId> = ui.reader(win).map_or_else(Vec::new, |reader| {
+        let views = reader.bodies.views.iter();
+        views
+            .filter(|(id, body)| {
+                let is_dressed = wanted_of(ui, win, id) == Some(body.dress);
+                !shown.contains(*id) && (body.is_outdated || !is_dressed)
+            })
+            .map(|(id, _)| id.clone())
+            .collect()
+    });
+    let bodies = &mut ui.reader_mut(win).bodies;
+    bodies.near.retain(|id| shown.contains(id));
+    for id in outdated {
+        bodies.views.remove(&id);
+    }
+    for (id, body) in &mut bodies.views {
+        if shown.contains(id) {
+            body.rests_since = None;
+        } else if body.rests_since.is_none() {
+            body.rests_since = Some(next_number());
+            body.copy_when_ready = false;
+            body.view.release_focus();
+        }
+    }
+    let mut resting: Vec<u64> = bodies
+        .views
+        .values()
+        .filter_map(|body| body.rests_since)
+        .collect();
+    resting.sort_unstable_by(|a, b| b.cmp(a));
+    if let Some(&last) = resting.get(RESTING) {
+        bodies
+            .views
+            .retain(|_, body| body.rests_since.is_none_or(|since| since > last));
+    }
+    if let Some(focused) = bodies.focused
+        && !bodies
+            .views
+            .values()
+            .any(|body| body.number == focused && body.rests_since.is_none())
+    {
+        focus_changed(ui, win, focused, false);
     }
 }
 
@@ -541,6 +595,7 @@ fn load(ui: &mut Ui, win: WindowId, id: BodyId, dress: Dress, tx: &mut Tx) {
             is_ready: false,
             copy_when_ready: false,
             picture: None,
+            rests_since: None,
         }
     });
     body.dress = dress;
