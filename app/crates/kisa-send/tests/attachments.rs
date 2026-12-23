@@ -293,10 +293,12 @@ fn set_modified(path: &Path, nanoseconds: u64) {
 fn old_drafts_get_back_which_attachment_is_which_image() {
     let files = Files::new();
     let windows = OutgoingAttachments::default();
-    let record = stored(
+    let mut record = stored(
         &windows,
-        &attach(&windows, &files.write("a \"b\".png", "image"), "image/png"),
+        &attach(&windows, &files.write("image.png", "image"), "image/png"),
     );
+    // Windows has no files of such a name.
+    record.filename = r#"a "b".png"#.into();
     let html = r#"<img src="cid:one@kisa" alt="a &quot;b&quot;.png"><img alt='a "b".png' src='cid:two@kisa'>
         <img src="cid:one@kisa" alt="a &quot;b&quot;.png"><img src="cid:three@kisa" alt="other.png">"#;
 

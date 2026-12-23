@@ -22,6 +22,7 @@ const DNS_NAME: u8 = 0x82;
 const IP_ADDRESS: u8 = 0x87;
 
 const ED25519: &[u8] = &[0x2b, 0x65, 0x70];
+const ECDSA_WITH_SHA256: &[u8] = &[0x2a, 0x86, 0x48, 0xce, 0x3d, 0x04, 0x03, 0x02];
 const COMMON_NAME: &[u8] = &[0x55, 0x04, 0x03];
 const SUBJECT_ALT_NAME: &[u8] = &[0x55, 0x1d, 0x11];
 const BASIC_CONSTRAINTS: &[u8] = &[0x55, 0x1d, 0x13];
@@ -66,16 +67,25 @@ pub(super) fn issue(
         TestCertificate::Expired => ("200101000000Z", "200102000000Z"),
         TestCertificate::NotYetValid => ("491230000000Z", "491231235959Z"),
     };
-    let public_key = key
-        .public_key()
-        .expect("Ed25519 keys know their public key");
+    let public_key = key.public_key().expect("test keys know their public key");
+    let signer = issuer
+        .choose_scheme(&[
+            SignatureScheme::ED25519,
+            SignatureScheme::ECDSA_NISTP256_SHA256,
+        ])
+        .expect("the issuer has a key of either kind");
+    let algorithm = match signer.scheme() {
+        SignatureScheme::ED25519 => ED25519,
+        _ => ECDSA_WITH_SHA256,
+    };
+    let algorithm = tlv(SEQUENCE, &tlv(OBJECT_ID, algorithm));
 
     let body = tlv(
         SEQUENCE,
         &[
             tlv(VERSION, &tlv(INTEGER, &[2])),
             tlv(INTEGER, &[1]),
-            algorithm(),
+            algorithm.clone(),
             name("Kisa test authority"),
             tlv(
                 SEQUENCE,
@@ -87,22 +97,14 @@ pub(super) fn issue(
         ]
         .concat(),
     );
-    let signature = issuer
-        .choose_scheme(&[SignatureScheme::ED25519])
-        .expect("the issuer has an Ed25519 key")
-        .sign(&body)
-        .expect("signing with a test key works");
+    let signature = signer.sign(&body).expect("signing with a test key works");
     // The leading zero says that no bits of the last byte are unused.
     let signature = [&[0], signature.as_slice()].concat();
 
     CertificateDer::from(tlv(
         SEQUENCE,
-        &[body, algorithm(), tlv(BIT_STRING, &signature)].concat(),
+        &[body, algorithm, tlv(BIT_STRING, &signature)].concat(),
     ))
-}
-
-fn algorithm() -> Vec<u8> {
-    tlv(SEQUENCE, &tlv(OBJECT_ID, ED25519))
 }
 
 fn name(common_name: &str) -> Vec<u8> {

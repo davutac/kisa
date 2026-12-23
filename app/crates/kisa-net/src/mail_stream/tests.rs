@@ -7,7 +7,7 @@ use tokio::net::TcpListener;
 
 use super::*;
 use crate::error::CertificateProblem;
-use crate::test_support::{TestAuthority, TestCertificate};
+use crate::test_support::{TestAuthority, TestCertificate, TestTlsServer};
 
 const WITHIN: Duration = Duration::from_secs(30);
 
@@ -87,13 +87,16 @@ async fn refuses_an_issuer_it_does_not_trust() {
 #[tokio::test]
 async fn the_systems_check_refuses_a_made_up_certificate() {
     let (listener, server) = listen().await;
-    let tls = TestAuthority::new(1).server("127.0.0.1", TestCertificate::Valid);
+    let tls = TestTlsServer::made_up(Ipv4Addr::LOCALHOST.into());
     tokio::spawn(async move {
         let (tcp, _) = listener.accept().await.unwrap();
         let _ = tls.accept(tcp).await;
     });
     let refused = MailStream::connect(&Tls::system().unwrap(), &server, WITHIN).await;
-    assert!(matches!(refused.err(), Some(ConnectError::Certificate(_))));
+    assert!(
+        matches!(refused, Err(ConnectError::Certificate(_))),
+        "{refused:?}"
+    );
 }
 
 #[tokio::test]

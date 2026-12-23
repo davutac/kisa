@@ -71,6 +71,7 @@ jobs:
           submodules: true
 
       - name: Check code quality
+        id: quality
         run: cargo clippy --workspace --all-targets --locked -- -D warnings
 
       - name: Run tests
@@ -79,6 +80,7 @@ jobs:
 
       # Nothing else shows that Microsoft's web view keeps a hostile message in.
       - name: Check how messages are shown
+        if: ${{ !cancelled() && steps.quality.outcome == 'success' }}
         timeout-minutes: 10
         run: cargo run -p kisa-webview --example message_checks --locked
 
@@ -99,6 +101,7 @@ jobs:
         run: scripts/linux-packages.sh
 
       - name: Check code quality
+        id: quality
         run: cargo clippy --workspace --all-targets --locked -- -D warnings
 
       - name: Run tests
@@ -106,6 +109,7 @@ jobs:
         run: cargo test --workspace --locked --no-fail-fast
 
       - name: Check how messages are shown
+        if: ${{ !cancelled() && steps.quality.outcome == 'success' }}
         timeout-minutes: 10
         run: |
           cargo build -p kisa-message-view --locked

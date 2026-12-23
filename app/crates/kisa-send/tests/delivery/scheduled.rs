@@ -355,14 +355,18 @@ async fn files_kept_in_another_profile_are_copied_before_that_profile_goes() {
     )
     .await;
     // The database moves to a profile of its own, as an import does it.
-    let moved = app.files.path().join("other-profile");
-    let kept = app.files.path().join("attachments");
+    let profile = kisa_files::canonicalize(app.files.path()).expect("the profile");
+    let moved = profile.join("other-profile");
+    let kept = profile.join("attachments");
     std::fs::rename(&kept, &moved).expect("moved");
     let (from, to) = (kept.display().to_string(), moved.display().to_string());
     app.db
         .write(Lane::Foreground, "Could not move", move |transaction, _| {
+            // They are kept as JSON, which writes the backslashes of Windows twice.
             transaction.execute(
-                "UPDATE mail_drafts SET attachments = replace(attachments, ?1, ?2)",
+                "UPDATE mail_drafts SET attachments = replace(
+                    attachments, trim(json_quote(?1), '\"'), trim(json_quote(?2), '\"')
+                )",
                 [from, to],
             )
         })

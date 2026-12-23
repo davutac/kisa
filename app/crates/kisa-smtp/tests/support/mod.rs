@@ -333,6 +333,11 @@ impl Shared {
             Some(Act::Say(text)) => lines.say(text).await,
             Some(Act::SayAndClose(text)) => {
                 lines.say(text).await;
+                // A connection closed with something in it unread breaks. Windows then takes what
+                // was said from a client that has not read it yet, who can only answer that it does
+                // not know. So servers hear a client out first, and there this one does too.
+                #[cfg(windows)]
+                lines.hear_out().await;
                 return Next::Close;
             }
             Some(Act::Close) => return Next::Close,
@@ -384,6 +389,14 @@ impl<S: AsyncRead + AsyncWrite + Unpin> Lines<S> {
                 _ => return None,
             }
         }
+    }
+
+    /// Says that nothing more will come, and reads until the client leaves.
+    #[cfg(windows)]
+    async fn hear_out(&mut self) {
+        let _ = self.stream.shutdown().await;
+        let mut chunk = [0; 16 * 1024];
+        while matches!(self.stream.read(&mut chunk).await, Ok(length) if length > 0) {}
     }
 
     async fn say(&mut self, text: &str) {
