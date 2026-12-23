@@ -75,7 +75,7 @@ jobs:
 
       - name: Run tests
         timeout-minutes: 45
-        run: cargo test --workspace --locked
+        run: cargo test --workspace --locked --no-fail-fast
 
       # Nothing else shows that Microsoft's web view keeps a hostile message in.
       - name: Check how messages are shown
@@ -103,7 +103,7 @@ jobs:
 
       - name: Run tests
         timeout-minutes: 45
-        run: cargo test --workspace --locked
+        run: cargo test --workspace --locked --no-fail-fast
 
       - name: Check how messages are shown
         timeout-minutes: 10
