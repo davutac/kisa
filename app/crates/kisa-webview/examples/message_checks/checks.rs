@@ -1045,6 +1045,16 @@ fn pictures_and_layers(driver: &mut Driver, folder: Option<PathBuf>) {
     };
     save(driver, "message.png");
 
+    // Everything else here can be so of a message that nobody sees.
+    #[cfg(windows)]
+    {
+        let (x, y) = inside(driver, 300.0, 50.0);
+        let is_red = |[red, green, blue]: [u8; 3]| red > 200 && green < 60 && blue < 60;
+        eventually(|| is_red(driver.main(move |_, _| native::colour(x, y))));
+        let colour = driver.main(move |_, _| native::colour(x, y));
+        driver.check("the message is on the screen", is_red(colour), colour);
+    }
+
     // There a picture is what has been drawn so far.
     #[cfg(not(target_os = "macos"))]
     std::thread::sleep(Duration::from_millis(500));

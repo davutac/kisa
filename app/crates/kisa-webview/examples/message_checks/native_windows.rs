@@ -15,7 +15,7 @@ use webview2_com::{
     CreateCoreWebView2ControllerCompletedHandler, CreateCoreWebView2EnvironmentCompletedHandler,
 };
 use windows::Win32::Foundation::{HGLOBAL, HWND, POINT, RECT};
-use windows::Win32::Graphics::Gdi::ClientToScreen;
+use windows::Win32::Graphics::Gdi::{ClientToScreen, GetDC, GetPixel, ReleaseDC};
 use windows::Win32::System::DataExchange::{CloseClipboard, GetClipboardData, OpenClipboard};
 use windows::Win32::System::Memory::{GlobalLock, GlobalUnlock};
 use windows::Win32::UI::HiDpi::GetDpiForWindow;
@@ -118,7 +118,7 @@ fn keyboard(key: VIRTUAL_KEY, flags: KEYBD_EVENT_FLAGS) {
     });
 }
 
-pub fn hover(x: f64, y: f64) {
+fn on_screen(x: f64, y: f64) -> POINT {
     let window = handle();
     // SAFETY: plain calls on a window of this process.
     unsafe {
@@ -128,8 +128,14 @@ pub fn hover(x: f64, y: f64) {
             y: (y * scale).round() as i32,
         };
         assert!(ClientToScreen(window, &mut at).as_bool());
-        SetCursorPos(at.x, at.y).expect("the pointer moves");
+        at
     }
+}
+
+pub fn hover(x: f64, y: f64) {
+    let at = on_screen(x, y);
+    // SAFETY: a plain call.
+    unsafe { SetCursorPos(at.x, at.y) }.expect("the pointer moves");
 }
 
 pub fn click(_: &Window, x: f64, y: f64) {
@@ -312,6 +318,20 @@ pub fn drop_unprotected() {
         // SAFETY: a plain call on the main thread.
         let _ = unsafe { controller.Close() };
     }
+}
+
+/// The colour that is on the screen at a point of the window.
+pub fn colour(x: f64, y: f64) -> [u8; 3] {
+    let at = on_screen(x, y);
+    // SAFETY: plain calls; the screen's context is given back.
+    let colour = unsafe {
+        let screen = GetDC(None);
+        let colour = GetPixel(screen, at.x, at.y);
+        ReleaseDC(None, screen);
+        colour.0
+    };
+    let [red, green, blue, _] = colour.to_le_bytes();
+    [red, green, blue]
 }
 
 pub fn capture(_: &Window, file: &Path) {

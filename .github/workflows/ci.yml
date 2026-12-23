@@ -113,6 +113,16 @@ jobs:
         timeout-minutes: 10
         run: target\debug\examples\message_checks.exe pictures
 
+      # GitHub's machine has no graphics card. With these Rune starts as it does with one.
+      - name: Check it as on a PC with a graphics card
+        if: ${{ !cancelled() && steps.messages.outcome == 'success' && runner.os == 'Windows' }}
+        timeout-minutes: 10
+        env:
+          RUNE_CPU_FIRST: auto
+          RUNE_RESIZE_SYNC: "off"
+          WGPU_ADAPTER_NAME: Microsoft Basic Render Driver
+        run: target\debug\examples\message_checks.exe pictures\card
+
       # Of made-up messages only.
       - name: Keep the pictures of failed checks
         if: ${{ failure() && steps.messages.outcome == 'success' }}
