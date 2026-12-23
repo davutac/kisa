@@ -29,6 +29,8 @@ const EDGE: Option<f32> = Some(0.0);
 /// The page's margins beside the messages, and a message's own.
 pub const SIDE: f32 = 16.0;
 pub const INSET: f32 = 16.0;
+/// The last message rounds off the page's end.
+const ROUND: [f32; 4] = [0.0, 0.0, radius::XL, radius::XL];
 
 /// The button that covers a message's header.
 fn header_key(id: &MessageId) -> String {
@@ -43,39 +45,21 @@ pub fn message(ui: &Ui, win: WindowId, look: Look, message: &ThreadMessage, is_l
     let Some(reader) = ui.reader(win) else {
         return el();
     };
-    let is_only = reader
-        .thread
-        .as_ref()
-        .is_none_or(|thread| thread.messages.len() < 2);
     let is_expanded = reader.conversation.is_expanded(&message.id);
     let is_unfolded = reader.conversation.is_unfolded(&message.id);
-    let is_selected = reader.conversation.is_selected(&message.id);
-
-    // A bar down the selected message's edge, through its header and body, marks what a reply or
-    // forward is about among several open messages.
-    let bar = (!is_only).then(|| {
-        let line = el()
-            .pin(EDGE, EDGE, None, EDGE)
-            .w(2.0)
-            .fill(pct(look.theme.foreground, 0.65))
-            .a11y_hidden()
-            .inert();
-        shown(
-            line.key("selection-bar"),
-            is_selected,
-            look.motion.css_transition(secs::DEFAULT),
-        )
-    });
-    let round = is_last.then(|| {
-        let radii = [0.0, 0.0, radius::XL, radius::XL];
-        corners_over(radii, look.theme.background).key("corners")
-    });
+    let round = is_last.then(|| corners_over(ROUND, look.theme.background).key("corners"));
+    // Shut, it ends with its header, whose outline then goes round the same corners.
+    let radii = if is_last && !is_unfolded {
+        ROUND
+    } else {
+        [0.0; 4]
+    };
     let slide = if reader.conversation.is_at_once(&message.id) {
         Anim::INSTANT
     } else {
         look.motion.css_safe(FOLD.as_secs_f32(), TW)
     };
-    let panel = is_unfolded.then(|| panel(ui, win, look, message, is_selected));
+    let panel = is_unfolded.then(|| panel(ui, win, look, message));
     col()
         .key(article_key(&message.id))
         .role("article")
@@ -83,10 +67,28 @@ pub fn message(ui: &Ui, win: WindowId, look: Look, message: &ThreadMessage, is_l
         .items_stretch()
         .clip_x()
         .clip_y()
-        .child(header(ui, win, look, message, is_expanded, is_selected))
+        .child(header(ui, win, look, message, is_expanded, radii))
         .child(fold(is_expanded, slide, panel))
-        .children(bar)
         .children(round)
+}
+
+/// The bar down the selected message's edge, through its header and what is under it. It marks what a
+/// reply or forward is about among several open messages.
+fn bar(ui: &Ui, win: WindowId, look: Look, message: &ThreadMessage) -> Option<El> {
+    let reader = ui.reader(win)?;
+    if reader.thread.as_ref()?.messages.len() < 2 {
+        return None;
+    }
+    let line = el()
+        .key("selection-bar")
+        .pin(EDGE, EDGE, None, EDGE)
+        .w(2.0)
+        .fill(pct(look.theme.foreground, 0.65))
+        .a11y_hidden()
+        .inert();
+    let is_selected = reader.conversation.is_selected(&message.id);
+    let curve = look.motion.css_transition(secs::DEFAULT);
+    Some(shown(line, is_selected, curve))
 }
 
 /// The place under a header, which slides open and shut. It is there with nothing in it too, or it
@@ -110,9 +112,12 @@ fn header(
     look: Look,
     message: &ThreadMessage,
     is_expanded: bool,
-    is_selected: bool,
+    radii: [f32; 4],
 ) -> El {
     let theme = look.theme;
+    let is_selected = ui
+        .reader(win)
+        .is_some_and(|reader| reader.conversation.is_selected(&message.id));
     let curve = look.motion.css_transition(secs::DEFAULT);
     // The time tells apart two messages from one sender.
     let dates = ui.clock.dates();
@@ -131,6 +136,7 @@ fn header(
     let mut face = el()
         .key(header_key(&message.id))
         .pin(EDGE, EDGE, EDGE, EDGE)
+        .corners(radii)
         .fill(Color::TRANSPARENT)
         .hover_fill(pct(theme.foreground, 0.04))
         .hover_motion(curve, curve)
@@ -187,6 +193,8 @@ fn header(
         .items_stretch()
         .child(fill(theme.card, !is_selected))
         .child(fill(pct(theme.foreground, 0.07), is_selected))
+        // Under the outline of the button, which has the same edge.
+        .children(bar(ui, win, look, message))
         .child(trigger)
         .child(
             row()
@@ -201,7 +209,10 @@ fn header(
         )
 }
 
-fn panel(ui: &Ui, win: WindowId, look: Look, message: &ThreadMessage, is_selected: bool) -> El {
+fn panel(ui: &Ui, win: WindowId, look: Look, message: &ThreadMessage) -> El {
+    let is_selected = ui
+        .reader(win)
+        .is_some_and(|reader| reader.conversation.is_selected(&message.id));
     let has_blocked_images = ui
         .reader(win)
         .and_then(|reader| reader.bodies.parts(&message.id))
@@ -241,6 +252,7 @@ fn panel(ui: &Ui, win: WindowId, look: Look, message: &ThreadMessage, is_selecte
         )
         .child(card)
         .children(attachments(ui, win, look, message))
+        .children(bar(ui, win, look, message))
 }
 
 // ---------------------------------------------------------------- Folding, and going to a message
