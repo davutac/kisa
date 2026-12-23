@@ -4,7 +4,7 @@ use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::rc::{Rc, Weak};
 
-use rune::{El, NativeView, Tx, el};
+use rune::{Color, El, NativeView, Tx, el};
 use serde_json::{Value, json};
 
 use super::browser::{self, Browser, Owner};
@@ -21,6 +21,21 @@ const FIRST_WINDOW: f32 = 1000.0;
 /// The highest page in pixels. A graphics card draws nothing over 16,384 in one piece. A longer
 /// message is scrolled inside its page, a long way at a time.
 const HIGHEST: u32 = 12_000;
+/// Answers once the page has drawn itself at this size, which takes it a few frames. A page that
+/// does not come to it is shown as it is, rather than not at all.
+const DRAWN: &str = "
+new Promise((done) => {
+  let left = 3;
+  const look = () => {
+    const isSized =
+      Math.abs(innerWidth * devicePixelRatio - WIDTH) < 2 &&
+      Math.abs(innerHeight * devicePixelRatio - HEIGHT) < 2;
+    left -= isSized ? 1 : 0;
+    left > 0 ? requestAnimationFrame(look) : done();
+  };
+  requestAnimationFrame(look);
+  setTimeout(done, 500);
+})";
 /// The world of Kisa's own scripts, and what they report through.
 const WORLD: &str = "kisa";
 const REPORT: &str = "kisaReport";
@@ -91,6 +106,9 @@ pub(super) struct View {
     slot: NativeView,
     /// Which visual of the slot the page is drawn into.
     bound: Cell<u64>,
+    /// How much of that visual the page has drawn, in pixels. Whatever else the window once showed
+    /// is seen through the rest of the message's place, so that is covered.
+    drawn: Cell<[u32; 2]>,
     /// In points.
     width: Cell<f32>,
     height: Cell<f32>,
@@ -123,6 +141,7 @@ impl View {
             world: Cell::new(None),
             slot: NativeView::new(),
             bound: Cell::new(0),
+            drawn: Cell::new([0, 0]),
             width: Cell::new(width.max(1.0)),
             height: Cell::new(crate::MIN_HEIGHT),
             top: Cell::new(None),
@@ -322,6 +341,32 @@ impl View {
         if self.wanted.get() != 0 {
             self.stand();
         }
+
+        self.await_drawing();
+    }
+
+    /// Uncovers the page once it has drawn itself.
+    fn await_drawing(&self) {
+        let bound = self.bound.get();
+        let Some(shape) = self.shape.get().filter(|_| bound != 0) else {
+            return;
+        };
+
+        if self.drawn.get() == [shape.width, shape.height] {
+            return;
+        }
+
+        let script = DRAWN
+            .replace("WIDTH", &shape.width.to_string())
+            .replace("HEIGHT", &shape.height.to_string());
+
+        self.evaluate(&script, move |view, _| {
+            // Another size or another visual asks for itself.
+            if view.shape.get() == Some(shape) && view.bound.get() == bound {
+                view.drawn.set([shape.width, shape.height]);
+                deliver(view.number, |_, _| {});
+            }
+        });
     }
 
     fn evaluate(&self, script: &str, act: impl FnOnce(&Self, Option<Value>) + 'static) {
@@ -397,6 +442,10 @@ impl View {
 
         if self.shape.replace(Some(shape)) != Some(shape) {
             browser.set_size(shape.width, shape.height, scale);
+            let [width, height] = self.drawn.get();
+            self.drawn
+                .set([width.min(shape.width), height.min(shape.height)]);
+            self.await_drawing();
         }
 
         let seen_from = (-self.top.get().unwrap_or(0.0) * scale).max(0.0) as u32;
@@ -446,7 +495,38 @@ impl View {
             .h(message as f32 / scale)
             .paint_contained_self();
 
-        hosted::listening(self, host.clip_x().clip_y().child(page).child(recorded))
+        let host = host.clip_x().clip_y().child(page).child(recorded);
+
+        hosted::listening(self, host.children(self.covers()))
+    }
+
+    /// The colour behind the message, over what the page has not drawn yet.
+    fn covers(&self) -> Vec<El> {
+        let Some([red, green, blue]) = self.backdrop.get() else {
+            return Vec::new();
+        };
+        let scale = self.scale.get();
+        let is_bound = self.bound.get() == self.slot.dcomp_generation();
+        let [width, height] = if is_bound { self.drawn.get() } else { [0, 0] };
+        let (wide, message) = (self.width.get(), self.message_pixels());
+        let bottom = self.stands.get() + height;
+        let cover = |left: f32, top: f32| {
+            el().absolute(left, top)
+                .size(wide - left, message as f32 / scale - top)
+                .fill(Color::srgb_u8(red, green, blue))
+        };
+        let mut covers = Vec::new();
+
+        // A pixel lost to rounding is no reason to draw over the edge of a message.
+        if bottom + 1 < message {
+            covers.push(cover(0.0, bottom as f32 / scale));
+        }
+
+        if width as f32 + 1.0 < wide * scale {
+            covers.push(cover(width as f32 / scale, 0.0));
+        }
+
+        covers
     }
 
     /// Draws the page into the visual Rune has for it now. False while there is none.
@@ -468,6 +548,8 @@ impl View {
 
         if browser.show_in(visual, device, window) {
             self.bound.set(generation);
+            self.drawn.set([0, 0]);
+            self.await_drawing();
             true
         } else {
             false
