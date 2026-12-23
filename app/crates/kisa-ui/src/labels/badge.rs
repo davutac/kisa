@@ -95,22 +95,20 @@ impl Badge {
         let fill = fill.unwrap_or(theme.muted);
         let ink = ink.unwrap_or(theme.muted_foreground);
 
-        let hint = self
-            .press
-            .as_ref()
-            .map_or_else(|| self.label.clone(), |(name, _)| name.clone());
-        let mut words = text(self.label)
+        let mut words = text(self.label.as_str())
             .font(font::medium(font::XS))
             .color(ink)
             .truncate()
             .shrink()
-            .min_w(0.0);
+            .min_w(0.0)
+            .help_when_truncated(self.label);
         if let Some((name, press)) = self.press {
             words = rune_headless::Button::new(words.key(format!("{}-open", self.key)))
-                .label(name)
+                .label(name.clone())
                 .disabled(self.disabled)
                 .on_press(press)
                 .build()
+                .help(name)
                 .focus_ring(1.0, 1.0, ink);
         }
 
@@ -121,8 +119,7 @@ impl Badge {
             .radius(10.0)
             .items_center()
             .pl(EDGE)
-            .fill(fill)
-            .help(hint);
+            .fill(fill);
         badge = if self.shrinks {
             badge.shrink().min_w(0.0)
         } else {

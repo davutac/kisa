@@ -210,9 +210,9 @@ fn heading(ui: &Ui, look: Look, item: &ScheduledSummary, words: &Words) -> El {
                 .color(theme.foreground)
                 .truncate()
                 .shrink()
-                .min_w(0.0),
-        )
-        .help(format!("To {}", words.recipients));
+                .min_w(0.0)
+                .help_when_truncated(words.recipients.as_str()),
+        );
     let date = text(words.date.clone())
         .font(font::tabular(font::XS))
         .color(theme.muted_foreground)

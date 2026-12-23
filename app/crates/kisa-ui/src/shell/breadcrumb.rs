@@ -44,18 +44,17 @@ pub fn breadcrumb(ui: &Ui, look: Look, cx: &mut Cx<Ui>) -> El {
         let key = format!("crumb-{at}");
         let part = match crumb.place {
             Some(parent) => {
-                let title = nav::place_name(&parent).to_owned();
                 let target = Target {
                     account_id: nav.account().cloned(),
                     place: parent,
                 };
-                link(look, &key, crumb.name, title, move |ui, tx| {
+                link(look, &key, crumb.name, None, move |ui, tx| {
                     nav::open(ui, target.clone(), tx);
                 })
             }
             None if is_reading => {
                 let title = hotkeys::title(ui, Command::ThreadClose, &back_label(place));
-                link(look, &key, crumb.name, title, |ui, tx| {
+                link(look, &key, crumb.name, Some(title), |ui, tx| {
                     reader::close(ui, MAIN, tx);
                 })
             }
@@ -123,7 +122,7 @@ fn here(look: Look, name: String, is_subject: bool) -> El {
         .truncate()
         .min_w(0.0)
         .role(role)
-        .help(name)
+        .help_when_truncated(name)
 }
 
 /// The account whose mail is on screen, or all of them. It opens their Inbox.
@@ -180,36 +179,43 @@ fn scope(ui: &Ui, look: Look, cx: &mut Cx<Ui>, is_reading: bool) -> El {
         .help(title)
 }
 
+/// A crumb that goes somewhere. `title` is its tooltip, if it does more than open what it names.
 fn link(
     look: Look,
     key: &str,
     name: String,
-    title: String,
+    title: Option<String>,
     on_press: impl Fn(&mut Ui, &mut Tx) + 'static,
 ) -> El {
     let theme = look.theme;
     let curve = look.motion.css_transition(secs::DEFAULT);
+    let words = text(name.clone())
+        .font(font::SM)
+        .color(theme.muted_foreground)
+        .group_color(theme.foreground)
+        .group_motion(curve, curve)
+        .truncate()
+        .shrink()
+        .min_w(0.0);
+    let words = match title {
+        Some(_) => words,
+        None => words.help_when_truncated(name.as_str()),
+    };
     let face = row()
         .key(key.to_owned())
         .max_w(WIDEST_CRUMB)
         .radius(radius::SM)
         .hover_group_pointer()
         .no_window_drag()
-        .child(
-            text(name.clone())
-                .font(font::SM)
-                .color(theme.muted_foreground)
-                .group_color(theme.foreground)
-                .group_motion(curve, curve)
-                .truncate()
-                .shrink()
-                .min_w(0.0),
-        );
-    rune_headless::Button::new(face)
+        .child(words);
+    let button = rune_headless::Button::new(face)
         .label(name)
         .on_press(on_press)
-        .build()
-        .help(title)
+        .build();
+    match title {
+        Some(title) => button.help(title),
+        None => button,
+    }
 }
 
 /// What leaving a conversation for this place is called.

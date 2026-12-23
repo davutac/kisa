@@ -365,7 +365,7 @@ fn file_row(look: Look, import: &Import, kind: ImportFileKind, label: &str) -> E
         .color(theme.muted_foreground)
         .truncate();
     if let Some(name) = name {
-        line = line.help(name.to_owned());
+        line = line.help_when_truncated(name);
     }
     let mut row = row()
         .key(format!("database-import-row-{label}"))

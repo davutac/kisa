@@ -96,6 +96,6 @@ fn scheduled_title(ui: &Ui, look: Look, cx: &mut Cx<Ui>) -> El {
                 .truncate()
                 .shrink()
                 .min_w(0.0)
-                .help(subject.to_owned()),
+                .help_when_truncated(subject),
         )
 }

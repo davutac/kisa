@@ -120,10 +120,6 @@ fn line(look: Look, label: &str, content: El) -> El {
 
 fn sender(win: WindowId, look: Look, key: &str, name: Option<&str>, email: &str) -> El {
     let theme = look.theme;
-    let title = match name {
-        Some(name) => format!("{name} <{email}>"),
-        None => email.to_owned(),
-    };
     let ink = if name.is_some() {
         theme.muted_foreground
     } else {
@@ -140,13 +136,13 @@ fn sender(win: WindowId, look: Look, key: &str, name: Option<&str>, email: &str)
             .color(theme.foreground)
             .truncate()
             .max_w_frac(0.55)
+            .help_when_truncated(name)
     });
     row()
         .shrink()
         .min_w(0.0)
         .items_baseline()
         .gap(8.0)
-        .help(title)
         .children(name)
         .child(address_button(win, look, key, email, style, ink))
 }
@@ -160,11 +156,7 @@ fn addresses(win: WindowId, look: Look, key: &str, emails: &[&str]) -> El {
             .into_iter()
             .chain([address_button(win, look, &key, email, font::LIST, ink)])
     });
-    row()
-        .shrink()
-        .min_w(0.0)
-        .help(emails.join(", "))
-        .children(parts)
+    row().shrink().min_w(0.0).children(parts)
 }
 
 /// An address that copies itself. The icon fades in over its end, inside its box: beside it, it would

@@ -123,16 +123,7 @@ fn header(
     let dates = ui.clock.dates();
     let sent_at = dates.detailed_mail_date(message.sent_at, ui.clock.now());
 
-    let (verb, title) = if is_expanded {
-        ("Collapse", "Collapse message")
-    } else {
-        ("Expand", "Expand message")
-    };
-    let title = if is_selected {
-        hotkeys::title(ui, Command::ThreadToggleMessage, title)
-    } else {
-        title.to_owned()
-    };
+    let verb = if is_expanded { "Collapse" } else { "Expand" };
     let mut face = el()
         .key(header_key(&message.id))
         .pin(EDGE, EDGE, EDGE, EDGE)
@@ -141,10 +132,10 @@ fn header(
         .hover_fill(pct(theme.foreground, 0.04))
         .hover_motion(curve, curve)
         .cursor(Cursor::Pointer)
-        .focus_ring(2.0, -2.0, theme.ring)
-        .help(title);
+        .focus_ring(2.0, -2.0, theme.ring);
     if is_selected {
-        face = face.current(Current::True);
+        let keys = hotkeys::hint(ui, Command::ThreadToggleMessage);
+        face = face.current(Current::True).shortcut_hint(keys.join(" "));
     }
     let id = message.id.clone();
     let trigger = rune_headless::Button::new(face)

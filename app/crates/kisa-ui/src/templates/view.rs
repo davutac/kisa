@@ -164,13 +164,13 @@ fn save(ui: &Ui, look: Look) -> El {
     } else {
         button.icon(&SAVE)
     };
-    let caps = hotkeys::hint(ui, command)
-        .into_iter()
-        .map(|hint| kbd(look, hint));
+    // It shows all its keys, so it needs no tooltip.
+    let keys = hotkeys::hint(ui, command);
+    let spoken = keys.join(" ");
+    let caps = keys.into_iter().map(|key| kbd(look, key));
     let mut caps = row().ml(8.0).gap(2.0).children(caps).a11y_hidden();
     if is_enabled {
         caps = caps.fill(pct(ink, 0.15));
     }
-    let button = button.end(caps).build(look);
-    hotkeys::help(ui, button, command.label(), command, None)
+    button.end(caps).build(look).shortcut_hint(spoken)
 }

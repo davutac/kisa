@@ -190,9 +190,6 @@ fn tab(look: Look, page: &Page, icon: El, is_selected: bool, heads: bool) -> El 
                 .a11y_hidden(),
         );
     }
-    if matches!(page, Page::Account(_)) {
-        face = face.help(page.label().to_owned());
-    }
     let style = font::sized(13.0, font::leading::SM);
     let style = if is_selected {
         font::medium(style)
@@ -205,6 +202,7 @@ fn tab(look: Look, page: &Page, icon: El, is_selected: bool, heads: bool) -> El 
                 .truncate()
                 .shrink()
                 .min_w(0.0)
+                .help_when_truncated(page.label())
                 .a11y_hidden(),
         ),
     )

@@ -464,23 +464,22 @@ fn field(ui: &Ui, look: Look, editor: &Editor, at: usize, field: &Field) -> El {
         } else {
             Button::icon_only(format!("shortcut-editor-remove-{id}"), name, &X).size(Size::Icon)
         };
-        let help = if shown.is_some() {
-            "Unassign shortcut"
-        } else {
-            "Remove empty shortcut"
-        };
-        line = line.child(
+        let button = button
+            .variant(Variant::Ghost)
+            .on_press(edit(move |editor, tx| {
+                if let Some(at) = editor.fields.iter().position(|field| field.id == id) {
+                    editor.remove(at);
+                    focus(editor, at.saturating_sub(1), tx);
+                }
+            }))
+            .build(look);
+        line = line.child(if is_only {
             button
-                .variant(Variant::Ghost)
-                .on_press(edit(move |editor, tx| {
-                    if let Some(at) = editor.fields.iter().position(|field| field.id == id) {
-                        editor.remove(at);
-                        focus(editor, at.saturating_sub(1), tx);
-                    }
-                }))
-                .build(look)
-                .help(help),
-        );
+        } else if shown.is_some() {
+            button.help("Unassign shortcut")
+        } else {
+            button.help("Remove empty shortcut")
+        });
     }
     line
 }

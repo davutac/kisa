@@ -96,11 +96,11 @@ fn pill(look: Look, message: Message, file: &DraftAttachment) -> El {
                 .color(ink)
                 .truncate()
                 .shrink()
-                .min_w(0.0),
+                .min_w(0.0)
+                .help_when_truncated(file.filename.as_str()),
         )
         .child(size)
-        .child(remove)
-        .help(file.filename.clone());
+        .child(remove);
     coming_and_going(look, format!("pill-{}", file.id), face)
 }
 
