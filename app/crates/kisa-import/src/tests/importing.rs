@@ -165,14 +165,14 @@ async fn refuses_the_current_database_however_it_is_named() {
     let profile = Profile::new();
     let twin = profile.path("twin.sqlite");
     fs::hard_link(&profile.database, &twin).unwrap();
-    let mut names = vec![profile.database.clone(), twin];
-    // On Windows only an administrator may make one.
+    let names = vec![profile.database.clone(), twin];
+    // On Windows only an administrator may make a link.
     #[cfg(unix)]
-    {
+    let names = {
         let link = profile.path("link.sqlite");
         std::os::unix::fs::symlink(&profile.database, &link).unwrap();
-        names.push(link);
-    }
+        [names, vec![link]].concat()
+    };
 
     for path in names {
         let import = profile.setup(&Arc::default()).build();
