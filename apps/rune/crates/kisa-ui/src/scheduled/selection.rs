@@ -3,14 +3,11 @@
 
 use super::list::List;
 use super::row::row_key;
-use super::scroll::{self, LIST};
+use super::scroll::LIST;
 use crate::nav::Direction;
 use crate::ui::Ui;
 use kisa_contracts::{ScheduledKey, ScheduledSummary};
 use rune::{Key, KeyEvent, Tx};
-
-/// Steps that follow each other faster than this come from a held key, and are not animated.
-const HELD: f64 = 0.15;
 
 pub(super) const CANCEL: &str = "cancel";
 pub(super) const DISCARD: &str = "discard";
@@ -21,34 +18,15 @@ pub(super) fn current(ui: &Ui) -> Option<&ScheduledSummary> {
     Some(&row.item)
 }
 
-/// The row after the current one, or before it. With none current, the first in view, or the last.
 pub(super) fn step(ui: &mut Ui, direction: Direction, tx: &mut Tx) {
     let state = &mut ui.main_mut().scheduled;
-    let rows = state.list.rows();
-    let Some(last) = rows.len().checked_sub(1) else {
+    let current = state.selected.as_ref();
+    let Some(at) = state.list.step(&state.scroll, current, direction) else {
         return;
     };
-    let current = state
-        .selected
-        .as_ref()
-        .and_then(|key| state.list.position(key));
-    let in_view = |at: &usize| state.scroll.is_in_view(&rows[*at]);
-    let mut drawn = state.list.drawn(&state.scroll);
-    let at = match (current, direction) {
-        (Some(at), Direction::Forward) => (at + 1).min(last),
-        (Some(at), Direction::Back) => at.saturating_sub(1),
-        (None, Direction::Forward) => drawn.find(in_view).unwrap_or(0),
-        (None, Direction::Back) => drawn.rev().find(in_view).unwrap_or(last),
-    };
-    let key = rows[at].item.key.clone();
-    let now = tx.clock();
-    let is_held = state
-        .moved_at
-        .replace(now)
-        .is_some_and(|before| now - before < HELD);
-    state.selected = Some(key);
-    scroll::center(ui, at, !is_held, tx);
-    tx.focus(LIST, false);
+    let row = &state.list.rows()[at];
+    state.selected = Some(row.item.key.clone());
+    state.scroll.step_to(LIST, row, tx);
 }
 
 /// Nothing is current, and a row under the pointer hides its buttons until the pointer comes again.
@@ -69,13 +47,7 @@ pub(super) fn follow(ui: &mut Ui, before: &List, tx: &mut Tx) {
     let Some(gone) = state.selected.clone().filter(|key| !is_there(key)) else {
         return;
     };
-    let next = before.position(&gone).and_then(|at| {
-        let (above, below) = before.rows().split_at(at);
-        let mut nearest = below.iter().chain(above.iter().rev());
-        let row = nearest.find(|row| is_there(&row.item.key))?;
-        Some(row.item.key.clone())
-    });
-    state.selected = next;
+    state.selected = state.list.successor(before, &gone).cloned();
     if tx.focus_within(&row_key(&gone)) {
         tx.focus(LIST, false);
     }

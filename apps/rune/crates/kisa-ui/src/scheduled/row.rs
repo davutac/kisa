@@ -7,28 +7,22 @@ use super::quiet::{Quiet, quiet_destructive};
 use super::scroll::LIST;
 use super::selection::{CANCEL, DISCARD};
 use crate::hotkeys::{self, Command};
+use crate::mailbox::account_chip;
+use crate::rows;
+use crate::rows::parts::{self, COLUMN, SLIDE};
 use crate::ui::Ui;
-use kisa_contracts::{AccountId, AccountProvider, ScheduledAttachment, ScheduledKey};
 use kisa_contracts::{DeliveryState, ScheduledSummary};
+use kisa_contracts::{ScheduledAttachment, ScheduledKey};
 use kisa_kit::glide::glide_row;
-use kisa_kit::icons::lucide::{ARCHIVE_RESTORE, PAPERCLIP, TRASH_2, TRIANGLE_ALERT, USER_ROUND};
-use kisa_kit::island::{fade, shown, still};
-use kisa_kit::paint::radius;
+use kisa_kit::icons::lucide::{ARCHIVE_RESTORE, PAPERCLIP, TRASH_2, TRIANGLE_ALERT};
+use kisa_kit::island::shown;
 use kisa_kit::spinner::spinner;
 use kisa_kit::theme::pct;
-use kisa_kit::ui::badge::count;
 use kisa_kit::ui::button::{Button, Variant};
 use kisa_kit::{Look, font, icons};
 use kisa_shared::attachment::attachment_type_label;
-use rune::{AnimExt, Color, El, Icon, Tx, col, el, row, text};
+use rune::{Color, El, Icon, Tx, col, el, row, text};
 
-/// The buttons, one above the other.
-const ACTIONS: f32 = 48.0;
-/// The content makes room for the buttons, or takes it back.
-const SLIDE: f32 = 0.26;
-const ACTIONS_FADE: f32 = 0.18;
-const ACTIONS_DELAY: f32 = 0.05;
-const PILLS: usize = 3;
 /// The line under a row.
 const LINE: f32 = 1.0;
 
@@ -65,11 +59,7 @@ pub(super) fn view(ui: &Ui, look: Look, at: &Row) -> El {
         .h(height)
         .child(content(ui, look, item, &words));
     if is_selected {
-        open = open.child(
-            el().pin(Some(0.0), Some(0.0), None, Some(0.0))
-                .w(2.0)
-                .fill(pct(theme.foreground, 0.65)),
-        );
+        open = open.child(parts::current_mark(look));
     }
     let mut open = rune_headless::Button::new(open)
         .label(words.spoken.clone())
@@ -85,7 +75,7 @@ pub(super) fn view(ui: &Ui, look: Look, at: &Row) -> El {
         .child(shade("current", 0.07, is_selected))
         .child(open.build().key(format!("{key}-open")).tab_index(-1));
     let buttons = is_revealed.then(|| buttons(ui, look, item, &words, &key, height, is_selected));
-    let room = if is_revealed { ACTIONS } else { 0.0 };
+    let room = if is_revealed { COLUMN } else { 0.0 };
     let slide = look.motion.motion_tween(SLIDE);
     let hovered = item.key.clone();
     let face = el()
@@ -93,12 +83,7 @@ pub(super) fn view(ui: &Ui, look: Look, at: &Row) -> El {
         .h(height)
         .child(state.rooms.uncover(&key, room, slide, buttons, sheet))
         .on_hover_change(move |ui: &mut Ui, is_over, _| {
-            let current = &mut ui.main_mut().scheduled.hovered;
-            if is_over {
-                *current = Some(hovered.clone());
-            } else if current.as_ref() == Some(&hovered) {
-                *current = None;
-            }
+            rows::hover(&mut ui.main_mut().scheduled.hovered, &hovered, is_over);
         });
     let line = el()
         .w_full()
@@ -199,9 +184,8 @@ fn content(ui: &Ui, look: Look, item: &ScheduledSummary, words: &Words) -> El {
     if !item.preview.is_empty() {
         lines = lines.child(line(&item.preview, font::LIST, theme.muted_foreground));
     }
-    if !item.attachments.is_empty() {
-        lines = lines.child(attachments(look, &item.attachments));
-    }
+    let attachments = parts::attachments(look, &item.attachments, |_, one| pill(look, one));
+    lines = lines.children(attachments);
     if let (Some(kind), Some(words)) = (Notice::of(item), &words.notice) {
         lines = lines.child(notice(look, kind, words));
     }
@@ -235,98 +219,18 @@ fn heading(ui: &Ui, look: Look, item: &ScheduledSummary, words: &Words) -> El {
         .gap(8.0)
         .child(to)
         .child(el().grow(1.0).ml(-8.0))
-        .child(account_chip(ui, look, &item.key.account_id))
+        .child(account_chip(ui, look, &item.key.account_id).max_w_frac(0.35))
         .child(date.ml(4.0))
 }
 
-/// Which account an email is sent from. One that is no longer connected keeps the icon of a person.
-fn account_chip(ui: &Ui, look: Look, account_id: &AccountId) -> El {
-    let theme = look.theme;
-    let account = ui.data.accounts.get(account_id);
-    let art = match account.map_or(AccountProvider::Imap, |account| account.provider) {
-        AccountProvider::Gmail => icons::gmail(12.0),
-        AccountProvider::Icloud => icons::icloud(look, 12.0),
-        AccountProvider::Outlook => icons::outlook(12.0),
-        AccountProvider::Imap => {
-            icons::stroke(&USER_ROUND, 12.0, 2.0).color(theme.muted_foreground)
-        }
-    };
-    row()
-        .shrink()
-        .min_w(0.0)
-        .max_w_frac(0.35)
-        .items_center()
-        .gap(4.0)
-        .child(art)
-        .child(
-            text(account_id.as_str().to_owned())
-                .font(font::sized(11.0, font::leading::RELAXED))
-                .color(theme.muted_foreground)
-                .truncate()
-                .shrink()
-                .min_w(0.0),
-        )
-}
-
-fn attachments(look: Look, all: &[ScheduledAttachment]) -> El {
-    let mut line = row()
-        .label("Attachments")
-        .role("group")
-        .w_full()
-        .min_w(0.0)
-        .pt(4.0)
-        .items_center()
-        .gap(6.0)
-        .children(all.iter().take(PILLS).map(|one| pill(look, one)));
-    let more = all.len().saturating_sub(PILLS);
-    if more > 0 {
-        let plural = if more == 1 { "" } else { "s" };
-        let badge = count(look, format!("+{more}"));
-        line = line.child(badge.label(format!("{more} more attachment{plural}")));
-    }
-    line
-}
-
 fn pill(look: Look, attachment: &ScheduledAttachment) -> El {
-    let theme = look.theme;
     let kind = attachment_type_label(&attachment.filename, &attachment.media_type);
-    let ink = pct(theme.foreground, 0.8);
-    let name = format!("{} ({kind})", attachment.filename);
-    let kind = row()
-        .h(15.0)
-        .items_center()
-        .pl(7.0)
-        .border_sides([0.0, 0.0, 0.0, 1.0], theme.border)
-        .child(
-            text(kind)
-                .font(font::wide(font::semibold(font::sized(
-                    10.0,
-                    font::leading::RELAXED,
-                ))))
-                .color(theme.muted_foreground),
-        );
-    row()
-        .h(24.0)
-        .max_w(256.0)
-        .shrink()
-        .min_w(0.0)
+    let art = icons::stroke(&PAPERCLIP, 12.0, 2.0);
+    parts::file_frame(look)
         .px(9.0)
-        .items_center()
-        .gap(6.0)
-        .radius(radius::SM)
-        .fill(theme.card)
-        .border(1.0, theme.border)
-        .label(name)
-        .child(icons::stroke(&PAPERCLIP, 12.0, 2.0).color(ink))
-        .child(
-            text(attachment.filename.clone())
-                .font(font::medium(font::XS))
-                .color(ink)
-                .truncate()
-                .shrink()
-                .min_w(0.0),
-        )
-        .child(kind)
+        .fill(look.theme.card)
+        .label(format!("{} ({kind})", attachment.filename))
+        .children(parts::file_words(look, art, &attachment.filename, &kind))
 }
 
 fn notice(look: Look, kind: Notice, words: &str) -> El {
@@ -407,12 +311,12 @@ fn buttons(
         } else {
             button.help(label)
         };
-        row().w(ACTIONS).h(each).child(button)
+        row().w(COLUMN).h(each).child(button)
     };
     let cancel = format!("Cancel schedule for {subject} and move it to Stash");
     let discard = format!("Discard scheduled email: {subject}");
     let panel = col()
-        .w(ACTIONS)
+        .w(COLUMN)
         .h(height)
         .fill(look.theme.card)
         .child(button(
@@ -427,10 +331,5 @@ fn buttons(
             &TRASH_2,
             Command::ScheduledDiscard,
         ));
-    let shell = el()
-        .key("actions")
-        .pin(None, Some(0.0), Some(0.0), None)
-        .size(ACTIONS, height);
-    let curve = look.motion.motion_tween(ACTIONS_FADE).delay(ACTIONS_DELAY);
-    fade(shell, curve, still(panel))
+    parts::actions(look, COLUMN, height, panel)
 }

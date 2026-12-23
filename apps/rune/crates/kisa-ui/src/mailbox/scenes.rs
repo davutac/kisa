@@ -36,7 +36,7 @@ pub(crate) const SCENES: &[Scene] = &[
     }),
     Scene::new("unread-filter", |ui, tx| nav::set_unread_only(ui, true, tx)),
     Scene::new("mailbox-long", |ui, tx| {
-        super::scroll::jump(ui, 4000.0, tx);
+        ui.main_mut().mailbox.scroll.jump(LIST, 4000.0, tx);
     })
     .scenario(Scenario::LongInbox),
     Scene::new("mailbox-focus", |ui, tx| {
@@ -54,7 +54,7 @@ pub(crate) const SCENES: &[Scene] = &[
     }),
     Scene::new("mailbox-page-failed", |ui, tx| {
         feed::fail_next_page(ui);
-        super::scroll::jump(ui, 100_000.0, tx);
+        ui.main_mut().mailbox.scroll.jump(LIST, 100_000.0, tx);
     })
     .scenario(Scenario::LongInbox),
     Scene::new("mailbox-empty", |ui, tx| {

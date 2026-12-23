@@ -26,11 +26,13 @@ mod view;
 use crate::compose;
 use crate::hotkeys::Command;
 use crate::nav::{self, Direction, Page};
+use crate::rows::scroll::Scroll;
 use crate::ui::Ui;
 use crate::windows::MAIN;
 use kisa_contracts::{ScheduledChangeKind, ScheduledKey};
 use kisa_kit::collapse::Widths;
 use rune::Tx;
+use scroll::LIST;
 
 pub use view::{titlebar, view};
 
@@ -42,14 +44,12 @@ pub struct State {
     list: list::List,
     /// Counts the lists shown. Rows glide within one list, never from one to another.
     generation: u64,
-    scroll: scroll::Scroll,
+    scroll: Scroll,
     /// The row the keyboard is on.
     selected: Option<ScheduledKey>,
     hovered: Option<ScheduledKey>,
     /// How far the rows on screen are drawn back from their buttons.
     rooms: Widths,
-    /// When the keyboard last moved the current row.
-    moved_at: Option<f64>,
     /// The email the service was asked to open. One at a time.
     opening: Option<ScheduledKey>,
     /// The form has taken the list's place, and the keyboard goes back to the list with it.
@@ -119,11 +119,10 @@ fn start_over(ui: &mut Ui, tx: &mut Tx) {
     let state = &mut ui.main_mut().scheduled;
     state.selected = None;
     state.hovered = None;
-    state.moved_at = None;
     state.generation += 1;
     state.list = list::List::default();
     feed::show(ui);
-    scroll::jump(ui, 0.0, tx);
+    ui.main_mut().scheduled.scroll.jump(LIST, 0.0, tx);
     refresh(ui, tx);
 }
 
@@ -132,10 +131,11 @@ fn start_over(ui: &mut Ui, tx: &mut Tx) {
 /// first.
 fn refresh(ui: &mut Ui, tx: &mut Tx) {
     let state = &mut ui.main_mut().scheduled;
-    let list = list::List::new(state.feed.items());
+    let list = list::of(state.feed.items());
     let before = std::mem::replace(&mut state.list, list);
     selection::follow(ui, &before, tx);
-    scroll::hold(ui, &before, tx);
+    let state = &mut ui.main_mut().scheduled;
+    state.scroll.hold(LIST, &before, &state.list, tx);
     feed::read_on(ui);
     open_requested(ui, tx);
 }

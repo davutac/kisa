@@ -43,7 +43,7 @@ pub fn view(ui: &Ui, look: Look, cx: &mut Cx<Ui>, layer: &mut Vec<El>) -> El {
 fn list(ui: &Ui, look: Look) -> El {
     let state = &ui.main().scheduled;
     let rows = state.list.rows();
-    let rows = &rows[state.list.drawn(&state.scroll)];
+    let rows = &rows[state.list.drawn(state.scroll.offset, state.scroll.viewport)];
     let ids: HashSet<String> = rows.iter().map(|at| row::row_key(&at.item.key)).collect();
     state.rooms.keep(|id| ids.contains(id));
     let stack = glide_stack(

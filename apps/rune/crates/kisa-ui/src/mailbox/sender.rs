@@ -2,6 +2,7 @@
 
 use super::selection;
 use crate::data::label_names::{SENT, STARRED, has};
+use crate::rows::parts::SLIDE;
 use crate::ui::Ui;
 use kisa_contracts::{AccountId, AccountProvider, ThreadKey, ThreadSummary};
 use kisa_kit::icons::{self, lucide::CHECK, lucide::SEND, lucide::STAR_FILLED, lucide::USER_ROUND};
@@ -11,8 +12,6 @@ use kisa_kit::{Look, font};
 use kisa_text::address::to_displayed_mailbox;
 use rune::{Anim, Easing, El, Span, TextStyle, Tx, el, icon, rich, row, text};
 
-/// The row makes room for its checkbox and its actions, or takes it back.
-pub(super) const SLIDE: f32 = 0.26;
 const HEIGHT: f32 = 20.0;
 const CHECKBOX: f32 = 16.0;
 const GAP: f32 = 8.0;

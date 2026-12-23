@@ -37,6 +37,7 @@ mod tests;
 mod view;
 
 use crate::nav::Direction;
+use crate::rows::scroll::Scroll;
 use crate::ui::Ui;
 use crate::windows::MAIN;
 use crate::{reader, search};
@@ -66,9 +67,7 @@ pub struct State {
     list: list::List,
     /// Counts the lists shown. Rows glide within one list, never from one to another.
     generation: u64,
-    scroll: scroll::Scroll,
-    /// When the keyboard last moved the current row.
-    moved_at: Option<f64>,
+    scroll: Scroll,
     hovered: Option<ThreadKey>,
     /// How far the rows on screen are drawn back from their actions.
     rooms: Widths,
@@ -165,7 +164,7 @@ pub(crate) fn start_over(ui: &mut Ui, tx: &mut Tx) {
     state.label_menu.close();
     state.generation += 1;
     state.list = list::List::default();
-    scroll::jump(ui, 0.0, tx);
+    state.scroll.jump(LIST, 0.0, tx);
     refresh(ui, tx);
 }
 
@@ -173,18 +172,19 @@ pub(crate) fn start_over(ui: &mut Ui, tx: &mut Tx) {
 /// stay until the answer is there.
 pub fn reload(ui: &mut Ui, tx: &mut Tx) {
     feed::reload(ui);
-    scroll::jump(ui, 0.0, tx);
+    ui.main_mut().mailbox.scroll.jump(LIST, 0.0, tx);
 }
 
 /// Works out the rows anew. Whoever changes what the list holds calls it afterwards, and
 /// `tx.animated()` before it if the change did not start from this window's input.
 pub(crate) fn refresh(ui: &mut Ui, tx: &mut Tx) {
     let threads = rows_now(ui);
-    let list = list::List::new(threads, &ui.clock.dates());
+    let list = list::of(threads, &ui.clock.dates());
     let before = std::mem::replace(&mut ui.main_mut().mailbox.list, list);
     selection::follow(ui, &before, tx);
     note_neighbors(ui);
-    scroll::hold(ui, &before, tx);
+    let state = &mut ui.main_mut().mailbox;
+    state.scroll.hold(LIST, &before, &state.list, tx);
     scroll::read_on(ui);
 }
 
@@ -272,8 +272,9 @@ pub fn move_conversation(ui: &mut Ui, direction: Direction, tx: &mut Tx) {
     let Some(key) = neighbor(ui, direction).cloned() else {
         return;
     };
-    if let Some(at) = ui.main().mailbox.list.position(&key) {
-        scroll::center(ui, at, false, tx);
+    let state = &mut ui.main_mut().mailbox;
+    if let Some(row) = state.list.get(&key) {
+        state.scroll.center(LIST, row, tx);
     }
     open(ui, key, Where::Inline, tx);
 }
@@ -285,8 +286,8 @@ pub(crate) fn focus_selected(ui: &mut Ui, tx: &mut Tx) {
     state.neighbors = None;
     let is_elsewhere = tx.focused().is_some() && !tx.focus_within(CONTENT);
     let selected = state.selected.as_ref();
-    if let Some(at) = selected.and_then(|key| state.list.position(key)) {
-        scroll::show(ui, at, tx);
+    if let Some(row) = selected.and_then(|key| state.list.get(key)) {
+        state.scroll.show(LIST, row, tx);
         if !is_elsewhere {
             tx.focus_when_shown(LIST, false);
         }

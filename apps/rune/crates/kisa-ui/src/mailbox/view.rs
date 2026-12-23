@@ -3,7 +3,7 @@
 use super::placeholder::{Placeholder, Trailing};
 use super::row::{self, Shared};
 use super::scroll::{self, LIST};
-use super::{bar, labels, placeholder, row_key, selection};
+use super::{bar, labels, list, placeholder, row_key, selection};
 use crate::nav;
 use crate::ui::Ui;
 use kisa_contracts::{Mailbox, MailboxPlace};
@@ -77,7 +77,7 @@ pub(crate) fn list_view(ui: &Ui, look: Look, layer: &mut Vec<El>, shows: Shows) 
         .pb(room_below(ui))
         .child(rows(ui, look, &shared))
         .children(shows.trailing.view(ui, look));
-    let [top, bottom] = state.scroll.fades(&state.list);
+    let [top, bottom] = scroll::fades(&state.scroll, &state.list);
     let mut scroller = col()
         .key(LIST)
         .w_full()
@@ -146,7 +146,7 @@ fn rows(ui: &Ui, look: Look, shared: &Shared<'_>) -> El {
 /// The heading of the day at the top, over the rows of that day as they scroll under it.
 fn pinned(ui: &Ui, look: Look) -> Option<El> {
     let state = &ui.main().mailbox;
-    let (at, pushed) = state.scroll.pinned(&state.list)?;
+    let (at, pushed) = list::pinned(&state.list, state.scroll.offset)?;
     let latest_at = state.list.rows()[at].thread.latest_at;
     Some(
         el().key("pinned-day")

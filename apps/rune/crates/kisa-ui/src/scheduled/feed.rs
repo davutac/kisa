@@ -4,7 +4,6 @@
 //! behind the list. Answers can overtake each other: each first page has a number, and only the
 //! latest, or a next page that belongs to it, is taken.
 
-use super::list::draws_last_row;
 use crate::ui::Ui;
 use crate::windows::MAIN;
 use kisa_contracts::{
@@ -121,7 +120,7 @@ fn read_first(ui: &mut Ui, shows_loading: bool) {
 /// Reads the next page once the last row is drawn.
 pub(super) fn read_on(ui: &mut Ui) {
     let state = &ui.main().scheduled;
-    if state.feed.failure.is_none() && draws_last_row(&state.list, &state.scroll) {
+    if state.feed.failure.is_none() && state.scroll.draws_last(&state.list) {
         read_next(ui);
     }
 }

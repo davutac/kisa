@@ -1,5 +1,6 @@
 //! The attachments of a row: a press previews one, or saves it if it has no preview.
 
+use crate::rows::parts;
 use crate::ui::Ui;
 use crate::windows::MAIN;
 use kisa_contracts::{
@@ -8,13 +9,9 @@ use kisa_contracts::{
 use kisa_kit::icons::lucide::{DOWNLOAD, EYE};
 use kisa_kit::paint::radius;
 use kisa_kit::spinner::spinner;
-use kisa_kit::theme::pct;
-use kisa_kit::ui::badge::count;
-use kisa_kit::{Look, font, icons};
+use kisa_kit::{Look, icons};
 use kisa_shared::attachment::{attachment_preview_kind, attachment_type_label};
-use rune::{El, Tx, el, row, text};
-
-const SHOWN: usize = 3;
+use rune::{El, Tx, el};
 
 /// The attachment being opened, and the row whose others wait for it.
 #[derive(PartialEq)]
@@ -24,42 +21,13 @@ pub(super) struct Opening {
 }
 
 pub(super) fn line(ui: &Ui, look: Look, thread: &ThreadSummary, row_key: &str) -> Option<El> {
-    let attachments = &thread.attachments;
-    if attachments.is_empty() {
-        return None;
-    }
     let key = thread.key();
-    let opening = ui
-        .main()
-        .mailbox
-        .opening
-        .as_ref()
-        .filter(|opening| opening.row == key)
-        .map(|opening| opening.index);
-    let pills = attachments
-        .iter()
-        .take(SHOWN)
-        .enumerate()
-        .map(|(index, attachment)| pill(look, &key, row_key, index, attachment, opening));
-    let mut line = row()
-        .label("Attachments")
-        .role("group")
-        .w_full()
-        .min_w(0.0)
-        .pt(4.0)
-        .items_center()
-        .gap(6.0)
-        .children(pills);
-    if let Some(more) = attachments
-        .len()
-        .checked_sub(SHOWN)
-        .filter(|more| *more > 0)
-    {
-        let plural = if more == 1 { "" } else { "s" };
-        let badge = count(look, format!("+{more}"));
-        line = line.child(badge.label(format!("{more} more attachment{plural}")));
-    }
-    Some(line)
+    let opening = ui.main().mailbox.opening.as_ref();
+    let opening = opening.filter(|opening| opening.row == key);
+    let opening = opening.map(|opening| opening.index);
+    parts::attachments(look, &thread.attachments, |index, attachment| {
+        pill(look, &key, row_key, index, attachment, opening)
+    })
 }
 
 fn pill(
@@ -75,39 +43,17 @@ fn pill(
     let previews = attachment_preview_kind(&attachment.filename, &attachment.media_type).is_some();
     let verb = if previews { "Preview" } else { "Download" };
     let title = format!("{verb} {} ({kind})", attachment.filename);
-    let ink = pct(theme.foreground, 0.8);
     let art = if opening == Some(index) {
         spinner(look, 12.0)
     } else {
         icons::stroke(if previews { &EYE } else { &DOWNLOAD }, 12.0, 2.0)
     };
     let is_disabled = attachment.attachment_id.is_none() || opening.is_some();
-    let kind = row()
-        .h(15.0)
-        .items_center()
-        .pl(7.0)
-        .border_sides([0.0, 0.0, 0.0, 1.0], theme.border)
-        .child(
-            text(kind)
-                .font(font::wide(font::semibold(font::sized(
-                    10.0,
-                    font::leading::RELAXED,
-                ))))
-                .color(theme.muted_foreground),
-        );
     let curve = look.motion.css_transition(kisa_kit::motion::secs::DEFAULT);
-    let face = row()
+    let face = parts::file_frame(look)
         .key(format!("{row_key}-file-{index}"))
-        .h(24.0)
-        .max_w(256.0)
-        .shrink()
-        .min_w(0.0)
         .pl(7.0)
         .pr(9.0)
-        .items_center()
-        .gap(6.0)
-        .radius(radius::SM)
-        .border(1.0, theme.border)
         .hover_group_pointer()
         .no_window_drag()
         // Inside the border only: that lets the row's shade through.
@@ -119,16 +65,7 @@ fn pill(
                 .group_motion(curve, curve)
                 .inert(),
         )
-        .child(art.color(ink))
-        .child(
-            text(attachment.filename.clone())
-                .font(font::medium(font::XS))
-                .color(ink)
-                .truncate()
-                .shrink()
-                .min_w(0.0),
-        )
-        .child(kind);
+        .children(parts::file_words(look, art, &attachment.filename, &kind));
     let face = kisa_kit::ui::surface::dimmed(look, face, is_disabled);
     let mut button = rune_headless::Button::new(face)
         .label(title.clone())

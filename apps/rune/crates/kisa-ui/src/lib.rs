@@ -24,6 +24,7 @@ mod popup;
 pub mod preview;
 pub mod reader;
 pub mod reply;
+mod rows;
 pub mod scheduled;
 pub mod search;
 pub mod settings;

@@ -8,22 +8,18 @@ use super::commands::act_on_row;
 use super::scroll::LIST;
 use crate::data::label_names::{STARRED, has};
 use crate::hotkeys::{self, Command};
+use crate::rows::parts::{self, COLUMN};
 use crate::ui::Ui;
 use kisa_contracts::{Mailbox, MailboxPlace, ThreadSummary};
 use kisa_kit::Look;
 use kisa_kit::icons;
 use kisa_kit::icons::lucide::{ARCHIVE, INBOX, MAIL, MAIL_OPEN, STAR, STAR_FILLED, TRASH_2};
-use kisa_kit::island::fade;
 use kisa_kit::motion::secs;
 use kisa_kit::theme::pct;
 use kisa_kit::ui::button::{Button, Size, Variant};
 use kisa_kit::ui::toggle::{PressedLook, Toggle};
 use kisa_shared::places::is_listed_in;
-use rune::{AnimExt, Color, El, Icon, Tx, col, row};
-
-const COLUMN: f32 = 48.0;
-const FADE: f32 = 0.18;
-const DELAY: f32 = 0.05;
+use rune::{Color, El, Icon, Tx, col, row};
 
 /// One button, before it is drawn.
 struct Item {
@@ -96,11 +92,7 @@ impl QuickActions {
             col().w(COLUMN).h(height).children(buttons)
         });
         let panel = row().h(height).fill(look.theme.card).children(columns);
-        let shell = row()
-            .key("actions")
-            .pin(None, Some(0.0), Some(0.0), None)
-            .size(width, height);
-        fade(shell, look.motion.motion_tween(FADE).delay(DELAY), panel)
+        parts::actions(look, width, height, panel)
     }
 }
 

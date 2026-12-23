@@ -6,11 +6,12 @@ use super::list::{HEADING, Row};
 use super::quick_actions::QuickActions;
 use super::scroll::LIST;
 use super::selection::{self, SLOP};
-use super::sender::{SLIDE, Sender};
+use super::sender::Sender;
 use super::{attachments, copy_code, row_key};
 use crate::data::label_names::{SENT, STARRED, has};
+use crate::rows::{self, parts};
 use crate::ui::Ui;
-use kisa_contracts::{ThreadKey, ThreadSummary};
+use kisa_contracts::ThreadSummary;
 use kisa_kit::icons::{self, lucide::MESSAGES_SQUARE};
 use kisa_kit::motion::secs;
 use kisa_kit::theme::pct;
@@ -130,7 +131,9 @@ pub(super) fn view(ui: &Ui, look: Look, item: &Row, index: usize, shared: &Share
             let y = top + event.y;
             selection::drag(ui, &dragged, y, false, event, tx);
         })
-        .on_hover_change(move |ui: &mut Ui, inside, _| hover(ui, &hovered, inside));
+        .on_hover_change(move |ui: &mut Ui, inside, _| {
+            rows::hover(&mut ui.main_mut().mailbox.hovered, &hovered, inside);
+        });
     let mut sheet = row().items_start().fill(theme.background).child(tint(
         look,
         is_active,
@@ -144,16 +147,11 @@ pub(super) fn view(ui: &Ui, look: Look, item: &Row, index: usize, shared: &Share
     }
     sheet = sheet.child(words);
     if is_selected {
-        sheet = sheet.child(
-            el().pin(Some(0.0), Some(0.0), None, Some(0.0))
-                .w(2.0)
-                .fill(pct(theme.foreground, 0.65))
-                .inert(),
-        );
+        sheet = sheet.child(parts::current_mark(look));
     }
 
     let actions = shows_actions.then(|| actions.view(ui, look, thread, &id, height, is_selected));
-    let slide = look.motion.motion_tween(SLIDE);
+    let slide = look.motion.motion_tween(parts::SLIDE);
     let cell = cell.child(state.rooms.uncover(&id, room, slide, actions, sheet));
 
     let mut content = col().w_full().h(item.height);
@@ -164,15 +162,6 @@ pub(super) fn view(ui: &Ui, look: Look, item: &Row, index: usize, shared: &Share
     content
         .child(cell)
         .child(el().w_full().h(1.0).fill(pct(theme.border, 0.6)))
-}
-
-fn hover(ui: &mut Ui, key: &ThreadKey, inside: bool) {
-    let state = &mut ui.main_mut().mailbox;
-    if inside {
-        state.hovered = Some(key.clone());
-    } else if state.hovered.as_ref() == Some(key) {
-        state.hovered = None;
-    }
 }
 
 /// The shade over the row's ground. One layer changes its strength, so that hovering a row and then

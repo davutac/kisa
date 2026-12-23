@@ -1,13 +1,9 @@
+use super::scenes::schedule;
 use super::*;
 use crate::scenes::started;
-use kisa_contracts::{
-    AccountId, AttentionReason, DraftId, DraftInput, DraftKind, HtmlAndText, KisaService,
-    ScheduleRequest,
-};
+use kisa_contracts::{AccountId, AttentionReason, DraftId};
 use kisa_fake::{FakeKisaService, Method, Scenario};
 use std::time::Duration;
-
-const HOUR: i64 = 60 * 60 * 1000;
 
 fn key(account_id: &AccountId, draft_id: &str) -> ScheduledKey {
     ScheduledKey {
@@ -16,44 +12,14 @@ fn key(account_id: &AccountId, draft_id: &str) -> ScheduledKey {
     }
 }
 
-fn schedule(fake: &FakeKisaService, key: &ScheduledKey, subject: &str, hours: i64) {
-    let request = ScheduleRequest {
-        key: key.clone(),
-        draft: DraftInput {
-            account_id: Some(key.account_id.clone()),
-            attachments: Vec::new(),
-            bcc: Vec::new(),
-            body: HtmlAndText {
-                html: "<p>See you at noon.</p>".to_owned(),
-                text: "See you at noon.".to_owned(),
-            },
-            cc: Vec::new(),
-            id: key.draft_id.clone(),
-            kind: DraftKind::New,
-            message_id: None,
-            signature: None,
-            signature_removed: false,
-            subject: subject.to_owned(),
-            thread_id: None,
-            to: vec!["someone@example.com".to_owned()],
-        },
-        scheduled_at: fake.now() + hours * HOUR,
-    };
-    fake.schedule_mail(
-        MAIN,
-        request,
-        Box::new(|reply| assert_eq!(reply.err(), None)),
-    );
-}
-
 /// Two accounts, each with an email, on the Scheduled page.
 fn with_two() -> (Ui, FakeKisaService, [ScheduledKey; 2]) {
     let (mut ui, fake) = started(Scenario::CollidingAccounts);
     let tx = &mut Tx::default();
     let accounts = ui.data.accounts.ids();
     let keys = [key(&accounts[0], "one"), key(&accounts[1], "two")];
-    schedule(&fake, &keys[0], "From the first", 2);
-    schedule(&fake, &keys[1], "From the second", 3);
+    schedule(&fake, &keys[0], "From the first", 2, Vec::new());
+    schedule(&fake, &keys[1], "From the second", 3, Vec::new());
     nav::show_page(&mut ui, Page::Scheduled, tx);
     ui.settle(tx);
     (ui, fake, keys)
@@ -99,7 +65,7 @@ fn an_email_is_discarded_only_after_a_yes_whatever_the_list_has_become() {
 
     // Another email came to stand where it was before the answer.
     let earlier = key(&second.account_id, "earlier");
-    schedule(&fake, &earlier, "Sooner", 1);
+    schedule(&fake, &earlier, "Sooner", 1, Vec::new());
     ui.settle(tx);
     actions::answered_discard(&mut ui, first.clone(), true);
     ui.settle(tx);

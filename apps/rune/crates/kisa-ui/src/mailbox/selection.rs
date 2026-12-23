@@ -5,7 +5,7 @@
 
 use super::bar::BAR;
 use super::list::List;
-use super::scroll::{self, LIST};
+use super::scroll::LIST;
 use super::view::BELOW_BAR;
 use super::{Where, open};
 use crate::nav::Direction;
@@ -16,8 +16,6 @@ use rune::{Drag, LiveRegion, Phase, Tx};
 use std::collections::HashSet;
 use std::rc::Rc;
 
-/// Moves closer together than this are a held key, and a smooth scroll would lag behind it.
-const HELD: f64 = 0.15;
 /// How far a press may stray and still be a click.
 pub(super) const SLOP: f32 = 15.0;
 /// How near the list's edge a drag scrolls it, how fast, and how far outside it still does.
@@ -101,36 +99,13 @@ pub(super) fn set_current(ui: &mut Ui, key: ThreadKey) {
 
 pub(super) fn step(ui: &mut Ui, direction: Direction, tx: &mut Tx) {
     let state = &mut ui.main_mut().mailbox;
-    let rows = state.list.rows();
-    let Some(last) = rows.len().checked_sub(1) else {
+    let current = state.selected.as_ref();
+    let Some(at) = state.list.step(&state.scroll, current, direction) else {
         return;
     };
-    let current = state
-        .selected
-        .as_ref()
-        .and_then(|key| state.list.position(key));
-    let in_view = |at: &usize| state.scroll.is_in_view(&rows[*at]);
-    let first = state.list.first_below(state.scroll.offset);
-    let drawn = first
-        ..state
-            .list
-            .drawn(state.scroll.offset, state.scroll.viewport)
-            .end;
-    let at = match (current, direction) {
-        (Some(at), Direction::Forward) => (at + 1).min(last),
-        (Some(at), Direction::Back) => at.saturating_sub(1),
-        (None, Direction::Forward) => drawn.into_iter().find(in_view).unwrap_or(0),
-        (None, Direction::Back) => drawn.into_iter().rev().find(in_view).unwrap_or(last),
-    };
-    let key = rows[at].key.clone();
-    let now = tx.clock();
-    let is_held = state
-        .moved_at
-        .replace(now)
-        .is_some_and(|before| now - before < HELD);
-    set_current(ui, key);
-    scroll::center(ui, at, !is_held, tx);
-    tx.focus(LIST, false);
+    let row = &state.list.rows()[at];
+    state.selected = Some(row.key.clone());
+    state.scroll.step_to(LIST, row, tx);
 }
 
 pub(super) fn select_all(ui: &mut Ui, tx: &mut Tx) {
@@ -196,17 +171,13 @@ pub(super) fn follow(ui: &mut Ui, before: &List, tx: &mut Tx) {
         return;
     }
     // Opened from elsewhere, it was never a row here.
-    let Some(at) = before.position(selected) else {
+    if before.position(selected).is_none() {
         return;
-    };
+    }
     if is_focus_on(selected, tx) {
         tx.focus(LIST, false);
     }
-    let (above, below) = before.rows().split_at(at);
-    let is_listed = |key: &&ThreadKey| list.position(key).is_some();
-    let next = below.iter().map(|row| &row.key).find(is_listed);
-    let previous = || above.iter().rev().map(|row| &row.key).find(is_listed);
-    state.selected = next.or_else(previous).cloned();
+    state.selected = list.successor(before, selected).cloned();
 }
 
 /// Whether a button in this row has the keyboard.

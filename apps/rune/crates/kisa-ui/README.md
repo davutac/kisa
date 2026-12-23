@@ -181,6 +181,7 @@ the card a plain clip and end it with `kisa_kit::paint::corners_over`.
 | `undo` | The one offer, its toast |
 | `shell` | Titlebars, sidebar, footer, update button |
 | `startup` | Splash, closing, login screen with its tiles |
+| `rows` | What the mailbox and Scheduled lists share: where rows stand, scrolling, stepping, attachments |
 | `mailbox` | List, rows, selection, bulk bar, actions on mail |
 | `search` | The search bar and its results |
 | `reader` | A conversation, wherever it is shown |
