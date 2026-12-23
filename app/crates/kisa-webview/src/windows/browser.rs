@@ -520,6 +520,9 @@ fn set_up(
 
         guard(&browser, owner)?;
         listen(&browser, owner)?;
+        // It takes after the window it was made in, which is never seen. A page that is not visible
+        // draws nothing, and hears of no new width.
+        browser.controller.SetIsVisible(true)?;
         Ok(browser)
     }
 }
