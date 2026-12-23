@@ -4,6 +4,7 @@ name: CI
 # checked on all three systems, and so is any branch from the Actions page or with
 # `gh workflow run ci.yml --ref <branch>`: do that before merging what differs between systems.
 # With `-f only_messages=true` it does no more than check how messages are shown.
+# With `-f windows_package=true` it only packages the app for Windows, to try it there.
 # A release runs the tests on all three as well, without the cache.
 on:
   push:
@@ -25,6 +26,10 @@ on:
         description: Only check how messages are shown, on Linux and Windows
         type: boolean
         default: false
+      windows_package:
+        description: Only package the app for Windows, without updates and Microsoft sign-in
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -44,7 +49,7 @@ jobs:
   app:
     name: ${{ matrix.system.name }}
     # The push already checked a pull request from this repository. Only one from a fork is new.
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
+    if: ${{ !inputs.windows_package && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository) }}
     strategy:
       fail-fast: false
       matrix:
@@ -116,4 +121,36 @@ jobs:
           name: messages-${{ matrix.system.name }}
           path: app/pictures
           if-no-files-found: ignore
+          retention-days: 7
+
+  # Not a release: it looks for no updates, and without the client ID it cannot sign in to Microsoft.
+  windows-package:
+    name: Package for Windows
+    if: ${{ inputs.windows_package }}
+    runs-on: windows-2025
+    defaults:
+      run:
+        shell: bash
+        working-directory: app
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          submodules: true
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+
+      - name: Build
+        run: scripts/package.sh
+
+      - name: Keep what was built
+        uses: actions/upload-artifact@v7
+        with:
+          name: windows-package
+          path: app/target/bundle/Kisa*.*
+          if-no-files-found: error
           retention-days: 7
