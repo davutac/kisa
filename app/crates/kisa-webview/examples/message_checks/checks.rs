@@ -141,13 +141,7 @@ fn network(driver: &mut Driver, plain_rules: PathBuf) {
                 let name = format!("images {label}, {scheme} addresses, {policy} a policy");
 
                 if images == Images::AllowedOverHttps && scheme == "https" {
-                    let others: Vec<_> = reached
-                        .iter()
-                        .filter(|kind| !IMAGE_KINDS.contains(&kind.as_str()))
-                        // WebView2 connects to a frame's address, though it asks for nothing
-                        // there. Who may send images learns no more from that.
-                        .filter(|kind| !cfg!(windows) || kind.as_str() != "iframe")
-                        .collect();
+                    let others: Vec<_> = reached.iter().filter(|kind| !is_image(kind)).collect();
                     driver.check(
                         &format!("{name}: images are asked for, nothing else is"),
                         ready && others.is_empty() && reached.iter().any(|kind| kind == "img"),
@@ -189,6 +183,13 @@ fn network(driver: &mut Driver, plain_rules: PathBuf) {
     image_requests(driver, plain_rules);
 }
 
+/// Whether a server may be reached this way once the reader allows images.
+fn is_image(kind: &str) -> bool {
+    // To WebView2 the shape a style cuts out is an image as well. And it connects to a frame's
+    // address, though it asks for nothing there. Who may send images learns no more from that.
+    IMAGE_KINDS.contains(&kind) || cfg!(windows) && matches!(kind, "css-clip" | "iframe")
+}
+
 /// The same as Kisa really shows it: cleaned, with its own policy and its scripts.
 fn as_shown(driver: &mut Driver) {
     for allows_images in [false, true] {
@@ -205,11 +206,7 @@ fn as_shown(driver: &mut Driver) {
         std::thread::sleep(GRACE);
         let reached = contacts.kinds();
         let is_kept = if allows_images {
-            // As in `network`.
-            let is_image = |kind: &String| {
-                IMAGE_KINDS.contains(&kind.as_str()) || cfg!(windows) && kind == "iframe"
-            };
-            reached.iter().any(|kind| kind == "img") && reached.iter().all(is_image)
+            reached.iter().any(|kind| kind == "img") && reached.iter().all(|kind| is_image(kind))
         } else {
             reached.is_empty()
         };

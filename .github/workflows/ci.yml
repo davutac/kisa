@@ -108,6 +108,18 @@ jobs:
         timeout-minutes: 10
         run: xvfb-run --auto-servernum --server-args "-screen 0 1280x800x24" target/debug/examples/message_checks pictures
 
+      # As on Ubuntu 24.04, which lets no program make the sandbox WebKit wants.
+      - name: Check the same without WebKit's sandbox
+        if: ${{ !cancelled() && steps.messages.outcome == 'success' && runner.os == 'Linux' }}
+        timeout-minutes: 10
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/forbidden"
+          ln -sf /bin/false "$RUNNER_TEMP/forbidden/bwrap"
+          export PATH="$RUNNER_TEMP/forbidden:$PATH"
+          xvfb-run --auto-servernum --server-args "-screen 0 1280x800x24" target/debug/examples/message_checks pictures | tee "$RUNNER_TEMP/fenced.log"
+          grep --quiet "kept in by Some(Fence)" "$RUNNER_TEMP/fenced.log"
+
       - name: Check how messages are shown on Windows
         if: ${{ !cancelled() && steps.messages.outcome == 'success' && runner.os == 'Windows' }}
         timeout-minutes: 10
