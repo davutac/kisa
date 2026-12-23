@@ -351,6 +351,29 @@ impl Browser {
         }
     }
 
+    pub fn describe(&self) -> String {
+        let mut is_visible = BOOL::default();
+        let mut bounds = RECT::default();
+        // SAFETY: as above.
+        let (version, is_parent_visible) = unsafe {
+            let _ = self.controller.IsVisible(&mut is_visible);
+            let _ = self.controller.Bounds(&mut bounds);
+            (
+                text(|to| self.environment.BrowserVersionString(to)),
+                IsWindowVisible(self.parent.get()),
+            )
+        };
+
+        format!(
+            "WebView2 {}, visible: {}, in a visible window: {}, {}x{}",
+            version.unwrap_or_default(),
+            is_visible.as_bool(),
+            is_parent_visible.as_bool(),
+            bounds.right - bounds.left,
+            bounds.bottom - bounds.top,
+        )
+    }
+
     /// The window it was in is gone, and the page with it.
     pub fn has_lost_window(&self) -> bool {
         // SAFETY: any value may be asked about.

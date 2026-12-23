@@ -35,15 +35,19 @@ pub fn run(handle: AppHandle<State>, plain_rules: PathBuf, pictures: Option<Path
 
     network(&mut driver, plain_rules);
     scripts(&mut driver);
+    drawing(&driver, "before the sizes");
     heights(&mut driver);
+    drawing(&driver, "after the sizes");
     links(&mut driver);
     keys(&mut driver);
     wheel(&mut driver);
+    drawing(&driver, "before the pictures");
     pictures_and_layers(&mut driver, pictures.clone());
     #[cfg(target_os = "macos")]
     menu(&mut driver);
     #[cfg(target_os = "macos")]
     app_kit(&mut driver, pictures);
+    drawing(&driver, "after the pictures");
     #[cfg(not(target_os = "macos"))]
     strips(&mut driver, pictures);
     overtaken(&mut driver);
@@ -52,6 +56,26 @@ pub fn run(handle: AppHandle<State>, plain_rules: PathBuf, pictures: Option<Path
 
     println!("\n{} passed, {} failed", driver.passed, driver.failed);
     driver.failed
+}
+
+/// Prints how the message is being drawn. Timers are of no use for that: WebView2 runs none in a page
+/// whose scripts are off.
+fn drawing(driver: &Driver, when: &str) {
+    driver.eval(
+        "globalThis.kisaFrames = 0; \
+         const count = () => { globalThis.kisaFrames += 1; requestAnimationFrame(count); }; \
+         requestAnimationFrame(count); return 1;",
+    );
+    std::thread::sleep(Duration::from_secs(1));
+    let page = driver.eval(
+        "return `${globalThis.kisaFrames} frames in a second, ${window.innerWidth} wide, \
+         ${document.visibilityState}`;",
+    );
+    let view = driver.main(|state, _| state.view.as_ref().expect("a view").describe());
+    driver.note(format!(
+        "{when}: {}; {view}",
+        page.as_str().unwrap_or("no answer")
+    ));
 }
 
 fn network(driver: &mut Driver, plain_rules: PathBuf) {
@@ -355,18 +379,6 @@ fn heights(driver: &mut Driver) {
             LOG.since(start),
         ),
     );
-    if narrow.is_none() {
-        // Without frames a page never hears of its new width.
-        let page = driver.eval(
-            "const drawn = await Promise.race([
-                 new Promise((done) => requestAnimationFrame(() => done(true))),
-                 new Promise((done) => setTimeout(() => done(false), 1000)),
-             ]);
-             return `${window.innerWidth} wide, ${document.visibilityState}, drawn: ${drawn}`;",
-        );
-        driver.note(format!("the page: {page:?}"));
-    }
-
     let start = LOG.len();
     driver.main(|state, _| state.narrow = false);
     let back = LOG.wait(start, |event| match event {
@@ -462,7 +474,8 @@ fn links(driver: &mut Driver) {
         click(driver, 20.0, y);
         // The page answers in order, so once it answers this it has dealt with the click.
         LOG.wait(start, |event| (*event == Event::Pressed).then_some(()));
-        driver.eval("await new Promise((done) => setTimeout(done, 150)); return 1;");
+        std::thread::sleep(Duration::from_millis(150));
+        driver.eval("return 1;");
         let events = LOG.since(start);
         let reported = events
             .iter()
@@ -598,16 +611,21 @@ fn keys(driver: &mut Driver) {
     );
 
     click(driver, 20.0, 100.0);
-    driver.eval(
-        "for (let i = 0; i < 100 && document.activeElement?.id !== 'field'; i += 1) \
-         await new Promise((done) => setTimeout(done, 10)); return 1;",
-    );
+    eventually(|| {
+        driver
+            .eval("return document.activeElement?.id ?? '';")
+            .as_str()
+            == Some("field")
+    });
     press(driver, "x", 0x07, Mods::empty());
-    let value = driver.eval(
-        "const field = document.getElementById('field'); \
-         for (let i = 0; i < 100 && field.value === ''; i += 1) \
-         await new Promise((done) => setTimeout(done, 10)); return field.value;",
-    );
+    let typed = || driver.eval("return document.getElementById('field').value;");
+    // Only a Mac's field is typed into.
+    if cfg!(target_os = "macos") {
+        eventually(|| typed().as_str() != Some(""));
+    } else {
+        std::thread::sleep(Duration::from_millis(500));
+    }
+    let value = typed();
     let keys = taken(driver);
     driver.check(
         "a field in the message keeps its keys",
@@ -948,10 +966,9 @@ fn wheel(driver: &mut Driver) {
     let before = after;
     swipe(driver, x, y, -30.0, -4.0);
     let after = rested_top(driver);
-    let side = driver.eval(
-        "for (let i = 0; i < 50 && document.body.scrollLeft < 100; i += 1) \
-         await new Promise((done) => setTimeout(done, 10)); return document.body.scrollLeft;",
-    );
+    let sideways = || driver.eval("return document.body.scrollLeft;");
+    eventually(|| sideways().as_number().is_some_and(|side| side > 100.0));
+    let side = sideways();
     driver.check(
         "a sideways swipe scrolls the wide message",
         side.as_number().is_some_and(|side| side > 100.0),

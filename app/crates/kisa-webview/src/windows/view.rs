@@ -145,6 +145,17 @@ impl View {
         }
     }
 
+    pub fn describe(&self) -> String {
+        format!(
+            "{}; drawn into {} of {}; {}",
+            super::software::describe(),
+            self.bound.get(),
+            self.slot.dcomp_generation(),
+            self.browser()
+                .map_or_else(|| "no page".to_owned(), |browser| browser.describe()),
+        )
+    }
+
     pub fn load(&self, document: Document) {
         self.state.take(document);
         self.open();

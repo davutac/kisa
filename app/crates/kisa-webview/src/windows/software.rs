@@ -23,3 +23,12 @@ pub(super) fn make_room_for_pages() {
         }
     }
 }
+
+pub(super) fn describe() -> String {
+    let set = SETTINGS.map(|(name, _)| std::env::var(name).unwrap_or_default());
+    format!(
+        "graphics card: {:?}, set: {set:?}, Rune: {:?}",
+        rune::gpu::pick::dxgi_has_hardware_adapter(),
+        rune::marks::notes(),
+    )
+}

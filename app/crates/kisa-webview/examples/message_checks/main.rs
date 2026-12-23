@@ -38,6 +38,8 @@ fn main() {
     std::fs::create_dir_all(&rules).expect("a folder for the rules");
     kisa_webview::set_rules_directory(&rules);
     kisa_webview::make_room_for_messages();
+    // Else Rune ends the process with the last window, and always as a success.
+    rune::orderly_exit();
 
     let app = App::new(AppSpec {
         on_key: Some(driver::on_key),

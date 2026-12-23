@@ -76,7 +76,7 @@ From the root, always as `bun run <script>`: bare `bun test` and `bun build` are
 - Full verification: `bun run check` (format and lint), `bun run typecheck` (the website), and `bun run test`.
 - Apply formatting: `bun run fix`.
 - Package: `bun run build`.
-- On GitHub: a push to a branch checks the app on Linux only, and `main` on all three systems. For a change that differs between systems, check a branch on all three with `gh workflow run ci.yml --ref <branch>`. The website is checked by itself.
+- On GitHub: a push to a branch checks the app on Linux only, and `main` on all three systems. For a change that differs between systems, check a branch on all three with `gh workflow run ci.yml --ref <branch>`; add `-f only_messages=true` to check no more than how messages are shown. The website is checked by itself.
 - Free disk space: build folders grow to tens of gigabytes. Run `cargo clean --profile dev` and `cargo clean --release` in `app` now and then. A plain `cargo clean` also deletes the packaged app in `target/bundle`.
 
 In `app`, test one crate with `cargo test -p <crate>`, and message display with `cargo run -p kisa-webview --example message_checks`.

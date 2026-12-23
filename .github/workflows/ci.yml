@@ -3,6 +3,7 @@ name: CI
 # Checks the app. A push to a branch is checked on Linux only, which is the quickest. `main` is
 # checked on all three systems, and so is any branch from the Actions page or with
 # `gh workflow run ci.yml --ref <branch>`: do that before merging what differs between systems.
+# With `-f only_messages=true` it does no more than check how messages are shown.
 # A release runs the tests on all three as well, without the cache.
 on:
   push:
@@ -19,6 +20,11 @@ on:
       - .gitmodules
       - .github/workflows/ci.yml
   workflow_dispatch:
+    inputs:
+      only_messages:
+        description: Only check how messages are shown, on Linux and Windows
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -42,7 +48,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        system: ${{ fromJSON((github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch') && '[{"name":"Linux","runner":"ubuntu-22.04"},{"name":"macOS","runner":"macos-latest"},{"name":"Windows","runner":"windows-2025"}]' || '[{"name":"Linux","runner":"ubuntu-22.04"}]') }}
+        system: ${{ fromJSON(inputs.only_messages && '[{"name":"Linux","runner":"ubuntu-22.04"},{"name":"Windows","runner":"windows-2025"}]' || (github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch') && '[{"name":"Linux","runner":"ubuntu-22.04"},{"name":"macOS","runner":"macos-latest"},{"name":"Windows","runner":"windows-2025"}]' || '[{"name":"Linux","runner":"ubuntu-22.04"}]') }}
     runs-on: ${{ matrix.system.runner }}
     defaults:
       run:
@@ -69,17 +75,19 @@ jobs:
           workspaces: app
           key: ${{ matrix.system.name }}
           cache-on-failure: true
-          save-if: ${{ github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch' }}
+          save-if: ${{ github.ref == 'refs/heads/main' || (github.event_name == 'workflow_dispatch' && !inputs.only_messages) }}
 
       - name: Check formatting
-        if: runner.os == 'Linux'
+        if: runner.os == 'Linux' && !inputs.only_messages
         run: cargo fmt --all --check
 
       - name: Check code quality
         id: quality
+        if: ${{ !inputs.only_messages }}
         run: cargo clippy --workspace --all-targets --locked -- -D warnings
 
       - name: Run tests
+        if: ${{ !inputs.only_messages }}
         timeout-minutes: 45
         run: cargo test --workspace --locked --no-fail-fast
 
@@ -87,15 +95,25 @@ jobs:
       # workspace, as the tests are: for one package, Cargo would build what they share once more.
       - name: Build the checks of how messages are shown
         id: messages
-        if: ${{ !cancelled() && steps.quality.outcome == 'success' && runner.os != 'macOS' }}
+        if: ${{ !cancelled() && steps.quality.outcome != 'failure' && runner.os != 'macOS' }}
         run: cargo build --workspace --locked --bin kisa-message-view --example message_checks
 
       - name: Check how messages are shown on Linux
         if: ${{ !cancelled() && steps.messages.outcome == 'success' && runner.os == 'Linux' }}
         timeout-minutes: 10
-        run: xvfb-run --auto-servernum --server-args "-screen 0 1280x800x24" target/debug/examples/message_checks
+        run: xvfb-run --auto-servernum --server-args "-screen 0 1280x800x24" target/debug/examples/message_checks pictures
 
       - name: Check how messages are shown on Windows
         if: ${{ !cancelled() && steps.messages.outcome == 'success' && runner.os == 'Windows' }}
         timeout-minutes: 10
-        run: target\debug\examples\message_checks.exe
+        run: target\debug\examples\message_checks.exe pictures
+
+      # Of made-up messages only.
+      - name: Keep the pictures of failed checks
+        if: ${{ failure() && steps.messages.outcome == 'success' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: messages-${{ matrix.system.name }}
+          path: app/pictures
+          if-no-files-found: ignore
+          retention-days: 7

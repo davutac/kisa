@@ -84,6 +84,10 @@ impl Page {
         self.view.load(document);
     }
 
+    pub fn describe(&self) -> String {
+        self.view.describe()
+    }
+
     pub fn element(&self, host: El) -> El {
         self.view.element(host)
     }

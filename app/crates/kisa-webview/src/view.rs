@@ -73,6 +73,17 @@ impl MessageView {
         self.inner.page.is_some()
     }
 
+    /// How the page and its place in the window stand, for the live checks to print.
+    #[doc(hidden)]
+    pub fn describe(&self) -> String {
+        #[cfg(windows)]
+        if let Some(page) = &self.inner.page {
+            return page.describe();
+        }
+
+        format!("live: {}", self.is_live())
+    }
+
     /// Shows `document` in place of the one before. Nothing is loaded until the rules that keep it
     /// off the network are installed.
     pub fn load(&self, document: Document) {
