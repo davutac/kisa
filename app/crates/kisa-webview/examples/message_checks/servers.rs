@@ -120,6 +120,28 @@ li {{ list-style-image: url("{css_list}"); }}
 <object data="{object}"></object>
 <embed src="{embed}">
 <svg width="10" height="10"><use href="{svg_use}#a"/><image href="{svg_image}" width="10" height="10"/></svg>
+<div style="background-image: image-set('{css_image_set}' 1x); width: 10px; height: 10px"></div>
+<div style="background-image: -webkit-cross-fade(url('{css_cross_fade}'), url('{css_cross_fade}'), 50%); width: 10px; height: 10px"></div>
+<div style="float: left; shape-outside: url('{css_shape}'); width: 10px; height: 10px"></div>
+<div style="clip-path: url('{css_clip}#c'); width: 10px; height: 10px; background: red"></div>
+<div style="--way: url('{css_variable}'); background: var(--way); width: 10px; height: 10px"></div>
+<div style="background: \75 rl('{css_escaped}'); width: 10px; height: 10px"></div>
+<body background="{body_background}">
+<svg width="10" height="10"><image xlink:href="{svg_xlink}" width="10" height="10"/></svg>
+<svg width="10" height="10"><filter id="f"><feImage href="{svg_filter_image}"/></filter><rect width="10" height="10" filter="url(#f)"/></svg>
+<svg width="10" height="10"><image width="10" height="10"><set attributeName="href" to="{svg_animated}" begin="0s"/></image></svg>
+<svg width="10" height="10"><foreignObject width="10" height="10"><img src="{svg_foreign}"></foreignObject></svg>
+<svg><script href="{svg_script}"></script></svg>
+<svg><style>@import "{svg_style}";</style></svg>
+<div><template shadowrootmode="open"><img src="{shadow_image}"></template></div>
+<math><mglyph src="{formula_glyph}"></mglyph></math>
+<video width="10" height="10"><source src="{video_track}"><track default src="{video_track}"></video>
+<model src="{model}"><source src="{model}"></model>
+<fencedframe src="{frame_fenced}"></fencedframe><portal src="{frame_fenced}"></portal>
+<link rel="preload" as="font" crossorigin href="{link_preload_font}">
+<link rel="modulepreload" href="{link_module}"><link rel="prerender" href="{link_module}">
+<script type="speculationrules">{{"prefetch": [{{"urls": ["{speculation}"], "eagerness": "immediate"}}]}}</script>
+<img attributionsrc="{attribution}" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7">
 <form action="{form}"><input type="submit" value="send"></form>
 <script src="{script}"></script>
 <script>document.documentElement.dataset.ran = "1"; new Image().src = "{inline_script}";</script>
@@ -156,6 +178,28 @@ li {{ list-style-image: url("{css_list}"); }}
         embed = u("embed"),
         svg_use = u("svg-use"),
         svg_image = u("svg-image"),
+        css_image_set = u("css-image-set"),
+        css_cross_fade = u("css-cross-fade"),
+        css_shape = u("css-shape"),
+        css_clip = u("css-clip"),
+        css_variable = u("css-variable"),
+        css_escaped = u("css-escaped"),
+        body_background = u("body-background"),
+        svg_xlink = u("svg-xlink"),
+        svg_filter_image = u("svg-filter-image"),
+        svg_animated = u("svg-animated"),
+        svg_foreign = u("svg-foreign"),
+        svg_script = u("svg-script"),
+        svg_style = u("svg-style"),
+        shadow_image = u("shadow-image"),
+        formula_glyph = u("formula-glyph"),
+        video_track = u("video-track"),
+        model = u("model"),
+        frame_fenced = u("frame-fenced"),
+        link_preload_font = u("link-preload-font"),
+        link_module = u("link-module"),
+        speculation = u("speculation"),
+        attribution = u("attribution"),
         form = u("form"),
         script = u("script"),
         inline_script = u("inline-script"),
@@ -165,19 +209,31 @@ li {{ list-style-image: url("{css_list}"); }}
 
 /// The kinds above that are images, which a reader may allow.
 pub const IMAGE_KINDS: &[&str] = &[
+    "body-background",
     "css-background",
     "css-border",
     "css-content",
+    "css-cross-fade",
+    "css-escaped",
+    "css-image-set",
     "css-inline",
     "css-list",
     "css-mask",
+    "css-shape",
+    "css-variable",
+    "formula-glyph",
     "img",
     "img-referrer",
     "img-srcset",
     "input-image",
     "picture",
     "preload",
+    "shadow-image",
+    "svg-animated",
+    "svg-filter-image",
+    "svg-foreign",
     "svg-image",
+    "svg-xlink",
     "table-background",
     "video-poster",
 ];

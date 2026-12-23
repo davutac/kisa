@@ -4,13 +4,13 @@
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::io::{BufReader, BufWriter};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::rc::{Rc, Weak};
 use std::sync::mpsc::{Receiver, Sender, channel};
 
 use kisa_message_view::protocol::{
-    Answer, Order, Report, View as Number, read_answer, write_order,
+    Answer, Barrier, Order, Report, View as Number, read_answer, write_order,
 };
 use rune::Tx;
 
@@ -39,6 +39,7 @@ struct Programs {
     views: HashMap<Number, Weak<View>>,
     last_number: Number,
     rules: Option<PathBuf>,
+    kept_in: Option<Barrier>,
 }
 
 thread_local! {
@@ -48,6 +49,7 @@ thread_local! {
         views: HashMap::new(),
         last_number: 0,
         rules: None,
+        kept_in: None,
     });
 }
 
@@ -70,7 +72,7 @@ pub(crate) fn start(look: Appearance) -> bool {
             .rules
             .clone()
             .unwrap_or_else(|| std::env::temp_dir().join("kisa-message-rules"));
-        let slot = match launch(look, run) {
+        let slot = match launch(look, run, &directory) {
             Some(orders) => {
                 let rules = |images| content_rules(images).to_owned();
                 let _ = orders.send(Order::Rules {
@@ -90,6 +92,10 @@ pub(crate) fn start(look: Appearance) -> bool {
         programs.slots[look as usize] = slot;
         is_running
     })
+}
+
+pub(crate) fn describe() -> String {
+    PROGRAMS.with_borrow(|programs| format!("kept in by {:?}", programs.kept_in))
 }
 
 /// An order for a program that has ended is dropped: its views are opened again in the next one.
@@ -115,8 +121,9 @@ pub(super) fn forget(number: Number) {
     PROGRAMS.with_borrow_mut(|programs| programs.views.remove(&number));
 }
 
-fn launch(look: Appearance, run: u64) -> Option<Sender<Order>> {
+fn launch(look: Appearance, run: u64, rules: &Path) -> Option<Sender<Order>> {
     let mut command = Command::new(path()?);
+    command.arg("--rules").arg(rules);
 
     if look == Appearance::Dark {
         command.arg("--dark");
@@ -197,9 +204,11 @@ fn listen(look: Appearance, run: u64, mut child: Child) {
 
 fn deliver(look: Appearance, run: u64, answer: Answer, tx: &mut Tx) {
     let number = match &answer {
-        Answer::Report(Report::Ready) => {
+        Answer::Report(Report::Ready { kept_in }) => {
             tx.live_only();
             return PROGRAMS.with_borrow_mut(|programs| {
+                programs.kept_in = *kept_in;
+
                 if let Slot::Running {
                     run: current,
                     is_ready,

@@ -4,6 +4,7 @@ use std::sync::mpsc::channel;
 use std::sync::{Condvar, Mutex};
 use std::time::{Duration, Instant};
 
+use kisa_html::{ColorScheme, MessageColors, MessageDocument};
 use kisa_webview::{Document, Event, Images, MessageView, Script, ScriptValue};
 use rune::{AppHandle, Color, Cx, El, KeyEvent, ScrollSpec, Tx, WindowHandle, col, el, text};
 
@@ -296,4 +297,22 @@ pub fn message(body: &str, images: Images) -> Document {
         ),
         images,
     )
+}
+
+/// What Kisa makes of a message someone sent.
+pub fn shown(html: &str, allows_images: bool) -> Document {
+    let plan = MessageColors::of(html).plan(ColorScheme::Light, false);
+    let message = MessageDocument::message(html, ColorScheme::Light, plan, allows_images);
+    let images = if message.allows_remote_images {
+        Images::AllowedOverHttps
+    } else {
+        Images::Blocked
+    };
+
+    message
+        .scripts
+        .into_iter()
+        .fold(Document::new(message.html, images), |document, script| {
+            document.script(Script::new(script.name, script.body))
+        })
 }

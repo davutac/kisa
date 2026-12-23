@@ -8,7 +8,7 @@ use kisa_webview::content_rules;
 use kisa_webview::{Area, Document, Event, Failure, Images, MessageView, Script, ScriptValue};
 use rune::AppHandle;
 
-use crate::driver::{Driver, LOG, PADDING, State, TITLE, message};
+use crate::driver::{Driver, LOG, PADDING, State, TITLE, message, shown};
 use crate::native::{self, Mods, window};
 use crate::servers::{Contacts, IMAGE_KINDS, hostile_markup};
 
@@ -34,6 +34,9 @@ pub fn run(handle: AppHandle<State>, plain_rules: PathBuf, pictures: Option<Path
     }
 
     network(&mut driver, plain_rules);
+    as_shown(&mut driver);
+    #[cfg(target_os = "linux")]
+    barrier(&mut driver);
     scripts(&mut driver);
     drawing(&driver, "before the sizes");
     heights(&mut driver);
@@ -184,6 +187,63 @@ fn network(driver: &mut Driver, plain_rules: PathBuf) {
     driver.note("not checked: what an allowed image request carries, which has no plain form here");
     #[cfg(not(windows))]
     image_requests(driver, plain_rules);
+}
+
+/// The same as Kisa really shows it: cleaned, with its own policy and its scripts.
+fn as_shown(driver: &mut Driver) {
+    for allows_images in [false, true] {
+        let contacts = Contacts::default();
+        let target = contacts.url("https", "link");
+        let markup = format!(
+            r#"{}<svg><a href="{target}"><set attributeName="href" to="{target}"/><text>a</text></a></svg>
+<svg><a xlink:href="{target}"><animate attributeName="xlink:href" values="{target}"/></a></svg>
+<math href="{target}"><mtext href="{target}">b</mtext></math>
+<a href="javascript:alert(1)">c</a><a href="{target}" ping="{target}" download>d</a>"#,
+            hostile_markup(|kind| contacts.url("https", kind)),
+        );
+        let ready = driver.load(shown(&markup, allows_images)).is_some();
+        std::thread::sleep(GRACE);
+        let reached = contacts.kinds();
+        let is_kept = if allows_images {
+            // As in `network`.
+            let is_image = |kind: &String| {
+                IMAGE_KINDS.contains(&kind.as_str()) || cfg!(windows) && kind == "iframe"
+            };
+            reached.iter().any(|kind| kind == "img") && reached.iter().all(is_image)
+        } else {
+            reached.is_empty()
+        };
+        let label = if allows_images { "allowed" } else { "blocked" };
+        driver.check(
+            &format!("a hostile message as Kisa shows it, images {label}, is kept in"),
+            ready && is_kept,
+            &reached,
+        );
+
+        let left = driver.eval(
+            "return [...document.querySelectorAll(
+                'svg a[*|href], svg set[attributeName$=href], svg animate, math[*|href], \
+                math [*|href], a[ping], a[download], a[href^=javascript], a[href]:not([target=_blank])'
+            )].map((element) => element.outerHTML).join(' ');",
+        );
+        driver.check(
+            &format!("and only its plain web links are left, images {label}"),
+            left.as_str() == Some(""),
+            &left,
+        );
+    }
+}
+
+/// What holds a page that found a flaw in WebKit itself.
+#[cfg(target_os = "linux")]
+fn barrier(driver: &mut Driver) {
+    let held = driver.main(|state, _| state.view.as_ref().expect("a view").describe());
+    driver.check(
+        "the program that draws messages cannot reach the reader's files",
+        held.contains("Sandbox") || held.contains("Fence"),
+        &held,
+    );
+    driver.note(held);
 }
 
 #[cfg(not(windows))]
@@ -445,54 +505,73 @@ fn click(driver: &Driver, x: f64, y: f64) {
 fn links(driver: &mut Driver) {
     let contacts = Contacts::default();
     let target = contacts.url("http", "link");
-    let body = format!(
+    let (ping, form) = (contacts.url("http", "ping"), contacts.url("http", "form"));
+    let common = format!(
         r#"<a href="{target}" ping="{ping}" style="display: block; height: 50px">web</a>
 <a href="file:///etc/hosts" style="display: block; height: 50px">file</a>
 <a href="mailto:someone@example.com" style="display: block; height: 50px">mail</a>
 <a href="{target}" target="_self" download style="display: block; height: 50px">self</a>
 <form action="{form}"><input type="submit" value="send" style="display: block; width: 200px; height: 50px"></form>
-<svg width="200" height="50" style="display: block"><a href="{target}"><rect width="200" height="50"/></a></svg>
-<p id="here">still here</p>"#,
-        ping = contacts.url("http", "ping"),
-        form = contacts.url("http", "form"),
+<svg width="200" height="50" style="display: block"><a href="{target}"><rect width="200" height="50"/></a></svg>"#
     );
-    // Without a policy of its own, so that only this crate stands in the way.
-    driver.load(Document::new(
-        format!("<!doctype html><style>body {{ margin: 0 }}</style>{body}"),
-        Images::AllowedOverHttps,
-    ));
+    press_each(
+        driver,
+        &target,
+        &common,
+        &[
+            ("a pressed web link is reported", true),
+            ("a link to a file does nothing", false),
+            ("a mail link does nothing", false),
+            ("a link into its own window is reported too", true),
+            ("a form cannot be sent", false),
+            ("a link in a drawing is reported", true),
+        ],
+    );
 
-    for (name, y, expected) in [
-        ("a pressed web link is reported", 20.0, true),
-        ("a link to a file does nothing", 70.0, false),
-        ("a mail link does nothing", 120.0, false),
-        ("a link into its own window is reported too", 170.0, true),
-        ("a form cannot be sent", 220.0, false),
-        ("a link in a drawing is reported", 285.0, true),
-    ] {
-        let start = LOG.len();
-        click(driver, 20.0, y);
-        // The page answers in order, so once it answers this it has dealt with the click.
-        LOG.wait(start, |event| (*event == Event::Pressed).then_some(()));
-        std::thread::sleep(Duration::from_millis(150));
-        driver.eval("return 1;");
-        let events = LOG.since(start);
-        let reported = events
-            .iter()
-            .any(|event| matches!(event, Event::LinkActivated(link) if link.as_str() == target));
-        let any = events
-            .iter()
-            .any(|event| matches!(event, Event::LinkActivated(_)));
-        driver.check(name, if expected { reported } else { !any }, &events);
-    }
+    let drawing = |inside: &str| {
+        format!(
+            r#"<svg width="200" height="50" style="display: block">{inside}<rect width="200" height="50"/></a></svg>"#
+        )
+    };
+    let later = |link: &str, to: &str| {
+        drawing(&format!(
+            r#"{link}<set attributeName="href" to="{to}" begin="0s" fill="freeze"/>"#
+        ))
+    };
+    let linked = format!(r#"<a href="{target}">"#);
+    let script = "javascript:document.getElementById('here').textContent='ran'";
+    let rare = [
+        format!(
+            r#"<div style="height: 50px; font-size: 40px; line-height: 50px; overflow: hidden"><math><mtext href="{target}">formula</mtext></math></div>"#
+        ),
+        later("<a>", &target),
+        later(&linked, script),
+        format!(
+            r##"<img usemap="#map" width="200" height="50" style="display: block" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"><map name="map"><area shape="rect" coords="0,0,200,50" href="{target}"></map>"##
+        ),
+        format!(
+            r#"<form><button formaction="{form}" formtarget="_blank" style="display: block; width: 200px; height: 50px">send</button></form>"#
+        ),
+    ];
+    press_each(
+        driver,
+        &target,
+        &rare.concat(),
+        &[
+            ("a link in a formula is reported", true),
+            ("a link that a drawing sets later is reported", true),
+            ("a script that a drawing sets later does nothing", false),
+            ("a link on part of an image is reported", true),
+            ("a button cannot send a form elsewhere", false),
+        ],
+    );
 
     // An open connection shows only after its server has waited for a request.
     std::thread::sleep(GRACE);
-    let here = driver.eval("return document.getElementById('here')?.textContent ?? 'gone';");
     driver.check(
-        "the message is still shown, and nothing was fetched",
-        here.as_str() == Some("still here") && contacts.kinds().is_empty(),
-        (&here, contacts.all()),
+        "nothing pressed was fetched",
+        contacts.kinds().is_empty(),
+        contacts.all(),
     );
     let debug = format!("{:?}", LOG.since(0));
     driver.check(
@@ -502,10 +581,49 @@ fn links(driver: &mut Driver) {
     );
 }
 
+/// Presses one after the other what is stacked in `body`, each 50 points high, and expects some to
+/// be reported as a link to `target`, and the others not at all.
+fn press_each(driver: &mut Driver, target: &str, body: &str, pressed: &[(&str, bool)]) {
+    // Without a policy of its own, so that only this crate stands in the way.
+    driver.load(Document::new(
+        format!(
+            "<!doctype html><style>body {{ margin: 0 }}</style>{body}<p id=\"here\">still here</p>"
+        ),
+        Images::AllowedOverHttps,
+    ));
+
+    for (index, (name, expected)) in pressed.iter().enumerate() {
+        let start = LOG.len();
+        click(driver, 20.0, index as f64 * 50.0 + 25.0);
+        // The page answers in order, so once it answers this it has dealt with the click.
+        LOG.wait(start, |event| (*event == Event::Pressed).then_some(()));
+        std::thread::sleep(Duration::from_millis(150));
+        driver.eval("return 1;");
+        let events = LOG.since(start);
+        let links: Vec<_> = events
+            .iter()
+            .filter_map(|event| match event {
+                Event::LinkActivated(link) => Some(link.as_str()),
+                _ => None,
+            })
+            .collect();
+        let expected: &[&str] = if *expected { &[target] } else { &[] };
+        driver.check(name, links == expected, &links);
+    }
+
+    let here = driver.eval("return document.getElementById('here')?.textContent ?? 'gone';");
+    driver.check(
+        "and the message is still shown",
+        here.as_str() == Some("still here"),
+        &here,
+    );
+}
+
 fn keys(driver: &mut Driver) {
     let body = r##"<p style="height: 40px; margin: 0">Some text to select</p>
 <a id="link" href="https://example.com/" style="display: block; height: 40px">link</a>
-<input id="field" style="display: block; height: 40px; width: 200px">"##;
+<input id="field" style="display: block; height: 40px; width: 200px">
+<img name="createElement" hidden>"##;
     driver.load(message(body, Images::Blocked));
 
     driver.main(|state, _| state.view.as_ref().expect("a view").release_focus());

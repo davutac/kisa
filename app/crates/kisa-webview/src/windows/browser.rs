@@ -15,8 +15,8 @@ use serde_json::{Value, json};
 use webview2_com::Microsoft::Web::WebView2::Win32::*;
 use webview2_com::{
     BasicAuthenticationRequestedEventHandler, CallDevToolsProtocolMethodCompletedHandler,
-    CapturePreviewCompletedHandler, CoreWebView2EnvironmentOptions,
-    CreateCoreWebView2CompositionControllerCompletedHandler,
+    CapturePreviewCompletedHandler, ClientCertificateRequestedEventHandler,
+    CoreWebView2EnvironmentOptions, CreateCoreWebView2CompositionControllerCompletedHandler,
     CreateCoreWebView2EnvironmentCompletedHandler, DOMContentLoadedEventHandler,
     DevToolsProtocolEventReceivedEventHandler, DownloadStartingEventHandler,
     FocusChangedEventHandler, LaunchingExternalUriSchemeEventHandler,
@@ -600,6 +600,19 @@ unsafe fn guard(browser: &Browser, owner: &Weak<dyn Owner>) -> Result<()> {
                         None => Ok(()),
                     },
                 )),
+                &mut token,
+            )?;
+        // Nor one that wants to know who the reader is by a certificate, which Windows would ask
+        // the reader to choose.
+        web.cast::<ICoreWebView2_5>()?
+            .add_ClientCertificateRequested(
+                &ClientCertificateRequestedEventHandler::create(Box::new(|_, event| match event {
+                    Some(event) => {
+                        event.SetCancel(true)?;
+                        event.SetHandled(true)
+                    }
+                    None => Ok(()),
+                })),
                 &mut token,
             )?;
         web.cast::<ICoreWebView2_14>()?

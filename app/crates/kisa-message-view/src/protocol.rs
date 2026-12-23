@@ -101,11 +101,20 @@ pub enum Action {
     Leave,
 }
 
+/// What stands between the reader's files and a page that broke out of WebKit.
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
+pub enum Barrier {
+    /// WebKit's own, for each page by itself.
+    Sandbox,
+    /// The kernel's, round the whole program.
+    Fence,
+}
+
 /// From the message view.
 #[derive(Debug, Serialize, Deserialize, PartialEq)]
 pub enum Report {
     /// The program runs and can draw.
-    Ready,
+    Ready { kept_in: Option<Barrier> },
     /// The rules that keep messages off the network could not be installed, so nothing will load.
     RulesFailed,
     /// The document of this load is the one shown from here on.

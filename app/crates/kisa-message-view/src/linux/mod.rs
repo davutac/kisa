@@ -10,13 +10,15 @@ use std::collections::HashMap;
 use std::fs::File;
 use std::io::{self, BufReader, BufWriter};
 use std::os::fd::AsFd;
+use std::path::PathBuf;
 use std::process::{Command, ExitCode, Stdio};
 use std::rc::Rc;
 use std::sync::mpsc::{Receiver, Sender, channel};
 
 use glib::MainContext;
+use kisa_message_view::fence;
 use kisa_message_view::protocol::{
-    Answer, Order, Report, View, read_order, write_report, write_strip,
+    Answer, Barrier, Order, Report, View, read_order, write_report, write_strip,
 };
 
 use filters::Filters;
@@ -25,6 +27,8 @@ use stage::Stage;
 /// Kisa starts one of these for messages in the light, and one for those in the dark, because GTK
 /// knows only one of the two at a time.
 const DARK: &str = "--dark";
+/// Before the folder for WebKit's compiled rules.
+const RULES: &str = "--rules";
 
 thread_local! {
     static PROGRAM: RefCell<Option<Program>> = const { RefCell::new(None) };
@@ -33,6 +37,8 @@ thread_local! {
 struct Program {
     answers: Sender<Answer>,
     filters: Rc<Filters>,
+    /// Whether WebKit locks each page in.
+    is_confined: bool,
     stages: HashMap<View, Rc<Stage>>,
 }
 
@@ -40,6 +46,9 @@ pub fn run() -> ExitCode {
     let Ok((orders, answers)) = take_pipes() else {
         return ExitCode::FAILURE;
     };
+
+    // Before there is another thread, and any of WebKit's programs.
+    let kept_in = keep_in();
 
     if gtk::init().is_err() {
         return ExitCode::FAILURE;
@@ -59,10 +68,11 @@ pub fn run() -> ExitCode {
 
     let (send, receive) = channel();
     std::thread::spawn(move || write_answers(&receive, answers));
-    let _ = send.send(Answer::Report(Report::Ready));
+    let _ = send.send(Answer::Report(Report::Ready { kept_in }));
     PROGRAM.set(Some(Program {
         answers: send,
         filters: Filters::new(),
+        is_confined: kept_in == Some(Barrier::Sandbox),
         stages: HashMap::new(),
     }));
     std::thread::spawn(move || read_orders(orders));
@@ -131,7 +141,7 @@ impl Program {
             }
             Order::Open { view, size } => {
                 let filters = Rc::clone(&self.filters);
-                let stage = Stage::new(view, size, filters, self.answers.clone(), is_confined());
+                let stage = Stage::new(view, size, filters, self.answers.clone(), self.is_confined);
                 self.stages.insert(view, stage);
             }
             Order::Close { view } => {
@@ -166,18 +176,37 @@ impl Program {
     }
 }
 
-/// Whether WebKit can lock its page processes in. It uses `bubblewrap` for that, and gives up on the
-/// whole program where the system does not let it.
-fn is_confined() -> bool {
-    thread_local! {
-        static CONFINED: bool = Command::new("bwrap")
-            .args(["--ro-bind", "/", "/", "--unshare-all", "--proc", "/proc", "true"])
-            .stdin(Stdio::null())
-            .stdout(Stdio::null())
-            .stderr(Stdio::null())
-            .status()
-            .is_ok_and(|status| status.success());
+/// Raises the best barrier this system allows. The two exclude each other: inside the kernel's,
+/// `bwrap` cannot make its own.
+fn keep_in() -> Option<Barrier> {
+    if can_confine() {
+        return Some(Barrier::Sandbox);
     }
 
-    CONFINED.with(|confined| *confined)
+    // Kisa names the folder the compiled rules are kept in.
+    let mut arguments = std::env::args_os().skip_while(|argument| argument != RULES);
+    let rules = PathBuf::from(arguments.nth(1)?);
+    std::fs::create_dir_all(&rules).ok()?;
+
+    fence::raise(&rules).then_some(Barrier::Fence)
+}
+
+/// Whether WebKit can lock its page processes in. It uses `bubblewrap` for that, and gives up on the
+/// whole program where the system does not let it.
+fn can_confine() -> bool {
+    Command::new("bwrap")
+        .args([
+            "--ro-bind",
+            "/",
+            "/",
+            "--unshare-all",
+            "--proc",
+            "/proc",
+            "true",
+        ])
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .status()
+        .is_ok_and(|status| status.success())
 }

@@ -24,6 +24,8 @@ pub fn sanitize_attachment_filename(filename: &str) -> String {
         .chars()
         .filter(|character| !is_removed(*character))
         .collect();
+    // A long gap would push `.exe` out of sight.
+    let kept = kept.split_whitespace().collect::<Vec<_>>().join(" ");
     let trimmed = whitespace::trim(&kept).trim_end_matches(['.', ' ']);
     let cleaned = utf16::prefix(trimmed, MAX_LENGTH);
     let usable = if cleaned.is_empty() {
@@ -39,13 +41,20 @@ pub fn sanitize_attachment_filename(filename: &str) -> String {
     }
 }
 
-/// Control characters, bidirectional controls, and what Windows refuses in a name.
+/// Control characters, what turns the direction of text or cannot be seen, and what Windows refuses
+/// in a name. The two joiners stay, which some scripts and emoji are written with.
 fn is_removed(character: char) -> bool {
     character.is_control()
         || matches!(
             character,
-            '\u{202A}'..='\u{202E}'
-                | '\u{2066}'..='\u{2069}'
+            '\u{AD}'
+                | '\u{61C}'
+                | '\u{200B}'
+                | '\u{200E}'..='\u{200F}'
+                | '\u{2028}'..='\u{202E}'
+                | '\u{2060}'..='\u{206F}'
+                | '\u{FEFF}'
+                | '\u{E0000}'..='\u{E007F}'
                 | '<'
                 | '>'
                 | ':'

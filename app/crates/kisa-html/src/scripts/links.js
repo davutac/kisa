@@ -20,8 +20,17 @@ const toExternalUrl = (href, baseUrl) => {
 const prepareEmailLinks = () => {
   const baseUrl = readFrom(Node.prototype, "baseURI", document);
 
-  for (const link of selectAll("a, area")) {
-    // An SVG link cannot be pointed at a new window, so it loses its target.
+  // A drawing can give its links an address after they were looked at here.
+  for (const change of selectAll("animate, set")) {
+    if (/^\s*(?:xlink:)?href\s*$/iu.test(change.getAttribute("attributeName"))) {
+      change.remove();
+    }
+  }
+
+  // Everything in a formula can be a link.
+  for (const link of selectAll("a, area, math, math *")) {
+    // A link in a drawing or a formula cannot be pointed at a new window, so it
+    // loses its target.
     if (link.namespaceURI !== HTML_NAMESPACE) {
       link.removeAttribute("href");
       link.removeAttributeNS(XLINK_NAMESPACE, "href");

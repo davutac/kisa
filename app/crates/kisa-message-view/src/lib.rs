@@ -7,5 +7,7 @@
 //! The program is given documents and input on its standard input and answers on its standard output.
 //! It never sees anything but the messages on screen: no account, no credential, no database.
 
+#[cfg(target_os = "linux")]
+pub mod fence;
 pub mod navigation;
 pub mod protocol;

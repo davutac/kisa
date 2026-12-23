@@ -81,6 +81,11 @@ impl MessageView {
             return page.describe();
         }
 
+        #[cfg(target_os = "linux")]
+        if self.is_live() {
+            return crate::linux::describe();
+        }
+
         format!("live: {}", self.is_live())
     }
 

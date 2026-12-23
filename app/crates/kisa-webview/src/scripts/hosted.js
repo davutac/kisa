@@ -14,11 +14,11 @@
   const readScrollTop = box("scrollTop");
   const readScrollLeft = box("scrollLeft");
   const { closest, getClientRects, scrollBy } = Element.prototype;
-  const { caretRangeFromPoint, createRange, elementFromPoint } =
+  const { caretRangeFromPoint, createElement, createRange, elementFromPoint } =
     Document.prototype;
   const { querySelectorAll } = Document.prototype;
   const { click, focus } = HTMLElement.prototype;
-  const LINK = "a[*|href], area[*|href]";
+  const LINK = "a[*|href], area[*|href], math[*|href], math [*|href]";
   const STOPS = `${LINK}, input, button, select, textarea, summary, [tabindex]`;
 
   const isOver = (rect, x, y) =>
@@ -166,7 +166,7 @@
       return null;
     }
 
-    const holder = document.createElement("div");
+    const holder = createElement.call(document, "div");
     holder.append(selection.getRangeAt(0).cloneContents());
 
     return JSON.stringify([selection.toString(), holder.innerHTML]);

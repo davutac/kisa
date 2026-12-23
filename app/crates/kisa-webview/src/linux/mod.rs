@@ -9,7 +9,7 @@ mod view;
 
 use std::rc::Rc;
 
-pub(crate) use program::start;
+pub(crate) use program::{describe, start};
 use rune::{Color, El};
 use view::View;
 

@@ -43,7 +43,10 @@ On Linux, build `kisa-message-view` first and after changing it; without it mess
   message out of sight and hands over pictures, and `kisa-webview` passes it clicks, keys and
   scrolling. It is a program of its own because GTK and Rune each want the main thread. WebKit's own
   sandbox needs `bwrap` and user namespaces. Where a system forbids those, as Ubuntu 24.04 does by
-  default, messages are shown without it; their scripts and requests are blocked all the same.
+  default, the program shuts itself in with Landlock instead: the kernel lets it, and all it starts,
+  read the system's files and fonts and none of the reader's. A page's scripts and requests are blocked
+  either way; this is for one that finds a flaw in WebKit. Without either, as on kernels before 5.13,
+  messages are still shown.
 - **WebKitGTK is the system's.** The AppImage does not carry it, so it gets the system's security updates.
 - **Line endings matter on Windows.** The hash of a migration is recorded, so `.gitattributes` keeps
   every text file as it is.

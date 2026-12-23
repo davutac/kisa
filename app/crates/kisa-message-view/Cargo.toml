@@ -20,5 +20,9 @@ gdk-sys = "0.19"
 glib = "0.22"
 gtk = "0.19"
 javascriptcore-rs = "2.1"
+landlock = "0.4"
 rustix = { version = "1", features = ["stdio"] }
 webkit2gtk = { version = "3.1", features = ["v2_40"] }
+
+[target.'cfg(target_os = "linux")'.dev-dependencies]
+tempfile.workspace = true

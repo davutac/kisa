@@ -11,6 +11,7 @@
   const readActive = getter(Document.prototype, "activeElement");
   const readStyle = getter(HTMLElement.prototype, "style");
   const readParent = getter(Node.prototype, "parentElement");
+  const readBase = getter(Node.prototype, "baseURI");
   const readText = getter(Node.prototype, "textContent");
   const writeText = Object.getOwnPropertyDescriptor(
     Node.prototype,
@@ -172,6 +173,18 @@
     reach(hovered ?? body());
   };
 
+  // Everything in a formula can be a link.
+  const LINK = "a[*|href], area[*|href], math[*|href], math [*|href]";
+  const readDrawn = getter(SVGAElement.prototype, "href");
+
+  // Where a link in a drawing leads now. The drawing can give it another address
+  // over time, which its attribute does not tell.
+  const drawnAddress = (link) =>
+    link instanceof SVGAElement ? readDrawn.call(link).animVal : undefined;
+
+  const isLink = (element) =>
+    matches.call(element, LINK) || Boolean(drawnAddress(element));
+
   // Kisa's shortcuts work while text or a link has the focus. A control the
   // sender placed, or editable text, keeps every key.
   let lastFocus = "text";
@@ -182,7 +195,7 @@
 
     if (element === null || element === body() || element === root()) {
       focus = "text";
-    } else if (matches.call(element, "a[*|href], area[*|href]")) {
+    } else if (isLink(element)) {
       focus = "link";
     }
 
@@ -216,8 +229,6 @@
 
   // WebKit connects to a pressed link's server before it asks whether it may go
   // there, so presses end here. The view's own policy stays as the second lock.
-  const LINK = "a[*|href], area[*|href]";
-
   const addressOf = (link) => {
     for (const type of [HTMLAnchorElement, HTMLAreaElement]) {
       if (link instanceof type) {
@@ -226,15 +237,17 @@
     }
 
     const address =
-      getAttribute.call(link, "href") ?? getAttribute.call(link, "xlink:href");
+      drawnAddress(link) ??
+      getAttribute.call(link, "href") ??
+      getAttribute.call(link, "xlink:href");
 
-    return URL.parse(address, document.baseURI)?.href ?? "";
+    return URL.parse(address, readBase.call(document))?.href ?? "";
   };
 
   const press = (event) => {
     const link = event
       .composedPath()
-      .find((node) => node instanceof Element && matches.call(node, LINK));
+      .find((node) => node instanceof Element && isLink(node));
 
     if (link !== undefined && event.button < 2) {
       event.preventDefault();

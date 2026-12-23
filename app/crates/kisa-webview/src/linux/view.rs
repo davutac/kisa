@@ -243,7 +243,7 @@ impl View {
                     self.state.emit(Event::Failed(Failure::Crashed));
                 }
             }
-            Answer::Report(Report::Ready | Report::RulesFailed) => {}
+            Answer::Report(Report::Ready { .. } | Report::RulesFailed) => {}
         }
 
         if !looks_different {

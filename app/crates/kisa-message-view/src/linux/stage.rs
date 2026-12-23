@@ -14,12 +14,12 @@ use javascriptcore::ValueExt;
 use kisa_message_view::navigation::{Decision, Request, decide};
 use kisa_message_view::protocol::{Answer, Pointer, Report, STRIP, Size, Strip, View};
 use webkit2gtk::{
-    CookieAcceptPolicy, CookieManagerExt, FileChooserRequestExt, HardwareAccelerationPolicy,
-    LoadEvent, NavigationPolicyDecision, NavigationPolicyDecisionExt, NavigationType,
-    PermissionRequestExt, PolicyDecisionExt, PolicyDecisionType, SettingsExt, URIRequestExt,
-    UserContentInjectedFrames, UserContentManager, UserContentManagerExt, UserScript,
-    UserScriptInjectionTime, WebContext, WebContextExt, WebView, WebViewExt, WebsiteDataManager,
-    WebsiteDataManagerExt,
+    AuthenticationRequestExt, CookieAcceptPolicy, CookieManagerExt, FileChooserRequestExt,
+    HardwareAccelerationPolicy, LoadEvent, NavigationPolicyDecision, NavigationPolicyDecisionExt,
+    NavigationType, PermissionRequestExt, PolicyDecisionExt, PolicyDecisionType, SettingsExt,
+    URIRequestExt, UserContentInjectedFrames, UserContentManager, UserContentManagerExt,
+    UserScript, UserScriptInjectionTime, WebContext, WebContextExt, WebView, WebViewExt,
+    WebsiteDataManager, WebsiteDataManagerExt,
 };
 
 use super::filters::Filters;
@@ -213,6 +213,11 @@ impl Stage {
         });
         self.web.connect_permission_request(|_, request| {
             request.deny();
+            true
+        });
+        // An image that asks for a name, a password or a certificate gets none.
+        self.web.connect_authenticate(|_, request| {
+            request.cancel();
             true
         });
         self.web.connect_script_dialog(|_, _| true);
