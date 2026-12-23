@@ -40,7 +40,7 @@ done
 
 [ "$(uname -s)" = "Darwin" ] || fail "this script can only run on macOS."
 
-BUILT_APP="$REPOSITORY_ROOT/apps/rune/target/bundle/Kisa.app"
+BUILT_APP="$REPOSITORY_ROOT/app/target/bundle/Kisa.app"
 
 # --- Preflight: fail before a multi-minute build, not after it. -------------
 
@@ -75,7 +75,7 @@ fi
 printf 'Building and signing Kisa...\n'
 set --
 [ "$REQUIRE_NOTARIZATION" -eq 0 ] || set -- --notarize
-APPLE_SIGN_IDENTITY="Developer ID Application" "$REPOSITORY_ROOT/apps/rune/scripts/package.sh" "$@"
+APPLE_SIGN_IDENTITY="Developer ID Application" "$REPOSITORY_ROOT/app/scripts/package.sh" "$@"
 
 [ -d "$BUILT_APP" ] || fail "expected app bundle at $BUILT_APP."
 

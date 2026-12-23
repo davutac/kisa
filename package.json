@@ -4,7 +4,7 @@
   "private": true,
   "workspaces": {
     "packages": [
-      "apps/*"
+      "website"
     ],
     "catalog": {
       "@astrojs/check": "^0.9.12",
@@ -35,18 +35,18 @@
   },
   "type": "module",
   "scripts": {
-    "build": "apps/rune/scripts/package.sh",
-    "build:marketing": "bun run --cwd apps/marketing build",
-    "check": "cd apps/rune && cargo fmt --all --check && cargo clippy --workspace --all-targets --locked -- -D warnings",
-    "deploy:marketing": "bun run --cwd apps/marketing deploy",
-    "dev": "cd apps/rune && cargo build -p kisa-message-view && cargo run -p kisa-app",
-    "dev:demo": "cd apps/rune && cargo build -p kisa-message-view && cargo run -p kisa-app -- --demo",
-    "dev:marketing": "bun run --cwd apps/marketing dev",
-    "fix": "cd apps/rune && cargo fmt --all",
+    "build": "app/scripts/package.sh",
+    "build:marketing": "bun run --cwd website build",
+    "check": "cd app && cargo fmt --all --check && cargo clippy --workspace --all-targets --locked -- -D warnings",
+    "deploy:marketing": "bun run --cwd website deploy",
+    "dev": "cd app && cargo build -p kisa-message-view && cargo run -p kisa-app",
+    "dev:demo": "cd app && cargo build -p kisa-message-view && cargo run -p kisa-app -- --demo",
+    "dev:marketing": "bun run --cwd website dev",
+    "fix": "cd app && cargo fmt --all",
     "prepare": "git submodule update --init",
     "release": "node scripts/release.mjs",
-    "test": "cd apps/rune && cargo test --workspace --locked",
-    "typecheck": "bun run --cwd apps/marketing typecheck"
+    "test": "cd app && cargo test --workspace --locked",
+    "typecheck": "bun run --cwd website typecheck"
   },
   "devDependencies": {
     "typescript": "catalog:"

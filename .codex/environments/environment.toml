@@ -4,7 +4,7 @@ name = "kisa"
 
 [setup]
 script = '''
-cp "$CODEX_SOURCE_TREE_PATH/apps/rune/.env.local" "$CODEX_WORKTREE_PATH/apps/rune/"
+cp "$CODEX_SOURCE_TREE_PATH/app/.env.local" "$CODEX_WORKTREE_PATH/app/"
 bun install'''
 
 [[actions]]

@@ -42,7 +42,7 @@ const COPIED = [
   ["Geist Mono", "crates/kisa-kit/assets/fonts/LICENSE-geist-mono.txt"],
   ["Lucide icons", "crates/kisa-kit/src/icons/LICENSE-lucide.txt"],
   ["SQLite3 Multiple Ciphers", "third_party/sqlite3mc/LICENSE"],
-  ["T3 Code and others", "../../THIRD_PARTY_NOTICES.md"],
+  ["T3 Code and others", "../THIRD_PARTY_NOTICES.md"],
   [
     "imapflow (names of special folders)",
     "crates/kisa-imap/src/LICENSE-imapflow.txt",

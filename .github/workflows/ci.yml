@@ -62,7 +62,7 @@ jobs:
     runs-on: windows-2025
     defaults:
       run:
-        working-directory: apps/rune
+        working-directory: app
 
     steps:
       - name: Checkout
@@ -87,7 +87,7 @@ jobs:
     runs-on: ubuntu-22.04
     defaults:
       run:
-        working-directory: apps/rune
+        working-directory: app
 
     steps:
       - name: Checkout

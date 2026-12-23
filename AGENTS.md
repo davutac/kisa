@@ -61,8 +61,8 @@ The common Kisa defect is a change that works in one view or account but leaves 
 
 ## Repository Shape
 
-- `apps/rune` - the app, a Cargo workspace. Its `README.md` lists the crates, commands, and what must hold.
-- `apps/marketing` - the website, a Bun workspace package. Dependency versions live in the catalog of the root `package.json`; `bun.lock` is the only lockfile outside `apps/rune`.
+- `app` - the app, a Cargo workspace. Its `README.md` lists the crates, commands, and what must hold.
+- `website` - the public site, a Bun workspace package built with Astro. Dependency versions live in the catalog of the root `package.json`; `bun.lock` is the only lockfile outside `app`.
 - `docs/architecture` - how Kisa behaves, feature by feature. Its `README.md` says how to read documents that still name the Electron app's parts.
 - `docs/research` - dated research and rationale, not necessarily current product behavior.
 
@@ -70,34 +70,34 @@ The common Kisa defect is a change that works in one view or account but leaves 
 
 From the root, always as `bun run <script>`: bare `bun test` and `bun build` are Bun's own.
 
-- Install: `bun install`, which also fetches the Git submodule in `apps/rune/third_party`; CI uses `bun install --frozen-lockfile`.
+- Install: `bun install`, which also fetches the Git submodule in `app/third_party`; CI uses `bun install --frozen-lockfile`.
 - Start with sample mail and no account: `bun run dev:demo`. Demo mode uses a temporary profile and in-memory mail servers, so it never opens a real database; see `docs/architecture/demo-mode.md`.
 - Start with the development mailbox: `bun run dev`.
 - Full verification: `bun run check` (format and lint), `bun run typecheck` (the website), and `bun run test`.
 - Apply formatting: `bun run fix`.
 - Package: `bun run build`.
-- Free disk space: build folders grow to tens of gigabytes. Run `cargo clean --profile dev` and `cargo clean --release` in `apps/rune` now and then. A plain `cargo clean` also deletes the packaged app in `target/bundle`.
+- Free disk space: build folders grow to tens of gigabytes. Run `cargo clean --profile dev` and `cargo clean --release` in `app` now and then. A plain `cargo clean` also deletes the packaged app in `target/bundle`.
 
-In `apps/rune`, test one crate with `cargo test -p <crate>`, and message display with `cargo run -p kisa-webview --example message_checks`.
+In `app`, test one crate with `cargo test -p <crate>`, and message display with `cargo run -p kisa-webview --example message_checks`.
 
 Start with the smallest proof that exercises the changed behavior, then widen verification in proportion to risk. Do not use a real mail account, browser automation, or the running app as a test fixture without explicit permission.
 
 ## Code Rules
 
 - The interface (`kisa-ui`) knows only `kisa-contracts`. It never reaches the engine, the database, the network or files itself, and nothing in it blocks.
-- Read `apps/rune/crates/kisa-kit/README.md` before drawing anything, and `apps/rune/crates/kisa-ui/README.md` before touching a screen. Controls, colors and motion come from `kisa-kit`.
+- Read `app/crates/kisa-kit/README.md` before drawing anything, and `app/crates/kisa-ui/README.md` before touching a screen. Controls, colors and motion come from `kisa-kit`.
 - Hotkey commands, scopes, display, and collision validation are centralized in `kisa-ui/src/hotkeys`. Follow `docs/architecture/hotkeys.md`.
 - `kisa-mail` holds the engine's rules and ports. Keep sockets, SQLite and Rune out of it. See `docs/architecture/mail-engine.md`.
 - `unsafe` is denied. The exceptions are the calls to macOS and Windows, nearly all of them in `kisa-webview`; the others to Windows are in `kisa-windows`.
-- Take only popular, established packages from crates.io, in code as well as in builds. When there is none, write the little that is needed, or add the author's own repository as a Git submodule in `apps/rune/third_party`, at a release. Never commit other people's code itself.
+- Take only popular, established packages from crates.io, in code as well as in builds. When there is none, write the little that is needed, or add the author's own repository as a Git submodule in `app/third_party`, at a release. Never commit other people's code itself.
 - What differs between systems goes in one module per system behind one interface, as `kisa-webview` and `kisa-updates` do it. Compile for all three before calling a change there done.
-- Rune is pinned to one revision; `apps/rune/README.md` lists what to look at again when moving it.
+- Rune is pinned to one revision; `app/README.md` lists what to look at again when moving it.
 - Expected failures are typed errors. A refused sign-in, throttling, a lost connection, a rejected or unknown send outcome, malformed MIME, and store failure stay distinct. Do not collapse them into a misleading generic success or retry loop.
 - Comments should explain ownership, invariants, or non-obvious tradeoffs, not narrate line-by-line behavior.
 
 ## Database Rules
 
-- Migrations are the SQL files in `apps/rune/crates/kisa-db/migrations`, listed in `migrate.rs`. Never change one that has shipped: its hash is recorded in every database.
+- Migrations are the SQL files in `app/crates/kisa-db/migrations`, listed in `migrate.rs`. Never change one that has shipped: its hash is recorded in every database.
 - **Migrations may only add.** An update that does not start is taken back, and users may return to 0.2.4, so an older app must go on working with the database.
 - Preserve composite account keys, foreign-key cleanup, transaction boundaries, FTS synchronization, and keyset ordering invariants.
 
@@ -118,10 +118,10 @@ Start with the smallest proof that exercises the changed behavior, then widen ve
 
 ## Tooling, Documentation, and Releases
 
-- `apps/rune` has rustfmt and Clippy. The website and scripts have no formatter or linter; `bun run typecheck` checks the website.
+- `app` has rustfmt and Clippy. The website and scripts have no formatter or linter; `bun run typecheck` checks the website.
 - Never run `bun update --latest`: it rewrites every catalog entry, including exact pins such as Astro's TypeScript 6. Use a plain `bun update` or edit catalog entries.
 - Keep architecture docs aligned with implementation. `docs/research` preserves dated investigation; do not silently rewrite historical facts to describe a later design.
 - Releases are signed and notarized. See `docs/releasing/macos-signing.md`. The bundle id, the signer, the executable's name `Kisa` `latest-mac.yml`, `latest.yml` and `latest-linux.yml` let the Electron app update into this one; do not change them.
 - Never create a pull request, deploy, tag, publish, or run a release unless the developer explicitly asks.
-- `bun run release [major|minor|patch|x.y.z]` requires a clean tree, updates only the version in `apps/rune/Cargo.toml` and `Cargo.lock`, runs `bun run check` unless `--skip-check`, commits `Release vX.Y.Z`, tags it, and pushes unless `--no-push` is supplied.
+- `bun run release [major|minor|patch|x.y.z]` requires a clean tree, updates only the version in `app/Cargo.toml` and `Cargo.lock`, runs `bun run check` unless `--skip-check`, commits `Release vX.Y.Z`, tags it, and pushes unless `--no-push` is supplied.
 - Keep commits focused and written in plain language. UI changes should include before/after evidence when a pull request is requested; animation or timing changes are better demonstrated with a short recording.

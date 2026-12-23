@@ -7,7 +7,7 @@ import { stdin as input, stdout as output } from "node:process";
 import { createInterface } from "node:readline/promises";
 import { parseArgs } from "node:util";
 
-const APP_PATH = path.join(import.meta.dirname, "..", "apps", "rune");
+const APP_PATH = path.join(import.meta.dirname, "..", "app");
 const MANIFEST_PATH = path.join(APP_PATH, "Cargo.toml");
 
 // Cargo.lock records the version of every crate in the workspace, so a release

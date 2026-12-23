@@ -1,4 +1,4 @@
-//! Takes Kisa's Microsoft client ID from the environment, or else from `apps/rune/.env.local`, and
+//! Takes Kisa's Microsoft client ID from the environment, or else from `app/.env.local`, and
 //! gives the Windows program its icon and what Explorer says about it.
 
 use std::path::Path;

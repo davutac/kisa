@@ -22,7 +22,7 @@ jobs:
         uses: actions/checkout@v6
 
       - name: Check that the tag is the app's version
-        working-directory: apps/rune
+        working-directory: app
         run: |
           version="$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -1)"
           if [ "$GITHUB_REF_NAME" != "v$version" ]; then
@@ -39,7 +39,7 @@ jobs:
     defaults:
       run:
         shell: bash
-        working-directory: apps/rune
+        working-directory: app
 
     steps:
       - name: Checkout
@@ -96,7 +96,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: macos
-          path: apps/rune/target/bundle/Kisa*.*
+          path: app/target/bundle/Kisa*.*
           if-no-files-found: error
           retention-days: 7
 
@@ -109,7 +109,7 @@ jobs:
     defaults:
       run:
         shell: bash
-        working-directory: apps/rune
+        working-directory: app
 
     steps:
       - name: Checkout
@@ -137,7 +137,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: windows
-          path: apps/rune/target/bundle/Kisa*.*
+          path: app/target/bundle/Kisa*.*
           if-no-files-found: error
           retention-days: 7
 
@@ -151,7 +151,7 @@ jobs:
     defaults:
       run:
         shell: bash
-        working-directory: apps/rune
+        working-directory: app
 
     steps:
       - name: Checkout
@@ -197,7 +197,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: linux
-          path: apps/rune/target/bundle/Kisa*.*
+          path: app/target/bundle/Kisa*.*
           if-no-files-found: error
           retention-days: 7
 
@@ -209,7 +209,7 @@ jobs:
       contents: write
     defaults:
       run:
-        working-directory: apps/rune
+        working-directory: app
 
     steps:
       - name: Checkout
@@ -223,7 +223,7 @@ jobs:
       - name: Fetch what was built
         uses: actions/download-artifact@v8
         with:
-          path: apps/rune/built
+          path: app/built
 
       - name: Describe the release to installed copies
         run: |

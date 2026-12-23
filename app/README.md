@@ -137,7 +137,7 @@ beside the one in use. After Kisa has quit in its usual way, the two change plac
 `bun run release` at the repository's root sets the version, commits and tags it. The tag `v<version>`
 makes `.github/workflows/release.yml` test and build it on each system, sign and notarize it for
 macOS, and publish it once all are there, with the secrets in
-[`docs/releasing/macos-signing.md`](../../docs/releasing/macos-signing.md).
+[`docs/releasing/macos-signing.md`](../docs/releasing/macos-signing.md).
 
 - **Installed copies read the feed from the latest release**, so every release marked as the latest must
   have `latest.json`. To withdraw a version, release a newer one: copies never go back to a lower one.

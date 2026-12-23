@@ -55,8 +55,8 @@ I started Kisa when Notion announced that [Notion Mail will shut down on Septemb
 
 ## Repository
 
-- `apps/rune` — the app, a Cargo workspace. [Its README](apps/rune/README.md) explains the crates and what must hold.
-- `apps/marketing` — the website.
+- `app` — the app, a Cargo workspace. [Its README](app/README.md) explains the crates and what must hold.
+- `website` — the public site, built with Astro.
 - `docs/architecture` — [how Kisa behaves](docs/architecture/README.md), feature by feature.
 - `docs/research` — dated investigations.
 
@@ -64,9 +64,9 @@ Up to 0.2.4 Kisa was an Electron app. Its code is in the history up to `eefa09d2
 
 ## Run from source
 
-Kisa runs on macOS 13 and later, Windows 10 and later, and Linux. It needs Rust, which `apps/rune/rust-toolchain.toml` pins, and Bun, which installs the tools around it and runs the scripts. SQLite comes from its author's repository as a Git submodule, which `bun install` fetches; without Bun, `git submodule update --init` does.
+Kisa runs on macOS 13 and later, Windows 10 and later, and Linux. It needs Rust, which `app/rust-toolchain.toml` pins, and Bun, which installs the tools around it and runs the scripts. SQLite comes from its author's repository as a Git submodule, which `bun install` fetches; without Bun, `git submodule update --init` does.
 
-On Windows, Rust needs Microsoft's C++ build tools. On Ubuntu or Debian, `apps/rune/scripts/linux-packages.sh` installs the libraries the build needs.
+On Windows, Rust needs Microsoft's C++ build tools. On Ubuntu or Debian, `app/scripts/linux-packages.sh` installs the libraries the build needs.
 
 ```bash
 bun install
@@ -78,7 +78,7 @@ bun run dev:demo
 
 That shows sample mail in a temporary profile and connects to no mail server. See [demo mode](docs/architecture/demo-mode.md). `bun run dev` starts with a development mailbox of its own, apart from an installed Kisa's.
 
-Outlook accounts need Kisa's Microsoft Entra client ID when the app is built: put `MAIN_VITE_MICROSOFT_CLIENT_ID` in `apps/rune/.env.local`, or set it in the shell. Without it everything else works.
+Outlook accounts need Kisa's Microsoft Entra client ID when the app is built: put `MAIN_VITE_MICROSOFT_CLIENT_ID` in `app/.env.local`, or set it in the shell. Without it everything else works.
 
 Run the scripts as `bun run <script>`: bare `bun test` and `bun build` are Bun's own.
 
@@ -96,7 +96,7 @@ bun run test
 
 ## Packaging and releases
 
-`bun run build` packages the app for the system it runs on, into `apps/rune/target/bundle`: `Kisa.app`, a setup file or an AppImage. To build a signed one and install it in `/Applications` on this Mac, run `scripts/install-mac.sh`. See [macOS signing](docs/releasing/macos-signing.md).
+`bun run build` packages the app for the system it runs on, into `app/target/bundle`: `Kisa.app`, a setup file or an AppImage. To build a signed one and install it in `/Applications` on this Mac, run `scripts/install-mac.sh`. See [macOS signing](docs/releasing/macos-signing.md).
 
 Release by exact version or bump type:
 
@@ -104,7 +104,7 @@ Release by exact version or bump type:
 bun run release patch
 ```
 
-The helper requires a clean tree, updates the version in `apps/rune/Cargo.toml` and `Cargo.lock`, runs checks, commits, tags, and pushes unless `--no-push` is supplied. The tag makes GitHub build the app for all three systems, notarize the one for macOS, and publish the release.
+The helper requires a clean tree, updates the version in `app/Cargo.toml` and `Cargo.lock`, runs checks, commits, tags, and pushes unless `--no-push` is supplied. The tag makes GitHub build the app for all three systems, notarize the one for macOS, and publish the release.
 
 ## Inspiration
 
