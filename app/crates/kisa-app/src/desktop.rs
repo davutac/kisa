@@ -88,6 +88,7 @@ impl ShellPort for Desktop {
             if let Err(error) = rune::taskbar::set_app_badge(badge) {
                 tracing::debug!(?error, "the unread badge is not shown");
             }
+            tray::set_unread(count);
             false
         });
     }

@@ -32,7 +32,7 @@ use crate::places::Places;
 use crate::prefs::FilePrefs;
 use crate::profile::{APP_ID, IS_DEVELOPMENT, Profile, ProfileError};
 use crate::running::Running;
-use crate::{hooks, menu};
+use crate::{hooks, menu, tray};
 
 /// What this build is to the updater.
 pub const RELEASE: Release = Release {
@@ -152,6 +152,9 @@ pub fn run() -> Result<(), StartError> {
     menu::install(hooks::install(app))
         .on_ready(move |_| {
             menu::name_plus_key();
+            // From here on the service follows the setting.
+            let running = crate::running::running();
+            tray::show(running.runs_in_background());
 
             if !is_demo {
                 notifications::answer_for_installed_app();

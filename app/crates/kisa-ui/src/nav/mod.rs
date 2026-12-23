@@ -12,9 +12,10 @@ pub use history::Direction;
 pub use place::{Crumb, INBOX, Page, Target, crumbs, is_same_place, mailbox_name, place_name};
 
 use crate::data::label_rows;
-use crate::hotkeys::Command;
+use crate::hotkeys::{self, Command, Layer};
 use crate::ui::Ui;
-use crate::{compose, mailbox, reader, scheduled, search, templates};
+use crate::windows::MAIN;
+use crate::{compose, mailbox, reader, scheduled, search, settings, templates};
 use history::{Entry, History};
 use kisa_contracts::{AccountId, Mailbox, MailboxPlace};
 use rune::Tx;
@@ -164,7 +165,7 @@ pub fn open_account(ui: &mut Ui, account_id: Option<AccountId>, tx: &mut Tx) {
     let is_searching = search::shows_results(ui);
     if is_current(ui, &target) {
         if ui.main().reader.is_some() {
-            reader::close(ui, crate::windows::MAIN, tx);
+            reader::close(ui, MAIN, tx);
             return;
         }
         if !is_searching {
@@ -335,6 +336,46 @@ fn arrive(ui: &mut Ui, target: Page, tx: &mut Tx) {
         Page::Scheduled => scheduled::opened(ui, tx),
         Page::Templates => templates::opened(ui, tx),
         Page::Mailbox => {}
+    }
+}
+
+// ---------------------------------------------------------------- From outside
+
+/// Where the menu of the menu bar icon leads.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Shortcut {
+    /// Everybody's Inbox.
+    Inbox,
+    NewEmail,
+    Settings,
+}
+
+/// Goes where a shortcut outside the window leads. Unlike a button of the window it does not close
+/// what is already on screen. A dialog with a question or unfinished work is not passed over: the
+/// user finds that instead.
+pub fn come_to(ui: &mut Ui, shortcut: Shortcut, tx: &mut Tx) {
+    if hotkeys::top_layer(ui, MAIN) == Some(Layer::Blocking) {
+        return;
+    }
+    search::close(ui);
+    if shortcut == Shortcut::Settings {
+        settings::open(ui, None, tx);
+        return;
+    }
+    settings::close(ui, tx);
+    match shortcut {
+        Shortcut::NewEmail if page(ui) != Page::Compose && can_compose(ui) => {
+            toggle_page(ui, Page::Compose, tx);
+        }
+        Shortcut::Inbox => {
+            search::exit(ui, tx);
+            let target = Target {
+                account_id: None,
+                place: INBOX,
+            };
+            open(ui, target, tx);
+        }
+        Shortcut::NewEmail | Shortcut::Settings => {}
     }
 }
 

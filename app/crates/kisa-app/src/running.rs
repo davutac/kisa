@@ -8,6 +8,7 @@ use kisa_demo::DemoProfile;
 use kisa_electron::SharedMailbox;
 use kisa_services::Kisa;
 use kisa_settings::{AppSettingsFile, FileWriter};
+use kisa_ui::nav::{self, Shortcut};
 use kisa_ui::ui::Ui;
 use rune::{QuitCleanup, QuitReason, Tx};
 use tokio::runtime::Runtime;
@@ -56,6 +57,14 @@ impl Running {
     pub fn show_main(&self) {
         self.desktop.handle.set_dock_icon(true);
         self.desktop.handle.open();
+    }
+
+    /// Brings the main window forward at what a shortcut outside it leads to.
+    pub fn show_main_at(&self, shortcut: Shortcut) {
+        self.show_main();
+        self.desktop
+            .handle
+            .update(move |ui, tx| nav::come_to(ui, shortcut, tx));
     }
 
     /// Keeps Kisa running out of sight. `is_last` says that no other window is open.

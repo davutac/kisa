@@ -97,7 +97,8 @@ fn clear(ui: &mut Ui, tx: &mut Tx) {
     tx.focus_when_shown(SEARCH_BUTTON, tx.by_keys());
 }
 
-fn close(ui: &mut Ui) {
+/// Closes the bar and leaves results on screen as they are.
+pub(crate) fn close(ui: &mut Ui) {
     let state = &mut ui.main_mut().search;
     state.is_open = false;
     state.bar = bar::Bar::default();

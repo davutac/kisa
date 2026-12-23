@@ -143,6 +143,14 @@ impl Kisa {
         }
     }
 
+    /// The user asked for new mail in every account. This also tries refused sign-ins again.
+    pub fn check_mail(&self) {
+        if let Some(running) = self.0.running.get() {
+            let _on_runtime = self.0.runtime.enter();
+            running.engine.request_sync(None, SyncSource::User);
+        }
+    }
+
     /// Says goodbye in the windows. Follow it with [`shut_down`](Self::shut_down).
     pub fn begin_quit(&self) {
         if !self.0.is_quitting.swap(true, Ordering::SeqCst) {
