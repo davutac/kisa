@@ -1,18 +1,31 @@
 name: CI
 
+# Checks the app. A push to a branch is checked on Linux only, which is the quickest. `main` is
+# checked on all three systems, and so is any branch from the Actions page or with
+# `gh workflow run ci.yml --ref <branch>`: do that before merging what differs between systems.
+# A release runs the tests on all three as well, without the cache.
 on:
   push:
+    paths:
+      - app/**
+      - .gitmodules
+      - .github/workflows/ci.yml
+    # Without this, a release's tag would start these checks too.
     branches:
       - "**"
   pull_request:
-    branches:
-      - "**"
+    paths:
+      - app/**
+      - .gitmodules
+      - .github/workflows/ci.yml
+  workflow_dispatch:
 
 permissions:
   contents: read
 
+# A new push to a branch ends the run before it. Every commit on `main` gets its own answer.
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ (github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch') && github.run_id || github.ref }}
   cancel-in-progress: true
 
 # Debug data and what speeds up the next build are of no use here, and the Linux machine has little
@@ -22,71 +35,15 @@ env:
   CARGO_PROFILE_DEV_DEBUG: 0
 
 jobs:
-  check-and-test:
-    name: Check and test
-    runs-on: macos-latest
-
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v6
-        with:
-          submodules: true
-
-      # Bun installs dependencies and runs scripts, at the version pinned in
-      # `packageManager`. The website's tools still run on Node.js.
-      - name: Set up Bun
-        uses: oven-sh/setup-bun@v2
-        with:
-          bun-version-file: package.json
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v6
-        with:
-          node-version: 24
-
-      - name: Install dependencies
-        run: bun install --frozen-lockfile
-
-      - name: Check code quality
-        run: bun run check
-
-      - name: Check the website
-        run: bun run typecheck
-
-      - name: Run tests
-        timeout-minutes: 45
-        run: bun run test
-
-  windows:
-    name: Windows
-    runs-on: windows-2025
-    defaults:
-      run:
-        working-directory: app
-
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v6
-        with:
-          submodules: true
-
-      - name: Check code quality
-        id: quality
-        run: cargo clippy --workspace --all-targets --locked -- -D warnings
-
-      - name: Run tests
-        timeout-minutes: 45
-        run: cargo test --workspace --locked --no-fail-fast
-
-      # Nothing else shows that Microsoft's web view keeps a hostile message in.
-      - name: Check how messages are shown
-        if: ${{ !cancelled() && steps.quality.outcome == 'success' }}
-        timeout-minutes: 10
-        run: cargo run -p kisa-webview --example message_checks --locked
-
-  linux:
-    name: Linux
-    runs-on: ubuntu-22.04
+  app:
+    name: ${{ matrix.system.name }}
+    # The push already checked a pull request from this repository. Only one from a fork is new.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
+    strategy:
+      fail-fast: false
+      matrix:
+        system: ${{ fromJSON((github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch') && '[{"name":"Linux","runner":"ubuntu-22.04"},{"name":"macOS","runner":"macos-latest"},{"name":"Windows","runner":"windows-2025"}]' || '[{"name":"Linux","runner":"ubuntu-22.04"}]') }}
+    runs-on: ${{ matrix.system.runner }}
     defaults:
       run:
         working-directory: app
@@ -98,7 +55,25 @@ jobs:
           submodules: true
 
       - name: Install what the build needs
+        if: runner.os == 'Linux'
         run: scripts/linux-packages.sh
+
+      - name: Install Rust
+        run: rustup toolchain install
+
+      # Keeps other people's packages built, not Kisa's own. Branches read what `main` saved. Only a
+      # run started by hand saves for its branch, so that branches do not push `main`'s copy out.
+      - name: Restore built packages
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: app
+          key: ${{ matrix.system.name }}
+          cache-on-failure: true
+          save-if: ${{ github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch' }}
+
+      - name: Check formatting
+        if: runner.os == 'Linux'
+        run: cargo fmt --all --check
 
       - name: Check code quality
         id: quality
@@ -108,10 +83,19 @@ jobs:
         timeout-minutes: 45
         run: cargo test --workspace --locked --no-fail-fast
 
-      - name: Check how messages are shown
-        if: ${{ !cancelled() && steps.quality.outcome == 'success' }}
+      # Nothing else shows that a system's web view keeps a hostile message in. Built for the whole
+      # workspace, as the tests are: for one package, Cargo would build what they share once more.
+      - name: Build the checks of how messages are shown
+        id: messages
+        if: ${{ !cancelled() && steps.quality.outcome == 'success' && runner.os != 'macOS' }}
+        run: cargo build --workspace --locked --bin kisa-message-view --example message_checks
+
+      - name: Check how messages are shown on Linux
+        if: ${{ !cancelled() && steps.messages.outcome == 'success' && runner.os == 'Linux' }}
         timeout-minutes: 10
-        run: |
-          cargo build -p kisa-message-view --locked
-          xvfb-run --auto-servernum --server-args "-screen 0 1280x800x24" \
-            cargo run -p kisa-webview --example message_checks --locked
+        run: xvfb-run --auto-servernum --server-args "-screen 0 1280x800x24" target/debug/examples/message_checks
+
+      - name: Check how messages are shown on Windows
+        if: ${{ !cancelled() && steps.messages.outcome == 'success' && runner.os == 'Windows' }}
+        timeout-minutes: 10
+        run: target\debug\examples\message_checks.exe
