@@ -71,7 +71,7 @@ pub fn view(state: &State, cx: &mut Cx<State>) -> El {
     if let Some(picture) = &state.picture {
         list = list.child(picture.element().key("picture"));
     } else if let Some(view) = &state.view {
-        let mut message = view.element(state.height).key("message").radius(12.0);
+        let mut message = view.element(state.height).radius(12.0);
 
         if state.narrow {
             message = message.w(300.0);

@@ -133,15 +133,14 @@ pub(crate) fn listening<H: Hosted>(page: &H, host: El) -> El {
     }));
     let view = page.this();
     let host = host
+        .key(key_of(&view))
         .focusable(true)
         .no_focus_ring()
         .on_focus_change_any(move |has_focus, tx| {
             tx.live_only();
             with(&view, |view| {
                 view.input().is_leaving.store(false, Relaxed);
-                view.input().has_focus.set(has_focus);
-                view.tell_focus();
-                view.state().emit(Event::FocusChanged(has_focus));
+                focus_changed(view, has_focus);
             });
         });
     let view = page.this();
@@ -169,6 +168,18 @@ pub(crate) fn listening<H: Hosted>(page: &H, host: El) -> El {
     }
 }
 
+/// What Rune finds the message by.
+fn key_of<H: Hosted>(view: &Weak<H>) -> String {
+    format!("message-page-{:p}", view.as_ptr())
+}
+
+fn focus_changed<H: Hosted>(view: &H, has_focus: bool) {
+    if view.input().has_focus.replace(has_focus) != has_focus {
+        view.tell_focus();
+        view.state().emit(Event::FocusChanged(has_focus));
+    }
+}
+
 fn point<H: Hosted>(view: &H, act: Act, at: (f32, f32), button: Button, clicks: u32, tx: &Tx) {
     view.input().pointer.set(at);
     view.point(Pointed {
@@ -185,12 +196,11 @@ fn drag<H: Hosted>(view: &H, drag: &Drag, tx: &mut Tx) {
         Phase::Down => {
             view.state().emit(Event::Pressed);
 
-            // Rune still has the keyboard here, so it does not report that the press gives it.
-            if view.input().is_leaving.swap(false, Relaxed) {
-                view.input().has_focus.set(true);
-                view.tell_focus();
-                view.state().emit(Event::FocusChanged(true));
-            }
+            // A press gives the message the keyboard. Where it was just let go, Rune may not have
+            // taken it yet: it would not report the press, and then take it after all.
+            view.input().is_leaving.store(false, Relaxed);
+            tx.focus(key_of(&view.this()), false);
+            focus_changed(view, true);
 
             Act::Press
         }

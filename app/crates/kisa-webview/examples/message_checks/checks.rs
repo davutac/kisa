@@ -1086,6 +1086,10 @@ fn reopened(driver: &mut Driver, body: &str) {
     );
     LOG.wait(start, |event| (*event == Event::Ready).then_some(()));
     driver.settle(start);
+    driver.main(|state, _| {
+        let view = state.view.as_ref().expect("a view");
+        view.set_backdrop(rune::Color::WHITE);
+    });
 }
 
 fn pictures_and_layers(driver: &mut Driver, folder: Option<PathBuf>) {
