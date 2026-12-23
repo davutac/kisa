@@ -3,6 +3,8 @@
 
 use std::cell::Cell;
 use std::rc::Weak;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
 
 use rune::{
     ClipboardContent, Cursor, Drag, DragHandler, El, GesturePhase, Key, KeyEvent, Phase,
@@ -64,6 +66,8 @@ pub(crate) struct Input {
     cursor: Cell<PageCursor>,
     pointer: Cell<(f32, f32)>,
     has_focus: Cell<bool>,
+    /// The page has let go of the keyboard, and Rune is still to be told.
+    is_leaving: Arc<AtomicBool>,
     wheel: Cell<Option<Target>>,
 }
 
@@ -134,6 +138,7 @@ pub(crate) fn listening<H: Hosted>(page: &H, host: El) -> El {
         .on_focus_change_any(move |has_focus, tx| {
             tx.live_only();
             with(&view, |view| {
+                view.input().is_leaving.store(false, Relaxed);
                 view.input().has_focus.set(has_focus);
                 view.tell_focus();
                 view.state().emit(Event::FocusChanged(has_focus));
@@ -179,6 +184,14 @@ fn drag<H: Hosted>(view: &H, drag: &Drag, tx: &mut Tx) {
     let act = match drag.phase {
         Phase::Down => {
             view.state().emit(Event::Pressed);
+
+            // Rune still has the keyboard here, so it does not report that the press gives it.
+            if view.input().is_leaving.swap(false, Relaxed) {
+                view.input().has_focus.set(true);
+                view.tell_focus();
+                view.state().emit(Event::FocusChanged(true));
+            }
+
             Act::Press
         }
         Phase::Move => Act::Move,
@@ -340,7 +353,14 @@ pub(crate) fn release_focus<H: Hosted>(view: &H) {
     if view.input().has_focus.replace(false) {
         view.tell_focus();
         view.state().emit(Event::FocusChanged(false));
-        on_main(|tx| tx.blur());
+        let is_leaving = Arc::clone(&view.input().is_leaving);
+        is_leaving.store(true, Relaxed);
+        on_main(move |tx| {
+            // A press may have taken the keyboard back meanwhile, or something else has it.
+            if is_leaving.swap(false, Relaxed) {
+                tx.blur();
+            }
+        });
     }
 }
 

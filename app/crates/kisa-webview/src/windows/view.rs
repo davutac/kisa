@@ -148,7 +148,7 @@ impl View {
     pub fn describe(&self) -> String {
         format!(
             "{}; drawn into {} of {}; {}",
-            super::software::describe(),
+            super::place::describe(),
             self.bound.get(),
             self.slot.dcomp_generation(),
             self.browser()
@@ -437,7 +437,16 @@ impl View {
             waiting::wait();
         }
 
-        hosted::listening(self, host.clip_x().clip_y().child(page))
+        // Rune makes a window see-through once it has recorded a page, but while the window is
+        // solid it leaves out the pages in a scrolling area. This empty box, as large as the
+        // message, has it draw the area without the shortcut that does so.
+        let recorded = el()
+            .absolute(0.0, 0.0)
+            .w_full()
+            .h(message as f32 / scale)
+            .paint_contained_self();
+
+        hosted::listening(self, host.clip_x().clip_y().child(page).child(recorded))
     }
 
     /// Draws the page into the visual Rune has for it now. False while there is none.

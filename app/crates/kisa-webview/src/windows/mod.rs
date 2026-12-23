@@ -2,7 +2,7 @@
 
 mod browser;
 mod picture;
-mod software;
+mod place;
 mod view;
 mod waiting;
 
@@ -30,7 +30,7 @@ pub(crate) fn set_rules_directory(directory: std::path::PathBuf) {
 }
 
 pub(crate) fn make_room_for_pages() {
-    software::make_room_for_pages();
+    place::make_room_for_pages();
 }
 
 pub(crate) fn start() {

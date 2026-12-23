@@ -119,7 +119,6 @@ jobs:
         timeout-minutes: 10
         env:
           RUNE_CPU_FIRST: auto
-          RUNE_RESIZE_SYNC: "off"
           WGPU_ADAPTER_NAME: Microsoft Basic Render Driver
         run: target\debug\examples\message_checks.exe pictures\card
 
