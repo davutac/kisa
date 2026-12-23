@@ -3,7 +3,8 @@
 use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
-use std::time::SystemTime;
+use std::thread;
+use std::time::{Duration, SystemTime};
 
 use kisa_contracts::Sealer;
 use kisa_db::{DatabaseKey, seal_database_key};
@@ -15,6 +16,8 @@ use crate::manifest::{Manifest, Progress, staged_prefix};
 
 /// How often a database that changes while it is copied is copied again.
 const COPY_ATTEMPTS: usize = 3;
+/// Longer than a system's clock for files stands still, which is 10 ms on Linux and 16 on Windows.
+const CLOCK_TICK: Duration = Duration::from_millis(50);
 
 pub(crate) fn log_of(database: &Path) -> PathBuf {
     with_suffix(database, "-wal")
@@ -44,6 +47,19 @@ impl Version {
 
         Ok(Self([version(database)?, version(&log_of(database))?]))
     }
+
+    /// One that every later write changes. A write in the same tick of the clock as the one before it
+    /// gets the same time, so this waits until that tick is over.
+    fn settled(database: &Path) -> io::Result<Self> {
+        let version = Self::of(database)?;
+        let written = version.0.iter().flatten().map(|(_, written)| written).max();
+
+        if let Some(age) = written.and_then(|written| written.elapsed().ok()) {
+            thread::sleep(CLOCK_TICK.saturating_sub(age));
+        }
+
+        Ok(version)
+    }
 }
 
 /// Copies the database at `source` with its log. The other app may be running and writing to it,
@@ -58,7 +74,7 @@ pub(crate) fn copy_database(
     files.create_folder(folder_of(staged))?;
 
     for _ in 0..COPY_ATTEMPTS {
-        let before = Version::of(source)?;
+        let before = Version::settled(source)?;
         files.copy(source, staged)?;
 
         for part in [log_of, shared_memory_of] {

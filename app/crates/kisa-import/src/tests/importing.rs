@@ -1,9 +1,10 @@
 //! Choosing files, running an import, and what is said about one that waits.
 
 use std::fs;
+use std::path::Path;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, mpsc};
-use std::time::Duration;
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use kisa_contracts::{
     DEMO_MODE_REFUSAL, ImportFileKind, ImportProgress, ImportSessionId, ImportState, ImportStatus,
@@ -451,6 +452,17 @@ async fn a_second_import_takes_the_place_of_the_one_that_waits() {
     assert_eq!(profile.read("app.sqlite"), "second database");
 }
 
+/// Dates the file as Linux does, whose clock for files stands still for some milliseconds at a time.
+fn write_in_ticks(path: &Path, contents: &str) {
+    const TICK: u128 = 10;
+
+    fs::write(path, contents).unwrap();
+    let now = SystemTime::now().duration_since(UNIX_EPOCH).unwrap();
+    let tick = Duration::from_millis(u64::try_from(now.as_millis() / TICK * TICK).unwrap());
+    let file = fs::File::options().write(true).open(path).unwrap();
+    file.set_modified(UNIX_EPOCH + tick).unwrap();
+}
+
 /// The app the database comes from may still be running. A file from before a write and a log from
 /// after it make a database that opens and is broken.
 #[tokio::test]
@@ -463,8 +475,8 @@ async fn copies_again_a_database_that_changed_while_it_was_copied() {
         let probe = Probe::disturbed(profile.folder.path(), move |from| {
             if from == source && written.load(Ordering::SeqCst) < writes {
                 let count = written.fetch_add(1, Ordering::SeqCst) + 1;
-                fs::write(&source, format!("imported database {count}")).unwrap();
-                fs::write(&log, format!("log {count}, longer")).unwrap();
+                write_in_ticks(&source, &format!("imported database {count}"));
+                write_in_ticks(&log, &format!("log {count}, longer"));
             }
         });
         let copied = Arc::new(Mutex::new(Vec::new()));
