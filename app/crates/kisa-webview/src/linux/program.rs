@@ -134,6 +134,8 @@ fn launch(look: Appearance, run: u64, rules: &Path) -> Option<Sender<Order>> {
         .env("GDK_SCALE", "1")
         // Drawn with the processor: the picture has to leave the program anyway.
         .env("WEBKIT_DISABLE_DMABUF_RENDERER", "1")
+        // WebKit needs one to compile the rules, and the program may write nowhere else.
+        .env("TMPDIR", rules)
         // Kisa names the message for screen readers itself.
         .env("NO_AT_BRIDGE", "1")
         .stdin(Stdio::piped())

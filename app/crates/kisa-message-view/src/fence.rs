@@ -44,7 +44,7 @@ const FONTS: &[&str] = &[
 ];
 
 /// Holds for the calling thread, for every thread and program it starts from here on, and for good.
-/// Only `rules` can be written to besides devices. Whether the kernel keeps to it.
+/// Only `rules` can be written to besides devices, so it has to be the `TMPDIR` as well. Whether the kernel keeps to it.
 pub fn raise(rules: &Path) -> bool {
     enclose(rules).unwrap_or(false)
 }
