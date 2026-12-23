@@ -15,6 +15,12 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+# Debug data and what speeds up the next build are of no use here, and the Linux machine has little
+# room for them.
+env:
+  CARGO_INCREMENTAL: 0
+  CARGO_PROFILE_DEV_DEBUG: 0
+
 jobs:
   check-and-test:
     name: Check and test
@@ -48,6 +54,7 @@ jobs:
         run: bun run typecheck
 
       - name: Run tests
+        timeout-minutes: 45
         run: bun run test
 
   windows:
@@ -67,6 +74,7 @@ jobs:
         run: cargo clippy --workspace --all-targets --locked -- -D warnings
 
       - name: Run tests
+        timeout-minutes: 45
         run: cargo test --workspace --locked
 
       # Nothing else shows that Microsoft's web view keeps a hostile message in.
@@ -94,6 +102,7 @@ jobs:
         run: cargo clippy --workspace --all-targets --locked -- -D warnings
 
       - name: Run tests
+        timeout-minutes: 45
         run: cargo test --workspace --locked
 
       - name: Check how messages are shown
