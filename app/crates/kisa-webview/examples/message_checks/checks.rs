@@ -1,7 +1,7 @@
 //! The checks themselves, in the order they run.
 
 use std::path::PathBuf;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 #[cfg(not(windows))]
 use kisa_webview::content_rules;
@@ -74,6 +74,13 @@ fn network(driver: &mut Driver, plain_rules: PathBuf) {
         });
     }
 
+    // Its programs may have to start first.
+    let deadline = Instant::now() + Duration::from_secs(30);
+
+    while control.kinds().is_empty() && Instant::now() < deadline {
+        std::thread::sleep(Duration::from_millis(50));
+    }
+
     std::thread::sleep(GRACE);
     let reached = control.kinds();
     driver.check(
@@ -110,6 +117,9 @@ fn network(driver: &mut Driver, plain_rules: PathBuf) {
                     let others: Vec<_> = reached
                         .iter()
                         .filter(|kind| !IMAGE_KINDS.contains(&kind.as_str()))
+                        // WebView2 connects to a frame's address, though it asks for nothing
+                        // there. Who may send images learns no more from that.
+                        .filter(|kind| !cfg!(windows) || kind.as_str() != "iframe")
                         .collect();
                     driver.check(
                         &format!("{name}: images are asked for, nothing else is"),

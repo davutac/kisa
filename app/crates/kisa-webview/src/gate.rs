@@ -104,17 +104,22 @@ fn has_scheme(url: &str, scheme: &str) -> bool {
         .is_some_and(|start| start.eq_ignore_ascii_case(scheme))
 }
 
+/// The policy alone lets a frame or a refresh connect to its address: Chromium does that as soon as
+/// it is told of them, before it asks whether the page may go there. `sandbox` leaves a refresh out,
+/// and the list of connections holds for what a frame connects to as well.
 fn headers(allows_images: bool) -> String {
-    let images = if allows_images {
-        "data: https:"
+    let (images, connections) = if allows_images {
+        ("data: https:", r#"("https://*:*/*");redirects=allow"#)
     } else {
-        "data:"
+        ("data:", "()")
     };
 
     format!(
         "Content-Type: text/html; charset=utf-8\r\n\
          Content-Security-Policy: default-src 'none'; script-src 'none'; img-src {images}; \
-         font-src data:; style-src 'unsafe-inline'; form-action 'none'; frame-ancestors 'none'\r\n\
+         font-src data:; style-src 'unsafe-inline'; form-action 'none'; frame-ancestors 'none'; \
+         sandbox\r\n\
+         Connection-Allowlist: {connections}\r\n\
          Referrer-Policy: no-referrer\r\n\
          X-DNS-Prefetch-Control: off\r\n\
          X-Content-Type-Options: nosniff\r\n\
@@ -155,6 +160,8 @@ mod tests {
         assert_eq!(html, "one");
         assert!(headers.contains("script-src 'none'"));
         assert!(headers.contains("img-src data:;"));
+        assert!(headers.contains("; sandbox\r\n"));
+        assert!(headers.contains("Connection-Allowlist: ()\r\n"));
         assert!(headers.contains("Referrer-Policy: no-referrer"));
         // A refresh, or a frame with the message's own address.
         assert!(!gate.may_go(&address, false));
