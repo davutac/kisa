@@ -42,7 +42,6 @@ pub(super) struct State {
     next_watcher: u64,
     /// The commands carried out, once a test asks for them. A demo runs for hours and keeps none.
     pub(super) recorded: Option<Vec<Command>>,
-    pub(super) refused_recipients: HashSet<String>,
     pub(super) unlisted: HashSet<String>,
     pub(super) watch_began: Option<oneshot::Sender<()>>,
     watchers: Vec<Watcher>,
@@ -64,7 +63,6 @@ impl State {
             next_validity: 1,
             next_watcher: 0,
             recorded: None,
-            refused_recipients: HashSet::new(),
             unlisted: HashSet::new(),
             watch_began: None,
             watchers: Vec::new(),

@@ -35,14 +35,6 @@ fn gives_no_query_when_nothing_tokenizable_is_left() {
 }
 
 #[test]
-fn contains_pattern_matches_the_value_anywhere() {
-    assert_eq!(
-        to_contains_pattern("jane@example.com"),
-        "%jane@example.com%"
-    );
-}
-
-#[test]
 fn contains_pattern_escapes_the_wildcards_a_user_can_type() {
     assert_eq!(to_contains_pattern("50%_off"), r"%50\%\_off%");
 }

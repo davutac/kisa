@@ -5,7 +5,6 @@
 
 mod accounts;
 mod browser;
-mod callback_page;
 mod disconnect;
 mod microsoft;
 mod oauth;

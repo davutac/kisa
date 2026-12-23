@@ -23,7 +23,6 @@ struct Shared {
     pid: u32,
     requests: Mutex<Vec<Request>>,
     location_opened: Notify,
-    evicted: Notify,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -62,7 +61,6 @@ impl OpenCode {
             pid,
             requests: Mutex::default(),
             location_opened: Notify::new(),
-            evicted: Notify::new(),
         });
         let serving = shared.clone();
         tokio::spawn(async move {
@@ -75,10 +73,6 @@ impl OpenCode {
 
     pub fn requests(&self) -> Vec<Request> {
         self.shared.requests.lock().expect("not poisoned").clone()
-    }
-
-    pub async fn wait_until_evicted(&self) {
-        self.shared.evicted.notified().await;
     }
 }
 
@@ -103,10 +97,7 @@ impl Shared {
                     { "activation": "disabled", "id": "google" },
                 ] }),
             ),
-            "DELETE /api/debug/location" => {
-                self.evicted.notify_one();
-                (204, Value::Null)
-            }
+            "DELETE /api/debug/location" => (204, Value::Null),
             "POST /api/experimental/generate/text" => self.generation.clone(),
             _ => (404, json!({})),
         };

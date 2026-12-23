@@ -60,4 +60,4 @@ Each demo account has a sealed placeholder password, so the engine reads its sig
 
 ## Tests
 
-`kisa-demo/tests` reads the demo mailbox through the real store with the engine's own sync, and checks that mail, replies, labels and sent copies end up as each provider would have them, that accounts stay apart, and that the profile is made in the temporary folder and is the only directory removed.
+`kisa-demo/tests` checks that the profile is made in the temporary folder, that it is the only directory removed, and that the demo refuses to start when the app is in any other profile. The servers themselves are proven by the tests of the engine, the store and sending, which all run against them.

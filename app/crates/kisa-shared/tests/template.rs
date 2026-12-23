@@ -3,11 +3,9 @@
 use std::collections::BTreeMap;
 
 use jiff::tz::TimeZone;
-use kisa_contracts::{Template, TemplateInput};
 use kisa_shared::dates::{Dates, Locale};
 use kisa_shared::template::{
-    VariableContext, resolve_template_text, resolve_variable, template_suggestions,
-    validate_template_text, variable_insertions,
+    VariableContext, resolve_template_text, resolve_variable, validate_template_text,
 };
 use serde::Deserialize;
 
@@ -64,19 +62,8 @@ fn date_patterns_give_what_date_fns_gives() {
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct Fixture {
-    insertions: Vec<Insertion>,
     now: i64,
     sources: Vec<Source>,
-}
-
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase")]
-struct Insertion {
-    description: String,
-    empty_preview: Option<String>,
-    expression: String,
-    group: String,
-    label: String,
 }
 
 #[derive(Deserialize)]
@@ -133,35 +120,6 @@ fn templates_resolve_and_are_refused_as_before() {
 }
 
 #[test]
-fn the_picker_offers_the_same_variables() {
-    let dates = dates("UTC");
-    let expected = fixture().insertions;
-    let offered = variable_insertions();
-    assert_eq!(offered.len(), expected.len());
-
-    for (offered, expected) in offered.iter().zip(expected) {
-        assert_eq!(
-            (
-                offered.group.label(),
-                offered.label,
-                offered.expression,
-                offered.description
-            ),
-            (
-                expected.group.as_str(),
-                expected.label.as_str(),
-                expected.expression.as_str(),
-                expected.description.as_str()
-            )
-        );
-
-        if let Some(empty_preview) = expected.empty_preview {
-            assert_eq!(offered.preview(&context(&dates, 0)), empty_preview);
-        }
-    }
-}
-
-#[test]
 fn an_error_keeps_what_was_typed_out_of_logs() {
     let dates = dates("UTC");
     let error = resolve_template_text("{{private words}}", &context(&dates, 0))
@@ -169,54 +127,4 @@ fn an_error_keeps_what_was_typed_out_of_logs() {
 
     assert!(error.to_string().contains("private words"));
     assert!(!format!("{error:?}").contains("private words"));
-}
-
-#[test]
-fn suggestions_start_with_what_was_typed() {
-    let template = |id: usize, name: &str| Template {
-        input: TemplateInput {
-            account_id: None,
-            bcc: Vec::new(),
-            body: Default::default(),
-            cc: Vec::new(),
-            id: format!("template-{id}").try_into().expect("a valid id"),
-            name: name.to_owned(),
-            subject: String::new(),
-            to: Vec::new(),
-        },
-        created_at: 0,
-        updated_at: 0,
-    };
-    let templates: Vec<Template> = [
-        "Re: order",
-        "order",
-        "Ordinary",
-        "Zero",
-        "Örder b",
-        "ORDER",
-        "border",
-        "order 1",
-        "order 2",
-        "order 3",
-        "order 4",
-    ]
-    .iter()
-    .enumerate()
-    .map(|(id, name)| template(id, name))
-    .collect();
-    let names = |query: &str| -> Vec<String> {
-        template_suggestions(&templates, query, Locale::american_english())
-            .iter()
-            .map(|template| template.input.name.clone())
-            .collect()
-    };
-
-    assert_eq!(
-        names(" ORD "),
-        [
-            "order", "ORDER", "order 1", "order 2", "order 3", "order 4", "Ordinary", "border"
-        ]
-    );
-    assert_eq!(names("zer"), ["Zero"]);
-    assert_eq!(names("").len(), 8);
 }

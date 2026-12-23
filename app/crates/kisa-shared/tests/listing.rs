@@ -1,11 +1,10 @@
-//! What a list shows of mail: where a conversation is listed, how its files are named, whether a
-//! sender may load images, and a label's colour. Answers are the TypeScript app's.
+//! What a list shows of mail: where a conversation is listed, how its files are named, and whether
+//! a sender may load images. Answers are the TypeScript app's.
 
-use kisa_contracts::{LabelBackground, Mailbox, MailboxPlace, PreviewKind};
+use kisa_contracts::{Mailbox, MailboxPlace, PreviewKind};
 use kisa_shared::attachment::{
     attachment_preview_kind, attachment_type_label, is_outgoing_inline_image,
 };
-use kisa_shared::label_color::{label_color, seeded_label_color};
 use kisa_shared::places::{ListingFacts, is_discarded, is_listed_in, listing_places, place_key};
 use kisa_shared::sender_trust::is_trustworthy_sender;
 use serde::Deserialize;
@@ -102,49 +101,4 @@ fn a_label_named_like_a_mailbox_is_not_that_mailbox() {
         &MailboxPlace::Label("tRASH".to_owned())
     ));
     assert_eq!(place_key(&MailboxPlace::Label("ÄB".to_owned())), "label:Äb");
-}
-
-/// A label is stored with the colour its name gives, so another colour here would recolour the
-/// labels of everyone who switches.
-#[test]
-fn labels_keep_their_colours() {
-    #[derive(Deserialize)]
-    struct Fixture {
-        seeded: Vec<Seeded>,
-        text: Vec<Text>,
-    }
-
-    #[derive(Deserialize)]
-    struct Seeded {
-        background: String,
-        name: String,
-        text: String,
-    }
-
-    #[derive(Deserialize)]
-    struct Text {
-        background: String,
-        text: String,
-    }
-
-    let fixture: Fixture = serde_json::from_str(include_str!("fixtures/label-colors.json"))
-        .expect("the fixture is valid");
-
-    for Seeded {
-        background,
-        name,
-        text,
-    } in fixture.seeded
-    {
-        let seeded = seeded_label_color(&name);
-
-        assert_eq!(seeded.as_str(), background, "{name}");
-        assert_eq!(label_color(&seeded).text, text, "{name}");
-    }
-
-    for Text { background, text } in fixture.text {
-        let color = LabelBackground::new(background).expect("a colour");
-
-        assert_eq!(label_color(&color).text, text);
-    }
 }

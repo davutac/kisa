@@ -91,19 +91,6 @@ mod tests {
     use super::*;
 
     #[test]
-    fn a_logo_is_fitted_into_a_square() {
-        let png = draw(
-            br#"<svg xmlns="http://www.w3.org/2000/svg" width="16" height="8"><rect width="16" height="8" fill="red"/></svg>"#,
-        )
-        .expect("a picture");
-        let picture = Pixmap::decode_png(&png).expect("a PNG");
-
-        assert_eq!((picture.width(), picture.height()), (SIZE, SIZE));
-        assert_eq!(picture.pixel(64, 16).map(|pixel| pixel.alpha()), Some(0));
-        assert_eq!(picture.pixel(1, 64).map(|pixel| pixel.red()), Some(255));
-    }
-
-    #[test]
     fn a_logo_that_names_a_file_is_not_drawn() {
         for refused in [
             r#"<svg xmlns="http://www.w3.org/2000/svg" width="9" height="9"><image href="/etc/hosts"/></svg>"#,

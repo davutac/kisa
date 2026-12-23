@@ -170,12 +170,6 @@ impl MemoryServer {
             .unwrap_or_else(|_| no_mailbox(path))
     }
 
-    /// Takes a message its account sent, as the provider's SMTP server does, and keeps a copy
-    /// where the provider keeps sent mail, if it keeps one.
-    pub fn accept_sent(&self, raw: &[u8]) {
-        self.lock().accept_sent(Message::parse(raw), now());
-    }
-
     // ------------------------------------------------------------ what other clients do
 
     pub fn set_flags(&self, path: &str, uid: Uid, flags: &[&str]) {
@@ -272,11 +266,6 @@ impl MemoryServer {
 
     pub fn show(&self, path: &str) {
         self.lock().unlisted.remove(path);
-    }
-
-    /// Refuses these addresses as recipients, whatever is sent.
-    pub fn refuse_recipients(&self, addresses: &[&str]) {
-        self.lock().refused_recipients = strings(addresses).into_iter().collect();
     }
 
     /// Closes every open connection. Commands and waits under way on them fail as lost.

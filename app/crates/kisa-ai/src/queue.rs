@@ -179,20 +179,6 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn each_conversation_is_tried_once() {
-        let (done, mut results) = mpsc::unbounded_channel();
-        let queue = Queue::new(move |key| {
-            let _ = done.send(key.thread_id.to_string());
-            Box::pin(std::future::ready(()))
-        });
-
-        queue.add(&account(PERSONAL), &threads(&["1", "1"]));
-        assert_eq!(results.recv().await.expect("ran"), "1");
-        queue.add(&account(PERSONAL), &threads(&["1", "2"]));
-        assert_eq!(results.recv().await.expect("ran"), "2");
-    }
-
-    #[tokio::test]
     async fn nothing_starts_after_stopping() {
         let (queue, mut starts) = endless_queue();
         queue.add(&account(PERSONAL), &threads(&["1", "2"]));

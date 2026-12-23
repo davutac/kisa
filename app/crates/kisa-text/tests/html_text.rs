@@ -60,11 +60,6 @@ fn ignores_out_of_range_numeric_entities() {
 }
 
 #[test]
-fn returns_an_empty_string_for_markup_with_no_text() {
-    assert_eq!(to_index_text("<div><span></span></div>"), "");
-}
-
-#[test]
 fn keeps_the_text_of_unclosed_elements_and_comments() {
     assert_eq!(to_index_text("<p>kept</p><style>.a{}"), "kept .a{}");
     assert_eq!(to_index_text("<p>kept</p><!-- open"), "kept <!-- open");

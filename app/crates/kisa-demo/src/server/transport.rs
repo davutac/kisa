@@ -93,19 +93,6 @@ impl SmtpTransport for MemoryServers {
             };
 
             let mut state = server.lock();
-            let (refused, taken): (Vec<_>, Vec<_>) = request
-                .envelope
-                .to
-                .into_iter()
-                .partition(|recipient| state.refused_recipients.contains(recipient));
-
-            if taken.is_empty() {
-                return Err(rejected(
-                    account_id,
-                    "The mail server refused every recipient",
-                ));
-            }
-
             state.accept_sent(Message::parse(&request.message), now());
             state.record(&command);
 
@@ -113,7 +100,9 @@ impl SmtpTransport for MemoryServers {
                 return Err(unknown(account_id));
             }
 
-            Ok(SmtpSendResult { refused })
+            Ok(SmtpSendResult {
+                refused: Vec::new(),
+            })
         })
     }
 }

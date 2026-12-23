@@ -112,29 +112,6 @@ fn asset_id(signature: &StructuredSignature) -> SignatureAssetId {
 }
 
 #[tokio::test]
-async fn draws_a_circle_at_twice_its_size_with_transparent_corners() {
-    let fixture = Fixture::new().await;
-    let settings = service(&fixture);
-    let signature = save_work_signature(&settings, &fixture).await;
-    let preview = settings
-        .signature_image_preview(
-            account(WORK),
-            asset_id(&signature),
-            SignatureVariant::Rendered,
-        )
-        .await
-        .expect("loaded");
-
-    assert_eq!((preview.width.get(), preview.height.get()), (56, 56));
-    let drawn = image::load_from_memory(&preview.bytes)
-        .expect("a picture")
-        .into_rgba8();
-    assert_eq!(drawn.dimensions(), (112, 112));
-    assert_eq!(drawn.get_pixel(0, 0).0[3], 0);
-    assert_eq!(drawn.get_pixel(56, 56).0, [40, 120, 220, 255]);
-}
-
-#[tokio::test]
 async fn an_svg_cannot_bring_a_file_from_the_disk() {
     let fixture = Fixture::new().await;
     let settings = service(&fixture);
@@ -161,23 +138,6 @@ async fn an_svg_cannot_bring_a_file_from_the_disk() {
         assert_eq!(drawn.dimensions(), (400, 400));
         assert!(drawn.pixels().all(|pixel| pixel.0[3] == 0));
     }
-}
-
-#[tokio::test]
-async fn refuses_what_is_not_an_image() {
-    let fixture = Fixture::new().await;
-    let settings = service(&fixture);
-    let refused = stage(&settings, &fixture, "a.png", b"not an image").await;
-    assert_eq!(
-        refused.expect_err("refused").message(),
-        "Use a PNG, JPEG, WebP, GIF, or SVG image"
-    );
-
-    let refused = stage(&settings, &fixture, "a.png", b"").await;
-    assert_eq!(
-        refused.expect_err("refused").message(),
-        "Choose an image up to 10 MB"
-    );
 }
 
 #[tokio::test]

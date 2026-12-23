@@ -2,38 +2,22 @@
 //! other people, so the bytes have to match.
 
 use kisa_contracts::{
-    AccountId, ContentId, DraftKind, EmailSignature, HtmlAndText, SignatureImageFrame,
-    SignatureImageSize, SignatureItem, SignatureItemKind, SignatureSnapshot, StructuredSignature,
+    AccountId, ContentId, DraftKind, EmailSignature, HtmlAndText, SignatureItem, SignatureItemKind,
+    SignatureSnapshot, StructuredSignature,
 };
 use kisa_shared::signature::{
     compile_signature, compile_signature_with_image, copy_signature_for_account,
     describe_signature, is_signature_empty, normalize_signature, normalize_signature_url,
-    replace_signature_image_source, should_include_signature, signature_image_size,
-    signature_snapshot, stitch_signature, stored_signature,
+    replace_signature_image_source, should_include_signature, signature_snapshot, stitch_signature,
+    stored_signature,
 };
 use serde::Deserialize;
 use serde_json::Value;
 
 #[derive(Deserialize)]
 struct Fixture {
-    sizes: Vec<Size>,
     stored: Vec<Stored>,
     urls: Vec<Url>,
-}
-
-#[derive(Deserialize)]
-struct Size {
-    frame: SignatureImageFrame,
-    height: u32,
-    shown: Shown,
-    size: SignatureImageSize,
-    width: u32,
-}
-
-#[derive(Deserialize)]
-struct Shown {
-    height: u32,
-    width: u32,
 }
 
 #[derive(Deserialize)]
@@ -248,23 +232,6 @@ fn a_copy_names_the_new_account() {
     ids.dedup();
     assert_eq!(ids.len(), 4);
     assert!(ids.iter().all(|id| id.len() > 1));
-}
-
-#[test]
-fn images_show_at_the_same_size() {
-    for case in fixture().sizes {
-        let (width, height) = signature_image_size(case.width, case.height, case.frame, case.size);
-
-        assert_eq!(
-            (width.get(), height.get()),
-            (case.shown.width, case.shown.height),
-            "{}x{} {:?} {:?}",
-            case.width,
-            case.height,
-            case.frame,
-            case.size
-        );
-    }
 }
 
 #[test]

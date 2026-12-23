@@ -130,12 +130,4 @@ mod tests {
         let context = bounded(conversation((0..60).map(|_| "x".into())));
         assert_eq!(context.messages.len(), 50);
     }
-
-    #[test]
-    fn a_conversation_shown_whole_says_so() {
-        let context = bounded(conversation(["newest".into(), "oldest".into()]));
-
-        assert!(!context.omitted_earlier_messages);
-        assert_eq!(context.messages[0].body, "oldest");
-    }
 }

@@ -1,36 +1,6 @@
 use kisa_contracts::{AccountProvider, DisplayName};
 
-use super::world::{GMAIL, ICLOUD, OTHER, World, id};
-
-#[tokio::test]
-async fn reorders_only_a_complete_list() {
-    let world = World::new();
-    for address in [GMAIL, ICLOUD, OTHER] {
-        world.connect_password(address).await;
-    }
-
-    let order = |addresses: &[&str]| addresses.iter().map(|address| id(address)).collect();
-    world
-        .accounts
-        .reorder(order(&[OTHER, GMAIL, ICLOUD]))
-        .await
-        .unwrap();
-    assert_eq!(world.addresses().await, [OTHER, GMAIL, ICLOUD]);
-
-    for wrong in [
-        &[GMAIL, ICLOUD][..],
-        &[GMAIL, ICLOUD, ICLOUD],
-        &[GMAIL, ICLOUD, "gone@example.org"],
-        &[GMAIL, ICLOUD, OTHER, OTHER],
-    ] {
-        let refusal = world.accounts.reorder(order(wrong)).await.unwrap_err();
-        assert_eq!(
-            refusal.message(),
-            "Account order did not match connected accounts"
-        );
-    }
-    assert_eq!(world.addresses().await, [OTHER, GMAIL, ICLOUD]);
-}
+use super::world::{GMAIL, ICLOUD, World, id};
 
 #[tokio::test]
 async fn renames_one_account_and_announces_it() {

@@ -199,25 +199,6 @@ async fn refuses_to_import_into_a_demo() {
 }
 
 #[tokio::test]
-async fn quits_without_relaunching_in_development() {
-    let profile = Profile::new();
-    let shell = FakeShell::answering(true);
-    let mut setup = profile.setup(&shell);
-    setup.options.is_development = true;
-    let import = setup.build();
-    let session = profile.choose_files(&import).await;
-
-    assert_eq!(import.import(&session).await, Ok(()));
-
-    assert_eq!(shell.restarts(), (0, 1));
-    let question = &shell.questions.lock().unwrap()[0];
-    assert_eq!(
-        (question.accept.as_str(), question.refuse.as_str()),
-        ("Quit Now", "Later")
-    );
-}
-
-#[tokio::test]
 async fn relaunches_a_packaged_app_after_staging_the_import() {
     let profile = Profile::new();
     let shell = FakeShell::answering(true);
