@@ -51,7 +51,7 @@ I started Kisa when Notion announced that [Notion Mail will shut down on Septemb
 | Local data | SQLite with [SQLite3 Multiple Ciphers](https://github.com/utelle/SQLite3MultipleCiphers), FTS5 |
 | Mail transport | Kisa's own IMAP and SMTP clients on [Tokio](https://github.com/tokio-rs/tokio) and [rustls](https://github.com/rustls/rustls) |
 | Website | [Astro](https://github.com/withastro/astro), [React](https://github.com/react/react), [Tailwind CSS](https://github.com/tailwindlabs/tailwindcss) |
-| Tooling | Cargo, [Bun](https://github.com/oven-sh/bun), [Turborepo](https://github.com/vercel/turborepo), [Ultracite](https://github.com/haydenbleasel/ultracite) |
+| Tooling | Cargo, [Bun](https://github.com/oven-sh/bun) |
 
 ## Repository
 

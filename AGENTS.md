@@ -73,14 +73,14 @@ From the root, always as `bun run <script>`: bare `bun test` and `bun build` are
 - Install: `bun install`, which also fetches the Git submodule in `apps/rune/third_party`; CI uses `bun install --frozen-lockfile`.
 - Start with sample mail and no account: `bun run dev:demo`. Demo mode uses a temporary profile and in-memory mail servers, so it never opens a real database; see `docs/architecture/demo-mode.md`.
 - Start with the development mailbox: `bun run dev`.
-- Full verification: `bun run check` (format and lint, Rust and the website), `bun run typecheck` (the website), and `bun run test`.
+- Full verification: `bun run check` (format and lint), `bun run typecheck` (the website), and `bun run test`.
 - Apply formatting: `bun run fix`.
 - Package: `bun run build`.
 - Free disk space: build folders grow to tens of gigabytes. Run `cargo clean --profile dev` and `cargo clean --release` in `apps/rune` now and then. A plain `cargo clean` also deletes the packaged app in `target/bundle`.
 
 In `apps/rune`, test one crate with `cargo test -p <crate>`, and message display with `cargo run -p kisa-webview --example message_checks`.
 
-Start with the smallest proof that exercises the changed behavior, then widen verification in proportion to risk. Do not use a real mail account, browser automation, or the running app as a test fixture without explicit permission. Pre-commit runs the repository tests and Ultracite, and may restage formatted staged files.
+Start with the smallest proof that exercises the changed behavior, then widen verification in proportion to risk. Do not use a real mail account, browser automation, or the running app as a test fixture without explicit permission.
 
 ## Code Rules
 
@@ -118,7 +118,7 @@ Start with the smallest proof that exercises the changed behavior, then widen ve
 
 ## Tooling, Documentation, and Releases
 
-- Ultracite covers the website and scripts; its config lives in `oxlint.config.ts` and `oxfmt.config.ts`. `apps/rune` has rustfmt and Clippy.
+- `apps/rune` has rustfmt and Clippy. The website and scripts have no formatter or linter; `bun run typecheck` checks the website.
 - Never run `bun update --latest`: it rewrites every catalog entry, including exact pins such as Astro's TypeScript 6. Use a plain `bun update` or edit catalog entries.
 - Keep architecture docs aligned with implementation. `docs/research` preserves dated investigation; do not silently rewrite historical facts to describe a later design.
 - Releases are signed and notarized. See `docs/releasing/macos-signing.md`. The bundle id, the signer, the executable's name `Kisa` `latest-mac.yml`, `latest.yml` and `latest-linux.yml` let the Electron app update into this one; do not change them.

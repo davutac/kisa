@@ -44,6 +44,9 @@ jobs:
       - name: Check code quality
         run: bun run check
 
+      - name: Check the website
+        run: bun run typecheck
+
       - name: Run tests
         run: bun run test
 
