@@ -189,7 +189,8 @@ Rune is pinned to one revision in `Cargo.toml`. Look again at these when moving 
   into visuals of Rune's own. `kisa-webview` asks for that with `RUNE_CPU_FIRST`, `RUNE_RESIZE_SYNC`
   and `WGPU_DX12_PRESENTATION_SYSTEM`, or messages would stay blank. While a window is solid, Rune
   also leaves out pages in a scrolling area, so the message view keeps an empty
-  `paint_contained_self` box beside the page.
+  `paint_contained_self` box beside the page. Windows keeps an older picture of the window under all
+  of this, so whatever the page has not drawn yet is covered with the colour behind the message.
 - `[profile.dev.package.rune-runtime-a11y]` turns off a check that stops debug builds.
 - `selection_for` in `kisa-kit/src/theme.rs`: Rune always gives the system scheme's selection colour.
 - `name_plus_key` in `kisa-app/src/menu.rs`: Rune names menu keys by their place on a US keyboard.
