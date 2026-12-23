@@ -1,0 +1,48 @@
+[package]
+name = "kisa-app"
+description = "Composition root: windows, tray, notifications, startup, quit."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+# What the file is called matters: the Electron app's updater names the installed app after it.
+[[bin]]
+name = "Kisa"
+path = "src/main.rs"
+
+[lints]
+workspace = true
+
+[dependencies]
+kisa-accounts.workspace = true
+kisa-contracts.workspace = true
+kisa-demo.workspace = true
+kisa-electron.workspace = true
+kisa-html.workspace = true
+kisa-imap.workspace = true
+kisa-mail.workspace = true
+kisa-net.workspace = true
+kisa-secrets.workspace = true
+kisa-services.workspace = true
+kisa-settings.workspace = true
+kisa-shared.workspace = true
+kisa-smtp.workspace = true
+kisa-ui.workspace = true
+kisa-updates.workspace = true
+kisa-webview.workspace = true
+rune.workspace = true
+rune-notify.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+zeroize.workspace = true
+
+[build-dependencies]
+rune-update = { workspace = true, features = ["win-resources"] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2.workspace = true
+objc2-app-kit.workspace = true
+objc2-foundation.workspace = true

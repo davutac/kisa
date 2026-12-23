@@ -13,5 +13,4 @@ out
 !.env.*.example
 *.tsbuildinfo
 *.log*
-.alchemy
 *.p12

@@ -1,0 +1,1079 @@
+[
+  {
+    "accountId": "maya@fernhill.example",
+    "dialect": "generic",
+    "displayName": "Maya Lindqvist",
+    "email": "maya@fernhill.example",
+    "filesSentMail": false,
+    "folders": [
+      {
+        "path": "INBOX"
+      },
+      {
+        "path": "Sent",
+        "specialUse": "\\Sent"
+      },
+      {
+        "path": "Drafts",
+        "specialUse": "\\Drafts"
+      },
+      {
+        "path": "Archive",
+        "specialUse": "\\Archive"
+      },
+      {
+        "path": "Junk",
+        "specialUse": "\\Junk"
+      },
+      {
+        "path": "Trash",
+        "specialUse": "\\Trash"
+      },
+      {
+        "path": "Clients"
+      },
+      {
+        "path": "Clients/Harbor Coffee"
+      },
+      {
+        "path": "Hiring"
+      },
+      {
+        "path": "Receipts"
+      }
+    ],
+    "host": "mail.fernhill.example",
+    "messages": [
+      {
+        "filings": [
+          {
+            "path": "Receipts"
+          }
+        ],
+        "flags": [
+          "\\Seen"
+        ],
+        "minutesAgo": 28800,
+        "message": "Date: {date}\r\nFrom: \"Canvasly\" <no-reply@canvasly.example>\r\nTo: \"Maya Lindqvist\" <maya@fernhill.example>\r\nSubject: Receipt for Canvasly Team, annual plan\r\nMessage-ID: <demo-17-1@canvasly.example>\r\nMIME-Version: 1.0\r\nContent-Type: multipart/alternative;\r\n boundary=\"alt_5f7b5c53801c8e7ac73bb2f01e0f2129\"\r\n\r\n--alt_5f7b5c53801c8e7ac73bb2f01e0f2129\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\nVGhhbmtzIGZvciByZW5ld2luZyBZb3VyIENhbnZhc2x5IFRlYW0gcGxhbiBoYXMgYmVlbiByZW5l\r\nd2VkIGZvciBhbm90aGVyIHllYXIuIFBsYW4gQ2FudmFzbHkgVGVhbSwgNiBlZGl0b3JzIFJlbmV3\r\ncyA1IE5vdmVtYmVyIDIwMjcgVG90YWwg4oKsMSwxNTIuMDA=\r\n--alt_5f7b5c53801c8e7ac73bb2f01e0f2129\r\nContent-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\nPGRpdiBzdHlsZT0iYmFja2dyb3VuZDojZjNmMGU5O3BhZGRpbmc6MjhweCAxNnB4O2ZvbnQtZmFt\r\naWx5OkhlbHZldGljYSxBcmlhbCxzYW5zLXNlcmlmO2ZvbnQtc2l6ZToxNXB4O2xpbmUtaGVpZ2h0\r\nOjEuNTU7Y29sb3I6IzFmMjkzMyI+PGRpdiBzdHlsZT0ibWF4LXdpZHRoOjU0MHB4O21hcmdpbjow\r\nIGF1dG87YmFja2dyb3VuZDojZmZmZmZmO2JvcmRlci1yYWRpdXM6MTBweDtvdmVyZmxvdzpoaWRk\r\nZW4iPjxkaXYgc3R5bGU9ImhlaWdodDo2cHg7YmFja2dyb3VuZDojNGY0NmU1Ij48L2Rpdj48ZGl2\r\nIHN0eWxlPSJwYWRkaW5nOjI4cHggMzJweCI+PGgxIHN0eWxlPSJmb250LXNpemU6MjJweDtsaW5l\r\nLWhlaWdodDoxLjI1O21hcmdpbjowIDAgMTRweDtjb2xvcjojMTExODI3Ij5UaGFua3MgZm9yIHJl\r\nbmV3aW5nPC9oMT48cD5Zb3VyIENhbnZhc2x5IFRlYW0gcGxhbiBoYXMgYmVlbiByZW5ld2VkIGZv\r\nciBhbm90aGVyIHllYXIuPC9wPjx0YWJsZSByb2xlPSJwcmVzZW50YXRpb24iIGNlbGxwYWRkaW5n\r\nPSIwIiBjZWxsc3BhY2luZz0iMCIgc3R5bGU9IndpZHRoOjEwMCU7Ym9yZGVyLWNvbGxhcHNlOmNv\r\nbGxhcHNlO21hcmdpbjoxNHB4IDAiPjx0cj48dGQgc3R5bGU9InBhZGRpbmc6OXB4IDA7Ym9yZGVy\r\nLXRvcDoxcHggc29saWQgI2U1ZTdlYjtjb2xvcjojNmI3MjgwIj5QbGFuPC90ZD4gPHRkIHN0eWxl\r\nPSJwYWRkaW5nOjlweCAwO2JvcmRlci10b3A6MXB4IHNvbGlkICNlNWU3ZWI7dGV4dC1hbGlnbjpy\r\naWdodDtmb250LXdlaWdodDo2MDAiPkNhbnZhc2x5IFRlYW0sIDYgZWRpdG9yczwvdGQ+PC90cj48\r\ndHI+PHRkIHN0eWxlPSJwYWRkaW5nOjlweCAwO2JvcmRlci10b3A6MXB4IHNvbGlkICNlNWU3ZWI7\r\nY29sb3I6IzZiNzI4MCI+UmVuZXdzPC90ZD4gPHRkIHN0eWxlPSJwYWRkaW5nOjlweCAwO2JvcmRl\r\nci10b3A6MXB4IHNvbGlkICNlNWU3ZWI7dGV4dC1hbGlnbjpyaWdodDtmb250LXdlaWdodDo2MDAi\r\nPjUgTm92ZW1iZXIgMjAyNzwvdGQ+PC90cj48dHI+PHRkIHN0eWxlPSJwYWRkaW5nOjlweCAwO2Jv\r\ncmRlci10b3A6MXB4IHNvbGlkICNlNWU3ZWI7Y29sb3I6IzZiNzI4MCI+VG90YWw8L3RkPiA8dGQg\r\nc3R5bGU9InBhZGRpbmc6OXB4IDA7Ym9yZGVyLXRvcDoxcHggc29saWQgI2U1ZTdlYjt0ZXh0LWFs\r\naWduOnJpZ2h0O2ZvbnQtd2VpZ2h0OjYwMCI+4oKsMSwxNTIuMDA8L3RkPjwvdHI+PC90YWJsZT48\r\nL2Rpdj48L2Rpdj48L2Rpdj4=\r\n--alt_5f7b5c53801c8e7ac73bb2f01e0f2129--\r\n"
+      },
+      {
+        "filings": [
+          {
+            "path": "Archive"
+          }
+        ],
+        "flags": [
+          "\\Seen"
+        ],
+        "minutesAgo": 14400,
+        "message": "Date: {date}\r\nFrom: \"Sofia Brandt\" <sofia@fernhill.example>\r\nTo: \"Fernhill Studio\" <studio@fernhill.example>\r\nSubject: Offsite logistics: final headcount\r\nMessage-ID: <demo-18-1@fernhill.example>\r\nMIME-Version: 1.0\r\nContent-Type: multipart/alternative;\r\n boundary=\"alt_8ee66d5528231ea8a0ef41e9aa23e930\"\r\n\r\n--alt_8ee66d5528231ea8a0ef41e9aa23e930\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\nRmluYWwgbnVtYmVycyBmb3IgdGhlIG9mZnNpdGU6IGVsZXZlbiBvZiB1cywgdHdvIGNhcnMsIGFu\r\nZCB0aGUgaG91c2UgaXMgYm9va2VkIGZyb20gVGh1cnNkYXkgdG8gU2F0dXJkYXkuIEkgd2lsbCBz\r\nZW5kIHRoZSByb29tIGxpc3Qgb24gTW9uZGF5LiBJZiB5b3UgaGF2ZSBhIGRpZXRhcnkgbmVlZCBJ\r\nIGRvIG5vdCBhbHJlYWR5IGtub3cgYWJvdXQsIHRlbGwgbWUgdGhpcyB3ZWVrLg==\r\n--alt_8ee66d5528231ea8a0ef41e9aa23e930\r\nContent-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\nPHA+RmluYWwgbnVtYmVycyBmb3IgdGhlIG9mZnNpdGU6IGVsZXZlbiBvZiB1cywgdHdvIGNhcnMs\r\nIGFuZCB0aGUgaG91c2UgaXMgYm9va2VkIGZyb20gVGh1cnNkYXkgdG8gU2F0dXJkYXkuIEkgd2ls\r\nbCBzZW5kIHRoZSByb29tIGxpc3Qgb24gTW9uZGF5LjwvcD48cD5JZiB5b3UgaGF2ZSBhIGRpZXRh\r\ncnkgbmVlZCBJIGRvIG5vdCBhbHJlYWR5IGtub3cgYWJvdXQsIHRlbGwgbWUgdGhpcyB3ZWVrLjwv\r\ncD4=\r\n--alt_8ee66d5528231ea8a0ef41e9aa23e930--\r\n"
+      },
+      {
+        "filings": [
+          {
+            "path": "Sent"
+          }
+        ],
+        "flags": [
+          "\\Seen"
+        ],
+        "minutesAgo": 12960,
+        "message": "Date: {date}\r\nFrom: \"Maya Lindqvist\" <maya@fernhill.example>\r\nTo: \"Priya Raman\" <priya@tidewater.example>\r\nSubject: Proposal: Tidewater spring campaign\r\nMessage-ID: <demo-15-1@fernhill.example>\r\nMIME-Version: 1.0\r\nContent-Type: multipart/mixed;\r\n boundary=\"mix_0ca855cef22714f638c1464bf0955397\"\r\n\r\n--mix_0ca855cef22714f638c1464bf0955397\r\nContent-Type: multipart/alternative;\r\n boundary=\"alt_0ca855cef22714f638c1464bf0955397\"\r\n\r\n--alt_0ca855cef22714f638c1464bf0955397\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\nSGkgUHJpeWEsIEFzIHByb21pc2VkLCB0aGUgcHJvcG9zYWwgZm9yIHRoZSBzcHJpbmcgY2FtcGFp\r\nZ24gaXMgYXR0YWNoZWQuIEl0IGNvdmVycyB0aGUgY2FtcGFpZ24gbWFyaywgZGlyZWN0aW9uIGZv\r\nciB0aGUgc2hvb3QsIGFuZCBhIGxhdW5jaCBraXQgeW91ciB0ZWFtIGNhbiB1c2Ugd2l0aG91dCB1\r\ncy4gSSBoYXZlIGtlcHQgdGhlIHRpbWVsaW5lIHRvIHR3ZWx2ZSB3ZWVrcy4gSGFwcHkgdG8gd2Fs\r\nayB5b3UgdGhyb3VnaCBpdCB3aGVuZXZlciBzdWl0cy4gTWF5YQ==\r\n--alt_0ca855cef22714f638c1464bf0955397\r\nContent-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\nPHA+SGkgUHJpeWEsPC9wPjxwPkFzIHByb21pc2VkLCB0aGUgcHJvcG9zYWwgZm9yIHRoZSBzcHJp\r\nbmcgY2FtcGFpZ24gaXMgYXR0YWNoZWQuIEl0IGNvdmVycyB0aGUgY2FtcGFpZ24gbWFyaywgZGly\r\nZWN0aW9uIGZvciB0aGUgc2hvb3QsIGFuZCBhIGxhdW5jaCBraXQgeW91ciB0ZWFtIGNhbiB1c2Ug\r\nd2l0aG91dCB1cy48L3A+PHA+SSBoYXZlIGtlcHQgdGhlIHRpbWVsaW5lIHRvIHR3ZWx2ZSB3ZWVr\r\ncy4gSGFwcHkgdG8gd2FsayB5b3UgdGhyb3VnaCBpdCB3aGVuZXZlciBzdWl0cy48L3A+PHA+TWF5\r\nYTwvcD4=\r\n--alt_0ca855cef22714f638c1464bf0955397--\r\n--mix_0ca855cef22714f638c1464bf0955397\r\nContent-Type: application/pdf;\r\n name=\"Tidewater-Spring-Proposal.pdf\"\r\nContent-Transfer-Encoding: base64\r\nContent-Disposition: attachment;\r\n filename=\"Tidewater-Spring-Proposal.pdf\"\r\n\r\nJVBERi0xLjQKMSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgPj4KZW5kb2Jq\r\nCjIgMCBvYmoKPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFszIDAgUl0gL0NvdW50IDEgPj4KZW5kb2Jq\r\nCjMgMCBvYmoKPDwgL1R5cGUgL1BhZ2UgL1BhcmVudCAyIDAgUiAvTWVkaWFCb3ggWzAgMCA1OTUg\r\nODQyXSAvQ29udGVudHMgNCAwIFIgL1Jlc291cmNlcyA8PCAvRm9udCA8PCAvRjEgNSAwIFIgPj4g\r\nPj4gPj4KZW5kb2JqCjQgMCBvYmoKPDwgL0xlbmd0aCAyODkgPj4Kc3RyZWFtCkJUCi9GMSAyMiBU\r\nZgo3MiA3NjAgVGQKKFRpZGV3YXRlciBzcHJpbmcgY2FtcGFpZ24pIFRqCi9GMSAxMSBUZgowIC0x\r\nNCBUZAowIC0yMCBUZAooQSBwcm9wb3NhbCBmcm9tIEZlcm5oaWxsIFN0dWRpbykgVGoKMCAtMjAg\r\nVGQKKFdlZWtzIDEgdG8gMzogcmVzZWFyY2ggYW5kIGNhbXBhaWduIG1hcmspIFRqCjAgLTIwIFRk\r\nCihXZWVrcyA0IHRvIDg6IHBob3RvZ3JhcGh5IGRpcmVjdGlvbiBhbmQgc2hvb3QpIFRqCjAgLTIw\r\nIFRkCihXZWVrcyA5IHRvIDEyOiBsYXVuY2gga2l0IGFuZCBoYW5kb3ZlcikgVGoKRVQKZW5kc3Ry\r\nZWFtCmVuZG9iago1IDAgb2JqCjw8IC9UeXBlIC9Gb250IC9TdWJ0eXBlIC9UeXBlMSAvQmFzZUZv\r\nbnQgL0hlbHZldGljYSA+PgplbmRvYmoKeHJlZgowIDYKMDAwMDAwMDAwMCA2NTUzNSBmIAowMDAw\r\nMDAwMDA5IDAwMDAwIG4gCjAwMDAwMDAwNTggMDAwMDAgbiAKMDAwMDAwMDExNSAwMDAwMCBuIAow\r\nMDAwMDAwMjQxIDAwMDAwIG4gCjAwMDAwMDA1ODEgMDAwMDAgbiAKdHJhaWxlcgo8PCAvU2l6ZSA2\r\nIC9Sb290IDEgMCBSID4+CnN0YXJ0eHJlZgo2NTEKJSVFT0YK\r\n--mix_0ca855cef22714f638c1464bf0955397--\r\n"
+      },
+      {
+        "filings": [
+          {
+            "path": "Sent"
+          }
+        ],
+        "flags": [
+          "\\Seen"
+        ],
+        "minutesAgo": 10080,
+        "message": "Date: {date}\r\nFrom: \"Maya Lindqvist\" <maya@fernhill.example>\r\nTo: \"Harbor Coffee Accounts\" <accounts@harborcoffee.example>\r\nSubject: Invoice 2026-014\r\nMessage-ID: <demo-14-1@fernhill.example>\r\nMIME-Version: 1.0\r\nContent-Type: multipart/mixed;\r\n boundary=\"mix_9e1610755b6082680b16ddf19f64c6cc\"\r\n\r\n--mix_9e1610755b6082680b16ddf19f64c6cc\r\nContent-Type: multipart/alternative;\r\n boundary=\"alt_9e1610755b6082680b16ddf19f64c6cc\"\r\n\r\n--alt_9e1610755b6082680b16ddf19f64c6cc\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\nSGVsbG8sIFBsZWFzZSBmaW5kIGF0dGFjaGVkIGludm9pY2UgMjAyNi0wMTQgZm9yIHRoZSBmaXJz\r\ndCBwaGFzZSBvZiB0aGUgcmVicmFuZC4gUGF5bWVudCB0ZXJtcyBhcmUgMzAgZGF5cywgYXMgYWdy\r\nZWVkLiBNYXlhIExpbmRxdmlzdCBGZXJuaGlsbCBTdHVkaW8=\r\n--alt_9e1610755b6082680b16ddf19f64c6cc\r\nContent-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\nPHA+SGVsbG8sPC9wPjxwPlBsZWFzZSBmaW5kIGF0dGFjaGVkIGludm9pY2UgMjAyNi0wMTQgZm9y\r\nIHRoZSBmaXJzdCBwaGFzZSBvZiB0aGUgcmVicmFuZC4gUGF5bWVudCB0ZXJtcyBhcmUgMzAgZGF5\r\ncywgYXMgYWdyZWVkLjwvcD48cD5NYXlhIExpbmRxdmlzdDxicj5GZXJuaGlsbCBTdHVkaW88L3A+\r\n--alt_9e1610755b6082680b16ddf19f64c6cc--\r\n--mix_9e1610755b6082680b16ddf19f64c6cc\r\nContent-Type: application/pdf;\r\n name=\"Invoice-2026-014.pdf\"\r\nContent-Transfer-Encoding: base64\r\nContent-Disposition: attachment;\r\n filename=\"Invoice-2026-014.pdf\"\r\n\r\nJVBERi0xLjQKMSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgPj4KZW5kb2Jq\r\nCjIgMCBvYmoKPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFszIDAgUl0gL0NvdW50IDEgPj4KZW5kb2Jq\r\nCjMgMCBvYmoKPDwgL1R5cGUgL1BhZ2UgL1BhcmVudCAyIDAgUiAvTWVkaWFCb3ggWzAgMCA1OTUg\r\nODQyXSAvQ29udGVudHMgNCAwIFIgL1Jlc291cmNlcyA8PCAvRm9udCA8PCAvRjEgNSAwIFIgPj4g\r\nPj4gPj4KZW5kb2JqCjQgMCBvYmoKPDwgL0xlbmd0aCAyNDIgPj4Kc3RyZWFtCkJUCi9GMSAyMiBU\r\nZgo3MiA3NjAgVGQKKEludm9pY2UgMjAyNi0wMTQpIFRqCi9GMSAxMSBUZgowIC0xNCBUZAowIC0y\r\nMCBUZAooRmVybmhpbGwgU3R1ZGlvIHRvIEhhcmJvciBDb2ZmZWUgUm9hc3RlcnMpIFRqCjAgLTIw\r\nIFRkCihSZWJyYW5kLCBwaGFzZSBvbmU6IHJlc2VhcmNoIGFuZCBkaXJlY3Rpb24pIFRqCjAgLTIw\r\nIFRkCihBbW91bnQgZHVlOiA4LDQwMC4wMCkgVGoKMCAtMjAgVGQKKFRlcm1zOiBuZXQgMzApIFRq\r\nCkVUCmVuZHN0cmVhbQplbmRvYmoKNSAwIG9iago8PCAvVHlwZSAvRm9udCAvU3VidHlwZSAvVHlw\r\nZTEgL0Jhc2VGb250IC9IZWx2ZXRpY2EgPj4KZW5kb2JqCnhyZWYKMCA2CjAwMDAwMDAwMDAgNjU1\r\nMzUgZiAKMDAwMDAwMDAwOSAwMDAwMCBuIAowMDAwMDAwMDU4IDAwMDAwIG4gCjAwMDAwMDAxMTUg\r\nMDAwMDAgbiAKMDAwMDAwMDI0MSAwMDAwMCBuIAowMDAwMDAwNTM0IDAwMDAwIG4gCnRyYWlsZXIK\r\nPDwgL1NpemUgNiAvUm9vdCAxIDAgUiA+PgpzdGFydHhyZWYKNjA0CiUlRU9GCg==\r\n--mix_9e1610755b6082680b16ddf19f64c6cc--\r\n"
+      },
+      {
+        "filings": [
+          {
+            "path": "INBOX"
+          }
+        ],
+        "flags": [
+          "\\Seen"
+        ],
+        "minutesAgo": 8640,
+        "message": "Date: {date}\r\nFrom: \"Leo Okonkwo\" <leo@shapenotes.example>\r\nTo: \"Maya Lindqvist\" <maya@fernhill.example>\r\nSubject: Podcast interview next month?\r\nMessage-ID: <demo-13-1@shapenotes.example>\r\nMIME-Version: 1.0\r\nContent-Type: multipart/alternative;\r\n boundary=\"alt_00bd78deac9b302be8e9b6b70b3d5653\"\r\n\r\n--alt_00bd78deac9b302be8e9b6b70b3d5653\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\nSGkgTWF5YSwgSSBob3N0IFNoYXBlIE5vdGVzLCBhIHBvZGNhc3QgYWJvdXQgaG93IGRlc2lnbiBz\r\ndHVkaW9zIGFjdHVhbGx5IHdvcmsuIFlvdXIgdGFsayBvbiBuYW1pbmcgcHJvamVjdHMgd2FzIHRo\r\nZSBiZXN0IHRoaW5nIEkgc2F3IGF0IHRoZSBjb25mZXJlbmNlLCBhbmQgSSB3b3VsZCBsb3ZlIHRv\r\nIGhhdmUgeW91IG9uIGZvciBhbiBob3VyLiBXZSByZWNvcmQgcmVtb3RlbHksIHVzdWFsbHkgb24g\r\nVHVlc2RheSBhZnRlcm5vb25zLiBXb3VsZCBhbnkgVHVlc2RheSBuZXh0IG1vbnRoIHN1aXQgeW91\r\nPyBMZW8=\r\n--alt_00bd78deac9b302be8e9b6b70b3d5653\r\nContent-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\nPHA+SGkgTWF5YSw8L3A+PHA+SSBob3N0IFNoYXBlIE5vdGVzLCBhIHBvZGNhc3QgYWJvdXQgaG93\r\nIGRlc2lnbiBzdHVkaW9zIGFjdHVhbGx5IHdvcmsuIFlvdXIgdGFsayBvbiBuYW1pbmcgcHJvamVj\r\ndHMgd2FzIHRoZSBiZXN0IHRoaW5nIEkgc2F3IGF0IHRoZSBjb25mZXJlbmNlLCBhbmQgSSB3b3Vs\r\nZCBsb3ZlIHRvIGhhdmUgeW91IG9uIGZvciBhbiBob3VyLjwvcD48cD5XZSByZWNvcmQgcmVtb3Rl\r\nbHksIHVzdWFsbHkgb24gVHVlc2RheSBhZnRlcm5vb25zLiBXb3VsZCBhbnkgVHVlc2RheSBuZXh0\r\nIG1vbnRoIHN1aXQgeW91PzwvcD48cD5MZW88L3A+\r\n--alt_00bd78deac9b302be8e9b6b70b3d5653--\r\n"
+      },
+      {
+        "filings": [
+          {
+            "path": "Clients/Harbor Coffee"
+          }
+        ],
+        "flags": [
+          "\\Seen"
+        ],
+        "minutesAgo": 8640,
+        "message": "Date: {date}\r\nFrom: \"Harbor Coffee Accounts\" <accounts@harborcoffee.example>\r\nTo: \"Maya Lindqvist\" <maya@fernhill.example>\r\nSubject: Re: Invoice 2026-014\r\nMessage-ID: <demo-14-2@harborcoffee.example>\r\nIn-Reply-To: <demo-14-1@fernhill.example>\r\nReferences: <demo-14-1@fernhill.example>\r\nMIME-Version: 1.0\r\nContent-Type: multipart/alternative;\r\n boundary=\"alt_5c6e0187685336c5a70f4e3446d4ac7d\"\r\n\r\n--alt_5c6e0187685336c5a70f4e3446d4ac7d\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\nUmVjZWl2ZWQgd2l0aCB0aGFua3MuIFRoZSBpbnZvaWNlIGlzIGFwcHJvdmVkIGFuZCB3aWxsIGJl\r\nIHBhaWQgaW4gdGhpcyB3ZWVrJ3MgcnVuLg==\r\n--alt_5c6e0187685336c5a70f4e3446d4ac7d\r\nContent-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\nPHA+UmVjZWl2ZWQgd2l0aCB0aGFua3MuIFRoZSBpbnZvaWNlIGlzIGFwcHJvdmVkIGFuZCB3aWxs\r\nIGJlIHBhaWQgaW4gdGhpcyB3ZWVrJ3MgcnVuLjwvcD4=\r\n--alt_5c6e0187685336c5a70f4e3446d4ac7d--\r\n"
+      },
+      {
+        "filings": [
+          {
+            "path": "INBOX"
+          }
+        ],
+        "flags": [
+          "\\Seen"
+        ],
+        "minutesAgo": 7200,
+        "message": "Date: {date}\r\nFrom: \"Ines Duarte\" <ines@fernhill.example>\r\nTo: \"Maya Lindqvist\" <maya@fernhill.example>\r\nSubject: Feedback on the onboarding illustrations\r\nMessage-ID: <demo-12-1@fernhill.example>\r\nMIME-Version: 1.0\r\nContent-Type: multipart/alternative;\r\n boundary=\"alt_15b3af2d9badabc080580f010ffe69b1\"\r\n\r\n--alt_15b3af2d9badabc080580f010ffe69b1\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\nQ291bGQgeW91IGxvb2sgYXQgdGhlIGZpdmUgb25ib2FyZGluZyBpbGx1c3RyYXRpb25zIGJlZm9y\r\nZSBJIGNvbG91ciB0aGVtPyBJIGFtIG5vdCBzdXJlIHRoZSB0aGlyZCBvbmUgc2F5cyBpbnZpdGUg\r\neW91ciB0ZWFtIHdpdGhvdXQgaXRzIGNhcHRpb24u\r\n--alt_15b3af2d9badabc080580f010ffe69b1\r\nContent-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\nPHA+Q291bGQgeW91IGxvb2sgYXQgdGhlIGZpdmUgb25ib2FyZGluZyBpbGx1c3RyYXRpb25zIGJl\r\nZm9yZSBJIGNvbG91ciB0aGVtPyBJIGFtIG5vdCBzdXJlIHRoZSB0aGlyZCBvbmUgc2F5cyA8aT5p\r\nbnZpdGUgeW91ciB0ZWFtPC9pPiB3aXRob3V0IGl0cyBjYXB0aW9uLjwvcD4=\r\n--alt_15b3af2d9badabc080580f010ffe69b1--\r\n"
+      },
+      {
+        "filings": [
+          {
+            "path": "Sent"
+          }
+        ],
+        "flags": [
+          "\\Seen"
+        ],
+        "minutesAgo": 7140,
+        "message": "Date: {date}\r\nFrom: \"Maya Lindqvist\" <maya@fernhill.example>\r\nTo: \"Ines Duarte\" <ines@fernhill.example>\r\nSubject: Re: Feedback on the onboarding illustrations\r\nMessage-ID: <demo-12-2@fernhill.example>\r\nIn-Reply-To: <demo-12-1@fernhill.example>\r\nReferences: <demo-12-1@fernhill.example>\r\nMIME-Version: 1.0\r\nContent-Type: multipart/alternative;\r\n boundary=\"alt_bbf57d27ebb8662116362ba37bc3c9bb\"\r\n\r\n--alt_bbf57d27ebb8662116362ba37bc3c9bb\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\nT25lLCB0d28gYW5kIGZpdmUgYXJlIGxvdmVseS4gVGhyZWUgbmVlZHMgbW9yZSB0aGFuIG9uZSBw\r\nZXJzb24gaW4gaXQ6IHJpZ2h0IG5vdyBpdCByZWFkcyBhcyBzb21lb25lIHdhdmluZyBnb29kYnll\r\nLiBGb3VyIGlzIGZpbmUgYnV0IHRoZSBwaG9uZSBpcyB2ZXJ5IGxhcmdlLg==\r\n--alt_bbf57d27ebb8662116362ba37bc3c9bb\r\nContent-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\nPHA+T25lLCB0d28gYW5kIGZpdmUgYXJlIGxvdmVseS4gVGhyZWUgbmVlZHMgbW9yZSB0aGFuIG9u\r\nZSBwZXJzb24gaW4gaXQ6IHJpZ2h0IG5vdyBpdCByZWFkcyBhcyBzb21lb25lIHdhdmluZyBnb29k\r\nYnllLiBGb3VyIGlzIGZpbmUgYnV0IHRoZSBwaG9uZSBpcyB2ZXJ5IGxhcmdlLjwvcD4=\r\n--alt_bbf57d27ebb8662116362ba37bc3c9bb--\r\n"
+      },
+      {
+        "filings": [
+          {
+            "path": "INBOX"
+          }
+        ],
+        "flags": [
+          "\\Seen"
+        ],
+        "minutesAgo": 7020,
+        "message": "Date: {date}\r\nFrom: \"Ines Duarte\" <ines@fernhill.example>\r\nTo: \"Maya Lindqvist\" <maya@fernhill.example>\r\nSubject: Re: Feedback on the onboarding illustrations\r\nMessage-ID: <demo-12-3@fernhill.example>\r\nIn-Reply-To: <demo-12-2@fernhill.example>\r\nReferences: <demo-12-1@fernhill.example>\r\n <demo-12-2@fernhill.example>\r\nMIME-Version: 1.0\r\nContent-Type: multipart/alternative;\r\n boundary=\"alt_c4accc8067b08367d03c5ea7d4766ede\"\r\n\r\n--alt_c4accc8067b08367d03c5ea7d4766ede\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\nV2F2aW5nIGdvb2RieWUsIHllcywgSSBjYW4gbm90IHVuc2VlIGl0LiBOZXcgc2tldGNoIHRvbW9y\r\ncm93Lg==\r\n--alt_c4accc8067b08367d03c5ea7d4766ede\r\nContent-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\nPHA+V2F2aW5nIGdvb2RieWUsIHllcywgSSBjYW4gbm90IHVuc2VlIGl0LiBOZXcgc2tldGNoIHRv\r\nbW9ycm93LjwvcD4=\r\n--alt_c4accc8067b08367d03c5ea7d4766ede--\r\n"
+      },
+      {
+        "filings": [
+          {
+            "path": "Receipts"
+          }
+        ],
+        "flags": [
+          "\\Seen"
+        ],
+        "minutesAgo": 5760,
+        "message": "Date: {date}\r\nFrom: \"Inkwell\" <billing@inkwell.example>\r\nTo: \"Maya Lindqvist\" <maya@fernhill.example>\r\nSubject: Receipt for Fernhill Studio, November\r\nMessage-ID: <demo-16-1@inkwell.example>\r\nMIME-Version: 1.0\r\nContent-Type: multipart/alternative;\r\n boundary=\"alt_3110a6a147f56166075a93a468d6756d\"\r\n\r\n--alt_3110a6a147f56166075a93a468d6756d\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\nUmVjZWlwdCBUaGFuayB5b3UuIEhlcmUgaXMgeW91ciByZWNlaXB0IGZvciBOb3ZlbWJlci4gUGxh\r\nbiBJbmt3ZWxsIFN0dWRpbywgNiBzZWF0cyBQZXJpb2QgMSB0byAzMCBOb3ZlbWJlciBUb3RhbCDi\r\ngqw4NC4wMCBJbmt3ZWxsLCB0aGUgZm9udCBsaWJyYXJ5IGZvciBzbWFsbCBzdHVkaW9zLg==\r\n--alt_3110a6a147f56166075a93a468d6756d\r\nContent-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\nPGRpdiBzdHlsZT0iYmFja2dyb3VuZDojZjNmMGU5O3BhZGRpbmc6MjhweCAxNnB4O2ZvbnQtZmFt\r\naWx5OkhlbHZldGljYSxBcmlhbCxzYW5zLXNlcmlmO2ZvbnQtc2l6ZToxNXB4O2xpbmUtaGVpZ2h0\r\nOjEuNTU7Y29sb3I6IzFmMjkzMyI+PGRpdiBzdHlsZT0ibWF4LXdpZHRoOjU0MHB4O21hcmdpbjow\r\nIGF1dG87YmFja2dyb3VuZDojZmZmZmZmO2JvcmRlci1yYWRpdXM6MTBweDtvdmVyZmxvdzpoaWRk\r\nZW4iPjxkaXYgc3R5bGU9ImhlaWdodDo2cHg7YmFja2dyb3VuZDojMGY3NjZlIj48L2Rpdj48ZGl2\r\nIHN0eWxlPSJwYWRkaW5nOjI4cHggMzJweCI+PGgxIHN0eWxlPSJmb250LXNpemU6MjJweDtsaW5l\r\nLWhlaWdodDoxLjI1O21hcmdpbjowIDAgMTRweDtjb2xvcjojMTExODI3Ij5SZWNlaXB0PC9oMT48\r\ncD5UaGFuayB5b3UuIEhlcmUgaXMgeW91ciByZWNlaXB0IGZvciBOb3ZlbWJlci48L3A+PHRhYmxl\r\nIHJvbGU9InByZXNlbnRhdGlvbiIgY2VsbHBhZGRpbmc9IjAiIGNlbGxzcGFjaW5nPSIwIiBzdHls\r\nZT0id2lkdGg6MTAwJTtib3JkZXItY29sbGFwc2U6Y29sbGFwc2U7bWFyZ2luOjE0cHggMCI+PHRy\r\nPjx0ZCBzdHlsZT0icGFkZGluZzo5cHggMDtib3JkZXItdG9wOjFweCBzb2xpZCAjZTVlN2ViO2Nv\r\nbG9yOiM2YjcyODAiPlBsYW48L3RkPiA8dGQgc3R5bGU9InBhZGRpbmc6OXB4IDA7Ym9yZGVyLXRv\r\ncDoxcHggc29saWQgI2U1ZTdlYjt0ZXh0LWFsaWduOnJpZ2h0O2ZvbnQtd2VpZ2h0OjYwMCI+SW5r\r\nd2VsbCBTdHVkaW8sIDYgc2VhdHM8L3RkPjwvdHI+PHRyPjx0ZCBzdHlsZT0icGFkZGluZzo5cHgg\r\nMDtib3JkZXItdG9wOjFweCBzb2xpZCAjZTVlN2ViO2NvbG9yOiM2YjcyODAiPlBlcmlvZDwvdGQ+\r\nIDx0ZCBzdHlsZT0icGFkZGluZzo5cHggMDtib3JkZXItdG9wOjFweCBzb2xpZCAjZTVlN2ViO3Rl\r\neHQtYWxpZ246cmlnaHQ7Zm9udC13ZWlnaHQ6NjAwIj4xIHRvIDMwIE5vdmVtYmVyPC90ZD48L3Ry\r\nPjx0cj48dGQgc3R5bGU9InBhZGRpbmc6OXB4IDA7Ym9yZGVyLXRvcDoxcHggc29saWQgI2U1ZTdl\r\nYjtjb2xvcjojNmI3MjgwIj5Ub3RhbDwvdGQ+IDx0ZCBzdHlsZT0icGFkZGluZzo5cHggMDtib3Jk\r\nZXItdG9wOjFweCBzb2xpZCAjZTVlN2ViO3RleHQtYWxpZ246cmlnaHQ7Zm9udC13ZWlnaHQ6NjAw\r\nIj7igqw4NC4wMDwvdGQ+PC90cj48L3RhYmxlPjxwIHN0eWxlPSJtYXJnaW46MjJweCAwIDA7Zm9u\r\ndC1zaXplOjEycHg7Y29sb3I6IzZiNzI4MCI+SW5rd2VsbCwgdGhlIGZvbnQgbGlicmFyeSBmb3Ig\r\nc21hbGwgc3R1ZGlvcy48L3A+PC9kaXY+PC9kaXY+PC9kaXY+\r\n--alt_3110a6a147f56166075a93a468d6756d--\r\n"
+      },
+      {
+        "filings": [
+          {
+            "path": "INBOX"
+          }
+        ],
+        "flags": [
+          "\\Seen"
+        ],
+        "minutesAgo": 4320,
+        "message": "Date: {date}\r\nFrom: \"Theo Marchetti\" <theo@fernhill.example>\r\nTo: \"Fernhill Studio\" <studio@fernhill.example>\r\nSubject: Welcome to the team, Noor!\r\nMessage-ID: <demo-11-1@fernhill.example>\r\nMIME-Version: 1.0\r\nContent-Type: multipart/alternative;\r\n boundary=\"alt_44b1654fbedaf978fdcf53eb040f92c8\"\r\n\r\n--alt_44b1654fbedaf978fdcf53eb040f92c8\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\nRXZlcnlvbmUsIHBsZWFzZSB3ZWxjb21lIE5vb3IgSGFkZGFkLCB3aG8gam9pbnMgdXMgdG9kYXkg\r\nYXMgYSBkZXNpZ24gZW5naW5lZXIuIE5vb3Igc3BlbnQgdGhlIGxhc3QgZm91ciB5ZWFycyBidWls\r\nZGluZyBkZXNpZ24gc3lzdGVtcyBhbmQgd2lsbCBiZSB0YWtpbmcgb3ZlciB0aGUgc3R1ZGlvIHNp\r\ndGUuIEx1bmNoIGlzIG9uIHRoZSBzdHVkaW8gb24gVGh1cnNkYXkuIENvbWUgYW5kIHNheSBoZWxs\r\nby4=\r\n--alt_44b1654fbedaf978fdcf53eb040f92c8\r\nContent-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\nPHA+RXZlcnlvbmUsIHBsZWFzZSB3ZWxjb21lIE5vb3IgSGFkZGFkLCB3aG8gam9pbnMgdXMgdG9k\r\nYXkgYXMgYSBkZXNpZ24gZW5naW5lZXIuIE5vb3Igc3BlbnQgdGhlIGxhc3QgZm91ciB5ZWFycyBi\r\ndWlsZGluZyBkZXNpZ24gc3lzdGVtcyBhbmQgd2lsbCBiZSB0YWtpbmcgb3ZlciB0aGUgc3R1ZGlv\r\nIHNpdGUuPC9wPjxwPkx1bmNoIGlzIG9uIHRoZSBzdHVkaW8gb24gVGh1cnNkYXkuIENvbWUgYW5k\r\nIHNheSBoZWxsby48L3A+\r\n--alt_44b1654fbedaf978fdcf53eb040f92c8--\r\n"
+      },
+      {
+        "filings": [
+          {
+            "path": "INBOX"
+          }
+        ],
+        "flags": [
+          "\\Seen"
+        ],
+        "minutesAgo": 4260,
+        "message": "Date: {date}\r\nFrom: \"Noor Haddad\" <noor@fernhill.example>\r\nTo: \"Fernhill Studio\" <studio@fernhill.example>\r\nSubject: Re: Welcome to the team, Noor!\r\nMessage-ID: <demo-11-2@fernhill.example>\r\nIn-Reply-To: <demo-11-1@fernhill.example>\r\nReferences: <demo-11-1@fernhill.example>\r\nMIME-Version: 1.0\r\nContent-Type: multipart/alternative;\r\n boundary=\"alt_515739e2a1a1e9c51ad96eb3b7cab462\"\r\n\r\n--alt_515739e2a1a1e9c51ad96eb3b7cab462\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\nVGhhbmsgeW91LCBUaGVvLiBJIGFtIGdsYWQgdG8gYmUgaGVyZS4gSSBoYXZlIGFscmVhZHkgZm91\r\nbmQgdGhyZWUgdGhpbmdzIG9uIHRoZSBzaXRlIEkgd2FudCB0byBmaXgsIHNvIGV4cGVjdCBwdWxs\r\nIHJlcXVlc3RzLg==\r\n--alt_515739e2a1a1e9c51ad96eb3b7cab462\r\nContent-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\nPHA+VGhhbmsgeW91LCBUaGVvLiBJIGFtIGdsYWQgdG8gYmUgaGVyZS4gSSBoYXZlIGFscmVhZHkg\r\nZm91bmQgdGhyZWUgdGhpbmdzIG9uIHRoZSBzaXRlIEkgd2FudCB0byBmaXgsIHNvIGV4cGVjdCBw\r\ndWxsIHJlcXVlc3RzLjwvcD4=\r\n--alt_515739e2a1a1e9c51ad96eb3b7cab462--\r\n"
+      },
+      {
+        "filings": [
+          {
+            "path": "Sent"
+          }
+        ],
+        "flags": [
+          "\\Seen"
+        ],
+        "minutesAgo": 4200,
+        "message": "Date: {date}\r\nFrom: \"Maya Lindqvist\" <maya@fernhill.example>\r\nTo: \"Fernhill Studio\" <studio@fernhill.example>\r\nSubject: Re: Welcome to the team, Noor!\r\nMessage-ID: <demo-11-3@fernhill.example>\r\nIn-Reply-To: <demo-11-2@fernhill.example>\r\nReferences: <demo-11-1@fernhill.example>\r\n <demo-11-2@fernhill.example>\r\nMIME-Version: 1.0\r\nContent-Type: multipart/alternative;\r\n boundary=\"alt_7b638bd96af6caae071bff8c654fc5b9\"\r\n\r\n--alt_7b638bd96af6caae071bff8c654fc5b9\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\nV2VsY29tZSwgTm9vciEgVGhlIGhlcm8gaW1hZ2Ugb24gbW9iaWxlIGhhcyBiZWVuIGJvdGhlcmlu\r\nZyBtZSBmb3IgYSB5ZWFyLg==\r\n--alt_7b638bd96af6caae071bff8c654fc5b9\r\nContent-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\nPHA+V2VsY29tZSwgTm9vciEgVGhlIGhlcm8gaW1hZ2Ugb24gbW9iaWxlIGhhcyBiZWVuIGJvdGhl\r\ncmluZyBtZSBmb3IgYSB5ZWFyLjwvcD4=\r\n--alt_7b638bd96af6caae071bff8c654fc5b9--\r\n"
+      },
+      {
+        "filings": [
+          {
+            "path": "Sent"
+          }
+        ],
+        "flags": [
+          "\\Seen"
+        ],
+        "minutesAgo": 3060,
+        "message": "Date: {date}\r\nFrom: \"Maya Lindqvist\" <maya@fernhill.example>\r\nTo: \"Jonas Aalto\" <jonas@harborcoffee.example>\r\nSubject: Rebrand: round two feedback\r\nMessage-ID: <demo-1-1@fernhill.example>\r\nMIME-Version: 1.0\r\nContent-Type: multipart/mixed;\r\n boundary=\"mix_819d39fbe8ee977722f0506d6d607d66\"\r\n\r\n--mix_819d39fbe8ee977722f0506d6d607d66\r\nContent-Type: multipart/alternative;\r\n boundary=\"alt_819d39fbe8ee977722f0506d6d607d66\"\r\n\r\n--alt_819d39fbe8ee977722f0506d6d607d66\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\nSGkgSm9uYXMsIFJvdW5kIHR3byBpcyBhdHRhY2hlZC4gV2Uga2VwdCB0aGUgaGFuZC1kcmF3biB3\r\nb3JkbWFyayBmcm9tIHRoZSBmaXJzdCByb3VuZCBhbmQgcmVidWlsdCBldmVyeXRoaW5nIGFyb3Vu\r\nZCBpdDogYSB3YXJtZXIgcGFsZXR0ZSwgYSB0aWdodGVyIGdyaWQgZm9yIHRoZSBiYWdzLCBhbmQg\r\nYSBzaW1wbGVyIG1hcmsgZm9yIHRoZSBjdXAgc2xlZXZlcy4gUGFnZXMgNCB0byA3IHNob3cgdGhl\r\nIGJhZ3MgaW4gYWxsIGZpdmUgcm9hc3RzLiBJIHdvdWxkIGxvb2sgYXQgdGhvc2UgZmlyc3QuIE1h\r\neWE=\r\n--alt_819d39fbe8ee977722f0506d6d607d66\r\nContent-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\nPHA+SGkgSm9uYXMsPC9wPjxwPlJvdW5kIHR3byBpcyBhdHRhY2hlZC4gV2Uga2VwdCB0aGUgaGFu\r\nZC1kcmF3biB3b3JkbWFyayBmcm9tIHRoZSBmaXJzdCByb3VuZCBhbmQgcmVidWlsdCBldmVyeXRo\r\naW5nIGFyb3VuZCBpdDogYSB3YXJtZXIgcGFsZXR0ZSwgYSB0aWdodGVyIGdyaWQgZm9yIHRoZSBi\r\nYWdzLCBhbmQgYSBzaW1wbGVyIG1hcmsgZm9yIHRoZSBjdXAgc2xlZXZlcy48L3A+PHA+UGFnZXMg\r\nNCB0byA3IHNob3cgdGhlIGJhZ3MgaW4gYWxsIGZpdmUgcm9hc3RzLiBJIHdvdWxkIGxvb2sgYXQg\r\ndGhvc2UgZmlyc3QuPC9wPjxwPk1heWE8L3A+\r\n--alt_819d39fbe8ee977722f0506d6d607d66--\r\n--mix_819d39fbe8ee977722f0506d6d607d66\r\nContent-Type: application/pdf;\r\n name=\"Harbor-Coffee-Brand-v2.pdf\"\r\nContent-Transfer-Encoding: base64\r\nContent-Disposition: attachment;\r\n filename=\"Harbor-Coffee-Brand-v2.pdf\"\r\n\r\nJVBERi0xLjQKMSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgPj4KZW5kb2Jq\r\nCjIgMCBvYmoKPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFszIDAgUl0gL0NvdW50IDEgPj4KZW5kb2Jq\r\nCjMgMCBvYmoKPDwgL1R5cGUgL1BhZ2UgL1BhcmVudCAyIDAgUiAvTWVkaWFCb3ggWzAgMCA1OTUg\r\nODQyXSAvQ29udGVudHMgNCAwIFIgL1Jlc291cmNlcyA8PCAvRm9udCA8PCAvRjEgNSAwIFIgPj4g\r\nPj4gPj4KZW5kb2JqCjQgMCBvYmoKPDwgL0xlbmd0aCAyOTYgPj4Kc3RyZWFtCkJUCi9GMSAyMiBU\r\nZgo3MiA3NjAgVGQKKEhhcmJvciBDb2ZmZWUgUm9hc3RlcnMpIFRqCi9GMSAxMSBUZgowIC0xNCBU\r\nZAowIC0yMCBUZAooQnJhbmQgZGlyZWN0aW9uLCByb3VuZCB0d28pIFRqCjAgLTIwIFRkCigxLiBX\r\nb3JkbWFyayBhbmQgY3VwIG1hcmspIFRqCjAgLTIwIFRkCigyLiBQYWxldHRlOiBoYXJib3IgYmx1\r\nZSwgY2xheSwgb2F0LCBtb3NzKSBUagowIC0yMCBUZAooMy4gUGFja2FnaW5nIGdyaWQgZm9yIGZp\r\ndmUgcm9hc3RzKSBUagowIC0yMCBUZAooNC4gU2lnbmFnZSBhbmQgbWVudSBib2FyZHMpIFRqCkVU\r\nCmVuZHN0cmVhbQplbmRvYmoKNSAwIG9iago8PCAvVHlwZSAvRm9udCAvU3VidHlwZSAvVHlwZTEg\r\nL0Jhc2VGb250IC9IZWx2ZXRpY2EgPj4KZW5kb2JqCnhyZWYKMCA2CjAwMDAwMDAwMDAgNjU1MzUg\r\nZiAKMDAwMDAwMDAwOSAwMDAwMCBuIAowMDAwMDAwMDU4IDAwMDAwIG4gCjAwMDAwMDAxMTUgMDAw\r\nMDAgbiAKMDAwMDAwMDI0MSAwMDAwMCBuIAowMDAwMDAwNTg4IDAwMDAwIG4gCnRyYWlsZXIKPDwg\r\nL1NpemUgNiAvUm9vdCAxIDAgUiA+PgpzdGFydHhyZWYKNjU4CiUlRU9GCg==\r\n--mix_819d39fbe8ee977722f0506d6d607d66--\r\n"
+      },
+      {
+        "filings": [
+          {
+            "path": "Trash"
+          }
+        ],
+        "flags": [
+          "\\Seen"
+        ],
+        "minutesAgo": 2940,
+        "message": "Date: {date}\r\nFrom: \"Corner Deli\" <orders@cornerdeli.example>\r\nTo: \"Maya Lindqvist\" <maya@fernhill.example>\r\nSubject: Your lunch order is on its way\r\nMessage-ID: <demo-20-1@cornerdeli.example>\r\nMIME-Version: 1.0\r\nContent-Type: multipart/alternative;\r\n boundary=\"alt_fcd9e3e226b70b0e592c20f2a802bca2\"\r\n\r\n--alt_fcd9e3e226b70b0e592c20f2a802bca2\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\nWW91ciBvcmRlciBpcyBvbiBpdHMgd2F5IGFuZCBzaG91bGQgYXJyaXZlIGluIGFib3V0IDE1IG1p\r\nbnV0ZXMuIDEgw5cgcm9hc3RlZCBzcXVhc2ggc2FuZHdpY2ggMSDDlyBsZW50aWwgc291cCAxIMOX\r\nIHNwYXJrbGluZyB3YXRlcg==\r\n--alt_fcd9e3e226b70b0e592c20f2a802bca2\r\nContent-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\nPHA+WW91ciBvcmRlciBpcyBvbiBpdHMgd2F5IGFuZCBzaG91bGQgYXJyaXZlIGluIGFib3V0IDE1\r\nIG1pbnV0ZXMuPC9wPjxwPjEgw5cgcm9hc3RlZCBzcXVhc2ggc2FuZHdpY2g8YnI+MSDDlyBsZW50\r\naWwgc291cDxicj4xIMOXIHNwYXJrbGluZyB3YXRlcjwvcD4=\r\n--alt_fcd9e3e226b70b0e592c20f2a802bca2--\r\n"
+      },
+      {
+        "filings": [
+          {
+            "path": "INBOX"
+          },
+          {
+            "path": "Hiring"
+          }
+        ],
+        "flags": [
+          "\\Seen",
+          "\\Flagged"
+        ],
+        "minutesAgo": 2880,
+        "message": "Date: {date}\r\nFrom: \"Aiko Tanabe\" <aiko@tanabe.example>\r\nTo: \"Maya Lindqvist\" <maya@fernhill.example>\r\nSubject: Application: senior brand designer\r\nMessage-ID: <demo-10-1@tanabe.example>\r\nMIME-Version: 1.0\r\nContent-Type: multipart/mixed;\r\n boundary=\"mix_80a29f04aa3127ce132b7019b40dad99\"\r\n\r\n--mix_80a29f04aa3127ce132b7019b40dad99\r\nContent-Type: multipart/alternative;\r\n boundary=\"alt_80a29f04aa3127ce132b7019b40dad99\"\r\n\r\n--alt_80a29f04aa3127ce132b7019b40dad99\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\nRGVhciBNYXlhLCBJIGFtIHdyaXRpbmcgYWJvdXQgdGhlIHNlbmlvciBicmFuZCBkZXNpZ25lciBy\r\nb2xlLiBGb3IgdGhlIHBhc3Qgc2l4IHllYXJzIEkgaGF2ZSBsZWQgaWRlbnRpdHkgd29yayBhdCBh\r\nIHNtYWxsIHN0dWRpbyBpbiBPc2FrYSwgbW9zdCByZWNlbnRseSBhIGZ1bGwgcmVicmFuZCBmb3Ig\r\nYSByZWdpb25hbCByYWlsd2F5LCBmcm9tIHRoZSB3b3JkbWFyayB0byB0aGUgc3RhdGlvbiBzaWdu\r\nYWdlLiBNeSBwb3J0Zm9saW8gaXMgYXR0YWNoZWQuIFRoZSByYWlsd2F5IHByb2plY3Qgc3RhcnRz\r\nIG9uIHBhZ2UgOSBhbmQgaXMgdGhlIG9uZSBJIHdvdWxkIG1vc3QgbGlrZSB0byB0YWxrIGFib3V0\r\nLiBLaW5kIHJlZ2FyZHMsIEFpa28gVGFuYWJl\r\n--alt_80a29f04aa3127ce132b7019b40dad99\r\nContent-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\nPHA+RGVhciBNYXlhLDwvcD48cD5JIGFtIHdyaXRpbmcgYWJvdXQgdGhlIHNlbmlvciBicmFuZCBk\r\nZXNpZ25lciByb2xlLiBGb3IgdGhlIHBhc3Qgc2l4IHllYXJzIEkgaGF2ZSBsZWQgaWRlbnRpdHkg\r\nd29yayBhdCBhIHNtYWxsIHN0dWRpbyBpbiBPc2FrYSwgbW9zdCByZWNlbnRseSBhIGZ1bGwgcmVi\r\ncmFuZCBmb3IgYSByZWdpb25hbCByYWlsd2F5LCBmcm9tIHRoZSB3b3JkbWFyayB0byB0aGUgc3Rh\r\ndGlvbiBzaWduYWdlLjwvcD48cD5NeSBwb3J0Zm9saW8gaXMgYXR0YWNoZWQuIFRoZSByYWlsd2F5\r\nIHByb2plY3Qgc3RhcnRzIG9uIHBhZ2UgOSBhbmQgaXMgdGhlIG9uZSBJIHdvdWxkIG1vc3QgbGlr\r\nZSB0byB0YWxrIGFib3V0LjwvcD48cD5LaW5kIHJlZ2FyZHMsPGJyPkFpa28gVGFuYWJlPC9wPg==\r\n--alt_80a29f04aa3127ce132b7019b40dad99--\r\n--mix_80a29f04aa3127ce132b7019b40dad99\r\nContent-Type: application/pdf;\r\n name=\"Aiko-Tanabe-Portfolio.pdf\"\r\nContent-Transfer-Encoding: base64\r\nContent-Disposition: attachment;\r\n filename=\"Aiko-Tanabe-Portfolio.pdf\"\r\n\r\nJVBERi0xLjQKMSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgPj4KZW5kb2Jq\r\nCjIgMCBvYmoKPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFszIDAgUl0gL0NvdW50IDEgPj4KZW5kb2Jq\r\nCjMgMCBvYmoKPDwgL1R5cGUgL1BhZ2UgL1BhcmVudCAyIDAgUiAvTWVkaWFCb3ggWzAgMCA1OTUg\r\nODQyXSAvQ29udGVudHMgNCAwIFIgL1Jlc291cmNlcyA8PCAvRm9udCA8PCAvRjEgNSAwIFIgPj4g\r\nPj4gPj4KZW5kb2JqCjQgMCBvYmoKPDwgL0xlbmd0aCAyNzAgPj4Kc3RyZWFtCkJUCi9GMSAyMiBU\r\nZgo3MiA3NjAgVGQKKEFpa28gVGFuYWJlKSBUagovRjEgMTEgVGYKMCAtMTQgVGQKMCAtMjAgVGQK\r\nKFNlbGVjdGVkIGlkZW50aXR5IHdvcmssIDIwMjAgdG8gMjAyNikgVGoKMCAtMjAgVGQKKEthbnNh\r\naSBDb2FzdCBSYWlsd2F5OiB3b3JkbWFyaywgd2F5ZmluZGluZywgbGl2ZXJ5KSBUagowIC0yMCBU\r\nZAooSG9zaGlubyBUZWE6IHBhY2thZ2luZyBzeXN0ZW0pIFRqCjAgLTIwIFRkCihNaW5hdG8gTXVz\r\nZXVtOiBleGhpYml0aW9uIGlkZW50aXR5KSBUagpFVAplbmRzdHJlYW0KZW5kb2JqCjUgMCBvYmoK\r\nPDwgL1R5cGUgL0ZvbnQgL1N1YnR5cGUgL1R5cGUxIC9CYXNlRm9udCAvSGVsdmV0aWNhID4+CmVu\r\nZG9iagp4cmVmCjAgNgowMDAwMDAwMDAwIDY1NTM1IGYgCjAwMDAwMDAwMDkgMDAwMDAgbiAKMDAw\r\nMDAwMDA1OCAwMDAwMCBuIAowMDAwMDAwMTE1IDAwMDAwIG4gCjAwMDAwMDAyNDEgMDAwMDAgbiAK\r\nMDAwMDAwMDU2MiAwMDAwMCBuIAp0cmFpbGVyCjw8IC9TaXplIDYgL1Jvb3QgMSAwIFIgPj4Kc3Rh\r\ncnR4cmVmCjYzMgolJUVPRgo=\r\n--mix_80a29f04aa3127ce132b7019b40dad99--\r\n"
+      },
+      {
+        "filings": [
+          {
+            "path": "INBOX"
+          }
+        ],
+        "flags": [
+          "\\Seen"
+        ],
+        "minutesAgo": 1800,
+        "message": "Date: {date}\r\nFrom: \"Canvasly\" <no-reply@canvasly.example>\r\nTo: \"Maya Lindqvist\" <maya@fernhill.example>\r\nSubject: Your export is ready\r\nMessage-ID: <demo-9-1@canvasly.example>\r\nMIME-Version: 1.0\r\nContent-Type: multipart/alternative;\r\n boundary=\"alt_de255dbdb185de3eedc958e07511c3b8\"\r\n\r\n--alt_de255dbdb185de3eedc958e07511c3b8\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\nWW91ciBleHBvcnQgaXMgcmVhZHkgVGhlIGV4cG9ydCBvZiBIYXJib3IgQ29mZmVlLCBwYWNrYWdp\r\nbmcgdjIgaGFzIGZpbmlzaGVkLiBJdCBpbmNsdWRlcyAxNCBhcnRib2FyZHMgYXMgcHJpbnQtcmVh\r\nZHkgUERGLiBQcm9qZWN0IEhhcmJvciBDb2ZmZWUsIHBhY2thZ2luZyB2MiBGb3JtYXQgUERGLCBD\r\nTVlLIFNpemUgMzguMiBNQiBUaGUgZG93bmxvYWQgbGluayBzdGF5cyB2YWxpZCBmb3Igc2V2ZW4g\r\nZGF5cy4=\r\n--alt_de255dbdb185de3eedc958e07511c3b8\r\nContent-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\nPGRpdiBzdHlsZT0iYmFja2dyb3VuZDojZjNmMGU5O3BhZGRpbmc6MjhweCAxNnB4O2ZvbnQtZmFt\r\naWx5OkhlbHZldGljYSxBcmlhbCxzYW5zLXNlcmlmO2ZvbnQtc2l6ZToxNXB4O2xpbmUtaGVpZ2h0\r\nOjEuNTU7Y29sb3I6IzFmMjkzMyI+PGRpdiBzdHlsZT0ibWF4LXdpZHRoOjU0MHB4O21hcmdpbjow\r\nIGF1dG87YmFja2dyb3VuZDojZmZmZmZmO2JvcmRlci1yYWRpdXM6MTBweDtvdmVyZmxvdzpoaWRk\r\nZW4iPjxkaXYgc3R5bGU9ImhlaWdodDo2cHg7YmFja2dyb3VuZDojNGY0NmU1Ij48L2Rpdj48ZGl2\r\nIHN0eWxlPSJwYWRkaW5nOjI4cHggMzJweCI+PGgxIHN0eWxlPSJmb250LXNpemU6MjJweDtsaW5l\r\nLWhlaWdodDoxLjI1O21hcmdpbjowIDAgMTRweDtjb2xvcjojMTExODI3Ij5Zb3VyIGV4cG9ydCBp\r\ncyByZWFkeTwvaDE+PHA+VGhlIGV4cG9ydCBvZiA8Yj5IYXJib3IgQ29mZmVlLCBwYWNrYWdpbmcg\r\ndjI8L2I+IGhhcyBmaW5pc2hlZC4gSXQgaW5jbHVkZXMgMTQgYXJ0Ym9hcmRzIGFzIHByaW50LXJl\r\nYWR5IFBERi48L3A+PHRhYmxlIHJvbGU9InByZXNlbnRhdGlvbiIgY2VsbHBhZGRpbmc9IjAiIGNl\r\nbGxzcGFjaW5nPSIwIiBzdHlsZT0id2lkdGg6MTAwJTtib3JkZXItY29sbGFwc2U6Y29sbGFwc2U7\r\nbWFyZ2luOjE0cHggMCI+PHRyPjx0ZCBzdHlsZT0icGFkZGluZzo5cHggMDtib3JkZXItdG9wOjFw\r\neCBzb2xpZCAjZTVlN2ViO2NvbG9yOiM2YjcyODAiPlByb2plY3Q8L3RkPiA8dGQgc3R5bGU9InBh\r\nZGRpbmc6OXB4IDA7Ym9yZGVyLXRvcDoxcHggc29saWQgI2U1ZTdlYjt0ZXh0LWFsaWduOnJpZ2h0\r\nO2ZvbnQtd2VpZ2h0OjYwMCI+SGFyYm9yIENvZmZlZSwgcGFja2FnaW5nIHYyPC90ZD48L3RyPjx0\r\ncj48dGQgc3R5bGU9InBhZGRpbmc6OXB4IDA7Ym9yZGVyLXRvcDoxcHggc29saWQgI2U1ZTdlYjtj\r\nb2xvcjojNmI3MjgwIj5Gb3JtYXQ8L3RkPiA8dGQgc3R5bGU9InBhZGRpbmc6OXB4IDA7Ym9yZGVy\r\nLXRvcDoxcHggc29saWQgI2U1ZTdlYjt0ZXh0LWFsaWduOnJpZ2h0O2ZvbnQtd2VpZ2h0OjYwMCI+\r\nUERGLCBDTVlLPC90ZD48L3RyPjx0cj48dGQgc3R5bGU9InBhZGRpbmc6OXB4IDA7Ym9yZGVyLXRv\r\ncDoxcHggc29saWQgI2U1ZTdlYjtjb2xvcjojNmI3MjgwIj5TaXplPC90ZD4gPHRkIHN0eWxlPSJw\r\nYWRkaW5nOjlweCAwO2JvcmRlci10b3A6MXB4IHNvbGlkICNlNWU3ZWI7dGV4dC1hbGlnbjpyaWdo\r\ndDtmb250LXdlaWdodDo2MDAiPjM4LjIgTUI8L3RkPjwvdHI+PC90YWJsZT48cCBzdHlsZT0ibWFy\r\nZ2luOjIycHggMCAwO2ZvbnQtc2l6ZToxMnB4O2NvbG9yOiM2YjcyODAiPlRoZSBkb3dubG9hZCBs\r\naW5rIHN0YXlzIHZhbGlkIGZvciBzZXZlbiBkYXlzLjwvcD48L2Rpdj48L2Rpdj48L2Rpdj4=\r\n--alt_de255dbdb185de3eedc958e07511c3b8--\r\n"
+      },
+      {
+        "filings": [
+          {
+            "path": "INBOX"
+          },
+          {
+            "path": "Clients/Harbor Coffee"
+          }
+        ],
+        "flags": [
+          "\\Seen"
+        ],
+        "minutesAgo": 1740,
+        "message": "Date: {date}\r\nFrom: \"Jonas Aalto\" <jonas@harborcoffee.example>\r\nTo: \"Maya Lindqvist\" <maya@fernhill.example>\r\nSubject: Re: Rebrand: round two feedback\r\nMessage-ID: <demo-1-2@harborcoffee.example>\r\nIn-Reply-To: <demo-1-1@fernhill.example>\r\nReferences: <demo-1-1@fernhill.example>\r\nMIME-Version: 1.0\r\nContent-Type: multipart/alternative;\r\n boundary=\"alt_bef744770727830a3535c698204b7abb\"\r\n\r\n--alt_bef744770727830a3535c698204b7abb\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\nTWF5YSwgdGhpcyBpcyBhIGJpZyBzdGVwIHVwLiBUaGUgY2xheSBjb2xvdXIgaXMgZXhhY3RseSB0\r\naGUgd2FybXRoIHdlIHdlcmUgbWlzc2luZy4gTXkgb25seSB3b3JyeSBpcyB0aGUgbW9zcyBncmVl\r\nbiBvbiB0aGUgZGVjYWYgYmFnLCB3aGljaCByZWFkcyBhIGxpdHRsZSBjb2xkIG5leHQgdG8gdGhl\r\nIG90aGVycyBvbiB0aGUgc2hlbGYuIEkgYW0gc2hvd2luZyBpdCB0byB0aGUgc2hvcCBtYW5hZ2Vy\r\ncyB0b21vcnJvdyBtb3JuaW5nIGFuZCB3aWxsIGNvbWUgYmFjayB3aXRoIHRoZWlyIG5vdGVzLiBK\r\nb25hcyBGcm9tOiBNYXlhIExpbmRxdmlzdCA8bWF5YUBmZXJuaGlsbC5leGFtcGxlPiBTZW50OiBN\r\nb25kYXksIDA5OjE0IFRvOiBKb25hcyBBYWx0byA8am9uYXNAaGFyYm9yY29mZmVlLmV4YW1wbGU+\r\nIFN1YmplY3Q6IFJlYnJhbmQ6IHJvdW5kIHR3byBmZWVkYmFjayBIaSBKb25hcywgUm91bmQgdHdv\r\nIGlzIGF0dGFjaGVkLiBXZSBrZXB0IHRoZSBoYW5kLWRyYXduIHdvcmRtYXJrIGZyb20gdGhlIGZp\r\ncnN0IHJvdW5kIGFuZCByZWJ1aWx0IGV2ZXJ5dGhpbmcgYXJvdW5kIGl0OiBhIHdhcm1lciBwYWxl\r\ndHRlLCBhIHRpZ2h0ZXIgZ3JpZCBmb3IgdGhlIGJhZ3MsIGFuZCBhIHNpbXBsZXIgbWFyayBmb3Ig\r\ndGhlIGN1cCBzbGVldmVzLiBQYWdlcyA0IHRvIDcgc2hvdyB0aGUgYmFncyBpbiBhbGwgZml2ZSBy\r\nb2FzdHMuIEkgd291bGQgbG9vayBhdCB0aG9zZSBmaXJzdC4gTWF5YQ==\r\n--alt_bef744770727830a3535c698204b7abb\r\nContent-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\nPHA+TWF5YSwgdGhpcyBpcyBhIGJpZyBzdGVwIHVwLjwvcD48cD5UaGUgY2xheSBjb2xvdXIgaXMg\r\nZXhhY3RseSB0aGUgd2FybXRoIHdlIHdlcmUgbWlzc2luZy4gTXkgb25seSB3b3JyeSBpcyB0aGUg\r\nbW9zcyBncmVlbiBvbiB0aGUgZGVjYWYgYmFnLCB3aGljaCByZWFkcyBhIGxpdHRsZSBjb2xkIG5l\r\neHQgdG8gdGhlIG90aGVycyBvbiB0aGUgc2hlbGYuPC9wPjxwPkkgYW0gc2hvd2luZyBpdCB0byB0\r\naGUgc2hvcCBtYW5hZ2VycyB0b21vcnJvdyBtb3JuaW5nIGFuZCB3aWxsIGNvbWUgYmFjayB3aXRo\r\nIHRoZWlyIG5vdGVzLjwvcD48cD5Kb25hczwvcD48c3R5bGU+cC5Nc29Ob3JtYWx7bWFyZ2luOjBj\r\nbTtmb250LXNpemU6MTFwdDtmb250LWZhbWlseTpDYWxpYnJpLHNhbnMtc2VyaWZ9PC9zdHlsZT48\r\nZGl2PjxkaXYgc3R5bGU9ImJvcmRlcjpub25lO2JvcmRlci10b3A6c29saWQgI0UxRTFFMSAxLjBw\r\ndDtwYWRkaW5nOjMuMHB0IDBjbSAwY20gMGNtIj48cCBjbGFzcz0iTXNvTm9ybWFsIj48Yj5Gcm9t\r\nOjwvYj4gTWF5YSBMaW5kcXZpc3QgJmx0O21heWFAZmVybmhpbGwuZXhhbXBsZSZndDs8YnI+PGI+\r\nU2VudDo8L2I+IE1vbmRheSwgMDk6MTQ8YnI+PGI+VG86PC9iPiBKb25hcyBBYWx0byAmbHQ7am9u\r\nYXNAaGFyYm9yY29mZmVlLmV4YW1wbGUmZ3Q7PGJyPjxiPlN1YmplY3Q6PC9iPiBSZWJyYW5kOiBy\r\nb3VuZCB0d28gZmVlZGJhY2s8L3A+PC9kaXY+PC9kaXY+PHAgY2xhc3M9Ik1zb05vcm1hbCI+Jm5i\r\nc3A7PC9wPjxwPkhpIEpvbmFzLDwvcD48cD5Sb3VuZCB0d28gaXMgYXR0YWNoZWQuIFdlIGtlcHQg\r\ndGhlIGhhbmQtZHJhd24gd29yZG1hcmsgZnJvbSB0aGUgZmlyc3Qgcm91bmQgYW5kIHJlYnVpbHQg\r\nZXZlcnl0aGluZyBhcm91bmQgaXQ6IGEgd2FybWVyIHBhbGV0dGUsIGEgdGlnaHRlciBncmlkIGZv\r\nciB0aGUgYmFncywgYW5kIGEgc2ltcGxlciBtYXJrIGZvciB0aGUgY3VwIHNsZWV2ZXMuPC9wPjxw\r\nPlBhZ2VzIDQgdG8gNyBzaG93IHRoZSBiYWdzIGluIGFsbCBmaXZlIHJvYXN0cy4gSSB3b3VsZCBs\r\nb29rIGF0IHRob3NlIGZpcnN0LjwvcD48cD5NYXlhPC9wPg==\r\n--alt_bef744770727830a3535c698204b7abb--\r\n"
+      },
+      {
+        "filings": [
+          {
+            "path": "Sent"
+          }
+        ],
+        "flags": [
+          "\\Seen"
+        ],
+        "minutesAgo": 1560,
+        "message": "Date: {date}\r\nFrom: \"Maya Lindqvist\" <maya@fernhill.example>\r\nTo: \"Jonas Aalto\" <jonas@harborcoffee.example>\r\nSubject: Re: Rebrand: round two feedback\r\nMessage-ID: <demo-1-3@fernhill.example>\r\nIn-Reply-To: <demo-1-2@harborcoffee.example>\r\nReferences: <demo-1-1@fernhill.example>\r\n <demo-1-2@harborcoffee.example>\r\nMIME-Version: 1.0\r\nContent-Type: multipart/alternative;\r\n boundary=\"alt_658f72c5b0a02683f4274bf36477c074\"\r\n\r\n--alt_658f72c5b0a02683f4274bf36477c074\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\nR29vZCBjYXRjaCBvbiB0aGUgZGVjYWYuIEkgd2lsbCB0cnkgaXQgdHdvIHN0ZXBzIHdhcm1lciBh\r\nbmQgc2VuZCBib3RoIHNpZGUgYnkgc2lkZS4gVGVsbCBtZSB3aGF0IHRoZSBzaG9wIG1hbmFnZXJz\r\nIHNheSBhYm91dCB0aGUgbWVudSBib2FyZHMgaW4gcGFydGljdWxhci4gVGhleSBhcmUgdGhlIHBl\r\nb3BsZSB3aG8gaGF2ZSB0byByZWFkIHRoZW0gZnJvbSBiZWhpbmQgdGhlIGNvdW50ZXIuIE9uIFR1\r\nZXNkYXkgYXQgMTA6MTcsIEpvbmFzIEFhbHRvIDxqb25hc0BoYXJib3Jjb2ZmZWUuZXhhbXBsZT4g\r\nd3JvdGU6IE1heWEsIHRoaXMgaXMgYSBiaWcgc3RlcCB1cC4gVGhlIGNsYXkgY29sb3VyIGlzIGV4\r\nYWN0bHkgdGhlIHdhcm10aCB3ZSB3ZXJlIG1pc3NpbmcuIE15IG9ubHkgd29ycnkgaXMgdGhlIG1v\r\nc3MgZ3JlZW4gb24gdGhlIGRlY2FmIGJhZywgd2hpY2ggcmVhZHMgYSBsaXR0bGUgY29sZCBuZXh0\r\nIHRvIHRoZSBvdGhlcnMgb24gdGhlIHNoZWxmLiBJIGFtIHNob3dpbmcgaXQgdG8gdGhlIHNob3Ag\r\nbWFuYWdlcnMgdG9tb3Jyb3cgbW9ybmluZyBhbmQgd2lsbCBjb21lIGJhY2sgd2l0aCB0aGVpciBu\r\nb3Rlcy4gSm9uYXMgRnJvbTogTWF5YSBMaW5kcXZpc3QgPG1heWFAZmVybmhpbGwuZXhhbXBsZT4g\r\nU2VudDogTW9uZGF5LCAwOToxNCBUbzogSm9uYXMgQWFsdG8gPGpvbmFzQGhhcmJvcmNvZmZlZS5l\r\neGFtcGxlPiBTdWJqZWN0OiBSZWJyYW5kOiByb3VuZCB0d28gZmVlZGJhY2sgSGkgSm9uYXMsIFJv\r\ndW5kIHR3byBpcyBhdHRhY2hlZC4gV2Uga2VwdCB0aGUgaGFuZC1kcmF3biB3b3JkbWFyayBmcm9t\r\nIHRoZSBmaXJzdCByb3VuZCBhbmQgcmVidWlsdCBldmVyeXRoaW5nIGFyb3VuZCBpdDogYSB3YXJt\r\nZXIgcGFsZXR0ZSwgYSB0aWdodGVyIGdyaWQgZm9yIHRoZSBiYWdzLCBhbmQgYSBzaW1wbGVyIG1h\r\ncmsgZm9yIHRoZSBjdXAgc2xlZXZlcy4gUGFnZXMgNCB0byA3IHNob3cgdGhlIGJhZ3MgaW4gYWxs\r\nIGZpdmUgcm9hc3RzLiBJIHdvdWxkIGxvb2sgYXQgdGhvc2UgZmlyc3QuIE1heWE=\r\n--alt_658f72c5b0a02683f4274bf36477c074\r\nContent-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\nPHA+R29vZCBjYXRjaCBvbiB0aGUgZGVjYWYuIEkgd2lsbCB0cnkgaXQgdHdvIHN0ZXBzIHdhcm1l\r\nciBhbmQgc2VuZCBib3RoIHNpZGUgYnkgc2lkZS48L3A+PHA+VGVsbCBtZSB3aGF0IHRoZSBzaG9w\r\nIG1hbmFnZXJzIHNheSBhYm91dCB0aGUgbWVudSBib2FyZHMgaW4gcGFydGljdWxhci4gVGhleSBh\r\ncmUgdGhlIHBlb3BsZSB3aG8gaGF2ZSB0byByZWFkIHRoZW0gZnJvbSBiZWhpbmQgdGhlIGNvdW50\r\nZXIuPC9wPjxkaXY+PGJyPjxkaXY+T24gVHVlc2RheSBhdCAxMDoxNywgSm9uYXMgQWFsdG8gJmx0\r\nO2pvbmFzQGhhcmJvcmNvZmZlZS5leGFtcGxlJmd0OyB3cm90ZTo8L2Rpdj48YnIgY2xhc3M9IkFw\r\ncGxlLWludGVyY2hhbmdlLW5ld2xpbmUiPjxibG9ja3F1b3RlIHR5cGU9ImNpdGUiPjxkaXY+PHA+\r\nTWF5YSwgdGhpcyBpcyBhIGJpZyBzdGVwIHVwLjwvcD48cD5UaGUgY2xheSBjb2xvdXIgaXMgZXhh\r\nY3RseSB0aGUgd2FybXRoIHdlIHdlcmUgbWlzc2luZy4gTXkgb25seSB3b3JyeSBpcyB0aGUgbW9z\r\ncyBncmVlbiBvbiB0aGUgZGVjYWYgYmFnLCB3aGljaCByZWFkcyBhIGxpdHRsZSBjb2xkIG5leHQg\r\ndG8gdGhlIG90aGVycyBvbiB0aGUgc2hlbGYuPC9wPjxwPkkgYW0gc2hvd2luZyBpdCB0byB0aGUg\r\nc2hvcCBtYW5hZ2VycyB0b21vcnJvdyBtb3JuaW5nIGFuZCB3aWxsIGNvbWUgYmFjayB3aXRoIHRo\r\nZWlyIG5vdGVzLjwvcD48cD5Kb25hczwvcD48c3R5bGU+cC5Nc29Ob3JtYWx7bWFyZ2luOjBjbTtm\r\nb250LXNpemU6MTFwdDtmb250LWZhbWlseTpDYWxpYnJpLHNhbnMtc2VyaWZ9PC9zdHlsZT48ZGl2\r\nPjxkaXYgc3R5bGU9ImJvcmRlcjpub25lO2JvcmRlci10b3A6c29saWQgI0UxRTFFMSAxLjBwdDtw\r\nYWRkaW5nOjMuMHB0IDBjbSAwY20gMGNtIj48cCBjbGFzcz0iTXNvTm9ybWFsIj48Yj5Gcm9tOjwv\r\nYj4gTWF5YSBMaW5kcXZpc3QgJmx0O21heWFAZmVybmhpbGwuZXhhbXBsZSZndDs8YnI+PGI+U2Vu\r\ndDo8L2I+IE1vbmRheSwgMDk6MTQ8YnI+PGI+VG86PC9iPiBKb25hcyBBYWx0byAmbHQ7am9uYXNA\r\naGFyYm9yY29mZmVlLmV4YW1wbGUmZ3Q7PGJyPjxiPlN1YmplY3Q6PC9iPiBSZWJyYW5kOiByb3Vu\r\nZCB0d28gZmVlZGJhY2s8L3A+PC9kaXY+PC9kaXY+PHAgY2xhc3M9Ik1zb05vcm1hbCI+Jm5ic3A7\r\nPC9wPjxwPkhpIEpvbmFzLDwvcD48cD5Sb3VuZCB0d28gaXMgYXR0YWNoZWQuIFdlIGtlcHQgdGhl\r\nIGhhbmQtZHJhd24gd29yZG1hcmsgZnJvbSB0aGUgZmlyc3Qgcm91bmQgYW5kIHJlYnVpbHQgZXZl\r\ncnl0aGluZyBhcm91bmQgaXQ6IGEgd2FybWVyIHBhbGV0dGUsIGEgdGlnaHRlciBncmlkIGZvciB0\r\naGUgYmFncywgYW5kIGEgc2ltcGxlciBtYXJrIGZvciB0aGUgY3VwIHNsZWV2ZXMuPC9wPjxwPlBh\r\nZ2VzIDQgdG8gNyBzaG93IHRoZSBiYWdzIGluIGFsbCBmaXZlIHJvYXN0cy4gSSB3b3VsZCBsb29r\r\nIGF0IHRob3NlIGZpcnN0LjwvcD48cD5NYXlhPC9wPjwvZGl2PjwvYmxvY2txdW90ZT48L2Rpdj4=\r\n--alt_658f72c5b0a02683f4274bf36477c074--\r\n"
+      },
+      {
+        "filings": [
+          {
+            "path": "INBOX"
+          }
+        ],
+        "flags": [
+          "\\Seen"
+        ],
+        "minutesAgo": 1560,
+        "message": "Date: {date}\r\nFrom: \"Marek Novak\" <marek@haldenprint.example>\r\nTo: \"Maya Lindqvist\" <maya@fernhill.example>\r\nSubject: Quick question about the logo files\r\nMessage-ID: <demo-8-1@haldenprint.example>\r\nMIME-Version: 1.0\r\nContent-Type: multipart/alternative;\r\n boundary=\"alt_19c13f32313b56a67f7d0854e19939ac\"\r\n\r\n--alt_19c13f32313b56a67f7d0854e19939ac\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\nSGVsbG8gTWF5YSwgV2UgYXJlIHNldHRpbmcgdXAgdGhlIEhhcmJvciBDb2ZmZWUgYmFncy4gVGhl\r\nIGZpbGUgd2UgaGF2ZSBpcyBSR0IsIGFuZCB0aGUgY2xheSBjb2xvdXIgc2hpZnRzIGEgbG90IHdo\r\nZW4gd2UgY29udmVydCBpdC4gRG8geW91IGhhdmUgc3BvdCBjb2xvdXIgcmVmZXJlbmNlcyBmb3Ig\r\ndGhlIHBhbGV0dGU/IE1hcmVrLCBIYWxkZW4gUHJpbnQ=\r\n--alt_19c13f32313b56a67f7d0854e19939ac\r\nContent-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\nPHA+SGVsbG8gTWF5YSw8L3A+PHA+V2UgYXJlIHNldHRpbmcgdXAgdGhlIEhhcmJvciBDb2ZmZWUg\r\nYmFncy4gVGhlIGZpbGUgd2UgaGF2ZSBpcyBSR0IsIGFuZCB0aGUgY2xheSBjb2xvdXIgc2hpZnRz\r\nIGEgbG90IHdoZW4gd2UgY29udmVydCBpdC4gRG8geW91IGhhdmUgc3BvdCBjb2xvdXIgcmVmZXJl\r\nbmNlcyBmb3IgdGhlIHBhbGV0dGU/PC9wPjxwPk1hcmVrLCBIYWxkZW4gUHJpbnQ8L3A+\r\n--alt_19c13f32313b56a67f7d0854e19939ac--\r\n"
+      },
+      {
+        "filings": [
+          {
+            "path": "Sent"
+          }
+        ],
+        "flags": [
+          "\\Seen"
+        ],
+        "minutesAgo": 1440,
+        "message": "Date: {date}\r\nFrom: \"Maya Lindqvist\" <maya@fernhill.example>\r\nTo: \"Marek Novak\" <marek@haldenprint.example>\r\nSubject: Re: Quick question about the logo files\r\nMessage-ID: <demo-8-2@fernhill.example>\r\nIn-Reply-To: <demo-8-1@haldenprint.example>\r\nReferences: <demo-8-1@haldenprint.example>\r\nMIME-Version: 1.0\r\nContent-Type: multipart/alternative;\r\n boundary=\"alt_aa045ac70987bad1bcbc42a60de817ec\"\r\n\r\n--alt_aa045ac70987bad1bcbc42a60de817ec\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\nSGkgTWFyZWssIHllcy4gSSB3aWxsIHNlbmQgdGhlIHNwb3QgcmVmZXJlbmNlcyB3aXRoIHRoZSBm\r\naW5hbCBmaWxlcyBvbmNlIHRoZSBjbGllbnQgc2lnbnMgb2ZmLCB3aGljaCBzaG91bGQgYmUgdGhp\r\ncyB3ZWVrLiBQbGVhc2UgZG8gbm90IGNvbnZlcnQgdGhlIGN1cnJlbnQgZmlsZSwgaXQgaXMgb25s\r\neSBhIHByb29mLg==\r\n--alt_aa045ac70987bad1bcbc42a60de817ec\r\nContent-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\nPHA+SGkgTWFyZWssIHllcy4gSSB3aWxsIHNlbmQgdGhlIHNwb3QgcmVmZXJlbmNlcyB3aXRoIHRo\r\nZSBmaW5hbCBmaWxlcyBvbmNlIHRoZSBjbGllbnQgc2lnbnMgb2ZmLCB3aGljaCBzaG91bGQgYmUg\r\ndGhpcyB3ZWVrLiBQbGVhc2UgZG8gbm90IGNvbnZlcnQgdGhlIGN1cnJlbnQgZmlsZSwgaXQgaXMg\r\nb25seSBhIHByb29mLjwvcD4=\r\n--alt_aa045ac70987bad1bcbc42a60de817ec--\r\n"
+      },
+      {
+        "filings": [
+          {
+            "path": "INBOX"
+          }
+        ],
+        "flags": [
+          "\\Seen"
+        ],
+        "minutesAgo": 1320,
+        "message": "Date: {date}\r\nFrom: \"Marek Novak\" <marek@haldenprint.example>\r\nTo: \"Maya Lindqvist\" <maya@fernhill.example>\r\nSubject: Re: Quick question about the logo files\r\nMessage-ID: <demo-8-3@haldenprint.example>\r\nIn-Reply-To: <demo-8-2@fernhill.example>\r\nReferences: <demo-8-1@haldenprint.example>\r\n <demo-8-2@fernhill.example>\r\nMIME-Version: 1.0\r\nContent-Type: multipart/alternative;\r\n boundary=\"alt_24271dabeeb0b524fd9e609560ab920c\"\r\n\r\n--alt_24271dabeeb0b524fd9e609560ab920c\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\nUGVyZmVjdCwgd2Ugd2lsbCB3YWl0IGZvciB0aGUgZmluYWwgZmlsZXMuIFRoYW5rIHlvdS4=\r\n--alt_24271dabeeb0b524fd9e609560ab920c\r\nContent-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\nPHA+UGVyZmVjdCwgd2Ugd2lsbCB3YWl0IGZvciB0aGUgZmluYWwgZmlsZXMuIFRoYW5rIHlvdS48\r\nL3A+\r\n--alt_24271dabeeb0b524fd9e609560ab920c--\r\n"
+      },
+      {
+        "filings": [
+          {
+            "path": "Junk"
+          }
+        ],
+        "flags": [],
+        "minutesAgo": 540,
+        "message": "Date: {date}\r\nFrom: \"Global Design Awards\" <prizes@brightlotto.example>\r\nTo: \"Maya Lindqvist\" <maya@fernhill.example>\r\nSubject: You have been selected for a design award\r\nMessage-ID: <demo-19-1@brightlotto.example>\r\nMIME-Version: 1.0\r\nContent-Type: multipart/alternative;\r\n boundary=\"alt_4928ebc812becdbbe16de204066c9160\"\r\n\r\n--alt_4928ebc812becdbbe16de204066c9160\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\nQ09OR1JBVFVMQVRJT05TISEhIFlvdXIgc3R1ZGlvIGhhcyBiZWVuIHNlbGVjdGVkIGFzIGEgV0lO\r\nTkVSIG9mIHRoZSBHbG9iYWwgRGVzaWduIEF3YXJkcy4gVG8gY2xhaW0geW91ciB0cm9waHkgYW5k\r\nIGNlcnRpZmljYXRlLCBjb25maXJtIHlvdXIgZGV0YWlscyBhbmQgcGF5IHRoZSBoYW5kbGluZyBm\r\nZWUgd2l0aGluIDI0IGhvdXJzLg==\r\n--alt_4928ebc812becdbbe16de204066c9160\r\nContent-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\nPHA+Q09OR1JBVFVMQVRJT05TISEhPC9wPjxwPllvdXIgc3R1ZGlvIGhhcyBiZWVuIHNlbGVjdGVk\r\nIGFzIGEgV0lOTkVSIG9mIHRoZSBHbG9iYWwgRGVzaWduIEF3YXJkcy4gVG8gY2xhaW0geW91ciB0\r\ncm9waHkgYW5kIGNlcnRpZmljYXRlLCBjb25maXJtIHlvdXIgZGV0YWlscyBhbmQgcGF5IHRoZSBo\r\nYW5kbGluZyBmZWUgd2l0aGluIDI0IGhvdXJzLjwvcD4=\r\n--alt_4928ebc812becdbbe16de204066c9160--\r\n"
+      },
+      {
+        "filings": [
+          {
+            "path": "INBOX"
+          }
+        ],
+        "flags": [
+          "\\Seen"
+        ],
+        "minutesAgo": 420,
+        "message": "Date: {date}\r\nFrom: \"Codeberth\" <notifications@codeberth.example>\r\nTo: \"Maya Lindqvist\" <maya@fernhill.example>\r\nSubject: [fernhill/site] Fix hero image crop on small screens (#212)\r\nMessage-ID: <demo-7-1@codeberth.example>\r\nMIME-Version: 1.0\r\nContent-Type: multipart/alternative;\r\n boundary=\"alt_5c3aeee6dcf4f30056902c5a8f60c7ed\"\r\n\r\n--alt_5c3aeee6dcf4f30056902c5a8f60c7ed\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\nbm9vci1oYWRkYWQgb3BlbmVkIGEgcHVsbCByZXF1ZXN0IGluIGZlcm5oaWxsL3NpdGUuIFRoZSBo\r\nZXJvIGltYWdlIHdhcyBjcm9wcGVkIHRvIGl0cyBjZW50cmUgYmVsb3cgNDgwIHBpeGVscywgd2hp\r\nY2ggY3V0IHRoZSBwcm9kdWN0IG91dCBvZiB0aHJlZSBjYXNlIHN0dWRpZXMuIFRoaXMgc2V0cyBh\r\nIGZvY2FsIHBvaW50IGZvciBlYWNoIGltYWdlIGFuZCBhZGRzIG9uZSBmb3IgdGhlIHR3byB0aGF0\r\nIG5lZWRlZCBpdC4gMyBmaWxlcyBjaGFuZ2VkLCA0MSBhZGRpdGlvbnMsIDEyIGRlbGV0aW9ucyBZ\r\nb3UgYXJlIHJlY2VpdmluZyB0aGlzIGJlY2F1c2UgeW91ciByZXZpZXcgd2FzIHJlcXVlc3RlZC4=\r\n--alt_5c3aeee6dcf4f30056902c5a8f60c7ed\r\nContent-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\nPHA+PGI+bm9vci1oYWRkYWQ8L2I+IG9wZW5lZCBhIHB1bGwgcmVxdWVzdCBpbiA8Yj5mZXJuaGls\r\nbC9zaXRlPC9iPi48L3A+PHA+VGhlIGhlcm8gaW1hZ2Ugd2FzIGNyb3BwZWQgdG8gaXRzIGNlbnRy\r\nZSBiZWxvdyA0ODAgcGl4ZWxzLCB3aGljaCBjdXQgdGhlIHByb2R1Y3Qgb3V0IG9mIHRocmVlIGNh\r\nc2Ugc3R1ZGllcy4gVGhpcyBzZXRzIGEgZm9jYWwgcG9pbnQgZm9yIGVhY2ggaW1hZ2UgYW5kIGFk\r\nZHMgb25lIGZvciB0aGUgdHdvIHRoYXQgbmVlZGVkIGl0LjwvcD48cD48Y29kZT4zIGZpbGVzIGNo\r\nYW5nZWQsIDQxIGFkZGl0aW9ucywgMTIgZGVsZXRpb25zPC9jb2RlPjwvcD48cD5Zb3UgYXJlIHJl\r\nY2VpdmluZyB0aGlzIGJlY2F1c2UgeW91ciByZXZpZXcgd2FzIHJlcXVlc3RlZC48L3A+\r\n--alt_5c3aeee6dcf4f30056902c5a8f60c7ed--\r\n"
+      },
+      {
+        "filings": [
+          {
+            "path": "INBOX"
+          }
+        ],
+        "flags": [],
+        "minutesAgo": 300,
+        "message": "Date: {date}\r\nFrom: \"Type Notes\" <letters@quillandstem.example>\r\nTo: \"Maya Lindqvist\" <maya@fernhill.example>\r\nSubject: Type Notes, issue 48: the quiet return of the serif\r\nMessage-ID: <demo-6-1@quillandstem.example>\r\nMIME-Version: 1.0\r\nContent-Type: multipart/alternative;\r\n boundary=\"alt_1917e180e7b28af7d7ac3b81d9dc2974\"\r\n\r\n--alt_1917e180e7b28af7d7ac3b81d9dc2974\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\nVHlwZSBOb3RlcyDCtyBJc3N1ZSA0OCBUaGUgcXVpZXQgcmV0dXJuIG9mIHRoZSBzZXJpZiBGb3Ig\r\ndGVuIHllYXJzIGV2ZXJ5IG5ldyBicmFuZCBsb29rZWQgZm9yIHRoZSBzYW1lIGNsZWFuLCByb3Vu\r\nZCBzYW5zLiBUaGlzIHNlYXNvbiB0aGUgYnJhbmRzIHdlIGFkbWlyZSBhcmUgZG9pbmcgc29tZXRo\r\naW5nIGVsc2U6IGEgc3R1cmR5IHNlcmlmIGZvciB0aGUgbmFtZSwgc2V0IGxhcmdlIGFuZCBsZWZ0\r\nIGFsb25lLiBJdCBpcyBub3Qgbm9zdGFsZ2lhLiBBIHNlcmlmIGhvbGRzIGl0cyBzaGFwZSBhdCBz\r\nbWFsbCBzaXplcyBvbiBhIHBob25lLCBhbmQgaXQgZ2l2ZXMgYSB5b3VuZyBjb21wYW55IHRoZSBv\r\nbmUgdGhpbmcgaXQgY2FuIG5vdCBidXksIHdoaWNoIGlzIHRoZSBsb29rIG9mIGhhdmluZyBiZWVu\r\nIGFyb3VuZC4gVGhyZWUgdGhpbmdzIHdvcnRoIHlvdXIgdGltZSBBIGZvdW5kcnkgdGhhdCBwdWJs\r\naXNoZXMgaXRzIGtlcm5pbmcgdGFibGVzLCBhbmQgd2h5IHRoYXQgaXMgZ2VuZXJvdXMuIEhvdyBv\r\nbmUgYmFrZXJ5IGRyZXcgaXRzIG93biBudW1lcmFscyBmb3IgdGhlIHByaWNlIHRhZ3MuIEEgc2hv\r\ncnQgZXNzYXkgb24gd2h5IGhlYWRsaW5lcyBnb3Qgc2hvcnRlci4gWW91IGFyZSByZWNlaXZpbmcg\r\nVHlwZSBOb3RlcyBiZWNhdXNlIHlvdSBzdWJzY3JpYmVkIGF0IHF1aWxsYW5kc3RlbS5leGFtcGxl\r\nLg==\r\n--alt_1917e180e7b28af7d7ac3b81d9dc2974\r\nContent-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\nPGRpdiBzdHlsZT0iYmFja2dyb3VuZDojZjNmMGU5O3BhZGRpbmc6MjhweCAxNnB4O2ZvbnQtZmFt\r\naWx5OkhlbHZldGljYSxBcmlhbCxzYW5zLXNlcmlmO2ZvbnQtc2l6ZToxNXB4O2xpbmUtaGVpZ2h0\r\nOjEuNTU7Y29sb3I6IzFmMjkzMyI+PGRpdiBzdHlsZT0ibWF4LXdpZHRoOjU0MHB4O21hcmdpbjow\r\nIGF1dG87YmFja2dyb3VuZDojZmZmZmZmO2JvcmRlci1yYWRpdXM6MTBweDtvdmVyZmxvdzpoaWRk\r\nZW4iPjxkaXYgc3R5bGU9ImhlaWdodDo2cHg7YmFja2dyb3VuZDojOGE1YTJiIj48L2Rpdj48ZGl2\r\nIHN0eWxlPSJwYWRkaW5nOjI4cHggMzJweCI+PHAgc3R5bGU9Im1hcmdpbjowIDAgOHB4O2ZvbnQt\r\nc2l6ZToxMXB4O2xldHRlci1zcGFjaW5nOi4xNGVtO3RleHQtdHJhbnNmb3JtOnVwcGVyY2FzZTtj\r\nb2xvcjojOGE1YTJiIj5UeXBlIE5vdGVzIMK3IElzc3VlIDQ4PC9wPjxoMSBzdHlsZT0iZm9udC1z\r\naXplOjIycHg7bGluZS1oZWlnaHQ6MS4yNTttYXJnaW46MCAwIDE0cHg7Y29sb3I6IzExMTgyNyI+\r\nVGhlIHF1aWV0IHJldHVybiBvZiB0aGUgc2VyaWY8L2gxPjxwPkZvciB0ZW4geWVhcnMgZXZlcnkg\r\nbmV3IGJyYW5kIGxvb2tlZCBmb3IgdGhlIHNhbWUgY2xlYW4sIHJvdW5kIHNhbnMuIFRoaXMgc2Vh\r\nc29uIHRoZSBicmFuZHMgd2UgYWRtaXJlIGFyZSBkb2luZyBzb21ldGhpbmcgZWxzZTogYSBzdHVy\r\nZHkgc2VyaWYgZm9yIHRoZSBuYW1lLCBzZXQgbGFyZ2UgYW5kIGxlZnQgYWxvbmUuPC9wPjxwPkl0\r\nIGlzIG5vdCBub3N0YWxnaWEuIEEgc2VyaWYgaG9sZHMgaXRzIHNoYXBlIGF0IHNtYWxsIHNpemVz\r\nIG9uIGEgcGhvbmUsIGFuZCBpdCBnaXZlcyBhIHlvdW5nIGNvbXBhbnkgdGhlIG9uZSB0aGluZyBp\r\ndCBjYW4gbm90IGJ1eSwgd2hpY2ggaXMgdGhlIGxvb2sgb2YgaGF2aW5nIGJlZW4gYXJvdW5kLjwv\r\ncD48aDIgc3R5bGU9ImZvbnQtc2l6ZToxNnB4O21hcmdpbjoyMnB4IDAgOHB4O2NvbG9yOiMxMTE4\r\nMjciPlRocmVlIHRoaW5ncyB3b3J0aCB5b3VyIHRpbWU8L2gyPjx1bCBzdHlsZT0icGFkZGluZy1s\r\nZWZ0OjIwcHg7bWFyZ2luOjAiPjxsaT5BIGZvdW5kcnkgdGhhdCBwdWJsaXNoZXMgaXRzIGtlcm5p\r\nbmcgdGFibGVzLCBhbmQgd2h5IHRoYXQgaXMgZ2VuZXJvdXMuPC9saT48bGk+SG93IG9uZSBiYWtl\r\ncnkgZHJldyBpdHMgb3duIG51bWVyYWxzIGZvciB0aGUgcHJpY2UgdGFncy48L2xpPjxsaT5BIHNo\r\nb3J0IGVzc2F5IG9uIHdoeSBoZWFkbGluZXMgZ290IHNob3J0ZXIuPC9saT48L3VsPjxwIHN0eWxl\r\nPSJtYXJnaW46MjJweCAwIDA7Zm9udC1zaXplOjEycHg7Y29sb3I6IzZiNzI4MCI+WW91IGFyZSBy\r\nZWNlaXZpbmcgVHlwZSBOb3RlcyBiZWNhdXNlIHlvdSBzdWJzY3JpYmVkIGF0IHF1aWxsYW5kc3Rl\r\nbS5leGFtcGxlLjwvcD48L2Rpdj48L2Rpdj48L2Rpdj4=\r\n--alt_1917e180e7b28af7d7ac3b81d9dc2974--\r\n"
+      },
+      {
+        "filings": [
+          {
+            "path": "INBOX"
+          }
+        ],
+        "flags": [
+          "\\Seen"
+        ],
+        "minutesAgo": 240,
+        "message": "Date: {date}\r\nFrom: \"Sofia Brandt\" <sofia@fernhill.example>\r\nTo: \"Fernhill Studio\" <studio@fernhill.example>\r\nSubject: Design review moved to Thursday 10:00\r\nMessage-ID: <demo-5-1@fernhill.example>\r\nMIME-Version: 1.0\r\nContent-Type: multipart/alternative;\r\n boundary=\"alt_2cde757ec855b8d356a49a09c1e6c3e1\"\r\n\r\n--alt_2cde757ec855b8d356a49a09c1e6c3e1\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\nSGkgYWxsLCBUaGUgY2xpZW50IGNhbiBub3QgbWFrZSBXZWRuZXNkYXksIHNvIHRoZSBkZXNpZ24g\r\ncmV2aWV3IG1vdmVzIHRvIFRodXJzZGF5IGF0IDEwOjAwIGluIHRoZSBiaWcgcm9vbS4gU2FtZSBh\r\nZ2VuZGEsIHNhbWUgcGVvcGxlLiBJIGhhdmUgdXBkYXRlZCB0aGUgY2FsZW5kYXIgaW52aXRhdGlv\r\nbi4gTGV0IG1lIGtub3cgdG9kYXkgaWYgVGh1cnNkYXkgZG9lcyBub3Qgd29yayBmb3IgeW91LiBT\r\nb2ZpYQ==\r\n--alt_2cde757ec855b8d356a49a09c1e6c3e1\r\nContent-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\nPHA+SGkgYWxsLDwvcD48cD5UaGUgY2xpZW50IGNhbiBub3QgbWFrZSBXZWRuZXNkYXksIHNvIHRo\r\nZSBkZXNpZ24gcmV2aWV3IG1vdmVzIHRvIDxiPlRodXJzZGF5IGF0IDEwOjAwPC9iPiBpbiB0aGUg\r\nYmlnIHJvb20uIFNhbWUgYWdlbmRhLCBzYW1lIHBlb3BsZS48L3A+PHA+SSBoYXZlIHVwZGF0ZWQg\r\ndGhlIGNhbGVuZGFyIGludml0YXRpb24uIExldCBtZSBrbm93IHRvZGF5IGlmIFRodXJzZGF5IGRv\r\nZXMgbm90IHdvcmsgZm9yIHlvdS48L3A+PHA+U29maWE8L3A+\r\n--alt_2cde757ec855b8d356a49a09c1e6c3e1--\r\n"
+      },
+      {
+        "filings": [
+          {
+            "path": "INBOX"
+          }
+        ],
+        "flags": [
+          "\\Seen"
+        ],
+        "minutesAgo": 200,
+        "message": "Date: {date}\r\nFrom: \"Theo Marchetti\" <theo@fernhill.example>\r\nTo: \"Fernhill Studio\" <studio@fernhill.example>\r\nSubject: Friday demo: who is presenting?\r\nMessage-ID: <demo-3-1@fernhill.example>\r\nMIME-Version: 1.0\r\nContent-Type: multipart/alternative;\r\n boundary=\"alt_9a6ce2579c3cc4a955ac3bfa9401ee55\"\r\n\r\n--alt_9a6ce2579c3cc4a955ac3bfa9401ee55\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\nTW9ybmluZyBhbGwsIFdlIGhhdmUgNDAgbWludXRlcyBvbiBGcmlkYXkgYW5kIHRocmVlIHByb2pl\r\nY3RzIHRoYXQgY291bGQgZmlsbCBpdC4gSSB3b3VsZCByYXRoZXIgc2hvdyB0d28gcHJvcGVybHkg\r\ndGhhbiB0aHJlZSBpbiBhIGh1cnJ5LiBXaG8gd2FudHMgYSBzbG90PyBUaGVv\r\n--alt_9a6ce2579c3cc4a955ac3bfa9401ee55\r\nContent-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\nPHA+TW9ybmluZyBhbGwsPC9wPjxwPldlIGhhdmUgNDAgbWludXRlcyBvbiBGcmlkYXkgYW5kIHRo\r\ncmVlIHByb2plY3RzIHRoYXQgY291bGQgZmlsbCBpdC4gSSB3b3VsZCByYXRoZXIgc2hvdyB0d28g\r\ncHJvcGVybHkgdGhhbiB0aHJlZSBpbiBhIGh1cnJ5LiBXaG8gd2FudHMgYSBzbG90PzwvcD48cD5U\r\naGVvPC9wPg==\r\n--alt_9a6ce2579c3cc4a955ac3bfa9401ee55--\r\n"
+      },
+      {
+        "filings": [
+          {
+            "path": "INBOX"
+          }
+        ],
+        "flags": [
+          "\\Seen"
+        ],
+        "minutesAgo": 170,
+        "message": "Date: {date}\r\nFrom: \"Ines Duarte\" <ines@fernhill.example>\r\nTo: \"Fernhill Studio\" <studio@fernhill.example>\r\nCc: \"Maya Lindqvist\" <maya@fernhill.example>\r\nSubject: Re: Friday demo: who is presenting?\r\nMessage-ID: <demo-3-2@fernhill.example>\r\nIn-Reply-To: <demo-3-1@fernhill.example>\r\nReferences: <demo-3-1@fernhill.example>\r\nMIME-Version: 1.0\r\nContent-Type: multipart/alternative;\r\n boundary=\"alt_d58ef02e5994b3decf779d8ded1b1ccc\"\r\n\r\n--alt_d58ef02e5994b3decf779d8ded1b1ccc\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\nSSBjYW4gc2hvdyB0aGUgVGlkZXdhdGVyIGlsbHVzdHJhdGlvbnMuIFRoZXkgYXJlIGZhciBlbm91\r\nZ2ggYWxvbmcgdGhhdCBmZWVkYmFjayB3b3VsZCBzdGlsbCBjaGFuZ2UgdGhlbS4=\r\n--alt_d58ef02e5994b3decf779d8ded1b1ccc\r\nContent-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\nPHA+SSBjYW4gc2hvdyB0aGUgVGlkZXdhdGVyIGlsbHVzdHJhdGlvbnMuIFRoZXkgYXJlIGZhciBl\r\nbm91Z2ggYWxvbmcgdGhhdCBmZWVkYmFjayB3b3VsZCBzdGlsbCBjaGFuZ2UgdGhlbS48L3A+\r\n--alt_d58ef02e5994b3decf779d8ded1b1ccc--\r\n"
+      },
+      {
+        "filings": [
+          {
+            "path": "Sent"
+          }
+        ],
+        "flags": [
+          "\\Seen"
+        ],
+        "minutesAgo": 160,
+        "message": "Date: {date}\r\nFrom: \"Maya Lindqvist\" <maya@fernhill.example>\r\nTo: \"Fernhill Studio\" <studio@fernhill.example>\r\nSubject: Re: Friday demo: who is presenting?\r\nMessage-ID: <demo-3-3@fernhill.example>\r\nIn-Reply-To: <demo-3-2@fernhill.example>\r\nReferences: <demo-3-1@fernhill.example>\r\n <demo-3-2@fernhill.example>\r\nMIME-Version: 1.0\r\nContent-Type: multipart/alternative;\r\n boundary=\"alt_dd591622757a1463b8a85a4678eca9d5\"\r\n\r\n--alt_dd591622757a1463b8a85a4678eca9d5\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\nUHV0IG1lIGRvd24gZm9yIEhhcmJvciBDb2ZmZWUuIFJvdW5kIHR3byB3ZW50IHRvIHRoZSBjbGll\r\nbnQgdGhpcyB3ZWVrLCBzbyBJIGNhbiBzaG93IHdoYXQgY2hhbmdlZCBhbmQgd2h5Lg==\r\n--alt_dd591622757a1463b8a85a4678eca9d5\r\nContent-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\nPHA+UHV0IG1lIGRvd24gZm9yIEhhcmJvciBDb2ZmZWUuIFJvdW5kIHR3byB3ZW50IHRvIHRoZSBj\r\nbGllbnQgdGhpcyB3ZWVrLCBzbyBJIGNhbiBzaG93IHdoYXQgY2hhbmdlZCBhbmQgd2h5LjwvcD4=\r\n--alt_dd591622757a1463b8a85a4678eca9d5--\r\n"
+      },
+      {
+        "filings": [
+          {
+            "path": "INBOX"
+          },
+          {
+            "path": "Clients"
+          }
+        ],
+        "flags": [
+          "\\Seen"
+        ],
+        "minutesAgo": 120,
+        "message": "Date: {date}\r\nFrom: \"Ines Duarte\" <ines@fernhill.example>\r\nTo: \"Maya Lindqvist\" <maya@fernhill.example>\r\nSubject: Moodboard for the Tidewater shoot\r\nMessage-ID: <demo-4-1@fernhill.example>\r\nMIME-Version: 1.0\r\nContent-Type: multipart/mixed;\r\n boundary=\"mix_c98cf6339cb656a86a5ce476ab961ab9\"\r\n\r\n--mix_c98cf6339cb656a86a5ce476ab961ab9\r\nContent-Type: multipart/alternative;\r\n boundary=\"alt_c98cf6339cb656a86a5ce476ab961ab9\"\r\n\r\n--alt_c98cf6339cb656a86a5ce476ab961ab9\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\nTWF5YSwgaGVyZSBpcyB0aGUgYm9hcmQgSSBtZW50aW9uZWQuIEkgcHVsbGVkIHRoZSBjb2xvdXJz\r\nIGZyb20gdGhlIGNvYXN0bGluZSBwaG90b3MgUHJpeWEgc2VudCwgdGhlbiBwdXNoZWQgdGhlbSBh\r\nIGxpdHRsZSB0b3dhcmRzIGR1c2suIFRoZSB0b3Agcm93IGlzIGZvciB0aGUgcHJvZHVjdCBzaG90\r\ncywgdGhlIGJvdHRvbSByb3cgZm9yIHRoZSBwZW9wbGUuIFRlbGwgbWUgaWYgdGhlIGNsYXkgaXMg\r\ndG9vIGNsb3NlIHRvIEhhcmJvciBDb2ZmZWUu\r\n--alt_c98cf6339cb656a86a5ce476ab961ab9\r\nContent-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\nPHA+TWF5YSwgaGVyZSBpcyB0aGUgYm9hcmQgSSBtZW50aW9uZWQuIEkgcHVsbGVkIHRoZSBjb2xv\r\ndXJzIGZyb20gdGhlIGNvYXN0bGluZSBwaG90b3MgUHJpeWEgc2VudCwgdGhlbiBwdXNoZWQgdGhl\r\nbSBhIGxpdHRsZSB0b3dhcmRzIGR1c2suPC9wPjxwPlRoZSB0b3Agcm93IGlzIGZvciB0aGUgcHJv\r\nZHVjdCBzaG90cywgdGhlIGJvdHRvbSByb3cgZm9yIHRoZSBwZW9wbGUuIFRlbGwgbWUgaWYgdGhl\r\nIGNsYXkgaXMgdG9vIGNsb3NlIHRvIEhhcmJvciBDb2ZmZWUuPC9wPg==\r\n--alt_c98cf6339cb656a86a5ce476ab961ab9--\r\n--mix_c98cf6339cb656a86a5ce476ab961ab9\r\nContent-Type: image/png;\r\n name=\"tidewater-moodboard.png\"\r\nContent-Transfer-Encoding: base64\r\nContent-Disposition: attachment;\r\n filename=\"tidewater-moodboard.png\"\r\n\r\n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\r\nAAAASUVORK5CYII=\r\n--mix_c98cf6339cb656a86a5ce476ab961ab9--\r\n"
+      },
+      {
+        "filings": [
+          {
+            "path": "INBOX"
+          }
+        ],
+        "flags": [],
+        "minutesAgo": 52,
+        "message": "Date: {date}\r\nFrom: \"Theo Marchetti\" <theo@fernhill.example>\r\nTo: \"Fernhill Studio\" <studio@fernhill.example>\r\nSubject: Re: Friday demo: who is presenting?\r\nMessage-ID: <demo-3-4@fernhill.example>\r\nIn-Reply-To: <demo-3-3@fernhill.example>\r\nReferences: <demo-3-1@fernhill.example>\r\n <demo-3-2@fernhill.example>\r\n <demo-3-3@fernhill.example>\r\nMIME-Version: 1.0\r\nContent-Type: multipart/alternative;\r\n boundary=\"alt_dabe9150104bd8e93bda1e7883fd6554\"\r\n\r\n--alt_dabe9150104bd8e93bda1e7883fd6554\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\nU2V0dGxlZDogSW5lcyBmaXJzdCwgdGhlbiBNYXlhLCB0d2VudHkgbWludXRlcyBlYWNoLiBTb2Zp\r\nYSBoYXMgdGhlIHJvb20gYm9va2VkIGZyb20gMTU6MDAuIFBsZWFzZSBrZWVwIHNsaWRlcyB0byBh\r\nIG1pbmltdW0gYW5kIHNob3cgdGhlIHJlYWwgd29yay4=\r\n--alt_dabe9150104bd8e93bda1e7883fd6554\r\nContent-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\nPHA+U2V0dGxlZDogSW5lcyBmaXJzdCwgdGhlbiBNYXlhLCB0d2VudHkgbWludXRlcyBlYWNoLiBT\r\nb2ZpYSBoYXMgdGhlIHJvb20gYm9va2VkIGZyb20gMTU6MDAuPC9wPjxwPlBsZWFzZSBrZWVwIHNs\r\naWRlcyB0byBhIG1pbmltdW0gYW5kIHNob3cgdGhlIHJlYWwgd29yay48L3A+\r\n--alt_dabe9150104bd8e93bda1e7883fd6554--\r\n"
+      },
+      {
+        "filings": [
+          {
+            "path": "INBOX"
+          },
+          {
+            "path": "Clients"
+          }
+        ],
+        "flags": [],
+        "minutesAgo": 25,
+        "message": "Date: {date}\r\nFrom: \"Priya Raman\" <priya@tidewater.example>\r\nTo: \"Maya Lindqvist\" <maya@fernhill.example>\r\nSubject: Contract for the spring campaign\r\nMessage-ID: <demo-2-1@tidewater.example>\r\nMIME-Version: 1.0\r\nContent-Type: multipart/mixed;\r\n boundary=\"mix_167af3070e6fae6272133d1b7eed99e2\"\r\n\r\n--mix_167af3070e6fae6272133d1b7eed99e2\r\nContent-Type: multipart/alternative;\r\n boundary=\"alt_167af3070e6fae6272133d1b7eed99e2\"\r\n\r\n--alt_167af3070e6fae6272133d1b7eed99e2\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\nSGkgTWF5YSwgTGVnYWwgaGFzIGFwcHJvdmVkIHRoZSBzdGF0ZW1lbnQgb2Ygd29yaywgc28gdGhl\r\nIHNpZ25lZCBjb3B5IGlzIGF0dGFjaGVkLiBUaGUgb25seSBjaGFuZ2UgZnJvbSB5b3VyIGRyYWZ0\r\nIGlzIHRoZSBwYXltZW50IHNjaGVkdWxlOiB0aHJlZSBpbnN0YWxtZW50cywgbm90IHR3by4gQ291\r\nbGQgeW91IGNvdW50ZXJzaWduIGJ5IEZyaWRheT8gSSB3b3VsZCBsaWtlIHRvIG9wZW4gdGhlIHB1\r\ncmNoYXNlIG9yZGVyIGJlZm9yZSB0aGUgbW9udGggY2xvc2VzLiBUaGFua3MsIFByaXlh\r\n--alt_167af3070e6fae6272133d1b7eed99e2\r\nContent-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\nPHA+SGkgTWF5YSw8L3A+PHA+TGVnYWwgaGFzIGFwcHJvdmVkIHRoZSBzdGF0ZW1lbnQgb2Ygd29y\r\naywgc28gdGhlIHNpZ25lZCBjb3B5IGlzIGF0dGFjaGVkLiBUaGUgb25seSBjaGFuZ2UgZnJvbSB5\r\nb3VyIGRyYWZ0IGlzIHRoZSBwYXltZW50IHNjaGVkdWxlOiB0aHJlZSBpbnN0YWxtZW50cywgbm90\r\nIHR3by48L3A+PHA+Q291bGQgeW91IGNvdW50ZXJzaWduIGJ5IEZyaWRheT8gSSB3b3VsZCBsaWtl\r\nIHRvIG9wZW4gdGhlIHB1cmNoYXNlIG9yZGVyIGJlZm9yZSB0aGUgbW9udGggY2xvc2VzLjwvcD48\r\ncD5UaGFua3MsPGJyPlByaXlhPC9wPg==\r\n--alt_167af3070e6fae6272133d1b7eed99e2--\r\n--mix_167af3070e6fae6272133d1b7eed99e2\r\nContent-Type: application/pdf;\r\n name=\"Tidewater-Spring-Campaign-SOW.pdf\"\r\nContent-Transfer-Encoding: base64\r\nContent-Disposition: attachment;\r\n filename=\"Tidewater-Spring-Campaign-SOW.pdf\"\r\n\r\nJVBERi0xLjQKMSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgPj4KZW5kb2Jq\r\nCjIgMCBvYmoKPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFszIDAgUl0gL0NvdW50IDEgPj4KZW5kb2Jq\r\nCjMgMCBvYmoKPDwgL1R5cGUgL1BhZ2UgL1BhcmVudCAyIDAgUiAvTWVkaWFCb3ggWzAgMCA1OTUg\r\nODQyXSAvQ29udGVudHMgNCAwIFIgL1Jlc291cmNlcyA8PCAvRm9udCA8PCAvRjEgNSAwIFIgPj4g\r\nPj4gPj4KZW5kb2JqCjQgMCBvYmoKPDwgL0xlbmd0aCAzMDIgPj4Kc3RyZWFtCkJUCi9GMSAyMiBU\r\nZgo3MiA3NjAgVGQKKFN0YXRlbWVudCBvZiB3b3JrKSBUagovRjEgMTEgVGYKMCAtMTQgVGQKMCAt\r\nMjAgVGQKKFRpZGV3YXRlciBPdXRkb29ycyBhbmQgRmVybmhpbGwgU3R1ZGlvKSBUagowIC0yMCBU\r\nZAooU2NvcGU6IHNwcmluZyBjYW1wYWlnbiBpZGVudGl0eSwgMTIgd2Vla3MpIFRqCjAgLTIwIFRk\r\nCihEZWxpdmVyYWJsZXM6IGNhbXBhaWduIG1hcmssIHBob3RvZ3JhcGh5IGRpcmVjdGlvbiwgbGF1\r\nbmNoIGtpdCkgVGoKMCAtMjAgVGQKKFBheW1lbnQ6IHRocmVlIGluc3RhbG1lbnRzLCBuZXQgMzAp\r\nIFRqCkVUCmVuZHN0cmVhbQplbmRvYmoKNSAwIG9iago8PCAvVHlwZSAvRm9udCAvU3VidHlwZSAv\r\nVHlwZTEgL0Jhc2VGb250IC9IZWx2ZXRpY2EgPj4KZW5kb2JqCnhyZWYKMCA2CjAwMDAwMDAwMDAg\r\nNjU1MzUgZiAKMDAwMDAwMDAwOSAwMDAwMCBuIAowMDAwMDAwMDU4IDAwMDAwIG4gCjAwMDAwMDAx\r\nMTUgMDAwMDAgbiAKMDAwMDAwMDI0MSAwMDAwMCBuIAowMDAwMDAwNTk0IDAwMDAwIG4gCnRyYWls\r\nZXIKPDwgL1NpemUgNiAvUm9vdCAxIDAgUiA+PgpzdGFydHhyZWYKNjY0CiUlRU9GCg==\r\n--mix_167af3070e6fae6272133d1b7eed99e2--\r\n"
+      },
+      {
+        "filings": [
+          {
+            "path": "INBOX"
+          },
+          {
+            "path": "Clients/Harbor Coffee"
+          }
+        ],
+        "flags": [
+          "\\Flagged"
+        ],
+        "minutesAgo": 6,
+        "message": "Date: {date}\r\nFrom: \"Jonas Aalto\" <jonas@harborcoffee.example>\r\nTo: \"Maya Lindqvist\" <maya@fernhill.example>\r\nSubject: Re: Rebrand: round two feedback\r\nMessage-ID: <demo-1-4@harborcoffee.example>\r\nIn-Reply-To: <demo-1-3@fernhill.example>\r\nReferences: <demo-1-1@fernhill.example>\r\n <demo-1-2@harborcoffee.example>\r\n <demo-1-3@fernhill.example>\r\nMIME-Version: 1.0\r\nContent-Type: multipart/alternative;\r\n boundary=\"alt_0fac9333c2d95b657cae440dae5485b9\"\r\n\r\n--alt_0fac9333c2d95b657cae440dae5485b9\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\nVGhlIHRlYW0gbG92ZWQgaXQuIFR3byBzbWFsbCB0aGluZ3MgZnJvbSB0aGUgbWFuYWdlcnM6IE1l\r\nbnUgYm9hcmRzOiBwcmljZXMgbmVlZCB0byBiZSBvbmUgc2l6ZSBsYXJnZXIsIHRoZXkgYXJlIGhh\r\ncmQgdG8gcmVhZCBmcm9tIHRoZSBxdWV1ZS4gQ3VwIHNsZWV2ZXM6IGNhbiB0aGUgbWFyayBzaXQg\r\nbG93ZXIsIHNvIGEgaGFuZCBkb2VzIG5vdCBjb3ZlciBpdD8gSWYgeW91IGNhbiB0dXJuIHRob3Nl\r\nIGFyb3VuZCB0aGlzIHdlZWssIHdlIGFyZSByZWFkeSB0byBzaWduIG9mZiBhbmQgYm9vayB0aGUg\r\ncHJpbnRlci4gSm9uYXMgT24gV2VkLCAxMzoxNywgTWF5YSBMaW5kcXZpc3QgPG1heWFAZmVybmhp\r\nbGwuZXhhbXBsZT4gd3JvdGU6IEdvb2QgY2F0Y2ggb24gdGhlIGRlY2FmLiBJIHdpbGwgdHJ5IGl0\r\nIHR3byBzdGVwcyB3YXJtZXIgYW5kIHNlbmQgYm90aCBzaWRlIGJ5IHNpZGUuIFRlbGwgbWUgd2hh\r\ndCB0aGUgc2hvcCBtYW5hZ2VycyBzYXkgYWJvdXQgdGhlIG1lbnUgYm9hcmRzIGluIHBhcnRpY3Vs\r\nYXIuIFRoZXkgYXJlIHRoZSBwZW9wbGUgd2hvIGhhdmUgdG8gcmVhZCB0aGVtIGZyb20gYmVoaW5k\r\nIHRoZSBjb3VudGVyLiBPbiBUdWVzZGF5IGF0IDEwOjE3LCBKb25hcyBBYWx0byA8am9uYXNAaGFy\r\nYm9yY29mZmVlLmV4YW1wbGU+IHdyb3RlOiBNYXlhLCB0aGlzIGlzIGEgYmlnIHN0ZXAgdXAuIFRo\r\nZSBjbGF5IGNvbG91ciBpcyBleGFjdGx5IHRoZSB3YXJtdGggd2Ugd2VyZSBtaXNzaW5nLiBNeSBv\r\nbmx5IHdvcnJ5IGlzIHRoZSBtb3NzIGdyZWVuIG9uIHRoZSBkZWNhZiBiYWcsIHdoaWNoIHJlYWRz\r\nIGEgbGl0dGxlIGNvbGQgbmV4dCB0byB0aGUgb3RoZXJzIG9uIHRoZSBzaGVsZi4gSSBhbSBzaG93\r\naW5nIGl0IHRvIHRoZSBzaG9wIG1hbmFnZXJzIHRvbW9ycm93IG1vcm5pbmcgYW5kIHdpbGwgY29t\r\nZSBiYWNrIHdpdGggdGhlaXIgbm90ZXMuIEpvbmFzIEZyb206IE1heWEgTGluZHF2aXN0IDxtYXlh\r\nQGZlcm5oaWxsLmV4YW1wbGU+IFNlbnQ6IE1vbmRheSwgMDk6MTQgVG86IEpvbmFzIEFhbHRvIDxq\r\nb25hc0BoYXJib3Jjb2ZmZWUuZXhhbXBsZT4gU3ViamVjdDogUmVicmFuZDogcm91bmQgdHdvIGZl\r\nZWRiYWNrIEhpIEpvbmFzLCBSb3VuZCB0d28gaXMgYXR0YWNoZWQuIFdlIGtlcHQgdGhlIGhhbmQt\r\nZHJhd24gd29yZG1hcmsgZnJvbSB0aGUgZmlyc3Qgcm91bmQgYW5kIHJlYnVpbHQgZXZlcnl0aGlu\r\nZyBhcm91bmQgaXQ6IGEgd2FybWVyIHBhbGV0dGUsIGEgdGlnaHRlciBncmlkIGZvciB0aGUgYmFn\r\ncywgYW5kIGEgc2ltcGxlciBtYXJrIGZvciB0aGUgY3VwIHNsZWV2ZXMuIFBhZ2VzIDQgdG8gNyBz\r\naG93IHRoZSBiYWdzIGluIGFsbCBmaXZlIHJvYXN0cy4gSSB3b3VsZCBsb29rIGF0IHRob3NlIGZp\r\ncnN0LiBNYXlh\r\n--alt_0fac9333c2d95b657cae440dae5485b9\r\nContent-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\nPHA+VGhlIHRlYW0gbG92ZWQgaXQuIFR3byBzbWFsbCB0aGluZ3MgZnJvbSB0aGUgbWFuYWdlcnM6\r\nPC9wPjxwPjxiPk1lbnUgYm9hcmRzOjwvYj4gcHJpY2VzIG5lZWQgdG8gYmUgb25lIHNpemUgbGFy\r\nZ2VyLCB0aGV5IGFyZSBoYXJkIHRvIHJlYWQgZnJvbSB0aGUgcXVldWUuPGJyPjxiPkN1cCBzbGVl\r\ndmVzOjwvYj4gY2FuIHRoZSBtYXJrIHNpdCBsb3dlciwgc28gYSBoYW5kIGRvZXMgbm90IGNvdmVy\r\nIGl0PzwvcD48cD5JZiB5b3UgY2FuIHR1cm4gdGhvc2UgYXJvdW5kIHRoaXMgd2Vlaywgd2UgYXJl\r\nIHJlYWR5IHRvIHNpZ24gb2ZmIGFuZCBib29rIHRoZSBwcmludGVyLjwvcD48cD5Kb25hczwvcD48\r\nZGl2Pjxicj48L2Rpdj48ZGl2IGNsYXNzPSJnbWFpbF9xdW90ZSI+PGRpdiBjbGFzcz0iZ21haWxf\r\nYXR0ciI+T24gV2VkLCAxMzoxNywgTWF5YSBMaW5kcXZpc3QgJmx0O21heWFAZmVybmhpbGwuZXhh\r\nbXBsZSZndDsgd3JvdGU6PGJyPjwvZGl2PjxibG9ja3F1b3RlIGNsYXNzPSJnbWFpbF9xdW90ZSIg\r\nc3R5bGU9Im1hcmdpbjowIDAgMCAuOGV4O2JvcmRlci1sZWZ0OjFweCBzb2xpZCAjY2NjO3BhZGRp\r\nbmctbGVmdDoxZXgiPjxwPkdvb2QgY2F0Y2ggb24gdGhlIGRlY2FmLiBJIHdpbGwgdHJ5IGl0IHR3\r\nbyBzdGVwcyB3YXJtZXIgYW5kIHNlbmQgYm90aCBzaWRlIGJ5IHNpZGUuPC9wPjxwPlRlbGwgbWUg\r\nd2hhdCB0aGUgc2hvcCBtYW5hZ2VycyBzYXkgYWJvdXQgdGhlIG1lbnUgYm9hcmRzIGluIHBhcnRp\r\nY3VsYXIuIFRoZXkgYXJlIHRoZSBwZW9wbGUgd2hvIGhhdmUgdG8gcmVhZCB0aGVtIGZyb20gYmVo\r\naW5kIHRoZSBjb3VudGVyLjwvcD48ZGl2Pjxicj48ZGl2Pk9uIFR1ZXNkYXkgYXQgMTA6MTcsIEpv\r\nbmFzIEFhbHRvICZsdDtqb25hc0BoYXJib3Jjb2ZmZWUuZXhhbXBsZSZndDsgd3JvdGU6PC9kaXY+\r\nPGJyIGNsYXNzPSJBcHBsZS1pbnRlcmNoYW5nZS1uZXdsaW5lIj48YmxvY2txdW90ZSB0eXBlPSJj\r\naXRlIj48ZGl2PjxwPk1heWEsIHRoaXMgaXMgYSBiaWcgc3RlcCB1cC48L3A+PHA+VGhlIGNsYXkg\r\nY29sb3VyIGlzIGV4YWN0bHkgdGhlIHdhcm10aCB3ZSB3ZXJlIG1pc3NpbmcuIE15IG9ubHkgd29y\r\ncnkgaXMgdGhlIG1vc3MgZ3JlZW4gb24gdGhlIGRlY2FmIGJhZywgd2hpY2ggcmVhZHMgYSBsaXR0\r\nbGUgY29sZCBuZXh0IHRvIHRoZSBvdGhlcnMgb24gdGhlIHNoZWxmLjwvcD48cD5JIGFtIHNob3dp\r\nbmcgaXQgdG8gdGhlIHNob3AgbWFuYWdlcnMgdG9tb3Jyb3cgbW9ybmluZyBhbmQgd2lsbCBjb21l\r\nIGJhY2sgd2l0aCB0aGVpciBub3Rlcy48L3A+PHA+Sm9uYXM8L3A+PHN0eWxlPnAuTXNvTm9ybWFs\r\ne21hcmdpbjowY207Zm9udC1zaXplOjExcHQ7Zm9udC1mYW1pbHk6Q2FsaWJyaSxzYW5zLXNlcmlm\r\nfTwvc3R5bGU+PGRpdj48ZGl2IHN0eWxlPSJib3JkZXI6bm9uZTtib3JkZXItdG9wOnNvbGlkICNF\r\nMUUxRTEgMS4wcHQ7cGFkZGluZzozLjBwdCAwY20gMGNtIDBjbSI+PHAgY2xhc3M9Ik1zb05vcm1h\r\nbCI+PGI+RnJvbTo8L2I+IE1heWEgTGluZHF2aXN0ICZsdDttYXlhQGZlcm5oaWxsLmV4YW1wbGUm\r\nZ3Q7PGJyPjxiPlNlbnQ6PC9iPiBNb25kYXksIDA5OjE0PGJyPjxiPlRvOjwvYj4gSm9uYXMgQWFs\r\ndG8gJmx0O2pvbmFzQGhhcmJvcmNvZmZlZS5leGFtcGxlJmd0Ozxicj48Yj5TdWJqZWN0OjwvYj4g\r\nUmVicmFuZDogcm91bmQgdHdvIGZlZWRiYWNrPC9wPjwvZGl2PjwvZGl2PjxwIGNsYXNzPSJNc29O\r\nb3JtYWwiPiZuYnNwOzwvcD48cD5IaSBKb25hcyw8L3A+PHA+Um91bmQgdHdvIGlzIGF0dGFjaGVk\r\nLiBXZSBrZXB0IHRoZSBoYW5kLWRyYXduIHdvcmRtYXJrIGZyb20gdGhlIGZpcnN0IHJvdW5kIGFu\r\nZCByZWJ1aWx0IGV2ZXJ5dGhpbmcgYXJvdW5kIGl0OiBhIHdhcm1lciBwYWxldHRlLCBhIHRpZ2h0\r\nZXIgZ3JpZCBmb3IgdGhlIGJhZ3MsIGFuZCBhIHNpbXBsZXIgbWFyayBmb3IgdGhlIGN1cCBzbGVl\r\ndmVzLjwvcD48cD5QYWdlcyA0IHRvIDcgc2hvdyB0aGUgYmFncyBpbiBhbGwgZml2ZSByb2FzdHMu\r\nIEkgd291bGQgbG9vayBhdCB0aG9zZSBmaXJzdC48L3A+PHA+TWF5YTwvcD48L2Rpdj48L2Jsb2Nr\r\ncXVvdGU+PC9kaXY+PC9ibG9ja3F1b3RlPjwvZGl2Pg==\r\n--alt_0fac9333c2d95b657cae440dae5485b9--\r\n"
+      }
+    ],
+    "provider": "imap"
+  },
+  {
+    "accountId": "maya.lindqvist@gmail.example",
+    "dialect": "gmail",
+    "displayName": "Maya Lindqvist",
+    "email": "maya.lindqvist@gmail.example",
+    "filesSentMail": true,
+    "folders": [
+      {
+        "path": "INBOX"
+      },
+      {
+        "path": "[Gmail]",
+        "selectable": false
+      },
+      {
+        "path": "[Gmail]/All Mail",
+        "specialUse": "\\All"
+      },
+      {
+        "path": "[Gmail]/Drafts",
+        "specialUse": "\\Drafts"
+      },
+      {
+        "path": "[Gmail]/Important",
+        "specialUse": "\\Important"
+      },
+      {
+        "path": "[Gmail]/Sent Mail",
+        "specialUse": "\\Sent"
+      },
+      {
+        "path": "[Gmail]/Spam",
+        "specialUse": "\\Junk"
+      },
+      {
+        "path": "[Gmail]/Starred",
+        "specialUse": "\\Flagged"
+      },
+      {
+        "path": "[Gmail]/Trash",
+        "specialUse": "\\Trash"
+      },
+      {
+        "path": "Receipts"
+      },
+      {
+        "path": "Travel"
+      }
+    ],
+    "host": "mail.gmail.example",
+    "messages": [
+      {
+        "filings": [
+          {
+            "gmailLabels": [
+              "\\Sent"
+            ],
+            "path": "[Gmail]/All Mail"
+          }
+        ],
+        "flags": [
+          "\\Seen"
+        ],
+        "gmailThreadId": "1700000000000000008",
+        "minutesAgo": 12960,
+        "message": "Date: {date}\r\nFrom: \"Maya Lindqvist\" <maya.lindqvist@gmail.example>\r\nTo: \"Elin Lindqvist\" <elin@lindqvist.example>\r\nSubject: Lisbon dates\r\nMessage-ID: <demo-9-1@gmail.example>\r\nMIME-Version: 1.0\r\nContent-Type: multipart/alternative;\r\n boundary=\"alt_10e300599a0cb926fb80dcd921cd5d2a\"\r\n\r\n--alt_10e300599a0cb926fb80dcd921cd5d2a\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\nSSBhbSBsb29raW5nIGF0IHRoZSAxMnRoIHRvIHRoZSAxNnRoIG9mIERlY2VtYmVyIGZvciBMaXNi\r\nb24uIERvZXMgdGhhdCBzdGlsbCB3b3JrIGZvciB5b3UsIG9yIGlzIGl0IHRvbyBjbG9zZSB0byB0\r\naGUgaG9saWRheXM/\r\n--alt_10e300599a0cb926fb80dcd921cd5d2a\r\nContent-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\nPHA+SSBhbSBsb29raW5nIGF0IHRoZSAxMnRoIHRvIHRoZSAxNnRoIG9mIERlY2VtYmVyIGZvciBM\r\naXNib24uIERvZXMgdGhhdCBzdGlsbCB3b3JrIGZvciB5b3UsIG9yIGlzIGl0IHRvbyBjbG9zZSB0\r\nbyB0aGUgaG9saWRheXM/PC9wPg==\r\n--alt_10e300599a0cb926fb80dcd921cd5d2a--\r\n"
+      },
+      {
+        "filings": [
+          {
+            "gmailLabels": [
+              "Receipts"
+            ],
+            "path": "[Gmail]/All Mail"
+          }
+        ],
+        "flags": [
+          "\\Seen"
+        ],
+        "gmailThreadId": "1700000000000000007",
+        "minutesAgo": 11520,
+        "message": "Date: {date}\r\nFrom: \"Kettle Books\" <receipts@kettlebooks.example>\r\nTo: \"Maya Lindqvist\" <maya.lindqvist@gmail.example>\r\nSubject: Receipt from Kettle Books\r\nMessage-ID: <demo-8-1@kettlebooks.example>\r\nMIME-Version: 1.0\r\nContent-Type: multipart/alternative;\r\n boundary=\"alt_d3c3f57b779199d6a601caba050e46ae\"\r\n\r\n--alt_d3c3f57b779199d6a601caba050e46ae\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\nVGhhbmsgeW91IGZvciB5b3VyIG9yZGVyIFRoZSBTdW1tZXIgQm9vayDigqwxMi41MCBBIEZpZWxk\r\nIEd1aWRlIHRvIEdldHRpbmcgTG9zdCDigqwxNC4wMCBUb3RhbCDigqwyNi41MCBLZXR0bGUgQm9v\r\na3MsIGFuIGluZGVwZW5kZW50IGJvb2tzaG9wLg==\r\n--alt_d3c3f57b779199d6a601caba050e46ae\r\nContent-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\nPGRpdiBzdHlsZT0iYmFja2dyb3VuZDojZjNmMGU5O3BhZGRpbmc6MjhweCAxNnB4O2ZvbnQtZmFt\r\naWx5OkhlbHZldGljYSxBcmlhbCxzYW5zLXNlcmlmO2ZvbnQtc2l6ZToxNXB4O2xpbmUtaGVpZ2h0\r\nOjEuNTU7Y29sb3I6IzFmMjkzMyI+PGRpdiBzdHlsZT0ibWF4LXdpZHRoOjU0MHB4O21hcmdpbjow\r\nIGF1dG87YmFja2dyb3VuZDojZmZmZmZmO2JvcmRlci1yYWRpdXM6MTBweDtvdmVyZmxvdzpoaWRk\r\nZW4iPjxkaXYgc3R5bGU9ImhlaWdodDo2cHg7YmFja2dyb3VuZDojOWYxMjM5Ij48L2Rpdj48ZGl2\r\nIHN0eWxlPSJwYWRkaW5nOjI4cHggMzJweCI+PGgxIHN0eWxlPSJmb250LXNpemU6MjJweDtsaW5l\r\nLWhlaWdodDoxLjI1O21hcmdpbjowIDAgMTRweDtjb2xvcjojMTExODI3Ij5UaGFuayB5b3UgZm9y\r\nIHlvdXIgb3JkZXI8L2gxPjx0YWJsZSByb2xlPSJwcmVzZW50YXRpb24iIGNlbGxwYWRkaW5nPSIw\r\nIiBjZWxsc3BhY2luZz0iMCIgc3R5bGU9IndpZHRoOjEwMCU7Ym9yZGVyLWNvbGxhcHNlOmNvbGxh\r\ncHNlO21hcmdpbjoxNHB4IDAiPjx0cj48dGQgc3R5bGU9InBhZGRpbmc6OXB4IDA7Ym9yZGVyLXRv\r\ncDoxcHggc29saWQgI2U1ZTdlYjtjb2xvcjojNmI3MjgwIj5UaGUgU3VtbWVyIEJvb2s8L3RkPiA8\r\ndGQgc3R5bGU9InBhZGRpbmc6OXB4IDA7Ym9yZGVyLXRvcDoxcHggc29saWQgI2U1ZTdlYjt0ZXh0\r\nLWFsaWduOnJpZ2h0O2ZvbnQtd2VpZ2h0OjYwMCI+4oKsMTIuNTA8L3RkPjwvdHI+PHRyPjx0ZCBz\r\ndHlsZT0icGFkZGluZzo5cHggMDtib3JkZXItdG9wOjFweCBzb2xpZCAjZTVlN2ViO2NvbG9yOiM2\r\nYjcyODAiPkEgRmllbGQgR3VpZGUgdG8gR2V0dGluZyBMb3N0PC90ZD4gPHRkIHN0eWxlPSJwYWRk\r\naW5nOjlweCAwO2JvcmRlci10b3A6MXB4IHNvbGlkICNlNWU3ZWI7dGV4dC1hbGlnbjpyaWdodDtm\r\nb250LXdlaWdodDo2MDAiPuKCrDE0LjAwPC90ZD48L3RyPjx0cj48dGQgc3R5bGU9InBhZGRpbmc6\r\nOXB4IDA7Ym9yZGVyLXRvcDoxcHggc29saWQgI2U1ZTdlYjtjb2xvcjojNmI3MjgwIj5Ub3RhbDwv\r\ndGQ+IDx0ZCBzdHlsZT0icGFkZGluZzo5cHggMDtib3JkZXItdG9wOjFweCBzb2xpZCAjZTVlN2Vi\r\nO3RleHQtYWxpZ246cmlnaHQ7Zm9udC13ZWlnaHQ6NjAwIj7igqwyNi41MDwvdGQ+PC90cj48L3Rh\r\nYmxlPjxwIHN0eWxlPSJtYXJnaW46MjJweCAwIDA7Zm9udC1zaXplOjEycHg7Y29sb3I6IzZiNzI4\r\nMCI+S2V0dGxlIEJvb2tzLCBhbiBpbmRlcGVuZGVudCBib29rc2hvcC48L3A+PC9kaXY+PC9kaXY+\r\nPC9kaXY+\r\n--alt_d3c3f57b779199d6a601caba050e46ae--\r\n"
+      },
+      {
+        "filings": [
+          {
+            "gmailLabels": [
+              "\\Inbox"
+            ],
+            "path": "[Gmail]/All Mail"
+          }
+        ],
+        "flags": [
+          "\\Seen"
+        ],
+        "gmailThreadId": "1700000000000000006",
+        "minutesAgo": 7200,
+        "message": "Date: {date}\r\nFrom: \"Tove Berg\" <tove@berg.example>\r\nTo: \"Maya Lindqvist\" <maya.lindqvist@gmail.example>\r\nSubject: Book club: the November pick\r\nMessage-ID: <demo-7-1@berg.example>\r\nMIME-Version: 1.0\r\nContent-Type: multipart/alternative;\r\n boundary=\"alt_d98b357974cc1809d6316238ad7523b0\"\r\n\r\n--alt_d98b357974cc1809d6316238ad7523b0\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\nVGhlIHZvdGVzIGFyZSBpbiBhbmQgTm92ZW1iZXIncyBib29rIGlzIFRoZSBTdW1tZXIgQm9vay4g\r\nSXQgaXMgc2hvcnQsIHNvIG5vIGV4Y3VzZXMgdGhpcyB0aW1lLiBXZSBtZWV0IG9uIHRoZSBsYXN0\r\nIFdlZG5lc2RheSBhdCBtaW5lLiBJIHdpbGwgbWFrZSB0aGUgY2FyZGFtb20gYnVucyBpZiBzb21l\r\nYm9keSBicmluZ3Mgd2luZS4=\r\n--alt_d98b357974cc1809d6316238ad7523b0\r\nContent-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\nPHA+VGhlIHZvdGVzIGFyZSBpbiBhbmQgTm92ZW1iZXIncyBib29rIGlzIDxpPlRoZSBTdW1tZXIg\r\nQm9vazwvaT4uIEl0IGlzIHNob3J0LCBzbyBubyBleGN1c2VzIHRoaXMgdGltZS48L3A+PHA+V2Ug\r\nbWVldCBvbiB0aGUgbGFzdCBXZWRuZXNkYXkgYXQgbWluZS4gSSB3aWxsIG1ha2UgdGhlIGNhcmRh\r\nbW9tIGJ1bnMgaWYgc29tZWJvZHkgYnJpbmdzIHdpbmUuPC9wPg==\r\n--alt_d98b357974cc1809d6316238ad7523b0--\r\n"
+      },
+      {
+        "filings": [
+          {
+            "gmailLabels": [
+              "\\Sent"
+            ],
+            "path": "[Gmail]/All Mail"
+          }
+        ],
+        "flags": [
+          "\\Seen"
+        ],
+        "gmailThreadId": "1700000000000000006",
+        "minutesAgo": 7080,
+        "message": "Date: {date}\r\nFrom: \"Maya Lindqvist\" <maya.lindqvist@gmail.example>\r\nTo: \"Tove Berg\" <tove@berg.example>\r\nSubject: Re: Book club: the November pick\r\nMessage-ID: <demo-7-2@gmail.example>\r\nIn-Reply-To: <demo-7-1@berg.example>\r\nReferences: <demo-7-1@berg.example>\r\nMIME-Version: 1.0\r\nContent-Type: multipart/alternative;\r\n boundary=\"alt_d3c9752be2ecac57da218fe5c8a5b498\"\r\n\r\n--alt_d3c9752be2ecac57da218fe5c8a5b498\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\nSSBoYXZlIHJlYWQgaXQgdHdpY2UgYWxyZWFkeSBhbmQgd2lsbCBoYXBwaWx5IHJlYWQgaXQgYWdh\r\naW4uIEkgd2lsbCBicmluZyB3aW5lLg==\r\n--alt_d3c9752be2ecac57da218fe5c8a5b498\r\nContent-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\nPHA+SSBoYXZlIHJlYWQgaXQgdHdpY2UgYWxyZWFkeSBhbmQgd2lsbCBoYXBwaWx5IHJlYWQgaXQg\r\nYWdhaW4uIEkgd2lsbCBicmluZyB3aW5lLjwvcD4=\r\n--alt_d3c9752be2ecac57da218fe5c8a5b498--\r\n"
+      },
+      {
+        "filings": [
+          {
+            "gmailLabels": [],
+            "path": "[Gmail]/Trash"
+          }
+        ],
+        "flags": [
+          "\\Seen"
+        ],
+        "gmailThreadId": "1700000000000000010",
+        "minutesAgo": 4560,
+        "message": "Date: {date}\r\nFrom: \"Winterline\" <news@winterline.example>\r\nTo: \"Maya Lindqvist\" <maya.lindqvist@gmail.example>\r\nSubject: Last chance: 20% off winter coats\r\nMessage-ID: <demo-11-1@winterline.example>\r\nMIME-Version: 1.0\r\nContent-Type: multipart/alternative;\r\n boundary=\"alt_feee50121ed838bab41c5abfa1ece698\"\r\n\r\n--alt_feee50121ed838bab41c5abfa1ece698\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\nVGhlIHdpbnRlciBzYWxlIGVuZHMgYXQgbWlkbmlnaHQuIFRha2UgMjAlIG9mZiBldmVyeSBjb2F0\r\nIGluIHRoZSBjb2xsZWN0aW9uIHdoaWxlIHlvdXIgc2l6ZSBpcyBzdGlsbCBpbiBzdG9jay4=\r\n--alt_feee50121ed838bab41c5abfa1ece698\r\nContent-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\nPHA+VGhlIHdpbnRlciBzYWxlIGVuZHMgYXQgbWlkbmlnaHQuIFRha2UgMjAlIG9mZiBldmVyeSBj\r\nb2F0IGluIHRoZSBjb2xsZWN0aW9uIHdoaWxlIHlvdXIgc2l6ZSBpcyBzdGlsbCBpbiBzdG9jay48\r\nL3A+\r\n--alt_feee50121ed838bab41c5abfa1ece698--\r\n"
+      },
+      {
+        "filings": [
+          {
+            "gmailLabels": [
+              "\\Inbox"
+            ],
+            "path": "[Gmail]/All Mail"
+          }
+        ],
+        "flags": [],
+        "gmailThreadId": "1700000000000000005",
+        "minutesAgo": 2880,
+        "message": "Date: {date}\r\nFrom: \"The Sunday Long Read\" <hello@sundaylongread.example>\r\nTo: \"Maya Lindqvist\" <maya.lindqvist@gmail.example>\r\nSubject: The Sunday Long Read: what the tide leaves behind\r\nMessage-ID: <demo-6-1@sundaylongread.example>\r\nMIME-Version: 1.0\r\nContent-Type: multipart/alternative;\r\n boundary=\"alt_c15ba92327b7f1852d046efc3da88667\"\r\n\r\n--alt_c15ba92327b7f1852d046efc3da88667\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\nVGhlIFN1bmRheSBMb25nIFJlYWQgV2hhdCB0aGUgdGlkZSBsZWF2ZXMgYmVoaW5kIE9uIGEgYmVh\r\nY2ggaW4gdGhlIGZhciBub3J0aCwgYSByZXRpcmVkIHNjaG9vbHRlYWNoZXIgaGFzIHNwZW50IGVs\r\nZXZlbiB3aW50ZXJzIHdyaXRpbmcgZG93biBldmVyeXRoaW5nIHRoZSBzZWEgcmV0dXJucy4gUm9w\r\nZSwgbW9zdGx5LiBCdXQgYWxzbyBhIHBpYW5vIGtleSwgYSBjaGlsZCdzIGJvb3QsIGFuZCBvbmNl\r\nIGEgYm90dGxlIHdpdGggYSBsZXR0ZXIgdGhhdCB0dXJuZWQgb3V0IHRvIGJlIGFuIGFkdmVydGlz\r\nZW1lbnQuIFRoaXMgd2VlaydzIGVzc2F5IGlzIGFib3V0IGhlciBub3RlYm9va3MsIGFuZCBhYm91\r\ndCB0aGUgb2RkIGNvbWZvcnQgb2Yga2VlcGluZyBhIGxpc3Qgb2YgdGhpbmdzIG5vYm9keSBhc2tl\r\nZCB5b3UgdG8gY291bnQuIEFsc28gdGhpcyB3ZWVrOiB0aGUgbGFzdCBmZXJyeSB0aW1ldGFibGUg\r\ncHJpbnRlZCBvbiBwYXBlciwgYW5kIGEgcmVjaXBlIGZvciB0aGUgc291cCB3ZSBrZWVwIG1lbnRp\r\nb25pbmcuIE9uZSBlc3NheSwgZXZlcnkgU3VuZGF5IG1vcm5pbmcu\r\n--alt_c15ba92327b7f1852d046efc3da88667\r\nContent-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\nPGRpdiBzdHlsZT0iYmFja2dyb3VuZDojZjNmMGU5O3BhZGRpbmc6MjhweCAxNnB4O2ZvbnQtZmFt\r\naWx5OkhlbHZldGljYSxBcmlhbCxzYW5zLXNlcmlmO2ZvbnQtc2l6ZToxNXB4O2xpbmUtaGVpZ2h0\r\nOjEuNTU7Y29sb3I6IzFmMjkzMyI+PGRpdiBzdHlsZT0ibWF4LXdpZHRoOjU0MHB4O21hcmdpbjow\r\nIGF1dG87YmFja2dyb3VuZDojZmZmZmZmO2JvcmRlci1yYWRpdXM6MTBweDtvdmVyZmxvdzpoaWRk\r\nZW4iPjxkaXYgc3R5bGU9ImhlaWdodDo2cHg7YmFja2dyb3VuZDojMGU3NDkwIj48L2Rpdj48ZGl2\r\nIHN0eWxlPSJwYWRkaW5nOjI4cHggMzJweCI+PHAgc3R5bGU9Im1hcmdpbjowIDAgOHB4O2ZvbnQt\r\nc2l6ZToxMXB4O2xldHRlci1zcGFjaW5nOi4xNGVtO3RleHQtdHJhbnNmb3JtOnVwcGVyY2FzZTtj\r\nb2xvcjojMGU3NDkwIj5UaGUgU3VuZGF5IExvbmcgUmVhZDwvcD48aDEgc3R5bGU9ImZvbnQtc2l6\r\nZToyMnB4O2xpbmUtaGVpZ2h0OjEuMjU7bWFyZ2luOjAgMCAxNHB4O2NvbG9yOiMxMTE4MjciPldo\r\nYXQgdGhlIHRpZGUgbGVhdmVzIGJlaGluZDwvaDE+PHA+T24gYSBiZWFjaCBpbiB0aGUgZmFyIG5v\r\ncnRoLCBhIHJldGlyZWQgc2Nob29sdGVhY2hlciBoYXMgc3BlbnQgZWxldmVuIHdpbnRlcnMgd3Jp\r\ndGluZyBkb3duIGV2ZXJ5dGhpbmcgdGhlIHNlYSByZXR1cm5zLiBSb3BlLCBtb3N0bHkuIEJ1dCBh\r\nbHNvIGEgcGlhbm8ga2V5LCBhIGNoaWxkJ3MgYm9vdCwgYW5kIG9uY2UgYSBib3R0bGUgd2l0aCBh\r\nIGxldHRlciB0aGF0IHR1cm5lZCBvdXQgdG8gYmUgYW4gYWR2ZXJ0aXNlbWVudC48L3A+PHA+VGhp\r\ncyB3ZWVrJ3MgZXNzYXkgaXMgYWJvdXQgaGVyIG5vdGVib29rcywgYW5kIGFib3V0IHRoZSBvZGQg\r\nY29tZm9ydCBvZiBrZWVwaW5nIGEgbGlzdCBvZiB0aGluZ3Mgbm9ib2R5IGFza2VkIHlvdSB0byBj\r\nb3VudC48L3A+PHAgc3R5bGU9Im1hcmdpbi10b3A6MThweCI+PGI+QWxzbyB0aGlzIHdlZWs6PC9i\r\nPiB0aGUgbGFzdCBmZXJyeSB0aW1ldGFibGUgcHJpbnRlZCBvbiBwYXBlciwgYW5kIGEgcmVjaXBl\r\nIGZvciB0aGUgc291cCB3ZSBrZWVwIG1lbnRpb25pbmcuPC9wPjxwIHN0eWxlPSJtYXJnaW46MjJw\r\neCAwIDA7Zm9udC1zaXplOjEycHg7Y29sb3I6IzZiNzI4MCI+T25lIGVzc2F5LCBldmVyeSBTdW5k\r\nYXkgbW9ybmluZy48L3A+PC9kaXY+PC9kaXY+PC9kaXY+\r\n--alt_c15ba92327b7f1852d046efc3da88667--\r\n"
+      },
+      {
+        "filings": [
+          {
+            "gmailLabels": [
+              "\\Inbox",
+              "Receipts"
+            ],
+            "path": "[Gmail]/All Mail"
+          }
+        ],
+        "flags": [
+          "\\Seen"
+        ],
+        "gmailThreadId": "1700000000000000004",
+        "minutesAgo": 1620,
+        "message": "Date: {date}\r\nFrom: \"Fjord & Pine\" <orders@fjordandpine.example>\r\nTo: \"Maya Lindqvist\" <maya.lindqvist@gmail.example>\r\nSubject: Your order has shipped\r\nMessage-ID: <demo-5-1@fjordandpine.example>\r\nMIME-Version: 1.0\r\nContent-Type: multipart/alternative;\r\n boundary=\"alt_c34c1d5200cc935663e8465a890dfd00\"\r\n\r\n--alt_c34c1d5200cc935663e8465a890dfd00\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\nWW91ciBvcmRlciBpcyBvbiBpdHMgd2F5IEdvb2QgbmV3czogb3JkZXIgRlAtMjA0MTggbGVmdCBv\r\ndXIgd29ya3Nob3AgdGhpcyBtb3JuaW5nLiBPYWsgZGVzayBzaGVsZiwgNjAgY20g4oKsNjQuMDAg\r\nTGluZW4gZGVzayBtYXQsIHNhbmQg4oKsMjkuMDAgU2hpcHBpbmcg4oKsNi4wMCBUb3RhbCDigqw5\r\nOS4wMCBEZWxpdmVyeSB1c3VhbGx5IHRha2VzIHR3byB0byBmb3VyIHdvcmtpbmcgZGF5cy4gRmpv\r\ncmQgJiBQaW5lLCBmdXJuaXR1cmUgbWFkZSBpbiBzbWFsbCBiYXRjaGVzLg==\r\n--alt_c34c1d5200cc935663e8465a890dfd00\r\nContent-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\nPGRpdiBzdHlsZT0iYmFja2dyb3VuZDojZjNmMGU5O3BhZGRpbmc6MjhweCAxNnB4O2ZvbnQtZmFt\r\naWx5OkhlbHZldGljYSxBcmlhbCxzYW5zLXNlcmlmO2ZvbnQtc2l6ZToxNXB4O2xpbmUtaGVpZ2h0\r\nOjEuNTU7Y29sb3I6IzFmMjkzMyI+PGRpdiBzdHlsZT0ibWF4LXdpZHRoOjU0MHB4O21hcmdpbjow\r\nIGF1dG87YmFja2dyb3VuZDojZmZmZmZmO2JvcmRlci1yYWRpdXM6MTBweDtvdmVyZmxvdzpoaWRk\r\nZW4iPjxkaXYgc3R5bGU9ImhlaWdodDo2cHg7YmFja2dyb3VuZDojMTY2NTM0Ij48L2Rpdj48ZGl2\r\nIHN0eWxlPSJwYWRkaW5nOjI4cHggMzJweCI+PGgxIHN0eWxlPSJmb250LXNpemU6MjJweDtsaW5l\r\nLWhlaWdodDoxLjI1O21hcmdpbjowIDAgMTRweDtjb2xvcjojMTExODI3Ij5Zb3VyIG9yZGVyIGlz\r\nIG9uIGl0cyB3YXk8L2gxPjxwPkdvb2QgbmV3czogb3JkZXIgPGI+RlAtMjA0MTg8L2I+IGxlZnQg\r\nb3VyIHdvcmtzaG9wIHRoaXMgbW9ybmluZy48L3A+PHRhYmxlIHJvbGU9InByZXNlbnRhdGlvbiIg\r\nY2VsbHBhZGRpbmc9IjAiIGNlbGxzcGFjaW5nPSIwIiBzdHlsZT0id2lkdGg6MTAwJTtib3JkZXIt\r\nY29sbGFwc2U6Y29sbGFwc2U7bWFyZ2luOjE0cHggMCI+PHRyPjx0ZCBzdHlsZT0icGFkZGluZzo5\r\ncHggMDtib3JkZXItdG9wOjFweCBzb2xpZCAjZTVlN2ViO2NvbG9yOiM2YjcyODAiPk9hayBkZXNr\r\nIHNoZWxmLCA2MCBjbTwvdGQ+IDx0ZCBzdHlsZT0icGFkZGluZzo5cHggMDtib3JkZXItdG9wOjFw\r\neCBzb2xpZCAjZTVlN2ViO3RleHQtYWxpZ246cmlnaHQ7Zm9udC13ZWlnaHQ6NjAwIj7igqw2NC4w\r\nMDwvdGQ+PC90cj48dHI+PHRkIHN0eWxlPSJwYWRkaW5nOjlweCAwO2JvcmRlci10b3A6MXB4IHNv\r\nbGlkICNlNWU3ZWI7Y29sb3I6IzZiNzI4MCI+TGluZW4gZGVzayBtYXQsIHNhbmQ8L3RkPiA8dGQg\r\nc3R5bGU9InBhZGRpbmc6OXB4IDA7Ym9yZGVyLXRvcDoxcHggc29saWQgI2U1ZTdlYjt0ZXh0LWFs\r\naWduOnJpZ2h0O2ZvbnQtd2VpZ2h0OjYwMCI+4oKsMjkuMDA8L3RkPjwvdHI+PHRyPjx0ZCBzdHls\r\nZT0icGFkZGluZzo5cHggMDtib3JkZXItdG9wOjFweCBzb2xpZCAjZTVlN2ViO2NvbG9yOiM2Yjcy\r\nODAiPlNoaXBwaW5nPC90ZD4gPHRkIHN0eWxlPSJwYWRkaW5nOjlweCAwO2JvcmRlci10b3A6MXB4\r\nIHNvbGlkICNlNWU3ZWI7dGV4dC1hbGlnbjpyaWdodDtmb250LXdlaWdodDo2MDAiPuKCrDYuMDA8\r\nL3RkPjwvdHI+PHRyPjx0ZCBzdHlsZT0icGFkZGluZzo5cHggMDtib3JkZXItdG9wOjFweCBzb2xp\r\nZCAjZTVlN2ViO2NvbG9yOiM2YjcyODAiPlRvdGFsPC90ZD4gPHRkIHN0eWxlPSJwYWRkaW5nOjlw\r\neCAwO2JvcmRlci10b3A6MXB4IHNvbGlkICNlNWU3ZWI7dGV4dC1hbGlnbjpyaWdodDtmb250LXdl\r\naWdodDo2MDAiPuKCrDk5LjAwPC90ZD48L3RyPjwvdGFibGU+PHA+RGVsaXZlcnkgdXN1YWxseSB0\r\nYWtlcyB0d28gdG8gZm91ciB3b3JraW5nIGRheXMuPC9wPjxwIHN0eWxlPSJtYXJnaW46MjJweCAw\r\nIDA7Zm9udC1zaXplOjEycHg7Y29sb3I6IzZiNzI4MCI+RmpvcmQgJmFtcDsgUGluZSwgZnVybml0\r\ndXJlIG1hZGUgaW4gc21hbGwgYmF0Y2hlcy48L3A+PC9kaXY+PC9kaXY+PC9kaXY+\r\n--alt_c34c1d5200cc935663e8465a890dfd00--\r\n"
+      },
+      {
+        "filings": [
+          {
+            "gmailLabels": [
+              "\\Inbox"
+            ],
+            "path": "[Gmail]/All Mail"
+          }
+        ],
+        "flags": [
+          "\\Seen"
+        ],
+        "gmailThreadId": "1700000000000000003",
+        "minutesAgo": 1440,
+        "message": "Date: {date}\r\nFrom: \"Kasper Holm\" <kasper@holm.example>\r\nTo: \"Maya Lindqvist\" <maya.lindqvist@gmail.example>\r\nSubject: Photos from the hike\r\nMessage-ID: <demo-4-1@holm.example>\r\nMIME-Version: 1.0\r\nContent-Type: multipart/mixed;\r\n boundary=\"mix_04fbb0f0bd67c9d63048597ae71fd2b5\"\r\n\r\n--mix_04fbb0f0bd67c9d63048597ae71fd2b5\r\nContent-Type: multipart/alternative;\r\n boundary=\"alt_04fbb0f0bd67c9d63048597ae71fd2b5\"\r\n\r\n--alt_04fbb0f0bd67c9d63048597ae71fd2b5\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\nRmluYWxseSB3ZW50IHRocm91Z2ggdGhlIHBob3RvcyBmcm9tIHRoZSByaWRnZS4gVGhpcyBpcyB0\r\naGUgb25lIGZyb20ganVzdCBiZWZvcmUgc3VucmlzZSwgd2hlbiB5b3Ugc2FpZCBpdCB3YXMgdG9v\r\nIGNvbGQgdG8gc3RvcC4gSXQgd2FzIHdvcnRoIHN0b3BwaW5nLg==\r\n--alt_04fbb0f0bd67c9d63048597ae71fd2b5\r\nContent-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\nPHA+RmluYWxseSB3ZW50IHRocm91Z2ggdGhlIHBob3RvcyBmcm9tIHRoZSByaWRnZS4gVGhpcyBp\r\ncyB0aGUgb25lIGZyb20ganVzdCBiZWZvcmUgc3VucmlzZSwgd2hlbiB5b3Ugc2FpZCBpdCB3YXMg\r\ndG9vIGNvbGQgdG8gc3RvcC48L3A+PHA+SXQgd2FzIHdvcnRoIHN0b3BwaW5nLjwvcD4=\r\n--alt_04fbb0f0bd67c9d63048597ae71fd2b5--\r\n--mix_04fbb0f0bd67c9d63048597ae71fd2b5\r\nContent-Type: image/png;\r\n name=\"ridge-at-dawn.png\"\r\nContent-Transfer-Encoding: base64\r\nContent-Disposition: attachment;\r\n filename=\"ridge-at-dawn.png\"\r\n\r\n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\r\n--mix_04fbb0f0bd67c9d63048597ae71fd2b5--\r\n"
+      },
+      {
+        "filings": [
+          {
+            "gmailLabels": [
+              "\\Sent"
+            ],
+            "path": "[Gmail]/All Mail"
+          }
+        ],
+        "flags": [
+          "\\Seen"
+        ],
+        "gmailThreadId": "1700000000000000003",
+        "minutesAgo": 1320,
+        "message": "Date: {date}\r\nFrom: \"Maya Lindqvist\" <maya.lindqvist@gmail.example>\r\nTo: \"Kasper Holm\" <kasper@holm.example>\r\nSubject: Re: Photos from the hike\r\nMessage-ID: <demo-4-2@gmail.example>\r\nIn-Reply-To: <demo-4-1@holm.example>\r\nReferences: <demo-4-1@holm.example>\r\nMIME-Version: 1.0\r\nContent-Type: multipart/alternative;\r\n boundary=\"alt_8a610719bc3b5481ba8dca0343553364\"\r\n\r\n--alt_8a610719bc3b5481ba8dca0343553364\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\nSXQgd2FzIHdvcnRoIHN0b3BwaW5nLiBDYW4gSSBoYXZlIHRoaXMgb25lIHByaW50ZWQ/IEl0IHdv\r\ndWxkIGxvb2sgZ29vZCBhYm92ZSB0aGUgZGVzay4=\r\n--alt_8a610719bc3b5481ba8dca0343553364\r\nContent-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\nPHA+SXQgd2FzIHdvcnRoIHN0b3BwaW5nLiBDYW4gSSBoYXZlIHRoaXMgb25lIHByaW50ZWQ/IEl0\r\nIHdvdWxkIGxvb2sgZ29vZCBhYm92ZSB0aGUgZGVzay48L3A+\r\n--alt_8a610719bc3b5481ba8dca0343553364--\r\n"
+      },
+      {
+        "filings": [
+          {
+            "gmailLabels": [
+              "\\Inbox"
+            ],
+            "path": "[Gmail]/All Mail"
+          }
+        ],
+        "flags": [
+          "\\Seen"
+        ],
+        "gmailThreadId": "1700000000000000003",
+        "minutesAgo": 1260,
+        "message": "Date: {date}\r\nFrom: \"Kasper Holm\" <kasper@holm.example>\r\nTo: \"Maya Lindqvist\" <maya.lindqvist@gmail.example>\r\nSubject: Re: Photos from the hike\r\nMessage-ID: <demo-4-3@holm.example>\r\nIn-Reply-To: <demo-4-2@gmail.example>\r\nReferences: <demo-4-1@holm.example>\r\n <demo-4-2@gmail.example>\r\nMIME-Version: 1.0\r\nContent-Type: multipart/alternative;\r\n boundary=\"alt_4c85c5db01da04737ee02f001e08e10b\"\r\n\r\n--alt_4c85c5db01da04737ee02f001e08e10b\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\nT2YgY291cnNlLiBJIHdpbGwgc2VuZCB5b3UgdGhlIGZ1bGwtc2l6ZSBmaWxlIHRvbmlnaHQu\r\n--alt_4c85c5db01da04737ee02f001e08e10b\r\nContent-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\nPHA+T2YgY291cnNlLiBJIHdpbGwgc2VuZCB5b3UgdGhlIGZ1bGwtc2l6ZSBmaWxlIHRvbmlnaHQu\r\nPC9wPg==\r\n--alt_4c85c5db01da04737ee02f001e08e10b--\r\n"
+      },
+      {
+        "filings": [
+          {
+            "gmailLabels": [],
+            "path": "[Gmail]/Spam"
+          }
+        ],
+        "flags": [],
+        "gmailThreadId": "1700000000000000009",
+        "minutesAgo": 720,
+        "message": "Date: {date}\r\nFrom: \"Parcel Service\" <delivery@parcel-verify.example>\r\nTo: \"Maya Lindqvist\" <maya.lindqvist@gmail.example>\r\nSubject: Action needed: your parcel is waiting\r\nMessage-ID: <demo-10-1@parcel-verify.example>\r\nMIME-Version: 1.0\r\nContent-Type: multipart/alternative;\r\n boundary=\"alt_e64d813fcd88e683d1d019adf711ddd6\"\r\n\r\n--alt_e64d813fcd88e683d1d019adf711ddd6\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\nV2UgdHJpZWQgdG8gZGVsaXZlciB5b3VyIHBhcmNlbCBidXQgdGhlIGFkZHJlc3MgY291bGQgbm90\r\nIGJlIGNvbmZpcm1lZC4gVmVyaWZ5IHlvdXIgZGV0YWlscyBhbmQgcGF5IHRoZSByZWRlbGl2ZXJ5\r\nIGZlZSB3aXRoaW4gMTIgaG91cnMgb3IgeW91ciBwYXJjZWwgd2lsbCBiZSByZXR1cm5lZCB0byB0\r\naGUgc2VuZGVyLg==\r\n--alt_e64d813fcd88e683d1d019adf711ddd6\r\nContent-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\nPHA+V2UgdHJpZWQgdG8gZGVsaXZlciB5b3VyIHBhcmNlbCBidXQgdGhlIGFkZHJlc3MgY291bGQg\r\nbm90IGJlIGNvbmZpcm1lZC48L3A+PHA+VmVyaWZ5IHlvdXIgZGV0YWlscyBhbmQgcGF5IHRoZSBy\r\nZWRlbGl2ZXJ5IGZlZSB3aXRoaW4gMTIgaG91cnMgb3IgeW91ciBwYXJjZWwgd2lsbCBiZSByZXR1\r\ncm5lZCB0byB0aGUgc2VuZGVyLjwvcD4=\r\n--alt_e64d813fcd88e683d1d019adf711ddd6--\r\n"
+      },
+      {
+        "filings": [
+          {
+            "gmailLabels": [
+              "\\Inbox",
+              "Travel"
+            ],
+            "path": "[Gmail]/All Mail"
+          }
+        ],
+        "flags": [
+          "\\Seen"
+        ],
+        "gmailThreadId": "1700000000000000002",
+        "minutesAgo": 190,
+        "message": "Date: {date}\r\nFrom: \"Casa do Largo\" <stay@casadolargo.example>\r\nTo: \"Maya Lindqvist\" <maya.lindqvist@gmail.example>\r\nSubject: Booking confirmed: 12 to 16 December\r\nMessage-ID: <demo-3-1@casadolargo.example>\r\nMIME-Version: 1.0\r\nContent-Type: multipart/alternative;\r\n boundary=\"alt_0dd27ef6861c16fd7d8e10f6dd3e3634\"\r\n\r\n--alt_0dd27ef6861c16fd7d8e10f6dd3e3634\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\nV2UgbG9vayBmb3J3YXJkIHRvIHdlbGNvbWluZyB5b3UgRGVhciBNYXlhLCB5b3VyIHJvb20gYXQg\r\nQ2FzYSBkbyBMYXJnbyBpcyByZXNlcnZlZC4gUm9vbSBDb3VydHlhcmQgZG91YmxlIENoZWNrLWlu\r\nIEZyaSAxMiBEZWNlbWJlciwgZnJvbSAxNTowMCBDaGVjay1vdXQgVHVlIDE2IERlY2VtYmVyLCBi\r\neSAxMTowMCBCcmVha2Zhc3QgSW5jbHVkZWQgV2UgYXJlIGEgdGVuIG1pbnV0ZSB3YWxrIGZyb20g\r\ndGhlIEJhaXhhLUNoaWFkbyBzdGF0aW9uLiBJZiB5b3UgYXJyaXZlIGJlZm9yZSAxNTowMCwgd2Ug\r\nYXJlIGhhcHB5IHRvIGtlZXAgeW91ciBiYWdzLg==\r\n--alt_0dd27ef6861c16fd7d8e10f6dd3e3634\r\nContent-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\nPGRpdiBzdHlsZT0iYmFja2dyb3VuZDojZjNmMGU5O3BhZGRpbmc6MjhweCAxNnB4O2ZvbnQtZmFt\r\naWx5OkhlbHZldGljYSxBcmlhbCxzYW5zLXNlcmlmO2ZvbnQtc2l6ZToxNXB4O2xpbmUtaGVpZ2h0\r\nOjEuNTU7Y29sb3I6IzFmMjkzMyI+PGRpdiBzdHlsZT0ibWF4LXdpZHRoOjU0MHB4O21hcmdpbjow\r\nIGF1dG87YmFja2dyb3VuZDojZmZmZmZmO2JvcmRlci1yYWRpdXM6MTBweDtvdmVyZmxvdzpoaWRk\r\nZW4iPjxkaXYgc3R5bGU9ImhlaWdodDo2cHg7YmFja2dyb3VuZDojYjQ1MzA5Ij48L2Rpdj48ZGl2\r\nIHN0eWxlPSJwYWRkaW5nOjI4cHggMzJweCI+PGgxIHN0eWxlPSJmb250LXNpemU6MjJweDtsaW5l\r\nLWhlaWdodDoxLjI1O21hcmdpbjowIDAgMTRweDtjb2xvcjojMTExODI3Ij5XZSBsb29rIGZvcndh\r\ncmQgdG8gd2VsY29taW5nIHlvdTwvaDE+PHA+RGVhciBNYXlhLCB5b3VyIHJvb20gYXQgQ2FzYSBk\r\nbyBMYXJnbyBpcyByZXNlcnZlZC48L3A+PHRhYmxlIHJvbGU9InByZXNlbnRhdGlvbiIgY2VsbHBh\r\nZGRpbmc9IjAiIGNlbGxzcGFjaW5nPSIwIiBzdHlsZT0id2lkdGg6MTAwJTtib3JkZXItY29sbGFw\r\nc2U6Y29sbGFwc2U7bWFyZ2luOjE0cHggMCI+PHRyPjx0ZCBzdHlsZT0icGFkZGluZzo5cHggMDti\r\nb3JkZXItdG9wOjFweCBzb2xpZCAjZTVlN2ViO2NvbG9yOiM2YjcyODAiPlJvb208L3RkPiA8dGQg\r\nc3R5bGU9InBhZGRpbmc6OXB4IDA7Ym9yZGVyLXRvcDoxcHggc29saWQgI2U1ZTdlYjt0ZXh0LWFs\r\naWduOnJpZ2h0O2ZvbnQtd2VpZ2h0OjYwMCI+Q291cnR5YXJkIGRvdWJsZTwvdGQ+PC90cj48dHI+\r\nPHRkIHN0eWxlPSJwYWRkaW5nOjlweCAwO2JvcmRlci10b3A6MXB4IHNvbGlkICNlNWU3ZWI7Y29s\r\nb3I6IzZiNzI4MCI+Q2hlY2staW48L3RkPiA8dGQgc3R5bGU9InBhZGRpbmc6OXB4IDA7Ym9yZGVy\r\nLXRvcDoxcHggc29saWQgI2U1ZTdlYjt0ZXh0LWFsaWduOnJpZ2h0O2ZvbnQtd2VpZ2h0OjYwMCI+\r\nRnJpIDEyIERlY2VtYmVyLCBmcm9tIDE1OjAwPC90ZD48L3RyPjx0cj48dGQgc3R5bGU9InBhZGRp\r\nbmc6OXB4IDA7Ym9yZGVyLXRvcDoxcHggc29saWQgI2U1ZTdlYjtjb2xvcjojNmI3MjgwIj5DaGVj\r\nay1vdXQ8L3RkPiA8dGQgc3R5bGU9InBhZGRpbmc6OXB4IDA7Ym9yZGVyLXRvcDoxcHggc29saWQg\r\nI2U1ZTdlYjt0ZXh0LWFsaWduOnJpZ2h0O2ZvbnQtd2VpZ2h0OjYwMCI+VHVlIDE2IERlY2VtYmVy\r\nLCBieSAxMTowMDwvdGQ+PC90cj48dHI+PHRkIHN0eWxlPSJwYWRkaW5nOjlweCAwO2JvcmRlci10\r\nb3A6MXB4IHNvbGlkICNlNWU3ZWI7Y29sb3I6IzZiNzI4MCI+QnJlYWtmYXN0PC90ZD4gPHRkIHN0\r\neWxlPSJwYWRkaW5nOjlweCAwO2JvcmRlci10b3A6MXB4IHNvbGlkICNlNWU3ZWI7dGV4dC1hbGln\r\nbjpyaWdodDtmb250LXdlaWdodDo2MDAiPkluY2x1ZGVkPC90ZD48L3RyPjwvdGFibGU+PHA+V2Ug\r\nYXJlIGEgdGVuIG1pbnV0ZSB3YWxrIGZyb20gdGhlIEJhaXhhLUNoaWFkbyBzdGF0aW9uLiBJZiB5\r\nb3UgYXJyaXZlIGJlZm9yZSAxNTowMCwgd2UgYXJlIGhhcHB5IHRvIGtlZXAgeW91ciBiYWdzLjwv\r\ncD48L2Rpdj48L2Rpdj48L2Rpdj4=\r\n--alt_0dd27ef6861c16fd7d8e10f6dd3e3634--\r\n"
+      },
+      {
+        "filings": [
+          {
+            "gmailLabels": [
+              "\\Important",
+              "\\Inbox",
+              "Travel"
+            ],
+            "path": "[Gmail]/All Mail"
+          }
+        ],
+        "flags": [
+          "\\Seen",
+          "\\Flagged"
+        ],
+        "gmailThreadId": "1700000000000000001",
+        "minutesAgo": 180,
+        "message": "Date: {date}\r\nFrom: \"Nordwind Air\" <bookings@nordwindair.example>\r\nTo: \"Maya Lindqvist\" <maya.lindqvist@gmail.example>\r\nSubject: Your trip to Lisbon is confirmed\r\nMessage-ID: <demo-2-1@nordwindair.example>\r\nMIME-Version: 1.0\r\nContent-Type: multipart/mixed;\r\n boundary=\"mix_d1657ccea0565079ad5eeeef20f44dbb\"\r\n\r\n--mix_d1657ccea0565079ad5eeeef20f44dbb\r\nContent-Type: multipart/alternative;\r\n boundary=\"alt_d1657ccea0565079ad5eeeef20f44dbb\"\r\n\r\n--alt_d1657ccea0565079ad5eeeef20f44dbb\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\nQm9va2luZyByZWZlcmVuY2UgS1g0VDlQIFlvdSBhcmUgZ29pbmcgdG8gTGlzYm9uIFRoYW5rIHlv\r\ndSBmb3IgZmx5aW5nIHdpdGggTm9yZHdpbmQgQWlyLiBZb3VyIGJvb2tpbmcgaXMgY29uZmlybWVk\r\nIGFuZCB5b3VyIGl0aW5lcmFyeSBpcyBhdHRhY2hlZC4gT3V0Ym91bmQgRnJpIDEyIERlYyDCtyAw\r\nNzo0NSDihpIgMTE6MTAgUmV0dXJuIFR1ZSAxNiBEZWMgwrcgMTg6MzAg4oaSIDIzOjQwIFBhc3Nl\r\nbmdlciBNYXlhIExpbmRxdmlzdCBTZWF0IDE0QSwgd2luZG93IEJhZ3MgMSBjYWJpbiBiYWcsIDEg\r\nY2hlY2tlZCBiYWcgT25saW5lIGNoZWNrLWluIG9wZW5zIDM2IGhvdXJzIGJlZm9yZSBkZXBhcnR1\r\ncmUuIE5vcmR3aW5kIEFpci4gUGxlYXNlIGRvIG5vdCByZXBseSB0byB0aGlzIG1lc3NhZ2Uu\r\n--alt_d1657ccea0565079ad5eeeef20f44dbb\r\nContent-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\nPGRpdiBzdHlsZT0iYmFja2dyb3VuZDojZjNmMGU5O3BhZGRpbmc6MjhweCAxNnB4O2ZvbnQtZmFt\r\naWx5OkhlbHZldGljYSxBcmlhbCxzYW5zLXNlcmlmO2ZvbnQtc2l6ZToxNXB4O2xpbmUtaGVpZ2h0\r\nOjEuNTU7Y29sb3I6IzFmMjkzMyI+PGRpdiBzdHlsZT0ibWF4LXdpZHRoOjU0MHB4O21hcmdpbjow\r\nIGF1dG87YmFja2dyb3VuZDojZmZmZmZmO2JvcmRlci1yYWRpdXM6MTBweDtvdmVyZmxvdzpoaWRk\r\nZW4iPjxkaXYgc3R5bGU9ImhlaWdodDo2cHg7YmFja2dyb3VuZDojMWQ0ZWQ4Ij48L2Rpdj48ZGl2\r\nIHN0eWxlPSJwYWRkaW5nOjI4cHggMzJweCI+PHAgc3R5bGU9Im1hcmdpbjowIDAgOHB4O2ZvbnQt\r\nc2l6ZToxMXB4O2xldHRlci1zcGFjaW5nOi4xNGVtO3RleHQtdHJhbnNmb3JtOnVwcGVyY2FzZTtj\r\nb2xvcjojMWQ0ZWQ4Ij5Cb29raW5nIHJlZmVyZW5jZSBLWDRUOVA8L3A+PGgxIHN0eWxlPSJmb250\r\nLXNpemU6MjJweDtsaW5lLWhlaWdodDoxLjI1O21hcmdpbjowIDAgMTRweDtjb2xvcjojMTExODI3\r\nIj5Zb3UgYXJlIGdvaW5nIHRvIExpc2JvbjwvaDE+PHA+VGhhbmsgeW91IGZvciBmbHlpbmcgd2l0\r\naCBOb3Jkd2luZCBBaXIuIFlvdXIgYm9va2luZyBpcyBjb25maXJtZWQgYW5kIHlvdXIgaXRpbmVy\r\nYXJ5IGlzIGF0dGFjaGVkLjwvcD48dGFibGUgcm9sZT0icHJlc2VudGF0aW9uIiBjZWxscGFkZGlu\r\nZz0iMCIgY2VsbHNwYWNpbmc9IjAiIHN0eWxlPSJ3aWR0aDoxMDAlO2JvcmRlci1jb2xsYXBzZTpj\r\nb2xsYXBzZTttYXJnaW46MTRweCAwIj48dHI+PHRkIHN0eWxlPSJwYWRkaW5nOjlweCAwO2JvcmRl\r\nci10b3A6MXB4IHNvbGlkICNlNWU3ZWI7Y29sb3I6IzZiNzI4MCI+T3V0Ym91bmQ8L3RkPiA8dGQg\r\nc3R5bGU9InBhZGRpbmc6OXB4IDA7Ym9yZGVyLXRvcDoxcHggc29saWQgI2U1ZTdlYjt0ZXh0LWFs\r\naWduOnJpZ2h0O2ZvbnQtd2VpZ2h0OjYwMCI+RnJpIDEyIERlYyDCtyAwNzo0NSDihpIgMTE6MTA8\r\nL3RkPjwvdHI+PHRyPjx0ZCBzdHlsZT0icGFkZGluZzo5cHggMDtib3JkZXItdG9wOjFweCBzb2xp\r\nZCAjZTVlN2ViO2NvbG9yOiM2YjcyODAiPlJldHVybjwvdGQ+IDx0ZCBzdHlsZT0icGFkZGluZzo5\r\ncHggMDtib3JkZXItdG9wOjFweCBzb2xpZCAjZTVlN2ViO3RleHQtYWxpZ246cmlnaHQ7Zm9udC13\r\nZWlnaHQ6NjAwIj5UdWUgMTYgRGVjIMK3IDE4OjMwIOKGkiAyMzo0MDwvdGQ+PC90cj48dHI+PHRk\r\nIHN0eWxlPSJwYWRkaW5nOjlweCAwO2JvcmRlci10b3A6MXB4IHNvbGlkICNlNWU3ZWI7Y29sb3I6\r\nIzZiNzI4MCI+UGFzc2VuZ2VyPC90ZD4gPHRkIHN0eWxlPSJwYWRkaW5nOjlweCAwO2JvcmRlci10\r\nb3A6MXB4IHNvbGlkICNlNWU3ZWI7dGV4dC1hbGlnbjpyaWdodDtmb250LXdlaWdodDo2MDAiPk1h\r\neWEgTGluZHF2aXN0PC90ZD48L3RyPjx0cj48dGQgc3R5bGU9InBhZGRpbmc6OXB4IDA7Ym9yZGVy\r\nLXRvcDoxcHggc29saWQgI2U1ZTdlYjtjb2xvcjojNmI3MjgwIj5TZWF0PC90ZD4gPHRkIHN0eWxl\r\nPSJwYWRkaW5nOjlweCAwO2JvcmRlci10b3A6MXB4IHNvbGlkICNlNWU3ZWI7dGV4dC1hbGlnbjpy\r\naWdodDtmb250LXdlaWdodDo2MDAiPjE0QSwgd2luZG93PC90ZD48L3RyPjx0cj48dGQgc3R5bGU9\r\nInBhZGRpbmc6OXB4IDA7Ym9yZGVyLXRvcDoxcHggc29saWQgI2U1ZTdlYjtjb2xvcjojNmI3Mjgw\r\nIj5CYWdzPC90ZD4gPHRkIHN0eWxlPSJwYWRkaW5nOjlweCAwO2JvcmRlci10b3A6MXB4IHNvbGlk\r\nICNlNWU3ZWI7dGV4dC1hbGlnbjpyaWdodDtmb250LXdlaWdodDo2MDAiPjEgY2FiaW4gYmFnLCAx\r\nIGNoZWNrZWQgYmFnPC90ZD48L3RyPjwvdGFibGU+PHA+T25saW5lIGNoZWNrLWluIG9wZW5zIDM2\r\nIGhvdXJzIGJlZm9yZSBkZXBhcnR1cmUuPC9wPjxwIHN0eWxlPSJtYXJnaW46MjJweCAwIDA7Zm9u\r\ndC1zaXplOjEycHg7Y29sb3I6IzZiNzI4MCI+Tm9yZHdpbmQgQWlyLiBQbGVhc2UgZG8gbm90IHJl\r\ncGx5IHRvIHRoaXMgbWVzc2FnZS48L3A+PC9kaXY+PC9kaXY+PC9kaXY+\r\n--alt_d1657ccea0565079ad5eeeef20f44dbb--\r\n--mix_d1657ccea0565079ad5eeeef20f44dbb\r\nContent-Type: application/pdf;\r\n name=\"Nordwind-Itinerary-KX4T9P.pdf\"\r\nContent-Transfer-Encoding: base64\r\nContent-Disposition: attachment;\r\n filename=\"Nordwind-Itinerary-KX4T9P.pdf\"\r\n\r\nJVBERi0xLjQKMSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgPj4KZW5kb2Jq\r\nCjIgMCBvYmoKPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFszIDAgUl0gL0NvdW50IDEgPj4KZW5kb2Jq\r\nCjMgMCBvYmoKPDwgL1R5cGUgL1BhZ2UgL1BhcmVudCAyIDAgUiAvTWVkaWFCb3ggWzAgMCA1OTUg\r\nODQyXSAvQ29udGVudHMgNCAwIFIgL1Jlc291cmNlcyA8PCAvRm9udCA8PCAvRjEgNSAwIFIgPj4g\r\nPj4gPj4KZW5kb2JqCjQgMCBvYmoKPDwgL0xlbmd0aCAyNzYgPj4Kc3RyZWFtCkJUCi9GMSAyMiBU\r\nZgo3MiA3NjAgVGQKKEl0aW5lcmFyeSBLWDRUOVApIFRqCi9GMSAxMSBUZgowIC0xNCBUZAowIC0y\r\nMCBUZAooUGFzc2VuZ2VyOiBNYXlhIExpbmRxdmlzdCkgVGoKMCAtMjAgVGQKKEZyaSAxMiBEZWMg\r\nIE5XIDQ4MiAgMDc6NDUgdG8gMTE6MTAgIHNlYXQgMTRBKSBUagowIC0yMCBUZAooVHVlIDE2IERl\r\nYyAgTlcgNDg3ICAxODozMCB0byAyMzo0MCAgc2VhdCA5QykgVGoKMCAtMjAgVGQKKDEgY2FiaW4g\r\nYmFnIGFuZCAxIGNoZWNrZWQgYmFnIGluY2x1ZGVkKSBUagpFVAplbmRzdHJlYW0KZW5kb2JqCjUg\r\nMCBvYmoKPDwgL1R5cGUgL0ZvbnQgL1N1YnR5cGUgL1R5cGUxIC9CYXNlRm9udCAvSGVsdmV0aWNh\r\nID4+CmVuZG9iagp4cmVmCjAgNgowMDAwMDAwMDAwIDY1NTM1IGYgCjAwMDAwMDAwMDkgMDAwMDAg\r\nbiAKMDAwMDAwMDA1OCAwMDAwMCBuIAowMDAwMDAwMTE1IDAwMDAwIG4gCjAwMDAwMDAyNDEgMDAw\r\nMDAgbiAKMDAwMDAwMDU2OCAwMDAwMCBuIAp0cmFpbGVyCjw8IC9TaXplIDYgL1Jvb3QgMSAwIFIg\r\nPj4Kc3RhcnR4cmVmCjYzOAolJUVPRgo=\r\n--mix_d1657ccea0565079ad5eeeef20f44dbb--\r\n"
+      },
+      {
+        "filings": [
+          {
+            "gmailLabels": [
+              "\\Inbox"
+            ],
+            "path": "[Gmail]/All Mail"
+          }
+        ],
+        "flags": [
+          "\\Seen"
+        ],
+        "gmailThreadId": "1700000000000000000",
+        "minutesAgo": 9,
+        "message": "OTP-Token: \"738251\"; origin=\"https://nordwindair.example\"\r\nDate: {date}\r\nFrom: \"Nordwind Air\" <signin@nordwindair.example>\r\nTo: \"Maya Lindqvist\" <maya.lindqvist@gmail.example>\r\nSubject: Your Nordwind Air sign-in code\r\nMessage-ID: <demo-1-1@nordwindair.example>\r\nMIME-Version: 1.0\r\nContent-Type: multipart/alternative;\r\n boundary=\"alt_296a614c1fc0522b2d0bdf8a7470bbe8\"\r\n\r\n--alt_296a614c1fc0522b2d0bdf8a7470bbe8\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\nVXNlIHRoaXMgY29kZSB0byBzaWduIGluIHRvIE5vcmR3aW5kIEFpci4gNzM4MjUxIE9ubHkgeW91\r\nciBsYXRlc3QgY29kZSB3b3Jrcy4gSXQgZXhwaXJlcyBpbiAxMCBtaW51dGVzLg==\r\n--alt_296a614c1fc0522b2d0bdf8a7470bbe8\r\nContent-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\nPGRpdiBzdHlsZT0iYmFja2dyb3VuZDojZjNmMGU5O3BhZGRpbmc6MjhweCAxNnB4O2ZvbnQtZmFt\r\naWx5OkhlbHZldGljYSxBcmlhbCxzYW5zLXNlcmlmO2ZvbnQtc2l6ZToxNXB4O2xpbmUtaGVpZ2h0\r\nOjEuNTU7Y29sb3I6IzFmMjkzMyI+PGRpdiBzdHlsZT0ibWF4LXdpZHRoOjU0MHB4O21hcmdpbjow\r\nIGF1dG87YmFja2dyb3VuZDojZmZmZmZmO2JvcmRlci1yYWRpdXM6MTBweDtvdmVyZmxvdzpoaWRk\r\nZW4iPjxkaXYgc3R5bGU9ImhlaWdodDo2cHg7YmFja2dyb3VuZDojMWQ0ZWQ4Ij48L2Rpdj48ZGl2\r\nIHN0eWxlPSJwYWRkaW5nOjI4cHggMzJweCI+PHA+VXNlIHRoaXMgY29kZSB0byBzaWduIGluIHRv\r\nIE5vcmR3aW5kIEFpci48L3A+PGgxIHN0eWxlPSJmb250LXNpemU6MjJweDtsaW5lLWhlaWdodDox\r\nLjI1O21hcmdpbjowIDAgMTRweDtjb2xvcjojMTExODI3Ij43MzgyNTE8L2gxPjxwIHN0eWxlPSJt\r\nYXJnaW46MjJweCAwIDA7Zm9udC1zaXplOjEycHg7Y29sb3I6IzZiNzI4MCI+T25seSB5b3VyIGxh\r\ndGVzdCBjb2RlIHdvcmtzLiBJdCBleHBpcmVzIGluIDEwIG1pbnV0ZXMuPC9wPjwvZGl2PjwvZGl2\r\nPjwvZGl2Pg==\r\n--alt_296a614c1fc0522b2d0bdf8a7470bbe8--\r\n"
+      },
+      {
+        "filings": [
+          {
+            "gmailLabels": [
+              "\\Inbox"
+            ],
+            "path": "[Gmail]/All Mail"
+          }
+        ],
+        "flags": [
+          "\\Seen"
+        ],
+        "gmailThreadId": "1700000000000000000",
+        "minutesAgo": 5,
+        "message": "OTP-Token: \"594603\"; origin=\"https://nordwindair.example\"\r\nDate: {date}\r\nFrom: \"Nordwind Air\" <signin@nordwindair.example>\r\nTo: \"Maya Lindqvist\" <maya.lindqvist@gmail.example>\r\nSubject: Re: Your Nordwind Air sign-in code\r\nMessage-ID: <demo-1-2@nordwindair.example>\r\nIn-Reply-To: <demo-1-1@nordwindair.example>\r\nReferences: <demo-1-1@nordwindair.example>\r\nMIME-Version: 1.0\r\nContent-Type: multipart/alternative;\r\n boundary=\"alt_dad18451349a92361043f3c26d1a198c\"\r\n\r\n--alt_dad18451349a92361043f3c26d1a198c\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\nVXNlIHRoaXMgY29kZSB0byBzaWduIGluIHRvIE5vcmR3aW5kIEFpci4gNTk0NjAzIE9ubHkgeW91\r\nciBsYXRlc3QgY29kZSB3b3Jrcy4gSXQgZXhwaXJlcyBpbiAxMCBtaW51dGVzLg==\r\n--alt_dad18451349a92361043f3c26d1a198c\r\nContent-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\nPGRpdiBzdHlsZT0iYmFja2dyb3VuZDojZjNmMGU5O3BhZGRpbmc6MjhweCAxNnB4O2ZvbnQtZmFt\r\naWx5OkhlbHZldGljYSxBcmlhbCxzYW5zLXNlcmlmO2ZvbnQtc2l6ZToxNXB4O2xpbmUtaGVpZ2h0\r\nOjEuNTU7Y29sb3I6IzFmMjkzMyI+PGRpdiBzdHlsZT0ibWF4LXdpZHRoOjU0MHB4O21hcmdpbjow\r\nIGF1dG87YmFja2dyb3VuZDojZmZmZmZmO2JvcmRlci1yYWRpdXM6MTBweDtvdmVyZmxvdzpoaWRk\r\nZW4iPjxkaXYgc3R5bGU9ImhlaWdodDo2cHg7YmFja2dyb3VuZDojMWQ0ZWQ4Ij48L2Rpdj48ZGl2\r\nIHN0eWxlPSJwYWRkaW5nOjI4cHggMzJweCI+PHA+VXNlIHRoaXMgY29kZSB0byBzaWduIGluIHRv\r\nIE5vcmR3aW5kIEFpci48L3A+PGgxIHN0eWxlPSJmb250LXNpemU6MjJweDtsaW5lLWhlaWdodDox\r\nLjI1O21hcmdpbjowIDAgMTRweDtjb2xvcjojMTExODI3Ij41OTQ2MDM8L2gxPjxwIHN0eWxlPSJt\r\nYXJnaW46MjJweCAwIDA7Zm9udC1zaXplOjEycHg7Y29sb3I6IzZiNzI4MCI+T25seSB5b3VyIGxh\r\ndGVzdCBjb2RlIHdvcmtzLiBJdCBleHBpcmVzIGluIDEwIG1pbnV0ZXMuPC9wPjwvZGl2PjwvZGl2\r\nPjwvZGl2Pg==\r\n--alt_dad18451349a92361043f3c26d1a198c--\r\n"
+      },
+      {
+        "filings": [
+          {
+            "gmailLabels": [
+              "\\Inbox"
+            ],
+            "path": "[Gmail]/All Mail"
+          }
+        ],
+        "flags": [],
+        "gmailThreadId": "1700000000000000000",
+        "minutesAgo": 1,
+        "message": "OTP-Token: \"042817\"; origin=\"https://nordwindair.example\"\r\nDate: {date}\r\nFrom: \"Nordwind Air\" <signin@nordwindair.example>\r\nTo: \"Maya Lindqvist\" <maya.lindqvist@gmail.example>\r\nSubject: Re: Your Nordwind Air sign-in code\r\nMessage-ID: <demo-1-3@nordwindair.example>\r\nIn-Reply-To: <demo-1-2@nordwindair.example>\r\nReferences: <demo-1-1@nordwindair.example>\r\n <demo-1-2@nordwindair.example>\r\nMIME-Version: 1.0\r\nContent-Type: multipart/alternative;\r\n boundary=\"alt_77b888d582a8366bb9d32925c89fbc52\"\r\n\r\n--alt_77b888d582a8366bb9d32925c89fbc52\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\nVXNlIHRoaXMgY29kZSB0byBzaWduIGluIHRvIE5vcmR3aW5kIEFpci4gMDQyODE3IE9ubHkgeW91\r\nciBsYXRlc3QgY29kZSB3b3Jrcy4gSXQgZXhwaXJlcyBpbiAxMCBtaW51dGVzLg==\r\n--alt_77b888d582a8366bb9d32925c89fbc52\r\nContent-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\nPGRpdiBzdHlsZT0iYmFja2dyb3VuZDojZjNmMGU5O3BhZGRpbmc6MjhweCAxNnB4O2ZvbnQtZmFt\r\naWx5OkhlbHZldGljYSxBcmlhbCxzYW5zLXNlcmlmO2ZvbnQtc2l6ZToxNXB4O2xpbmUtaGVpZ2h0\r\nOjEuNTU7Y29sb3I6IzFmMjkzMyI+PGRpdiBzdHlsZT0ibWF4LXdpZHRoOjU0MHB4O21hcmdpbjow\r\nIGF1dG87YmFja2dyb3VuZDojZmZmZmZmO2JvcmRlci1yYWRpdXM6MTBweDtvdmVyZmxvdzpoaWRk\r\nZW4iPjxkaXYgc3R5bGU9ImhlaWdodDo2cHg7YmFja2dyb3VuZDojMWQ0ZWQ4Ij48L2Rpdj48ZGl2\r\nIHN0eWxlPSJwYWRkaW5nOjI4cHggMzJweCI+PHA+VXNlIHRoaXMgY29kZSB0byBzaWduIGluIHRv\r\nIE5vcmR3aW5kIEFpci48L3A+PGgxIHN0eWxlPSJmb250LXNpemU6MjJweDtsaW5lLWhlaWdodDox\r\nLjI1O21hcmdpbjowIDAgMTRweDtjb2xvcjojMTExODI3Ij4wNDI4MTc8L2gxPjxwIHN0eWxlPSJt\r\nYXJnaW46MjJweCAwIDA7Zm9udC1zaXplOjEycHg7Y29sb3I6IzZiNzI4MCI+T25seSB5b3VyIGxh\r\ndGVzdCBjb2RlIHdvcmtzLiBJdCBleHBpcmVzIGluIDEwIG1pbnV0ZXMuPC9wPjwvZGl2PjwvZGl2\r\nPjwvZGl2Pg==\r\n--alt_77b888d582a8366bb9d32925c89fbc52--\r\n"
+      }
+    ],
+    "provider": "gmail"
+  },
+  {
+    "accountId": "maya.lindqvist@icloud.example",
+    "dialect": "generic",
+    "displayName": "Maya Lindqvist",
+    "email": "maya.lindqvist@icloud.example",
+    "filesSentMail": false,
+    "folders": [
+      {
+        "path": "INBOX"
+      },
+      {
+        "path": "Sent Messages",
+        "specialUse": "\\Sent"
+      },
+      {
+        "path": "Drafts",
+        "specialUse": "\\Drafts"
+      },
+      {
+        "path": "Archive",
+        "specialUse": "\\Archive"
+      },
+      {
+        "path": "Junk",
+        "specialUse": "\\Junk"
+      },
+      {
+        "path": "Deleted Messages",
+        "specialUse": "\\Trash"
+      },
+      {
+        "path": "Family"
+      }
+    ],
+    "host": "mail.icloud.example",
+    "messages": [
+      {
+        "filings": [
+          {
+            "path": "INBOX"
+          },
+          {
+            "path": "Family"
+          }
+        ],
+        "flags": [
+          "\\Seen",
+          "\\Flagged"
+        ],
+        "minutesAgo": 8640,
+        "message": "Date: {date}\r\nFrom: \"Karin Lindqvist\" <karin@lindqvist.example>\r\nTo: \"Maya Lindqvist\" <maya.lindqvist@icloud.example>\r\nSubject: Recipe you asked for\r\nMessage-ID: <demo-5-1@lindqvist.example>\r\nMIME-Version: 1.0\r\nContent-Type: multipart/alternative;\r\n boundary=\"alt_b62ae1d4ff67fd29a1746b635327f958\"\r\n\r\n--alt_b62ae1d4ff67fd29a1746b635327f958\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\nSGVyZSBpdCBpcywgYXMgeW91ciBncmFuZG1vdGhlciB3cm90ZSBpdCwgc28gdGhlIGFtb3VudHMg\r\nYXJlIGFwcHJveGltYXRlLiBMZW1vbiBjYWtlIDMgZWdncyBhIGNvZmZlZSBjdXAgb2Ygc3VnYXIg\r\nYSBjb2ZmZWUgY3VwIGFuZCBhIGhhbGYgb2YgZmxvdXIgdGhlIHplc3QgYW5kIGp1aWNlIG9mIHR3\r\nbyBsZW1vbnMgYnV0dGVyLCBhYm91dCBhcyBtdWNoIGFzIGZlZWxzIHJpZ2h0IEJha2UgdW50aWwg\r\naXQgc21lbGxzIGRvbmUuIERvIG5vdCBvcGVuIHRoZSBvdmVuIGJlZm9yZSB0aGVuLiBLcmFtLCBN\r\nYW1tYQ==\r\n--alt_b62ae1d4ff67fd29a1746b635327f958\r\nContent-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\nPHA+SGVyZSBpdCBpcywgYXMgeW91ciBncmFuZG1vdGhlciB3cm90ZSBpdCwgc28gdGhlIGFtb3Vu\r\ndHMgYXJlIGFwcHJveGltYXRlLjwvcD48cD48Yj5MZW1vbiBjYWtlPC9iPjxicj4zIGVnZ3M8YnI+\r\nYSBjb2ZmZWUgY3VwIG9mIHN1Z2FyPGJyPmEgY29mZmVlIGN1cCBhbmQgYSBoYWxmIG9mIGZsb3Vy\r\nPGJyPnRoZSB6ZXN0IGFuZCBqdWljZSBvZiB0d28gbGVtb25zPGJyPmJ1dHRlciwgYWJvdXQgYXMg\r\nbXVjaCBhcyBmZWVscyByaWdodDwvcD48cD5CYWtlIHVudGlsIGl0IHNtZWxscyBkb25lLiBEbyBu\r\nb3Qgb3BlbiB0aGUgb3ZlbiBiZWZvcmUgdGhlbi48L3A+PHA+S3JhbSw8YnI+TWFtbWE8L3A+\r\n--alt_b62ae1d4ff67fd29a1746b635327f958--\r\n"
+      },
+      {
+        "filings": [
+          {
+            "path": "INBOX"
+          }
+        ],
+        "flags": [
+          "\\Seen"
+        ],
+        "minutesAgo": 3000,
+        "message": "Date: {date}\r\nFrom: \"Havsbadet Swim Club\" <members@havsbadet.example>\r\nTo: \"Maya Lindqvist\" <maya.lindqvist@icloud.example>\r\nSubject: Winter timetable from Monday\r\nMessage-ID: <demo-7-1@havsbadet.example>\r\nMIME-Version: 1.0\r\nContent-Type: multipart/alternative;\r\n boundary=\"alt_348b0246ed2407036b691a26793f0301\"\r\n\r\n--alt_348b0246ed2407036b691a26793f0301\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\nRGVhciBtZW1iZXJzLCBUaGUgd2ludGVyIHRpbWV0YWJsZSBzdGFydHMgb24gTW9uZGF5LiBNb3Ju\r\naW5nIGxhbmVzIG9wZW4gYXQgMDY6MzAsIGFuZCB0aGUgV2VkbmVzZGF5IGV2ZW5pbmcgc2Vzc2lv\r\nbiBtb3ZlcyB0byB0aGUgMjUgbWV0cmUgcG9vbCB3aGlsZSB0aGUgb3V0ZG9vciBvbmUgaXMgY2xv\r\nc2VkLiBUaGUgc2F1bmEgaXMgb3BlbiBhZnRlciBldmVyeSBzZXNzaW9uIHVudGlsIHRoZSBlbmQg\r\nb2YgTWFyY2gu\r\n--alt_348b0246ed2407036b691a26793f0301\r\nContent-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\nPHA+RGVhciBtZW1iZXJzLDwvcD48cD5UaGUgd2ludGVyIHRpbWV0YWJsZSBzdGFydHMgb24gTW9u\r\nZGF5LiBNb3JuaW5nIGxhbmVzIG9wZW4gYXQgPGI+MDY6MzA8L2I+LCBhbmQgdGhlIFdlZG5lc2Rh\r\neSBldmVuaW5nIHNlc3Npb24gbW92ZXMgdG8gdGhlIDI1IG1ldHJlIHBvb2wgd2hpbGUgdGhlIG91\r\ndGRvb3Igb25lIGlzIGNsb3NlZC48L3A+PHA+VGhlIHNhdW5hIGlzIG9wZW4gYWZ0ZXIgZXZlcnkg\r\nc2Vzc2lvbiB1bnRpbCB0aGUgZW5kIG9mIE1hcmNoLjwvcD4=\r\n--alt_348b0246ed2407036b691a26793f0301--\r\n"
+      },
+      {
+        "filings": [
+          {
+            "path": "INBOX"
+          }
+        ],
+        "flags": [],
+        "minutesAgo": 1920,
+        "message": "Date: {date}\r\nFrom: \"City Library\" <notices@citylibrary.example>\r\nTo: \"Maya Lindqvist\" <maya.lindqvist@icloud.example>\r\nSubject: Two loans are due on Friday\r\nMessage-ID: <demo-4-1@citylibrary.example>\r\nMIME-Version: 1.0\r\nContent-Type: multipart/alternative;\r\n boundary=\"alt_1ef013b7f5a72052c61f3394d9e61c67\"\r\n\r\n--alt_1ef013b7f5a72052c61f3394d9e61c67\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\nVHdvIG9mIHlvdXIgbG9hbnMgYXJlIGR1ZSBiYWNrIG9uIEZyaWRheTogVGhlIExpdmluZyBNb3Vu\r\ndGFpbiBBIEZpZWxkIEd1aWRlIHRvIEdldHRpbmcgTG9zdCBZb3UgY2FuIHJlbmV3IGJvdGggb25j\r\nZSBmcm9tIHlvdXIgYWNjb3VudCwgdW5sZXNzIGFub3RoZXIgcmVhZGVyIGlzIHdhaXRpbmcu\r\n--alt_1ef013b7f5a72052c61f3394d9e61c67\r\nContent-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\nPHA+VHdvIG9mIHlvdXIgbG9hbnMgYXJlIGR1ZSBiYWNrIG9uIEZyaWRheTo8L3A+PHA+PGk+VGhl\r\nIExpdmluZyBNb3VudGFpbjwvaT48YnI+PGk+QSBGaWVsZCBHdWlkZSB0byBHZXR0aW5nIExvc3Q8\r\nL2k+PC9wPjxwPllvdSBjYW4gcmVuZXcgYm90aCBvbmNlIGZyb20geW91ciBhY2NvdW50LCB1bmxl\r\nc3MgYW5vdGhlciByZWFkZXIgaXMgd2FpdGluZy48L3A+\r\n--alt_1ef013b7f5a72052c61f3394d9e61c67--\r\n"
+      },
+      {
+        "filings": [
+          {
+            "path": "INBOX"
+          },
+          {
+            "path": "Family"
+          }
+        ],
+        "flags": [
+          "\\Seen"
+        ],
+        "minutesAgo": 1680,
+        "message": "Date: {date}\r\nFrom: \"Elin Lindqvist\" <elin@lindqvist.example>\r\nTo: \"Maya Lindqvist\" <maya.lindqvist@icloud.example>\r\nCc: \"Karin Lindqvist\" <karin@lindqvist.example>\r\nSubject: Pappa turns 70: the plan\r\nMessage-ID: <demo-6-1@lindqvist.example>\r\nMIME-Version: 1.0\r\nContent-Type: multipart/alternative;\r\n boundary=\"alt_848f778a95aaadb6c24590f3a57262ba\"\r\n\r\n--alt_848f778a95aaadb6c24590f3a57262ba\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\nU28sIHRoZSBwbGFuIGZvciBQYXBwYSdzIGJpcnRoZGF5LiBJIGhhdmUgYm9va2VkIHRoZSBsb25n\r\nIHRhYmxlIGF0IHRoZSBib2F0aG91c2UgZm9yIHRoZSAxNHRoLCB0d2VsdmUgb2YgdXMuIEhlIHRo\r\naW5rcyB3ZSBhcmUgZ29pbmcgZm9yIGEgd2Fsay4gTWFtbWEgaXMgZG9pbmcgdGhlIGNha2UuIEkg\r\nbmVlZCBvbmUgb2YgeW91IHRvIHNvcnQgdGhlIG11c2ljIGFuZCBvbmUgdG8gZ2V0IGhpbSB0aGVy\r\nZSB3aXRob3V0IGhpbSBndWVzc2luZy4=\r\n--alt_848f778a95aaadb6c24590f3a57262ba\r\nContent-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\nPHA+U28sIHRoZSBwbGFuIGZvciBQYXBwYSdzIGJpcnRoZGF5LiBJIGhhdmUgYm9va2VkIHRoZSBs\r\nb25nIHRhYmxlIGF0IHRoZSBib2F0aG91c2UgZm9yIHRoZSAxNHRoLCB0d2VsdmUgb2YgdXMuIEhl\r\nIHRoaW5rcyB3ZSBhcmUgZ29pbmcgZm9yIGEgd2Fsay48L3A+PHA+TWFtbWEgaXMgZG9pbmcgdGhl\r\nIGNha2UuIEkgbmVlZCBvbmUgb2YgeW91IHRvIHNvcnQgdGhlIG11c2ljIGFuZCBvbmUgdG8gZ2V0\r\nIGhpbSB0aGVyZSB3aXRob3V0IGhpbSBndWVzc2luZy48L3A+\r\n--alt_848f778a95aaadb6c24590f3a57262ba--\r\n"
+      },
+      {
+        "filings": [
+          {
+            "path": "INBOX"
+          },
+          {
+            "path": "Family"
+          }
+        ],
+        "flags": [
+          "\\Seen"
+        ],
+        "minutesAgo": 1620,
+        "message": "Date: {date}\r\nFrom: \"Karin Lindqvist\" <karin@lindqvist.example>\r\nTo: \"Maya Lindqvist\" <maya.lindqvist@icloud.example>\r\nCc: \"Elin Lindqvist\" <elin@lindqvist.example>\r\nSubject: Re: Pappa turns 70: the plan\r\nMessage-ID: <demo-6-2@lindqvist.example>\r\nIn-Reply-To: <demo-6-1@lindqvist.example>\r\nReferences: <demo-6-1@lindqvist.example>\r\nMIME-Version: 1.0\r\nContent-Type: multipart/alternative;\r\n boundary=\"alt_c2dacefa2f75dccc7e89df43d9467d4a\"\r\n\r\n--alt_c2dacefa2f75dccc7e89df43d9467d4a\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\nSSB3aWxsIG1ha2UgdGhlIGFsbW9uZCBjYWtlLCBoZSB3b3VsZCBub3RpY2UgaWYgaXQgd2VyZSBh\r\nbnl0aGluZyBlbHNlLiBNYXlhLCB5b3UgYXJlIHRoZSBvbmx5IG9uZSBoZSBiZWxpZXZlcywgc28g\r\neW91IGJyaW5nIGhpbS4=\r\n--alt_c2dacefa2f75dccc7e89df43d9467d4a\r\nContent-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\nPHA+SSB3aWxsIG1ha2UgdGhlIGFsbW9uZCBjYWtlLCBoZSB3b3VsZCBub3RpY2UgaWYgaXQgd2Vy\r\nZSBhbnl0aGluZyBlbHNlLiBNYXlhLCB5b3UgYXJlIHRoZSBvbmx5IG9uZSBoZSBiZWxpZXZlcywg\r\nc28geW91IGJyaW5nIGhpbS48L3A+\r\n--alt_c2dacefa2f75dccc7e89df43d9467d4a--\r\n"
+      },
+      {
+        "filings": [
+          {
+            "path": "Sent Messages"
+          }
+        ],
+        "flags": [
+          "\\Seen"
+        ],
+        "minutesAgo": 1560,
+        "message": "Date: {date}\r\nFrom: \"Maya Lindqvist\" <maya.lindqvist@icloud.example>\r\nTo: \"Elin Lindqvist\" <elin@lindqvist.example>\r\nCc: \"Karin Lindqvist\" <karin@lindqvist.example>\r\nSubject: Re: Pappa turns 70: the plan\r\nMessage-ID: <demo-6-3@icloud.example>\r\nIn-Reply-To: <demo-6-2@lindqvist.example>\r\nReferences: <demo-6-1@lindqvist.example>\r\n <demo-6-2@lindqvist.example>\r\nMIME-Version: 1.0\r\nContent-Type: multipart/alternative;\r\n boundary=\"alt_0ef5324ca1f4fbbef43c7311f778d594\"\r\n\r\n--alt_0ef5324ca1f4fbbef43c7311f778d594\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\nSSB3aWxsIHRlbGwgaGltIEkgbmVlZCBoZWxwIGNhcnJ5aW5nIHNvbWV0aGluZyBmcm9tIHRoZSBi\r\nb2F0aG91c2UuIEhlIGNhbiBub3Qgc2F5IG5vIHRvIGNhcnJ5aW5nIHRoaW5ncy4gRWxpbiwgeW91\r\nIGhhdmUgdGhlIG11c2ljIHRoZW4u\r\n--alt_0ef5324ca1f4fbbef43c7311f778d594\r\nContent-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\nPHA+SSB3aWxsIHRlbGwgaGltIEkgbmVlZCBoZWxwIGNhcnJ5aW5nIHNvbWV0aGluZyBmcm9tIHRo\r\nZSBib2F0aG91c2UuIEhlIGNhbiBub3Qgc2F5IG5vIHRvIGNhcnJ5aW5nIHRoaW5ncy4gRWxpbiwg\r\neW91IGhhdmUgdGhlIG11c2ljIHRoZW4uPC9wPg==\r\n--alt_0ef5324ca1f4fbbef43c7311f778d594--\r\n"
+      },
+      {
+        "filings": [
+          {
+            "path": "INBOX"
+          }
+        ],
+        "flags": [
+          "\\Seen"
+        ],
+        "minutesAgo": 540,
+        "message": "Date: {date}\r\nFrom: \"Stillwater Yoga\" <hello@stillwateryoga.example>\r\nTo: \"Maya Lindqvist\" <maya.lindqvist@icloud.example>\r\nSubject: Thursday class moves to 18:30\r\nMessage-ID: <demo-3-1@stillwateryoga.example>\r\nMIME-Version: 1.0\r\nContent-Type: multipart/alternative;\r\n boundary=\"alt_94ed99c751bb7ff2f748bd0c85ba4877\"\r\n\r\n--alt_94ed99c751bb7ff2f748bd0c85ba4877\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\nSGVsbG8gZXZlcnlvbmUsIFRoaXMgVGh1cnNkYXkncyBldmVuaW5nIGNsYXNzIHN0YXJ0cyBhdCAx\r\nODozMCwgaGFsZiBhbiBob3VyIGxhdGVyIHRoYW4gdXN1YWwsIHdoaWxlIHRoZSBzdHVkaW8gZmxv\r\nb3IgaXMgYmVpbmcgb2lsZWQuIFlvdXIgYm9va2luZyBtb3ZlcyB3aXRoIGl0LCBzbyB0aGVyZSBp\r\ncyBub3RoaW5nIHlvdSBuZWVkIHRvIGRvLg==\r\n--alt_94ed99c751bb7ff2f748bd0c85ba4877\r\nContent-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\nPHA+SGVsbG8gZXZlcnlvbmUsPC9wPjxwPlRoaXMgVGh1cnNkYXkncyBldmVuaW5nIGNsYXNzIHN0\r\nYXJ0cyBhdCA8Yj4xODozMDwvYj4sIGhhbGYgYW4gaG91ciBsYXRlciB0aGFuIHVzdWFsLCB3aGls\r\nZSB0aGUgc3R1ZGlvIGZsb29yIGlzIGJlaW5nIG9pbGVkLiBZb3VyIGJvb2tpbmcgbW92ZXMgd2l0\r\naCBpdCwgc28gdGhlcmUgaXMgbm90aGluZyB5b3UgbmVlZCB0byBkby48L3A+\r\n--alt_94ed99c751bb7ff2f748bd0c85ba4877--\r\n"
+      },
+      {
+        "filings": [
+          {
+            "path": "INBOX"
+          },
+          {
+            "path": "Family"
+          }
+        ],
+        "flags": [
+          "\\Seen"
+        ],
+        "minutesAgo": 300,
+        "message": "Date: {date}\r\nFrom: \"Elin Lindqvist\" <elin@lindqvist.example>\r\nTo: \"Maya Lindqvist\" <maya.lindqvist@icloud.example>\r\nSubject: Dinner on Saturday?\r\nMessage-ID: <demo-2-1@lindqvist.example>\r\nMIME-Version: 1.0\r\nContent-Type: multipart/alternative;\r\n boundary=\"alt_e38a49a18a75ac01b214c5485861e4e6\"\r\n\r\n--alt_e38a49a18a75ac01b214c5485861e4e6\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\nQXJlIHlvdSBmcmVlIG9uIFNhdHVyZGF5PyBNYW1tYSBpcyBpbiB0b3duIGFuZCBJIHRob3VnaHQg\r\nd2UgY291bGQgY29vayBhdCBtaW5lLiBOb3RoaW5nIGZhbmN5Lg==\r\n--alt_e38a49a18a75ac01b214c5485861e4e6\r\nContent-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\nPHA+QXJlIHlvdSBmcmVlIG9uIFNhdHVyZGF5PyBNYW1tYSBpcyBpbiB0b3duIGFuZCBJIHRob3Vn\r\naHQgd2UgY291bGQgY29vayBhdCBtaW5lLiBOb3RoaW5nIGZhbmN5LjwvcD4=\r\n--alt_e38a49a18a75ac01b214c5485861e4e6--\r\n"
+      },
+      {
+        "filings": [
+          {
+            "path": "Sent Messages"
+          }
+        ],
+        "flags": [
+          "\\Seen"
+        ],
+        "minutesAgo": 240,
+        "message": "Date: {date}\r\nFrom: \"Maya Lindqvist\" <maya.lindqvist@icloud.example>\r\nTo: \"Elin Lindqvist\" <elin@lindqvist.example>\r\nSubject: Re: Dinner on Saturday?\r\nMessage-ID: <demo-2-2@icloud.example>\r\nIn-Reply-To: <demo-2-1@lindqvist.example>\r\nReferences: <demo-2-1@lindqvist.example>\r\nMIME-Version: 1.0\r\nContent-Type: multipart/alternative;\r\n boundary=\"alt_a219239cd471de3be55344642b245858\"\r\n\r\n--alt_a219239cd471de3be55344642b245858\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\nWWVzISBJIGNhbiBicmluZyBkZXNzZXJ0LiBXaGF0IHRpbWUsIGFuZCBzaG91bGQgSSBwaWNrIE1h\r\nbW1hIHVwIG9uIHRoZSB3YXk/\r\n--alt_a219239cd471de3be55344642b245858\r\nContent-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\nPHA+WWVzISBJIGNhbiBicmluZyBkZXNzZXJ0LiBXaGF0IHRpbWUsIGFuZCBzaG91bGQgSSBwaWNr\r\nIE1hbW1hIHVwIG9uIHRoZSB3YXk/PC9wPg==\r\n--alt_a219239cd471de3be55344642b245858--\r\n"
+      },
+      {
+        "filings": [
+          {
+            "path": "INBOX"
+          },
+          {
+            "path": "Family"
+          }
+        ],
+        "flags": [],
+        "minutesAgo": 40,
+        "message": "Date: {date}\r\nFrom: \"Elin Lindqvist\" <elin@lindqvist.example>\r\nTo: \"Maya Lindqvist\" <maya.lindqvist@icloud.example>\r\nSubject: Re: Dinner on Saturday?\r\nMessage-ID: <demo-2-3@lindqvist.example>\r\nIn-Reply-To: <demo-2-2@icloud.example>\r\nReferences: <demo-2-1@lindqvist.example>\r\n <demo-2-2@icloud.example>\r\nMIME-Version: 1.0\r\nContent-Type: multipart/alternative;\r\n boundary=\"alt_d4911b1a62473baf7968ddaec2f77fbc\"\r\n\r\n--alt_d4911b1a62473baf7968ddaec2f77fbc\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\nU2V2ZW4gaXMgcGVyZmVjdC4gQW5kIHllcyBwbGVhc2UsIGhlciB0cmFpbiBnZXRzIGluIGF0IDE4\r\nOjIwLCBwbGF0Zm9ybSA0LiBCcmluZyB0aGUgbGVtb24gdGhpbmcgeW91IG1hZGUgaW4gdGhlIHN1\r\nbW1lci4=\r\n--alt_d4911b1a62473baf7968ddaec2f77fbc\r\nContent-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\nPHA+U2V2ZW4gaXMgcGVyZmVjdC4gQW5kIHllcyBwbGVhc2UsIGhlciB0cmFpbiBnZXRzIGluIGF0\r\nIDE4OjIwLCBwbGF0Zm9ybSA0LjwvcD48cD5CcmluZyB0aGUgbGVtb24gdGhpbmcgeW91IG1hZGUg\r\naW4gdGhlIHN1bW1lci48L3A+\r\n--alt_d4911b1a62473baf7968ddaec2f77fbc--\r\n"
+      },
+      {
+        "filings": [
+          {
+            "path": "INBOX"
+          }
+        ],
+        "flags": [],
+        "minutesAgo": 3,
+        "message": "Date: {date}\r\nFrom: \"Fjordrad\" <konto@fjordrad.example>\r\nTo: \"Maya Lindqvist\" <maya.lindqvist@icloud.example>\r\nSubject: Anmeldung bei Fjordrad\r\nMessage-ID: <demo-1-1@fjordrad.example>\r\nMIME-Version: 1.0\r\nContent-Type: multipart/alternative;\r\n boundary=\"alt_72f39a2fed02afb53d66bd24d12d7bfe\"\r\n\r\n--alt_72f39a2fed02afb53d66bd24d12d7bfe\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\nR2liIGRpZXNlIE51bW1lciBlaW4sIHVtIGRpY2ggYmVpIEZqb3JkcmFkIGFuenVtZWxkZW4uIDA3\r\nMzk0NiBEaWUgTnVtbWVyIGlzdCB6ZWhuIE1pbnV0ZW4gZ8O8bHRpZy4=\r\n--alt_72f39a2fed02afb53d66bd24d12d7bfe\r\nContent-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\nPGRpdiBzdHlsZT0iYmFja2dyb3VuZDojZjNmMGU5O3BhZGRpbmc6MjhweCAxNnB4O2ZvbnQtZmFt\r\naWx5OkhlbHZldGljYSxBcmlhbCxzYW5zLXNlcmlmO2ZvbnQtc2l6ZToxNXB4O2xpbmUtaGVpZ2h0\r\nOjEuNTU7Y29sb3I6IzFmMjkzMyI+PGRpdiBzdHlsZT0ibWF4LXdpZHRoOjU0MHB4O21hcmdpbjow\r\nIGF1dG87YmFja2dyb3VuZDojZmZmZmZmO2JvcmRlci1yYWRpdXM6MTBweDtvdmVyZmxvdzpoaWRk\r\nZW4iPjxkaXYgc3R5bGU9ImhlaWdodDo2cHg7YmFja2dyb3VuZDojMDQ3ODU3Ij48L2Rpdj48ZGl2\r\nIHN0eWxlPSJwYWRkaW5nOjI4cHggMzJweCI+PHA+R2liIGRpZXNlIE51bW1lciBlaW4sIHVtIGRp\r\nY2ggYmVpIEZqb3JkcmFkIGFuenVtZWxkZW4uPC9wPjxoMSBzdHlsZT0iZm9udC1zaXplOjIycHg7\r\nbGluZS1oZWlnaHQ6MS4yNTttYXJnaW46MCAwIDE0cHg7Y29sb3I6IzExMTgyNyI+MDczOTQ2PC9o\r\nMT48cCBzdHlsZT0ibWFyZ2luOjIycHggMCAwO2ZvbnQtc2l6ZToxMnB4O2NvbG9yOiM2YjcyODAi\r\nPkRpZSBOdW1tZXIgaXN0IHplaG4gTWludXRlbiBnw7xsdGlnLjwvcD48L2Rpdj48L2Rpdj48L2Rp\r\ndj4=\r\n--alt_72f39a2fed02afb53d66bd24d12d7bfe--\r\n"
+      }
+    ],
+    "provider": "icloud"
+  },
+  {
+    "accountId": "maya.lindqvist@outlook.example",
+    "dialect": "generic",
+    "displayName": "Maya Lindqvist",
+    "email": "maya.lindqvist@outlook.example",
+    "filesSentMail": true,
+    "folders": [
+      {
+        "path": "INBOX"
+      },
+      {
+        "path": "Sent Items",
+        "specialUse": "\\Sent"
+      },
+      {
+        "path": "Drafts",
+        "specialUse": "\\Drafts"
+      },
+      {
+        "path": "Archive",
+        "specialUse": "\\Archive"
+      },
+      {
+        "path": "Junk Email",
+        "specialUse": "\\Junk"
+      },
+      {
+        "path": "Deleted Items",
+        "specialUse": "\\Trash"
+      },
+      {
+        "path": "Bills"
+      },
+      {
+        "path": "Housing"
+      }
+    ],
+    "host": "mail.outlook.example",
+    "messages": [
+      {
+        "filings": [
+          {
+            "path": "Housing"
+          }
+        ],
+        "flags": [
+          "\\Seen"
+        ],
+        "minutesAgo": 8640,
+        "message": "Date: {date}\r\nFrom: \"Brygga Homes\" <rent@bryggahomes.example>\r\nTo: \"Maya Lindqvist\" <maya.lindqvist@outlook.example>\r\nSubject: Rent receipt for November\r\nMessage-ID: <demo-6-1@bryggahomes.example>\r\nMIME-Version: 1.0\r\nContent-Type: multipart/alternative;\r\n boundary=\"alt_5401955d5317eb483b8d33d564921651\"\r\n\r\n--alt_5401955d5317eb483b8d33d564921651\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\nV2UgaGF2ZSByZWNlaXZlZCB5b3VyIHJlbnQgZm9yIE5vdmVtYmVyLiBUaGFuayB5b3UuIEFtb3Vu\r\ndDog4oKsMSwxODAuMDAgUmVmZXJlbmNlOiBLQUktMTQtM0ItMTEyNiBCcnlnZ2EgSG9tZXM=\r\n--alt_5401955d5317eb483b8d33d564921651\r\nContent-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\nPHA+V2UgaGF2ZSByZWNlaXZlZCB5b3VyIHJlbnQgZm9yIE5vdmVtYmVyLiBUaGFuayB5b3UuPC9w\r\nPjxwPkFtb3VudDog4oKsMSwxODAuMDA8YnI+UmVmZXJlbmNlOiBLQUktMTQtM0ItMTEyNjwvcD48\r\ncD5CcnlnZ2EgSG9tZXM8L3A+\r\n--alt_5401955d5317eb483b8d33d564921651--\r\n"
+      },
+      {
+        "filings": [
+          {
+            "path": "INBOX"
+          }
+        ],
+        "flags": [
+          "\\Seen"
+        ],
+        "minutesAgo": 5760,
+        "message": "Date: {date}\r\nFrom: \"Almsbank\" <statements@almsbank.example>\r\nTo: \"Maya Lindqvist\" <maya.lindqvist@outlook.example>\r\nSubject: Your November statement is ready\r\nMessage-ID: <demo-3-1@almsbank.example>\r\nMIME-Version: 1.0\r\nContent-Type: multipart/alternative;\r\n boundary=\"alt_482cfe84114bb697729f42fb4197b1cb\"\r\n\r\n--alt_482cfe84114bb697729f42fb4197b1cb\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\nWW91ciBzdGF0ZW1lbnQgZm9yIE5vdmVtYmVyIGlzIHJlYWR5IHRvIHZpZXcgaW4gb25saW5lIGJh\r\nbmtpbmcuIEZvciB5b3VyIHNlY3VyaXR5IHdlIG5ldmVyIGluY2x1ZGUgYWNjb3VudCBkZXRhaWxz\r\nIGluIGVtYWlsLCBhbmQgd2Ugd2lsbCBuZXZlciBhc2sgeW91IGZvciB5b3VyIHBhc3N3b3JkLg==\r\n--alt_482cfe84114bb697729f42fb4197b1cb\r\nContent-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\nPHA+WW91ciBzdGF0ZW1lbnQgZm9yIE5vdmVtYmVyIGlzIHJlYWR5IHRvIHZpZXcgaW4gb25saW5l\r\nIGJhbmtpbmcuPC9wPjxwPkZvciB5b3VyIHNlY3VyaXR5IHdlIG5ldmVyIGluY2x1ZGUgYWNjb3Vu\r\ndCBkZXRhaWxzIGluIGVtYWlsLCBhbmQgd2Ugd2lsbCBuZXZlciBhc2sgeW91IGZvciB5b3VyIHBh\r\nc3N3b3JkLjwvcD4=\r\n--alt_482cfe84114bb697729f42fb4197b1cb--\r\n"
+      },
+      {
+        "filings": [
+          {
+            "path": "Bills"
+          }
+        ],
+        "flags": [
+          "\\Seen"
+        ],
+        "minutesAgo": 4320,
+        "message": "Date: {date}\r\nFrom: \"Northlight Energy\" <billing@northlight.example>\r\nTo: \"Maya Lindqvist\" <maya.lindqvist@outlook.example>\r\nSubject: Your electricity bill for October\r\nMessage-ID: <demo-2-1@northlight.example>\r\nMIME-Version: 1.0\r\nContent-Type: multipart/mixed;\r\n boundary=\"mix_4bf5b14f7fd0112fa175bb87ec2c9789\"\r\n\r\n--mix_4bf5b14f7fd0112fa175bb87ec2c9789\r\nContent-Type: multipart/alternative;\r\n boundary=\"alt_4bf5b14f7fd0112fa175bb87ec2c9789\"\r\n\r\n--alt_4bf5b14f7fd0112fa175bb87ec2c9789\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\nWW91ciBiaWxsIGZvciBPY3RvYmVyIFlvdXIgYmlsbCBpcyByZWFkeSBhbmQgd2lsbCBiZSBwYWlk\r\nIGJ5IGRpcmVjdCBkZWJpdCBvbiB0aGUgMjh0aC4gVXNhZ2UgMTg2IGtXaCBDb21wYXJlZCB3aXRo\r\nIFNlcHRlbWJlciAxMiUgbG93ZXIgQW1vdW50IOKCrDQxLjcw\r\n--alt_4bf5b14f7fd0112fa175bb87ec2c9789\r\nContent-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\nPGRpdiBzdHlsZT0iYmFja2dyb3VuZDojZjNmMGU5O3BhZGRpbmc6MjhweCAxNnB4O2ZvbnQtZmFt\r\naWx5OkhlbHZldGljYSxBcmlhbCxzYW5zLXNlcmlmO2ZvbnQtc2l6ZToxNXB4O2xpbmUtaGVpZ2h0\r\nOjEuNTU7Y29sb3I6IzFmMjkzMyI+PGRpdiBzdHlsZT0ibWF4LXdpZHRoOjU0MHB4O21hcmdpbjow\r\nIGF1dG87YmFja2dyb3VuZDojZmZmZmZmO2JvcmRlci1yYWRpdXM6MTBweDtvdmVyZmxvdzpoaWRk\r\nZW4iPjxkaXYgc3R5bGU9ImhlaWdodDo2cHg7YmFja2dyb3VuZDojY2E4YTA0Ij48L2Rpdj48ZGl2\r\nIHN0eWxlPSJwYWRkaW5nOjI4cHggMzJweCI+PGgxIHN0eWxlPSJmb250LXNpemU6MjJweDtsaW5l\r\nLWhlaWdodDoxLjI1O21hcmdpbjowIDAgMTRweDtjb2xvcjojMTExODI3Ij5Zb3VyIGJpbGwgZm9y\r\nIE9jdG9iZXI8L2gxPjxwPllvdXIgYmlsbCBpcyByZWFkeSBhbmQgd2lsbCBiZSBwYWlkIGJ5IGRp\r\ncmVjdCBkZWJpdCBvbiB0aGUgMjh0aC48L3A+PHRhYmxlIHJvbGU9InByZXNlbnRhdGlvbiIgY2Vs\r\nbHBhZGRpbmc9IjAiIGNlbGxzcGFjaW5nPSIwIiBzdHlsZT0id2lkdGg6MTAwJTtib3JkZXItY29s\r\nbGFwc2U6Y29sbGFwc2U7bWFyZ2luOjE0cHggMCI+PHRyPjx0ZCBzdHlsZT0icGFkZGluZzo5cHgg\r\nMDtib3JkZXItdG9wOjFweCBzb2xpZCAjZTVlN2ViO2NvbG9yOiM2YjcyODAiPlVzYWdlPC90ZD4g\r\nPHRkIHN0eWxlPSJwYWRkaW5nOjlweCAwO2JvcmRlci10b3A6MXB4IHNvbGlkICNlNWU3ZWI7dGV4\r\ndC1hbGlnbjpyaWdodDtmb250LXdlaWdodDo2MDAiPjE4NiBrV2g8L3RkPjwvdHI+PHRyPjx0ZCBz\r\ndHlsZT0icGFkZGluZzo5cHggMDtib3JkZXItdG9wOjFweCBzb2xpZCAjZTVlN2ViO2NvbG9yOiM2\r\nYjcyODAiPkNvbXBhcmVkIHdpdGggU2VwdGVtYmVyPC90ZD4gPHRkIHN0eWxlPSJwYWRkaW5nOjlw\r\neCAwO2JvcmRlci10b3A6MXB4IHNvbGlkICNlNWU3ZWI7dGV4dC1hbGlnbjpyaWdodDtmb250LXdl\r\naWdodDo2MDAiPjEyJSBsb3dlcjwvdGQ+PC90cj48dHI+PHRkIHN0eWxlPSJwYWRkaW5nOjlweCAw\r\nO2JvcmRlci10b3A6MXB4IHNvbGlkICNlNWU3ZWI7Y29sb3I6IzZiNzI4MCI+QW1vdW50PC90ZD4g\r\nPHRkIHN0eWxlPSJwYWRkaW5nOjlweCAwO2JvcmRlci10b3A6MXB4IHNvbGlkICNlNWU3ZWI7dGV4\r\ndC1hbGlnbjpyaWdodDtmb250LXdlaWdodDo2MDAiPuKCrDQxLjcwPC90ZD48L3RyPjwvdGFibGU+\r\nPC9kaXY+PC9kaXY+PC9kaXY+\r\n--alt_4bf5b14f7fd0112fa175bb87ec2c9789--\r\n--mix_4bf5b14f7fd0112fa175bb87ec2c9789\r\nContent-Type: application/pdf;\r\n name=\"Northlight-October.pdf\"\r\nContent-Transfer-Encoding: base64\r\nContent-Disposition: attachment;\r\n filename=\"Northlight-October.pdf\"\r\n\r\nJVBERi0xLjQKMSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgPj4KZW5kb2Jq\r\nCjIgMCBvYmoKPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFszIDAgUl0gL0NvdW50IDEgPj4KZW5kb2Jq\r\nCjMgMCBvYmoKPDwgL1R5cGUgL1BhZ2UgL1BhcmVudCAyIDAgUiAvTWVkaWFCb3ggWzAgMCA1OTUg\r\nODQyXSAvQ29udGVudHMgNCAwIFIgL1Jlc291cmNlcyA8PCAvRm9udCA8PCAvRjEgNSAwIFIgPj4g\r\nPj4gPj4KZW5kb2JqCjQgMCBvYmoKPDwgL0xlbmd0aCAxODggPj4Kc3RyZWFtCkJUCi9GMSAyMiBU\r\nZgo3MiA3NjAgVGQKKE5vcnRobGlnaHQgRW5lcmd5KSBUagovRjEgMTEgVGYKMCAtMTQgVGQKMCAt\r\nMjAgVGQKKEJpbGwgZm9yIE9jdG9iZXIpIFRqCjAgLTIwIFRkCihVc2FnZTogMTg2IGtXaCkgVGoK\r\nMCAtMjAgVGQKKEFtb3VudCBkdWU6IDQxLjcwLCBieSBkaXJlY3QgZGViaXQgb24gdGhlIDI4dGgp\r\nIFRqCkVUCmVuZHN0cmVhbQplbmRvYmoKNSAwIG9iago8PCAvVHlwZSAvRm9udCAvU3VidHlwZSAv\r\nVHlwZTEgL0Jhc2VGb250IC9IZWx2ZXRpY2EgPj4KZW5kb2JqCnhyZWYKMCA2CjAwMDAwMDAwMDAg\r\nNjU1MzUgZiAKMDAwMDAwMDAwOSAwMDAwMCBuIAowMDAwMDAwMDU4IDAwMDAwIG4gCjAwMDAwMDAx\r\nMTUgMDAwMDAgbiAKMDAwMDAwMDI0MSAwMDAwMCBuIAowMDAwMDAwNDgwIDAwMDAwIG4gCnRyYWls\r\nZXIKPDwgL1NpemUgNiAvUm9vdCAxIDAgUiA+PgpzdGFydHhyZWYKNTUwCiUlRU9GCg==\r\n--mix_4bf5b14f7fd0112fa175bb87ec2c9789--\r\n"
+      },
+      {
+        "filings": [
+          {
+            "path": "Sent Items"
+          }
+        ],
+        "flags": [
+          "\\Seen"
+        ],
+        "minutesAgo": 3180,
+        "message": "Date: {date}\r\nFrom: \"Maya Lindqvist\" <maya.lindqvist@outlook.example>\r\nTo: \"Olaf Berntsen\" <olaf@berntsen.example>\r\nSubject: Papers for the tax return\r\nMessage-ID: <demo-5-1@outlook.example>\r\nMIME-Version: 1.0\r\nContent-Type: multipart/alternative;\r\n boundary=\"alt_c60f4c0303696f6a5bf5e005d71f28a2\"\r\n\r\n--alt_c60f4c0303696f6a5bf5e005d71f28a2\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\nSGVsbG8gT2xhZiwgSSBoYXZlIHVwbG9hZGVkIHRoZSByZW50IHJlY2VpcHRzIGFuZCB0aGUgdHdv\r\nIGRvbmF0aW9uIGxldHRlcnMuIFRoZSBzdGF0ZW1lbnQgZnJvbSB0aGUgcGVuc2lvbiBmdW5kIGhh\r\ncyBub3QgYXJyaXZlZCB5ZXQsIHNvIEkgd2lsbCBzZW5kIHRoYXQgb24gYXMgc29vbiBhcyBpdCBk\r\nb2VzLiBNYXlh\r\n--alt_c60f4c0303696f6a5bf5e005d71f28a2\r\nContent-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\nPHA+SGVsbG8gT2xhZiw8L3A+PHA+SSBoYXZlIHVwbG9hZGVkIHRoZSByZW50IHJlY2VpcHRzIGFu\r\nZCB0aGUgdHdvIGRvbmF0aW9uIGxldHRlcnMuIFRoZSBzdGF0ZW1lbnQgZnJvbSB0aGUgcGVuc2lv\r\nbiBmdW5kIGhhcyBub3QgYXJyaXZlZCB5ZXQsIHNvIEkgd2lsbCBzZW5kIHRoYXQgb24gYXMgc29v\r\nbiBhcyBpdCBkb2VzLjwvcD48cD5NYXlhPC9wPg==\r\n--alt_c60f4c0303696f6a5bf5e005d71f28a2--\r\n"
+      },
+      {
+        "filings": [
+          {
+            "path": "INBOX"
+          }
+        ],
+        "flags": [
+          "\\Seen",
+          "\\Flagged"
+        ],
+        "minutesAgo": 2880,
+        "message": "Date: {date}\r\nFrom: \"Olaf Berntsen\" <olaf@berntsen.example>\r\nTo: \"Maya Lindqvist\" <maya.lindqvist@outlook.example>\r\nSubject: Re: Papers for the tax return\r\nMessage-ID: <demo-5-2@berntsen.example>\r\nIn-Reply-To: <demo-5-1@outlook.example>\r\nReferences: <demo-5-1@outlook.example>\r\nMIME-Version: 1.0\r\nContent-Type: multipart/alternative;\r\n boundary=\"alt_9f2a93cdae2232af771a373e13d80320\"\r\n\r\n--alt_9f2a93cdae2232af771a373e13d80320\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\nVGhhbmsgeW91LCBNYXlhLCBldmVyeXRoaW5nIGFycml2ZWQuIFRoZSBwZW5zaW9uIHN0YXRlbWVu\r\ndCBjYW4gd2FpdCB1bnRpbCBKYW51YXJ5LiBJIHdpbGwgaGF2ZSBhIGRyYWZ0IGZvciB5b3UgdG8g\r\nbG9vayBhdCBiZWZvcmUgdGhlIGhvbGlkYXlzLiBPbGFmIEJlcm50c2Vu\r\n--alt_9f2a93cdae2232af771a373e13d80320\r\nContent-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\nPHA+VGhhbmsgeW91LCBNYXlhLCBldmVyeXRoaW5nIGFycml2ZWQuIFRoZSBwZW5zaW9uIHN0YXRl\r\nbWVudCBjYW4gd2FpdCB1bnRpbCBKYW51YXJ5LiBJIHdpbGwgaGF2ZSBhIGRyYWZ0IGZvciB5b3Ug\r\ndG8gbG9vayBhdCBiZWZvcmUgdGhlIGhvbGlkYXlzLjwvcD48cD5PbGFmIEJlcm50c2VuPC9wPg==\r\n--alt_9f2a93cdae2232af771a373e13d80320--\r\n"
+      },
+      {
+        "filings": [
+          {
+            "path": "Junk Email"
+          }
+        ],
+        "flags": [],
+        "minutesAgo": 840,
+        "message": "Date: {date}\r\nFrom: \"Mail Administrator\" <security@mailbox-alert.example>\r\nTo: \"Maya Lindqvist\" <maya.lindqvist@outlook.example>\r\nSubject: Your mailbox is almost full\r\nMessage-ID: <demo-7-1@mailbox-alert.example>\r\nMIME-Version: 1.0\r\nContent-Type: multipart/alternative;\r\n boundary=\"alt_3104433053805b49182da02b7ee2969a\"\r\n\r\n--alt_3104433053805b49182da02b7ee2969a\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\nWW91ciBtYWlsYm94IGhhcyByZWFjaGVkIDk4JSBvZiBpdHMgc3RvcmFnZS4gQ29uZmlybSB5b3Vy\r\nIHBhc3N3b3JkIHdpdGhpbiAyNCBob3VycyB0byBrZWVwIHJlY2VpdmluZyBtYWlsLCBvciB5b3Vy\r\nIGFjY291bnQgd2lsbCBiZSBzdXNwZW5kZWQu\r\n--alt_3104433053805b49182da02b7ee2969a\r\nContent-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\nPHA+WW91ciBtYWlsYm94IGhhcyByZWFjaGVkIDk4JSBvZiBpdHMgc3RvcmFnZS48L3A+PHA+Q29u\r\nZmlybSB5b3VyIHBhc3N3b3JkIHdpdGhpbiAyNCBob3VycyB0byBrZWVwIHJlY2VpdmluZyBtYWls\r\nLCBvciB5b3VyIGFjY291bnQgd2lsbCBiZSBzdXNwZW5kZWQuPC9wPg==\r\n--alt_3104433053805b49182da02b7ee2969a--\r\n"
+      },
+      {
+        "filings": [
+          {
+            "path": "INBOX"
+          },
+          {
+            "path": "Housing"
+          }
+        ],
+        "flags": [],
+        "minutesAgo": 420,
+        "message": "Date: {date}\r\nFrom: \"Hanna Vik\" <hanna@bryggahomes.example>\r\nTo: \"Maya Lindqvist\" <maya.lindqvist@outlook.example>\r\nSubject: Viewing on Thursday at 17:30\r\nMessage-ID: <demo-1-1@bryggahomes.example>\r\nMIME-Version: 1.0\r\nContent-Type: multipart/alternative;\r\n boundary=\"alt_4a6ead27f7487f8a74538b288a36556b\"\r\n\r\n--alt_4a6ead27f7487f8a74538b288a36556b\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\nSGVsbG8gTWF5YSwgSSBjYW4gY29uZmlybSB5b3VyIHZpZXdpbmcgb2YgdGhlIHR3by1yb29tIGZs\r\nYXQgb24gS2FpZ2F0YSAxNCB0aGlzIFRodXJzZGF5IGF0IDE3OjMwLiBSaW5nIHRoZSBiZWxsIG1h\r\ncmtlZCAzQiBhbmQgSSB3aWxsIGNvbWUgZG93bi4gVGhlIGN1cnJlbnQgdGVuYW50IHdpbGwgYmUg\r\naG9tZSwgc28gd2UgaGF2ZSBhYm91dCB0d2VudHkgbWludXRlcy4gSGFubmEgVmlrIEJyeWdnYSBI\r\nb21lcw==\r\n--alt_4a6ead27f7487f8a74538b288a36556b\r\nContent-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\nPHA+SGVsbG8gTWF5YSw8L3A+PHA+SSBjYW4gY29uZmlybSB5b3VyIHZpZXdpbmcgb2YgdGhlIHR3\r\nby1yb29tIGZsYXQgb24gS2FpZ2F0YSAxNCB0aGlzIDxiPlRodXJzZGF5IGF0IDE3OjMwPC9iPi4g\r\nUmluZyB0aGUgYmVsbCBtYXJrZWQgM0IgYW5kIEkgd2lsbCBjb21lIGRvd24uPC9wPjxwPlRoZSBj\r\ndXJyZW50IHRlbmFudCB3aWxsIGJlIGhvbWUsIHNvIHdlIGhhdmUgYWJvdXQgdHdlbnR5IG1pbnV0\r\nZXMuPC9wPjxwPkhhbm5hIFZpazxicj5CcnlnZ2EgSG9tZXM8L3A+\r\n--alt_4a6ead27f7487f8a74538b288a36556b--\r\n"
+      },
+      {
+        "filings": [
+          {
+            "path": "INBOX"
+          },
+          {
+            "path": "Bills"
+          }
+        ],
+        "flags": [],
+        "minutesAgo": 150,
+        "message": "Date: {date}\r\nFrom: \"Tryggvia Insurance\" <service@tryggvia.example>\r\nTo: \"Maya Lindqvist\" <maya.lindqvist@outlook.example>\r\nSubject: Your home insurance renews on 1 January\r\nMessage-ID: <demo-4-1@tryggvia.example>\r\nMIME-Version: 1.0\r\nContent-Type: multipart/mixed;\r\n boundary=\"mix_740e5dbc68801c2473c47db021c782c5\"\r\n\r\n--mix_740e5dbc68801c2473c47db021c782c5\r\nContent-Type: multipart/alternative;\r\n boundary=\"alt_740e5dbc68801c2473c47db021c782c5\"\r\n\r\n--alt_740e5dbc68801c2473c47db021c782c5\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\nWW91ciByZW5ld2FsIGlzIHJlYWR5IFlvdXIgaG9tZSBpbnN1cmFuY2UgcmVuZXdzIG9uIDEgSmFu\r\ndWFyeS4gTm90aGluZyBjaGFuZ2VzIHVubGVzcyB5b3UgdGVsbCB1cywgYW5kIHlvdXIgZG9jdW1l\r\nbnRzIGZvciB0aGUgbmV3IHllYXIgYXJlIGF0dGFjaGVkLiBQb2xpY3kgSG9tZSBjb250ZW50cywg\r\nc3RhbmRhcmQgUGVyaW9kIDEgSmFudWFyeSB0byAzMSBEZWNlbWJlciBQcmVtaXVtIOKCrDE0OC4w\r\nMCBhIHllYXIgVHJ5Z2d2aWEgSW5zdXJhbmNlLiBZb3UgY2FuIGNoYW5nZSBvciBjYW5jZWwgdW50\r\naWwgMTUgRGVjZW1iZXIu\r\n--alt_740e5dbc68801c2473c47db021c782c5\r\nContent-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\nPGRpdiBzdHlsZT0iYmFja2dyb3VuZDojZjNmMGU5O3BhZGRpbmc6MjhweCAxNnB4O2ZvbnQtZmFt\r\naWx5OkhlbHZldGljYSxBcmlhbCxzYW5zLXNlcmlmO2ZvbnQtc2l6ZToxNXB4O2xpbmUtaGVpZ2h0\r\nOjEuNTU7Y29sb3I6IzFmMjkzMyI+PGRpdiBzdHlsZT0ibWF4LXdpZHRoOjU0MHB4O21hcmdpbjow\r\nIGF1dG87YmFja2dyb3VuZDojZmZmZmZmO2JvcmRlci1yYWRpdXM6MTBweDtvdmVyZmxvdzpoaWRk\r\nZW4iPjxkaXYgc3R5bGU9ImhlaWdodDo2cHg7YmFja2dyb3VuZDojMDM2OWExIj48L2Rpdj48ZGl2\r\nIHN0eWxlPSJwYWRkaW5nOjI4cHggMzJweCI+PGgxIHN0eWxlPSJmb250LXNpemU6MjJweDtsaW5l\r\nLWhlaWdodDoxLjI1O21hcmdpbjowIDAgMTRweDtjb2xvcjojMTExODI3Ij5Zb3VyIHJlbmV3YWwg\r\naXMgcmVhZHk8L2gxPjxwPllvdXIgaG9tZSBpbnN1cmFuY2UgcmVuZXdzIG9uIDEgSmFudWFyeS4g\r\nTm90aGluZyBjaGFuZ2VzIHVubGVzcyB5b3UgdGVsbCB1cywgYW5kIHlvdXIgZG9jdW1lbnRzIGZv\r\nciB0aGUgbmV3IHllYXIgYXJlIGF0dGFjaGVkLjwvcD48dGFibGUgcm9sZT0icHJlc2VudGF0aW9u\r\nIiBjZWxscGFkZGluZz0iMCIgY2VsbHNwYWNpbmc9IjAiIHN0eWxlPSJ3aWR0aDoxMDAlO2JvcmRl\r\nci1jb2xsYXBzZTpjb2xsYXBzZTttYXJnaW46MTRweCAwIj48dHI+PHRkIHN0eWxlPSJwYWRkaW5n\r\nOjlweCAwO2JvcmRlci10b3A6MXB4IHNvbGlkICNlNWU3ZWI7Y29sb3I6IzZiNzI4MCI+UG9saWN5\r\nPC90ZD4gPHRkIHN0eWxlPSJwYWRkaW5nOjlweCAwO2JvcmRlci10b3A6MXB4IHNvbGlkICNlNWU3\r\nZWI7dGV4dC1hbGlnbjpyaWdodDtmb250LXdlaWdodDo2MDAiPkhvbWUgY29udGVudHMsIHN0YW5k\r\nYXJkPC90ZD48L3RyPjx0cj48dGQgc3R5bGU9InBhZGRpbmc6OXB4IDA7Ym9yZGVyLXRvcDoxcHgg\r\nc29saWQgI2U1ZTdlYjtjb2xvcjojNmI3MjgwIj5QZXJpb2Q8L3RkPiA8dGQgc3R5bGU9InBhZGRp\r\nbmc6OXB4IDA7Ym9yZGVyLXRvcDoxcHggc29saWQgI2U1ZTdlYjt0ZXh0LWFsaWduOnJpZ2h0O2Zv\r\nbnQtd2VpZ2h0OjYwMCI+MSBKYW51YXJ5IHRvIDMxIERlY2VtYmVyPC90ZD48L3RyPjx0cj48dGQg\r\nc3R5bGU9InBhZGRpbmc6OXB4IDA7Ym9yZGVyLXRvcDoxcHggc29saWQgI2U1ZTdlYjtjb2xvcjoj\r\nNmI3MjgwIj5QcmVtaXVtPC90ZD4gPHRkIHN0eWxlPSJwYWRkaW5nOjlweCAwO2JvcmRlci10b3A6\r\nMXB4IHNvbGlkICNlNWU3ZWI7dGV4dC1hbGlnbjpyaWdodDtmb250LXdlaWdodDo2MDAiPuKCrDE0\r\nOC4wMCBhIHllYXI8L3RkPjwvdHI+PC90YWJsZT48cCBzdHlsZT0ibWFyZ2luOjIycHggMCAwO2Zv\r\nbnQtc2l6ZToxMnB4O2NvbG9yOiM2YjcyODAiPlRyeWdndmlhIEluc3VyYW5jZS4gWW91IGNhbiBj\r\naGFuZ2Ugb3IgY2FuY2VsIHVudGlsIDE1IERlY2VtYmVyLjwvcD48L2Rpdj48L2Rpdj48L2Rpdj4=\r\n--alt_740e5dbc68801c2473c47db021c782c5--\r\n--mix_740e5dbc68801c2473c47db021c782c5\r\nContent-Type: application/pdf;\r\n name=\"Tryggvia-Renewal-2027.pdf\"\r\nContent-Transfer-Encoding: base64\r\nContent-Disposition: attachment;\r\n filename=\"Tryggvia-Renewal-2027.pdf\"\r\n\r\nJVBERi0xLjQKMSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgPj4KZW5kb2Jq\r\nCjIgMCBvYmoKPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFszIDAgUl0gL0NvdW50IDEgPj4KZW5kb2Jq\r\nCjMgMCBvYmoKPDwgL1R5cGUgL1BhZ2UgL1BhcmVudCAyIDAgUiAvTWVkaWFCb3ggWzAgMCA1OTUg\r\nODQyXSAvQ29udGVudHMgNCAwIFIgL1Jlc291cmNlcyA8PCAvRm9udCA8PCAvRjEgNSAwIFIgPj4g\r\nPj4gPj4KZW5kb2JqCjQgMCBvYmoKPDwgL0xlbmd0aCAyMjEgPj4Kc3RyZWFtCkJUCi9GMSAyMiBU\r\nZgo3MiA3NjAgVGQKKFRyeWdndmlhIEluc3VyYW5jZSkgVGoKL0YxIDExIFRmCjAgLTE0IFRkCjAg\r\nLTIwIFRkCihIb21lIGNvbnRlbnRzIGluc3VyYW5jZSwgcmVuZXdhbCkgVGoKMCAtMjAgVGQKKFBl\r\ncmlvZDogMSBKYW51YXJ5IHRvIDMxIERlY2VtYmVyKSBUagowIC0yMCBUZAooUHJlbWl1bTogMTQ4\r\nLjAwIGEgeWVhciwgcGFpZCBieSBkaXJlY3QgZGViaXQpIFRqCkVUCmVuZHN0cmVhbQplbmRvYmoK\r\nNSAwIG9iago8PCAvVHlwZSAvRm9udCAvU3VidHlwZSAvVHlwZTEgL0Jhc2VGb250IC9IZWx2ZXRp\r\nY2EgPj4KZW5kb2JqCnhyZWYKMCA2CjAwMDAwMDAwMDAgNjU1MzUgZiAKMDAwMDAwMDAwOSAwMDAw\r\nMCBuIAowMDAwMDAwMDU4IDAwMDAwIG4gCjAwMDAwMDAxMTUgMDAwMDAgbiAKMDAwMDAwMDI0MSAw\r\nMDAwMCBuIAowMDAwMDAwNTEzIDAwMDAwIG4gCnRyYWlsZXIKPDwgL1NpemUgNiAvUm9vdCAxIDAg\r\nUiA+PgpzdGFydHhyZWYKNTgzCiUlRU9GCg==\r\n--mix_740e5dbc68801c2473c47db021c782c5--\r\n"
+      }
+    ],
+    "provider": "outlook"
+  }
+]

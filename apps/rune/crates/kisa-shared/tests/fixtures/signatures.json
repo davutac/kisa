@@ -1,0 +1,1919 @@
+{
+ "sizes": [
+  {
+   "frame": "circle",
+   "height": 1,
+   "shown": {
+    "height": 40,
+    "width": 40
+   },
+   "size": "sm",
+   "width": 1
+  },
+  {
+   "frame": "circle",
+   "height": 100,
+   "shown": {
+    "height": 40,
+    "width": 40
+   },
+   "size": "sm",
+   "width": 400
+  },
+  {
+   "frame": "circle",
+   "height": 400,
+   "shown": {
+    "height": 40,
+    "width": 40
+   },
+   "size": "sm",
+   "width": 100
+  },
+  {
+   "frame": "circle",
+   "height": 77,
+   "shown": {
+    "height": 40,
+    "width": 40
+   },
+   "size": "sm",
+   "width": 333
+  },
+  {
+   "frame": "circle",
+   "height": 20,
+   "shown": {
+    "height": 40,
+    "width": 40
+   },
+   "size": "sm",
+   "width": 120
+  },
+  {
+   "frame": "circle",
+   "height": 3,
+   "shown": {
+    "height": 40,
+    "width": 40
+   },
+   "size": "sm",
+   "width": 5000
+  },
+  {
+   "frame": "circle",
+   "height": 1,
+   "shown": {
+    "height": 56,
+    "width": 56
+   },
+   "size": "md",
+   "width": 1
+  },
+  {
+   "frame": "circle",
+   "height": 100,
+   "shown": {
+    "height": 56,
+    "width": 56
+   },
+   "size": "md",
+   "width": 400
+  },
+  {
+   "frame": "circle",
+   "height": 400,
+   "shown": {
+    "height": 56,
+    "width": 56
+   },
+   "size": "md",
+   "width": 100
+  },
+  {
+   "frame": "circle",
+   "height": 77,
+   "shown": {
+    "height": 56,
+    "width": 56
+   },
+   "size": "md",
+   "width": 333
+  },
+  {
+   "frame": "circle",
+   "height": 20,
+   "shown": {
+    "height": 56,
+    "width": 56
+   },
+   "size": "md",
+   "width": 120
+  },
+  {
+   "frame": "circle",
+   "height": 3,
+   "shown": {
+    "height": 56,
+    "width": 56
+   },
+   "size": "md",
+   "width": 5000
+  },
+  {
+   "frame": "circle",
+   "height": 1,
+   "shown": {
+    "height": 72,
+    "width": 72
+   },
+   "size": "lg",
+   "width": 1
+  },
+  {
+   "frame": "circle",
+   "height": 100,
+   "shown": {
+    "height": 72,
+    "width": 72
+   },
+   "size": "lg",
+   "width": 400
+  },
+  {
+   "frame": "circle",
+   "height": 400,
+   "shown": {
+    "height": 72,
+    "width": 72
+   },
+   "size": "lg",
+   "width": 100
+  },
+  {
+   "frame": "circle",
+   "height": 77,
+   "shown": {
+    "height": 72,
+    "width": 72
+   },
+   "size": "lg",
+   "width": 333
+  },
+  {
+   "frame": "circle",
+   "height": 20,
+   "shown": {
+    "height": 72,
+    "width": 72
+   },
+   "size": "lg",
+   "width": 120
+  },
+  {
+   "frame": "circle",
+   "height": 3,
+   "shown": {
+    "height": 72,
+    "width": 72
+   },
+   "size": "lg",
+   "width": 5000
+  },
+  {
+   "frame": "rounded",
+   "height": 1,
+   "shown": {
+    "height": 40,
+    "width": 40
+   },
+   "size": "sm",
+   "width": 1
+  },
+  {
+   "frame": "rounded",
+   "height": 100,
+   "shown": {
+    "height": 40,
+    "width": 40
+   },
+   "size": "sm",
+   "width": 400
+  },
+  {
+   "frame": "rounded",
+   "height": 400,
+   "shown": {
+    "height": 40,
+    "width": 40
+   },
+   "size": "sm",
+   "width": 100
+  },
+  {
+   "frame": "rounded",
+   "height": 77,
+   "shown": {
+    "height": 40,
+    "width": 40
+   },
+   "size": "sm",
+   "width": 333
+  },
+  {
+   "frame": "rounded",
+   "height": 20,
+   "shown": {
+    "height": 40,
+    "width": 40
+   },
+   "size": "sm",
+   "width": 120
+  },
+  {
+   "frame": "rounded",
+   "height": 3,
+   "shown": {
+    "height": 40,
+    "width": 40
+   },
+   "size": "sm",
+   "width": 5000
+  },
+  {
+   "frame": "rounded",
+   "height": 1,
+   "shown": {
+    "height": 56,
+    "width": 56
+   },
+   "size": "md",
+   "width": 1
+  },
+  {
+   "frame": "rounded",
+   "height": 100,
+   "shown": {
+    "height": 56,
+    "width": 56
+   },
+   "size": "md",
+   "width": 400
+  },
+  {
+   "frame": "rounded",
+   "height": 400,
+   "shown": {
+    "height": 56,
+    "width": 56
+   },
+   "size": "md",
+   "width": 100
+  },
+  {
+   "frame": "rounded",
+   "height": 77,
+   "shown": {
+    "height": 56,
+    "width": 56
+   },
+   "size": "md",
+   "width": 333
+  },
+  {
+   "frame": "rounded",
+   "height": 20,
+   "shown": {
+    "height": 56,
+    "width": 56
+   },
+   "size": "md",
+   "width": 120
+  },
+  {
+   "frame": "rounded",
+   "height": 3,
+   "shown": {
+    "height": 56,
+    "width": 56
+   },
+   "size": "md",
+   "width": 5000
+  },
+  {
+   "frame": "rounded",
+   "height": 1,
+   "shown": {
+    "height": 72,
+    "width": 72
+   },
+   "size": "lg",
+   "width": 1
+  },
+  {
+   "frame": "rounded",
+   "height": 100,
+   "shown": {
+    "height": 72,
+    "width": 72
+   },
+   "size": "lg",
+   "width": 400
+  },
+  {
+   "frame": "rounded",
+   "height": 400,
+   "shown": {
+    "height": 72,
+    "width": 72
+   },
+   "size": "lg",
+   "width": 100
+  },
+  {
+   "frame": "rounded",
+   "height": 77,
+   "shown": {
+    "height": 72,
+    "width": 72
+   },
+   "size": "lg",
+   "width": 333
+  },
+  {
+   "frame": "rounded",
+   "height": 20,
+   "shown": {
+    "height": 72,
+    "width": 72
+   },
+   "size": "lg",
+   "width": 120
+  },
+  {
+   "frame": "rounded",
+   "height": 3,
+   "shown": {
+    "height": 72,
+    "width": 72
+   },
+   "size": "lg",
+   "width": 5000
+  },
+  {
+   "frame": "logo",
+   "height": 1,
+   "shown": {
+    "height": 16,
+    "width": 16
+   },
+   "size": "sm",
+   "width": 1
+  },
+  {
+   "frame": "logo",
+   "height": 100,
+   "shown": {
+    "height": 32,
+    "width": 128
+   },
+   "size": "sm",
+   "width": 400
+  },
+  {
+   "frame": "logo",
+   "height": 400,
+   "shown": {
+    "height": 32,
+    "width": 16
+   },
+   "size": "sm",
+   "width": 100
+  },
+  {
+   "frame": "logo",
+   "height": 77,
+   "shown": {
+    "height": 32,
+    "width": 138
+   },
+   "size": "sm",
+   "width": 333
+  },
+  {
+   "frame": "logo",
+   "height": 20,
+   "shown": {
+    "height": 20,
+    "width": 120
+   },
+   "size": "sm",
+   "width": 120
+  },
+  {
+   "frame": "logo",
+   "height": 3,
+   "shown": {
+    "height": 16,
+    "width": 160
+   },
+   "size": "sm",
+   "width": 5000
+  },
+  {
+   "frame": "logo",
+   "height": 1,
+   "shown": {
+    "height": 16,
+    "width": 16
+   },
+   "size": "md",
+   "width": 1
+  },
+  {
+   "frame": "logo",
+   "height": 100,
+   "shown": {
+    "height": 44,
+    "width": 176
+   },
+   "size": "md",
+   "width": 400
+  },
+  {
+   "frame": "logo",
+   "height": 400,
+   "shown": {
+    "height": 44,
+    "width": 16
+   },
+   "size": "md",
+   "width": 100
+  },
+  {
+   "frame": "logo",
+   "height": 77,
+   "shown": {
+    "height": 44,
+    "width": 190
+   },
+   "size": "md",
+   "width": 333
+  },
+  {
+   "frame": "logo",
+   "height": 20,
+   "shown": {
+    "height": 20,
+    "width": 120
+   },
+   "size": "md",
+   "width": 120
+  },
+  {
+   "frame": "logo",
+   "height": 3,
+   "shown": {
+    "height": 16,
+    "width": 200
+   },
+   "size": "md",
+   "width": 5000
+  },
+  {
+   "frame": "logo",
+   "height": 1,
+   "shown": {
+    "height": 16,
+    "width": 16
+   },
+   "size": "lg",
+   "width": 1
+  },
+  {
+   "frame": "logo",
+   "height": 100,
+   "shown": {
+    "height": 56,
+    "width": 224
+   },
+   "size": "lg",
+   "width": 400
+  },
+  {
+   "frame": "logo",
+   "height": 400,
+   "shown": {
+    "height": 56,
+    "width": 16
+   },
+   "size": "lg",
+   "width": 100
+  },
+  {
+   "frame": "logo",
+   "height": 77,
+   "shown": {
+    "height": 55,
+    "width": 240
+   },
+   "size": "lg",
+   "width": 333
+  },
+  {
+   "frame": "logo",
+   "height": 20,
+   "shown": {
+    "height": 20,
+    "width": 120
+   },
+   "size": "lg",
+   "width": 120
+  },
+  {
+   "frame": "logo",
+   "height": 3,
+   "shown": {
+    "height": 16,
+    "width": 240
+   },
+   "size": "lg",
+   "width": 5000
+  }
+ ],
+ "stored": [
+  {
+   "compiled": {
+    "html": "<div data-kisa-signature=\"true\" style=\"margin-top:16px;\"><table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"border-collapse:collapse;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;max-width:480px;\"><tr><td valign=\"top\" style=\"padding:0 14px 0 0;vertical-align:top;\"><a href=\"https://kisa.example/a%20b\" style=\"text-decoration:none;border:0;display:inline-block;\"><img src=\"cid:asset-1@signature.kisa.email\" alt=\"Ana\" width=\"56\" height=\"56\" style=\"display:block;border:0;outline:none;text-decoration:none;width:56px;height:56px;border-radius:9999px;object-fit:cover;\" /></a></td><td valign=\"top\" style=\"border-left:2px solid #2563eb;padding:0 0 0 14px;vertical-align:top;\"><div style=\"font-size:14px;font-weight:600;line-height:1.35;\">Ana &quot;Q&quot; O&#39;Neil</div><div style=\"font-size:13px;line-height:1.4;color:#6b7280;margin-top:2px;\">R&amp;D &middot; <a href=\"https://kisa.example/\" style=\"color:#2563eb;text-decoration:none;\">Kisa &amp; Co</a></div><div style=\"font-size:12.5px;line-height:1.6;margin-top:6px;\"><a href=\"mailto:a%2Bb&#39;c@kisa.example\" style=\"color:#2563eb;text-decoration:none;white-space:nowrap;\">a+b&#39;c@kisa.example</a><span style=\"color:#a1a1aa;padding:0 5px;\">&middot;</span><a href=\"mailto:%C3%BCn%C3%AF%25code@kisa.example\" style=\"color:#2563eb;text-decoration:none;white-space:nowrap;\">Mail</a><span style=\"color:#a1a1aa;padding:0 5px;\">&middot;</span><a href=\"tel:+49305550100\" style=\"color:#6b7280;text-decoration:none;white-space:nowrap;\">+49 (30) 5550100</a><span style=\"color:#a1a1aa;padding:0 5px;\">&middot;</span><span style=\"color:#6b7280;white-space:nowrap;\">Ext</span><span style=\"color:#a1a1aa;padding:0 5px;\">&middot;</span><a href=\"https://www.kisa.example/docs/?q=1#x\" style=\"color:#2563eb;text-decoration:none;white-space:nowrap;\">kisa.example/docs/</a><span style=\"color:#a1a1aa;padding:0 5px;\">&middot;</span><a href=\"http://kisa.example/\" style=\"color:#2563eb;text-decoration:none;white-space:nowrap;\">Site</a><span style=\"color:#a1a1aa;padding:0 5px;\">&middot;</span><span style=\"color:#6b7280;white-space:nowrap;\">only a label</span><span style=\"color:#a1a1aa;padding:0 5px;\">&middot;</span><span style=\"color:#6b7280;white-space:nowrap;\">Berlin · &lt;CET&gt;</span></div><div style=\"font-size:12px;line-height:1.45;color:#6b7280;margin-top:6px;\">Line 1<br>Line &lt;2&gt;<br>Line 3</div></td></tr></table></div>",
+    "text": "-- \nAna \"Q\" O'Neil\nR&D · Kisa & Co\na+b'c@kisa.example · Mail: ünï%code@kisa.example · +49 (30) 5550100 · Ext: 12 · https://www.kisa.example/docs/?q=1#x · Site (http://kisa.example/) · only a label · Berlin · <CET>\nLine 1\nLine <2>\nLine 3"
+   },
+   "described": "Ana \"Q\" O'Neil · R&D",
+   "included": {
+    "forward": false,
+    "new": true,
+    "reply": false,
+    "reply-all": false
+   },
+   "json": "{\"accentColor\":\"#2563EB\",\"company\":\" Kisa & Co \",\"companyUrl\":\"kisa.example\",\"image\":{\"alt\":\"Ana\",\"assetId\":\"asset-1\",\"contentId\":\"asset-1@signature.kisa.email\",\"frame\":\"circle\",\"height\":56,\"href\":\"kisa.example/a b\",\"size\":\"md\",\"width\":56},\"includeOnReplies\":false,\"items\":[{\"id\":\"1\",\"kind\":\"email\",\"label\":\"\",\"value\":\"a+b'c@kisa.example\"},{\"id\":\"2\",\"kind\":\"email\",\"label\":\"Mail\",\"value\":\"ünï%code@kisa.example\"},{\"id\":\"3\",\"kind\":\"phone\",\"label\":\"\",\"value\":\"+49 (30) 5550100\"},{\"id\":\"4\",\"kind\":\"phone\",\"label\":\"Ext\",\"value\":\"12\"},{\"id\":\"5\",\"kind\":\"link\",\"label\":\"\",\"value\":\"www.kisa.example/docs/?q=1#x\"},{\"id\":\"6\",\"kind\":\"link\",\"label\":\"Site\",\"value\":\"HTTP://KISA.example:80\"},{\"id\":\"7\",\"kind\":\"text\",\"label\":\" only a label \",\"value\":\" \"},{\"id\":\"8\",\"kind\":\"text\",\"label\":\"gone\",\"value\":\"Berlin · <CET>\"}],\"layout\":\"split\",\"mode\":\"structured\",\"name\":\"Ana \\\"Q\\\" O'Neil\",\"note\":\"Line 1\\r\\nLine <2>\\rLine 3\",\"role\":\"R&D\"}",
+   "name": "split",
+   "normalized": {
+    "company": "Kisa & Co",
+    "includeOnReplies": false,
+    "items": [
+     {
+      "id": "1",
+      "kind": "email",
+      "label": "",
+      "value": "a+b'c@kisa.example"
+     },
+     {
+      "id": "2",
+      "kind": "email",
+      "label": "Mail",
+      "value": "ünï%code@kisa.example"
+     },
+     {
+      "id": "3",
+      "kind": "phone",
+      "label": "",
+      "value": "+49 (30) 5550100"
+     },
+     {
+      "id": "4",
+      "kind": "phone",
+      "label": "Ext",
+      "value": "12"
+     },
+     {
+      "id": "5",
+      "kind": "link",
+      "label": "",
+      "value": "https://www.kisa.example/docs/?q=1#x"
+     },
+     {
+      "id": "6",
+      "kind": "link",
+      "label": "Site",
+      "value": "http://kisa.example/"
+     },
+     {
+      "id": "7",
+      "kind": "text",
+      "label": "",
+      "value": "only a label"
+     },
+     {
+      "id": "8",
+      "kind": "text",
+      "label": "",
+      "value": "Berlin · <CET>"
+     }
+    ],
+    "layout": "split",
+    "mode": "structured",
+    "name": "Ana \"Q\" O'Neil",
+    "note": "Line 1\nLine <2>\nLine 3",
+    "role": "R&D",
+    "accentColor": "#2563eb",
+    "companyUrl": "https://kisa.example/",
+    "image": {
+     "alt": "Ana",
+     "assetId": "asset-1",
+     "contentId": "asset-1@signature.kisa.email",
+     "frame": "circle",
+     "height": 56,
+     "size": "md",
+     "width": 56,
+     "href": "https://kisa.example/a%20b"
+    }
+   },
+   "previewed": {
+    "html": "<div data-kisa-signature=\"true\" style=\"margin-top:16px;\"><table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"border-collapse:collapse;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;max-width:480px;\"><tr><td valign=\"top\" style=\"padding:0 14px 0 0;vertical-align:top;\"><a href=\"https://kisa.example/a%20b\" style=\"text-decoration:none;border:0;display:inline-block;\"><img src=\"kisa://image?a=1&amp;b=&#39;2&#39;\" alt=\"Ana\" width=\"56\" height=\"56\" style=\"display:block;border:0;outline:none;text-decoration:none;width:56px;height:56px;border-radius:9999px;object-fit:cover;\" /></a></td><td valign=\"top\" style=\"border-left:2px solid #2563eb;padding:0 0 0 14px;vertical-align:top;\"><div style=\"font-size:14px;font-weight:600;line-height:1.35;\">Ana &quot;Q&quot; O&#39;Neil</div><div style=\"font-size:13px;line-height:1.4;color:#6b7280;margin-top:2px;\">R&amp;D &middot; <a href=\"https://kisa.example/\" style=\"color:#2563eb;text-decoration:none;\">Kisa &amp; Co</a></div><div style=\"font-size:12.5px;line-height:1.6;margin-top:6px;\"><a href=\"mailto:a%2Bb&#39;c@kisa.example\" style=\"color:#2563eb;text-decoration:none;white-space:nowrap;\">a+b&#39;c@kisa.example</a><span style=\"color:#a1a1aa;padding:0 5px;\">&middot;</span><a href=\"mailto:%C3%BCn%C3%AF%25code@kisa.example\" style=\"color:#2563eb;text-decoration:none;white-space:nowrap;\">Mail</a><span style=\"color:#a1a1aa;padding:0 5px;\">&middot;</span><a href=\"tel:+49305550100\" style=\"color:#6b7280;text-decoration:none;white-space:nowrap;\">+49 (30) 5550100</a><span style=\"color:#a1a1aa;padding:0 5px;\">&middot;</span><span style=\"color:#6b7280;white-space:nowrap;\">Ext</span><span style=\"color:#a1a1aa;padding:0 5px;\">&middot;</span><a href=\"https://www.kisa.example/docs/?q=1#x\" style=\"color:#2563eb;text-decoration:none;white-space:nowrap;\">kisa.example/docs/</a><span style=\"color:#a1a1aa;padding:0 5px;\">&middot;</span><a href=\"http://kisa.example/\" style=\"color:#2563eb;text-decoration:none;white-space:nowrap;\">Site</a><span style=\"color:#a1a1aa;padding:0 5px;\">&middot;</span><span style=\"color:#6b7280;white-space:nowrap;\">only a label</span><span style=\"color:#a1a1aa;padding:0 5px;\">&middot;</span><span style=\"color:#6b7280;white-space:nowrap;\">Berlin · &lt;CET&gt;</span></div><div style=\"font-size:12px;line-height:1.45;color:#6b7280;margin-top:6px;\">Line 1<br>Line &lt;2&gt;<br>Line 3</div></td></tr></table></div>",
+    "text": "-- \nAna \"Q\" O'Neil\nR&D · Kisa & Co\na+b'c@kisa.example · Mail: ünï%code@kisa.example · +49 (30) 5550100 · Ext: 12 · https://www.kisa.example/docs/?q=1#x · Site (http://kisa.example/) · only a label · Berlin · <CET>\nLine 1\nLine <2>\nLine 3"
+   },
+   "snapshot": {
+    "accountId": "ana@kisa.example",
+    "html": "<div data-kisa-signature=\"true\" style=\"margin-top:16px;\"><table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"border-collapse:collapse;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;max-width:480px;\"><tr><td valign=\"top\" style=\"padding:0 14px 0 0;vertical-align:top;\"><a href=\"https://kisa.example/a%20b\" style=\"text-decoration:none;border:0;display:inline-block;\"><img src=\"cid:asset-1@signature.kisa.email\" alt=\"Ana\" width=\"56\" height=\"56\" style=\"display:block;border:0;outline:none;text-decoration:none;width:56px;height:56px;border-radius:9999px;object-fit:cover;\" /></a></td><td valign=\"top\" style=\"border-left:2px solid #2563eb;padding:0 0 0 14px;vertical-align:top;\"><div style=\"font-size:14px;font-weight:600;line-height:1.35;\">Ana &quot;Q&quot; O&#39;Neil</div><div style=\"font-size:13px;line-height:1.4;color:#6b7280;margin-top:2px;\">R&amp;D &middot; <a href=\"https://kisa.example/\" style=\"color:#2563eb;text-decoration:none;\">Kisa &amp; Co</a></div><div style=\"font-size:12.5px;line-height:1.6;margin-top:6px;\"><a href=\"mailto:a%2Bb&#39;c@kisa.example\" style=\"color:#2563eb;text-decoration:none;white-space:nowrap;\">a+b&#39;c@kisa.example</a><span style=\"color:#a1a1aa;padding:0 5px;\">&middot;</span><a href=\"mailto:%C3%BCn%C3%AF%25code@kisa.example\" style=\"color:#2563eb;text-decoration:none;white-space:nowrap;\">Mail</a><span style=\"color:#a1a1aa;padding:0 5px;\">&middot;</span><a href=\"tel:+49305550100\" style=\"color:#6b7280;text-decoration:none;white-space:nowrap;\">+49 (30) 5550100</a><span style=\"color:#a1a1aa;padding:0 5px;\">&middot;</span><span style=\"color:#6b7280;white-space:nowrap;\">Ext</span><span style=\"color:#a1a1aa;padding:0 5px;\">&middot;</span><a href=\"https://www.kisa.example/docs/?q=1#x\" style=\"color:#2563eb;text-decoration:none;white-space:nowrap;\">kisa.example/docs/</a><span style=\"color:#a1a1aa;padding:0 5px;\">&middot;</span><a href=\"http://kisa.example/\" style=\"color:#2563eb;text-decoration:none;white-space:nowrap;\">Site</a><span style=\"color:#a1a1aa;padding:0 5px;\">&middot;</span><span style=\"color:#6b7280;white-space:nowrap;\">only a label</span><span style=\"color:#a1a1aa;padding:0 5px;\">&middot;</span><span style=\"color:#6b7280;white-space:nowrap;\">Berlin · &lt;CET&gt;</span></div><div style=\"font-size:12px;line-height:1.45;color:#6b7280;margin-top:6px;\">Line 1<br>Line &lt;2&gt;<br>Line 3</div></td></tr></table></div>",
+    "text": "-- \nAna \"Q\" O'Neil\nR&D · Kisa & Co\na+b'c@kisa.example · Mail: ünï%code@kisa.example · +49 (30) 5550100 · Ext: 12 · https://www.kisa.example/docs/?q=1#x · Site (http://kisa.example/) · only a label · Berlin · <CET>\nLine 1\nLine <2>\nLine 3",
+    "imageAssetId": "asset-1",
+    "imageContentId": "asset-1@signature.kisa.email"
+   }
+  },
+  {
+   "compiled": {
+    "html": "<div data-kisa-signature=\"true\" style=\"margin-top:16px;\"><table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"border-collapse:collapse;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;max-width:480px;\"><tr><td style=\"border-left:2px solid #2563eb;padding:0 0 0 12px;\"><div style=\"font-size:14px;font-weight:600;line-height:1.35;\">Ana &quot;Q&quot; O&#39;Neil</div><div style=\"font-size:13px;line-height:1.4;color:#6b7280;margin-top:2px;\">R&amp;D &middot; <a href=\"https://kisa.example/\" style=\"color:#2563eb;text-decoration:none;\">Kisa &amp; Co</a></div><div style=\"font-size:12.5px;line-height:1.6;margin-top:6px;\"><a href=\"mailto:a%2Bb&#39;c@kisa.example\" style=\"color:#2563eb;text-decoration:none;white-space:nowrap;\">a+b&#39;c@kisa.example</a><span style=\"color:#a1a1aa;padding:0 5px;\">&middot;</span><a href=\"mailto:%C3%BCn%C3%AF%25code@kisa.example\" style=\"color:#2563eb;text-decoration:none;white-space:nowrap;\">Mail</a><span style=\"color:#a1a1aa;padding:0 5px;\">&middot;</span><a href=\"tel:+49305550100\" style=\"color:#6b7280;text-decoration:none;white-space:nowrap;\">+49 (30) 5550100</a><span style=\"color:#a1a1aa;padding:0 5px;\">&middot;</span><span style=\"color:#6b7280;white-space:nowrap;\">Ext</span><span style=\"color:#a1a1aa;padding:0 5px;\">&middot;</span><a href=\"https://www.kisa.example/docs/?q=1#x\" style=\"color:#2563eb;text-decoration:none;white-space:nowrap;\">kisa.example/docs/</a><span style=\"color:#a1a1aa;padding:0 5px;\">&middot;</span><a href=\"http://kisa.example/\" style=\"color:#2563eb;text-decoration:none;white-space:nowrap;\">Site</a><span style=\"color:#a1a1aa;padding:0 5px;\">&middot;</span><span style=\"color:#6b7280;white-space:nowrap;\">only a label</span><span style=\"color:#a1a1aa;padding:0 5px;\">&middot;</span><span style=\"color:#6b7280;white-space:nowrap;\">Berlin · &lt;CET&gt;</span></div><div style=\"font-size:12px;line-height:1.45;color:#6b7280;margin-top:6px;\">Line 1<br>Line &lt;2&gt;<br>Line 3</div></td></tr></table></div>",
+    "text": "-- \nAna \"Q\" O'Neil\nR&D · Kisa & Co\na+b'c@kisa.example · Mail: ünï%code@kisa.example · +49 (30) 5550100 · Ext: 12 · https://www.kisa.example/docs/?q=1#x · Site (http://kisa.example/) · only a label · Berlin · <CET>\nLine 1\nLine <2>\nLine 3"
+   },
+   "described": "Ana \"Q\" O'Neil · R&D",
+   "included": {
+    "forward": false,
+    "new": true,
+    "reply": false,
+    "reply-all": false
+   },
+   "json": "{\"accentColor\":\"#2563EB\",\"company\":\" Kisa & Co \",\"companyUrl\":\"kisa.example\",\"includeOnReplies\":false,\"items\":[{\"id\":\"1\",\"kind\":\"email\",\"label\":\"\",\"value\":\"a+b'c@kisa.example\"},{\"id\":\"2\",\"kind\":\"email\",\"label\":\"Mail\",\"value\":\"ünï%code@kisa.example\"},{\"id\":\"3\",\"kind\":\"phone\",\"label\":\"\",\"value\":\"+49 (30) 5550100\"},{\"id\":\"4\",\"kind\":\"phone\",\"label\":\"Ext\",\"value\":\"12\"},{\"id\":\"5\",\"kind\":\"link\",\"label\":\"\",\"value\":\"www.kisa.example/docs/?q=1#x\"},{\"id\":\"6\",\"kind\":\"link\",\"label\":\"Site\",\"value\":\"HTTP://KISA.example:80\"},{\"id\":\"7\",\"kind\":\"text\",\"label\":\" only a label \",\"value\":\" \"},{\"id\":\"8\",\"kind\":\"text\",\"label\":\"gone\",\"value\":\"Berlin · <CET>\"}],\"layout\":\"split\",\"mode\":\"structured\",\"name\":\"Ana \\\"Q\\\" O'Neil\",\"note\":\"Line 1\\r\\nLine <2>\\rLine 3\",\"role\":\"R&D\"}",
+   "name": "split without image",
+   "normalized": {
+    "company": "Kisa & Co",
+    "includeOnReplies": false,
+    "items": [
+     {
+      "id": "1",
+      "kind": "email",
+      "label": "",
+      "value": "a+b'c@kisa.example"
+     },
+     {
+      "id": "2",
+      "kind": "email",
+      "label": "Mail",
+      "value": "ünï%code@kisa.example"
+     },
+     {
+      "id": "3",
+      "kind": "phone",
+      "label": "",
+      "value": "+49 (30) 5550100"
+     },
+     {
+      "id": "4",
+      "kind": "phone",
+      "label": "Ext",
+      "value": "12"
+     },
+     {
+      "id": "5",
+      "kind": "link",
+      "label": "",
+      "value": "https://www.kisa.example/docs/?q=1#x"
+     },
+     {
+      "id": "6",
+      "kind": "link",
+      "label": "Site",
+      "value": "http://kisa.example/"
+     },
+     {
+      "id": "7",
+      "kind": "text",
+      "label": "",
+      "value": "only a label"
+     },
+     {
+      "id": "8",
+      "kind": "text",
+      "label": "",
+      "value": "Berlin · <CET>"
+     }
+    ],
+    "layout": "split",
+    "mode": "structured",
+    "name": "Ana \"Q\" O'Neil",
+    "note": "Line 1\nLine <2>\nLine 3",
+    "role": "R&D",
+    "accentColor": "#2563eb",
+    "companyUrl": "https://kisa.example/"
+   },
+   "previewed": {
+    "html": "<div data-kisa-signature=\"true\" style=\"margin-top:16px;\"><table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"border-collapse:collapse;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;max-width:480px;\"><tr><td style=\"border-left:2px solid #2563eb;padding:0 0 0 12px;\"><div style=\"font-size:14px;font-weight:600;line-height:1.35;\">Ana &quot;Q&quot; O&#39;Neil</div><div style=\"font-size:13px;line-height:1.4;color:#6b7280;margin-top:2px;\">R&amp;D &middot; <a href=\"https://kisa.example/\" style=\"color:#2563eb;text-decoration:none;\">Kisa &amp; Co</a></div><div style=\"font-size:12.5px;line-height:1.6;margin-top:6px;\"><a href=\"mailto:a%2Bb&#39;c@kisa.example\" style=\"color:#2563eb;text-decoration:none;white-space:nowrap;\">a+b&#39;c@kisa.example</a><span style=\"color:#a1a1aa;padding:0 5px;\">&middot;</span><a href=\"mailto:%C3%BCn%C3%AF%25code@kisa.example\" style=\"color:#2563eb;text-decoration:none;white-space:nowrap;\">Mail</a><span style=\"color:#a1a1aa;padding:0 5px;\">&middot;</span><a href=\"tel:+49305550100\" style=\"color:#6b7280;text-decoration:none;white-space:nowrap;\">+49 (30) 5550100</a><span style=\"color:#a1a1aa;padding:0 5px;\">&middot;</span><span style=\"color:#6b7280;white-space:nowrap;\">Ext</span><span style=\"color:#a1a1aa;padding:0 5px;\">&middot;</span><a href=\"https://www.kisa.example/docs/?q=1#x\" style=\"color:#2563eb;text-decoration:none;white-space:nowrap;\">kisa.example/docs/</a><span style=\"color:#a1a1aa;padding:0 5px;\">&middot;</span><a href=\"http://kisa.example/\" style=\"color:#2563eb;text-decoration:none;white-space:nowrap;\">Site</a><span style=\"color:#a1a1aa;padding:0 5px;\">&middot;</span><span style=\"color:#6b7280;white-space:nowrap;\">only a label</span><span style=\"color:#a1a1aa;padding:0 5px;\">&middot;</span><span style=\"color:#6b7280;white-space:nowrap;\">Berlin · &lt;CET&gt;</span></div><div style=\"font-size:12px;line-height:1.45;color:#6b7280;margin-top:6px;\">Line 1<br>Line &lt;2&gt;<br>Line 3</div></td></tr></table></div>",
+    "text": "-- \nAna \"Q\" O'Neil\nR&D · Kisa & Co\na+b'c@kisa.example · Mail: ünï%code@kisa.example · +49 (30) 5550100 · Ext: 12 · https://www.kisa.example/docs/?q=1#x · Site (http://kisa.example/) · only a label · Berlin · <CET>\nLine 1\nLine <2>\nLine 3"
+   },
+   "snapshot": {
+    "accountId": "ana@kisa.example",
+    "html": "<div data-kisa-signature=\"true\" style=\"margin-top:16px;\"><table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"border-collapse:collapse;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;max-width:480px;\"><tr><td style=\"border-left:2px solid #2563eb;padding:0 0 0 12px;\"><div style=\"font-size:14px;font-weight:600;line-height:1.35;\">Ana &quot;Q&quot; O&#39;Neil</div><div style=\"font-size:13px;line-height:1.4;color:#6b7280;margin-top:2px;\">R&amp;D &middot; <a href=\"https://kisa.example/\" style=\"color:#2563eb;text-decoration:none;\">Kisa &amp; Co</a></div><div style=\"font-size:12.5px;line-height:1.6;margin-top:6px;\"><a href=\"mailto:a%2Bb&#39;c@kisa.example\" style=\"color:#2563eb;text-decoration:none;white-space:nowrap;\">a+b&#39;c@kisa.example</a><span style=\"color:#a1a1aa;padding:0 5px;\">&middot;</span><a href=\"mailto:%C3%BCn%C3%AF%25code@kisa.example\" style=\"color:#2563eb;text-decoration:none;white-space:nowrap;\">Mail</a><span style=\"color:#a1a1aa;padding:0 5px;\">&middot;</span><a href=\"tel:+49305550100\" style=\"color:#6b7280;text-decoration:none;white-space:nowrap;\">+49 (30) 5550100</a><span style=\"color:#a1a1aa;padding:0 5px;\">&middot;</span><span style=\"color:#6b7280;white-space:nowrap;\">Ext</span><span style=\"color:#a1a1aa;padding:0 5px;\">&middot;</span><a href=\"https://www.kisa.example/docs/?q=1#x\" style=\"color:#2563eb;text-decoration:none;white-space:nowrap;\">kisa.example/docs/</a><span style=\"color:#a1a1aa;padding:0 5px;\">&middot;</span><a href=\"http://kisa.example/\" style=\"color:#2563eb;text-decoration:none;white-space:nowrap;\">Site</a><span style=\"color:#a1a1aa;padding:0 5px;\">&middot;</span><span style=\"color:#6b7280;white-space:nowrap;\">only a label</span><span style=\"color:#a1a1aa;padding:0 5px;\">&middot;</span><span style=\"color:#6b7280;white-space:nowrap;\">Berlin · &lt;CET&gt;</span></div><div style=\"font-size:12px;line-height:1.45;color:#6b7280;margin-top:6px;\">Line 1<br>Line &lt;2&gt;<br>Line 3</div></td></tr></table></div>",
+    "text": "-- \nAna \"Q\" O'Neil\nR&D · Kisa & Co\na+b'c@kisa.example · Mail: ünï%code@kisa.example · +49 (30) 5550100 · Ext: 12 · https://www.kisa.example/docs/?q=1#x · Site (http://kisa.example/) · only a label · Berlin · <CET>\nLine 1\nLine <2>\nLine 3"
+   }
+  },
+  {
+   "compiled": {
+    "html": "<div data-kisa-signature=\"true\" style=\"margin-top:16px;\"><table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"border-collapse:collapse;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;\"><tr><td style=\"padding:0;\"><a href=\"https://kisa.example/a%20b\" style=\"text-decoration:none;border:0;display:inline-block;\"><img src=\"cid:asset-1@signature.kisa.email\" alt=\"Ana\" width=\"56\" height=\"56\" style=\"display:block;border:0;outline:none;text-decoration:none;width:56px;height:56px;border-radius:9999px;object-fit:cover;\" /></a></td></tr></table></div>",
+    "text": "-- \nAna"
+   },
+   "described": "Image signature",
+   "included": {
+    "forward": true,
+    "new": true,
+    "reply": true,
+    "reply-all": true
+   },
+   "json": "{\"company\":\"\",\"includeOnReplies\":true,\"items\":[],\"layout\":\"split\",\"mode\":\"structured\",\"name\":\"\",\"note\":\"\",\"role\":\"\",\"image\":{\"alt\":\"Ana\",\"assetId\":\"asset-1\",\"contentId\":\"asset-1@signature.kisa.email\",\"frame\":\"circle\",\"height\":56,\"href\":\"kisa.example/a b\",\"size\":\"md\",\"width\":56}}",
+   "name": "split with an image alone",
+   "normalized": {
+    "company": "",
+    "includeOnReplies": true,
+    "items": [],
+    "layout": "split",
+    "mode": "structured",
+    "name": "",
+    "note": "",
+    "role": "",
+    "image": {
+     "alt": "Ana",
+     "assetId": "asset-1",
+     "contentId": "asset-1@signature.kisa.email",
+     "frame": "circle",
+     "height": 56,
+     "size": "md",
+     "width": 56,
+     "href": "https://kisa.example/a%20b"
+    }
+   },
+   "previewed": {
+    "html": "<div data-kisa-signature=\"true\" style=\"margin-top:16px;\"><table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"border-collapse:collapse;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;\"><tr><td style=\"padding:0;\"><a href=\"https://kisa.example/a%20b\" style=\"text-decoration:none;border:0;display:inline-block;\"><img src=\"kisa://image?a=1&amp;b=&#39;2&#39;\" alt=\"Ana\" width=\"56\" height=\"56\" style=\"display:block;border:0;outline:none;text-decoration:none;width:56px;height:56px;border-radius:9999px;object-fit:cover;\" /></a></td></tr></table></div>",
+    "text": "-- \nAna"
+   },
+   "snapshot": {
+    "accountId": "ana@kisa.example",
+    "html": "<div data-kisa-signature=\"true\" style=\"margin-top:16px;\"><table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"border-collapse:collapse;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;\"><tr><td style=\"padding:0;\"><a href=\"https://kisa.example/a%20b\" style=\"text-decoration:none;border:0;display:inline-block;\"><img src=\"cid:asset-1@signature.kisa.email\" alt=\"Ana\" width=\"56\" height=\"56\" style=\"display:block;border:0;outline:none;text-decoration:none;width:56px;height:56px;border-radius:9999px;object-fit:cover;\" /></a></td></tr></table></div>",
+    "text": "-- \nAna",
+    "imageAssetId": "asset-1",
+    "imageContentId": "asset-1@signature.kisa.email"
+   }
+  },
+  {
+   "compiled": {
+    "html": "<div data-kisa-signature=\"true\" style=\"margin-top:16px;\"><table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"border-collapse:collapse;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;max-width:480px;\"><tr><td style=\"border-left:2px solid #d4d4d8;padding:0 0 0 12px;\"><div style=\"font-size:12px;line-height:1.45;color:#6b7280;\">Only this</div></td></tr></table></div>",
+    "text": "-- \nOnly this"
+   },
+   "described": "Configured",
+   "included": {
+    "forward": true,
+    "new": true,
+    "reply": true,
+    "reply-all": true
+   },
+   "json": "{\"company\":\"\",\"includeOnReplies\":true,\"items\":[],\"layout\":\"split\",\"mode\":\"structured\",\"name\":\"\",\"note\":\"Only this\",\"role\":\"\"}",
+   "name": "split with a note alone",
+   "normalized": {
+    "company": "",
+    "includeOnReplies": true,
+    "items": [],
+    "layout": "split",
+    "mode": "structured",
+    "name": "",
+    "note": "Only this",
+    "role": ""
+   },
+   "previewed": {
+    "html": "<div data-kisa-signature=\"true\" style=\"margin-top:16px;\"><table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"border-collapse:collapse;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;max-width:480px;\"><tr><td style=\"border-left:2px solid #d4d4d8;padding:0 0 0 12px;\"><div style=\"font-size:12px;line-height:1.45;color:#6b7280;\">Only this</div></td></tr></table></div>",
+    "text": "-- \nOnly this"
+   },
+   "snapshot": {
+    "accountId": "ana@kisa.example",
+    "html": "<div data-kisa-signature=\"true\" style=\"margin-top:16px;\"><table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"border-collapse:collapse;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;max-width:480px;\"><tr><td style=\"border-left:2px solid #d4d4d8;padding:0 0 0 12px;\"><div style=\"font-size:12px;line-height:1.45;color:#6b7280;\">Only this</div></td></tr></table></div>",
+    "text": "-- \nOnly this"
+   }
+  },
+  {
+   "compiled": {
+    "html": "<div data-kisa-signature=\"true\" style=\"margin-top:16px;\"><table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"border-collapse:collapse;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;max-width:480px;\"><tr><td style=\"padding:0 0 10px 0;\"><a href=\"https://kisa.example/a%20b\" style=\"text-decoration:none;border:0;display:inline-block;\"><img src=\"cid:asset-1@signature.kisa.email\" alt=\"Ana\" width=\"56\" height=\"56\" style=\"display:block;border:0;outline:none;text-decoration:none;width:56px;height:56px;border-radius:9999px;object-fit:cover;\" /></a></td></tr><tr><td style=\"padding:0;\"><div style=\"font-size:14px;font-weight:600;line-height:1.35;\">Ana &quot;Q&quot; O&#39;Neil</div><div style=\"font-size:13px;line-height:1.4;color:#6b7280;margin-top:2px;\">R&amp;D &middot; <a href=\"https://kisa.example/\" style=\"color:#2563eb;text-decoration:none;\">Kisa &amp; Co</a></div><div style=\"font-size:12.5px;line-height:1.6;margin-top:6px;\"><a href=\"mailto:a%2Bb&#39;c@kisa.example\" style=\"color:#2563eb;text-decoration:none;white-space:nowrap;\">a+b&#39;c@kisa.example</a><span style=\"color:#a1a1aa;padding:0 5px;\">&middot;</span><a href=\"mailto:%C3%BCn%C3%AF%25code@kisa.example\" style=\"color:#2563eb;text-decoration:none;white-space:nowrap;\">Mail</a><span style=\"color:#a1a1aa;padding:0 5px;\">&middot;</span><a href=\"tel:+49305550100\" style=\"color:#6b7280;text-decoration:none;white-space:nowrap;\">+49 (30) 5550100</a><span style=\"color:#a1a1aa;padding:0 5px;\">&middot;</span><span style=\"color:#6b7280;white-space:nowrap;\">Ext</span><span style=\"color:#a1a1aa;padding:0 5px;\">&middot;</span><a href=\"https://www.kisa.example/docs/?q=1#x\" style=\"color:#2563eb;text-decoration:none;white-space:nowrap;\">kisa.example/docs/</a><span style=\"color:#a1a1aa;padding:0 5px;\">&middot;</span><a href=\"http://kisa.example/\" style=\"color:#2563eb;text-decoration:none;white-space:nowrap;\">Site</a><span style=\"color:#a1a1aa;padding:0 5px;\">&middot;</span><span style=\"color:#6b7280;white-space:nowrap;\">only a label</span><span style=\"color:#a1a1aa;padding:0 5px;\">&middot;</span><span style=\"color:#6b7280;white-space:nowrap;\">Berlin · &lt;CET&gt;</span></div><div style=\"font-size:12px;line-height:1.45;color:#6b7280;margin-top:6px;\">Line 1<br>Line &lt;2&gt;<br>Line 3</div></td></tr></table></div>",
+    "text": "-- \nAna \"Q\" O'Neil\nR&D · Kisa & Co\na+b'c@kisa.example · Mail: ünï%code@kisa.example · +49 (30) 5550100 · Ext: 12 · https://www.kisa.example/docs/?q=1#x · Site (http://kisa.example/) · only a label · Berlin · <CET>\nLine 1\nLine <2>\nLine 3"
+   },
+   "described": "Ana \"Q\" O'Neil · R&D",
+   "included": {
+    "forward": false,
+    "new": true,
+    "reply": false,
+    "reply-all": false
+   },
+   "json": "{\"accentColor\":\"#2563EB\",\"company\":\" Kisa & Co \",\"companyUrl\":\"kisa.example\",\"image\":{\"alt\":\"Ana\",\"assetId\":\"asset-1\",\"contentId\":\"asset-1@signature.kisa.email\",\"frame\":\"circle\",\"height\":56,\"href\":\"kisa.example/a b\",\"size\":\"md\",\"width\":56},\"includeOnReplies\":false,\"items\":[{\"id\":\"1\",\"kind\":\"email\",\"label\":\"\",\"value\":\"a+b'c@kisa.example\"},{\"id\":\"2\",\"kind\":\"email\",\"label\":\"Mail\",\"value\":\"ünï%code@kisa.example\"},{\"id\":\"3\",\"kind\":\"phone\",\"label\":\"\",\"value\":\"+49 (30) 5550100\"},{\"id\":\"4\",\"kind\":\"phone\",\"label\":\"Ext\",\"value\":\"12\"},{\"id\":\"5\",\"kind\":\"link\",\"label\":\"\",\"value\":\"www.kisa.example/docs/?q=1#x\"},{\"id\":\"6\",\"kind\":\"link\",\"label\":\"Site\",\"value\":\"HTTP://KISA.example:80\"},{\"id\":\"7\",\"kind\":\"text\",\"label\":\" only a label \",\"value\":\" \"},{\"id\":\"8\",\"kind\":\"text\",\"label\":\"gone\",\"value\":\"Berlin · <CET>\"}],\"layout\":\"stacked\",\"mode\":\"structured\",\"name\":\"Ana \\\"Q\\\" O'Neil\",\"note\":\"Line 1\\r\\nLine <2>\\rLine 3\",\"role\":\"R&D\"}",
+   "name": "stacked",
+   "normalized": {
+    "company": "Kisa & Co",
+    "includeOnReplies": false,
+    "items": [
+     {
+      "id": "1",
+      "kind": "email",
+      "label": "",
+      "value": "a+b'c@kisa.example"
+     },
+     {
+      "id": "2",
+      "kind": "email",
+      "label": "Mail",
+      "value": "ünï%code@kisa.example"
+     },
+     {
+      "id": "3",
+      "kind": "phone",
+      "label": "",
+      "value": "+49 (30) 5550100"
+     },
+     {
+      "id": "4",
+      "kind": "phone",
+      "label": "Ext",
+      "value": "12"
+     },
+     {
+      "id": "5",
+      "kind": "link",
+      "label": "",
+      "value": "https://www.kisa.example/docs/?q=1#x"
+     },
+     {
+      "id": "6",
+      "kind": "link",
+      "label": "Site",
+      "value": "http://kisa.example/"
+     },
+     {
+      "id": "7",
+      "kind": "text",
+      "label": "",
+      "value": "only a label"
+     },
+     {
+      "id": "8",
+      "kind": "text",
+      "label": "",
+      "value": "Berlin · <CET>"
+     }
+    ],
+    "layout": "stacked",
+    "mode": "structured",
+    "name": "Ana \"Q\" O'Neil",
+    "note": "Line 1\nLine <2>\nLine 3",
+    "role": "R&D",
+    "accentColor": "#2563eb",
+    "companyUrl": "https://kisa.example/",
+    "image": {
+     "alt": "Ana",
+     "assetId": "asset-1",
+     "contentId": "asset-1@signature.kisa.email",
+     "frame": "circle",
+     "height": 56,
+     "size": "md",
+     "width": 56,
+     "href": "https://kisa.example/a%20b"
+    }
+   },
+   "previewed": {
+    "html": "<div data-kisa-signature=\"true\" style=\"margin-top:16px;\"><table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"border-collapse:collapse;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;max-width:480px;\"><tr><td style=\"padding:0 0 10px 0;\"><a href=\"https://kisa.example/a%20b\" style=\"text-decoration:none;border:0;display:inline-block;\"><img src=\"kisa://image?a=1&amp;b=&#39;2&#39;\" alt=\"Ana\" width=\"56\" height=\"56\" style=\"display:block;border:0;outline:none;text-decoration:none;width:56px;height:56px;border-radius:9999px;object-fit:cover;\" /></a></td></tr><tr><td style=\"padding:0;\"><div style=\"font-size:14px;font-weight:600;line-height:1.35;\">Ana &quot;Q&quot; O&#39;Neil</div><div style=\"font-size:13px;line-height:1.4;color:#6b7280;margin-top:2px;\">R&amp;D &middot; <a href=\"https://kisa.example/\" style=\"color:#2563eb;text-decoration:none;\">Kisa &amp; Co</a></div><div style=\"font-size:12.5px;line-height:1.6;margin-top:6px;\"><a href=\"mailto:a%2Bb&#39;c@kisa.example\" style=\"color:#2563eb;text-decoration:none;white-space:nowrap;\">a+b&#39;c@kisa.example</a><span style=\"color:#a1a1aa;padding:0 5px;\">&middot;</span><a href=\"mailto:%C3%BCn%C3%AF%25code@kisa.example\" style=\"color:#2563eb;text-decoration:none;white-space:nowrap;\">Mail</a><span style=\"color:#a1a1aa;padding:0 5px;\">&middot;</span><a href=\"tel:+49305550100\" style=\"color:#6b7280;text-decoration:none;white-space:nowrap;\">+49 (30) 5550100</a><span style=\"color:#a1a1aa;padding:0 5px;\">&middot;</span><span style=\"color:#6b7280;white-space:nowrap;\">Ext</span><span style=\"color:#a1a1aa;padding:0 5px;\">&middot;</span><a href=\"https://www.kisa.example/docs/?q=1#x\" style=\"color:#2563eb;text-decoration:none;white-space:nowrap;\">kisa.example/docs/</a><span style=\"color:#a1a1aa;padding:0 5px;\">&middot;</span><a href=\"http://kisa.example/\" style=\"color:#2563eb;text-decoration:none;white-space:nowrap;\">Site</a><span style=\"color:#a1a1aa;padding:0 5px;\">&middot;</span><span style=\"color:#6b7280;white-space:nowrap;\">only a label</span><span style=\"color:#a1a1aa;padding:0 5px;\">&middot;</span><span style=\"color:#6b7280;white-space:nowrap;\">Berlin · &lt;CET&gt;</span></div><div style=\"font-size:12px;line-height:1.45;color:#6b7280;margin-top:6px;\">Line 1<br>Line &lt;2&gt;<br>Line 3</div></td></tr></table></div>",
+    "text": "-- \nAna \"Q\" O'Neil\nR&D · Kisa & Co\na+b'c@kisa.example · Mail: ünï%code@kisa.example · +49 (30) 5550100 · Ext: 12 · https://www.kisa.example/docs/?q=1#x · Site (http://kisa.example/) · only a label · Berlin · <CET>\nLine 1\nLine <2>\nLine 3"
+   },
+   "snapshot": {
+    "accountId": "ana@kisa.example",
+    "html": "<div data-kisa-signature=\"true\" style=\"margin-top:16px;\"><table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"border-collapse:collapse;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;max-width:480px;\"><tr><td style=\"padding:0 0 10px 0;\"><a href=\"https://kisa.example/a%20b\" style=\"text-decoration:none;border:0;display:inline-block;\"><img src=\"cid:asset-1@signature.kisa.email\" alt=\"Ana\" width=\"56\" height=\"56\" style=\"display:block;border:0;outline:none;text-decoration:none;width:56px;height:56px;border-radius:9999px;object-fit:cover;\" /></a></td></tr><tr><td style=\"padding:0;\"><div style=\"font-size:14px;font-weight:600;line-height:1.35;\">Ana &quot;Q&quot; O&#39;Neil</div><div style=\"font-size:13px;line-height:1.4;color:#6b7280;margin-top:2px;\">R&amp;D &middot; <a href=\"https://kisa.example/\" style=\"color:#2563eb;text-decoration:none;\">Kisa &amp; Co</a></div><div style=\"font-size:12.5px;line-height:1.6;margin-top:6px;\"><a href=\"mailto:a%2Bb&#39;c@kisa.example\" style=\"color:#2563eb;text-decoration:none;white-space:nowrap;\">a+b&#39;c@kisa.example</a><span style=\"color:#a1a1aa;padding:0 5px;\">&middot;</span><a href=\"mailto:%C3%BCn%C3%AF%25code@kisa.example\" style=\"color:#2563eb;text-decoration:none;white-space:nowrap;\">Mail</a><span style=\"color:#a1a1aa;padding:0 5px;\">&middot;</span><a href=\"tel:+49305550100\" style=\"color:#6b7280;text-decoration:none;white-space:nowrap;\">+49 (30) 5550100</a><span style=\"color:#a1a1aa;padding:0 5px;\">&middot;</span><span style=\"color:#6b7280;white-space:nowrap;\">Ext</span><span style=\"color:#a1a1aa;padding:0 5px;\">&middot;</span><a href=\"https://www.kisa.example/docs/?q=1#x\" style=\"color:#2563eb;text-decoration:none;white-space:nowrap;\">kisa.example/docs/</a><span style=\"color:#a1a1aa;padding:0 5px;\">&middot;</span><a href=\"http://kisa.example/\" style=\"color:#2563eb;text-decoration:none;white-space:nowrap;\">Site</a><span style=\"color:#a1a1aa;padding:0 5px;\">&middot;</span><span style=\"color:#6b7280;white-space:nowrap;\">only a label</span><span style=\"color:#a1a1aa;padding:0 5px;\">&middot;</span><span style=\"color:#6b7280;white-space:nowrap;\">Berlin · &lt;CET&gt;</span></div><div style=\"font-size:12px;line-height:1.45;color:#6b7280;margin-top:6px;\">Line 1<br>Line &lt;2&gt;<br>Line 3</div></td></tr></table></div>",
+    "text": "-- \nAna \"Q\" O'Neil\nR&D · Kisa & Co\na+b'c@kisa.example · Mail: ünï%code@kisa.example · +49 (30) 5550100 · Ext: 12 · https://www.kisa.example/docs/?q=1#x · Site (http://kisa.example/) · only a label · Berlin · <CET>\nLine 1\nLine <2>\nLine 3",
+    "imageAssetId": "asset-1",
+    "imageContentId": "asset-1@signature.kisa.email"
+   }
+  },
+  {
+   "compiled": {
+    "html": "<div data-kisa-signature=\"true\" style=\"margin-top:16px;\"><table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"border-collapse:collapse;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;max-width:480px;\"><tr><td style=\"padding:0;\"><div style=\"font-size:14px;font-weight:600;line-height:1.35;\">Ana &quot;Q&quot; O&#39;Neil</div><div style=\"font-size:13px;line-height:1.4;color:#6b7280;margin-top:2px;\">R&amp;D &middot; <a href=\"https://kisa.example/\" style=\"color:#2563eb;text-decoration:none;\">Kisa &amp; Co</a></div><div style=\"font-size:12.5px;line-height:1.6;margin-top:6px;\"><a href=\"mailto:a%2Bb&#39;c@kisa.example\" style=\"color:#2563eb;text-decoration:none;white-space:nowrap;\">a+b&#39;c@kisa.example</a><span style=\"color:#a1a1aa;padding:0 5px;\">&middot;</span><a href=\"mailto:%C3%BCn%C3%AF%25code@kisa.example\" style=\"color:#2563eb;text-decoration:none;white-space:nowrap;\">Mail</a><span style=\"color:#a1a1aa;padding:0 5px;\">&middot;</span><a href=\"tel:+49305550100\" style=\"color:#6b7280;text-decoration:none;white-space:nowrap;\">+49 (30) 5550100</a><span style=\"color:#a1a1aa;padding:0 5px;\">&middot;</span><span style=\"color:#6b7280;white-space:nowrap;\">Ext</span><span style=\"color:#a1a1aa;padding:0 5px;\">&middot;</span><a href=\"https://www.kisa.example/docs/?q=1#x\" style=\"color:#2563eb;text-decoration:none;white-space:nowrap;\">kisa.example/docs/</a><span style=\"color:#a1a1aa;padding:0 5px;\">&middot;</span><a href=\"http://kisa.example/\" style=\"color:#2563eb;text-decoration:none;white-space:nowrap;\">Site</a><span style=\"color:#a1a1aa;padding:0 5px;\">&middot;</span><span style=\"color:#6b7280;white-space:nowrap;\">only a label</span><span style=\"color:#a1a1aa;padding:0 5px;\">&middot;</span><span style=\"color:#6b7280;white-space:nowrap;\">Berlin · &lt;CET&gt;</span></div><div style=\"font-size:12px;line-height:1.45;color:#6b7280;margin-top:6px;\">Line 1<br>Line &lt;2&gt;<br>Line 3</div></td></tr></table></div>",
+    "text": "-- \nAna \"Q\" O'Neil\nR&D · Kisa & Co\na+b'c@kisa.example · Mail: ünï%code@kisa.example · +49 (30) 5550100 · Ext: 12 · https://www.kisa.example/docs/?q=1#x · Site (http://kisa.example/) · only a label · Berlin · <CET>\nLine 1\nLine <2>\nLine 3"
+   },
+   "described": "Ana \"Q\" O'Neil · R&D",
+   "included": {
+    "forward": false,
+    "new": true,
+    "reply": false,
+    "reply-all": false
+   },
+   "json": "{\"accentColor\":\"#2563EB\",\"company\":\" Kisa & Co \",\"companyUrl\":\"kisa.example\",\"includeOnReplies\":false,\"items\":[{\"id\":\"1\",\"kind\":\"email\",\"label\":\"\",\"value\":\"a+b'c@kisa.example\"},{\"id\":\"2\",\"kind\":\"email\",\"label\":\"Mail\",\"value\":\"ünï%code@kisa.example\"},{\"id\":\"3\",\"kind\":\"phone\",\"label\":\"\",\"value\":\"+49 (30) 5550100\"},{\"id\":\"4\",\"kind\":\"phone\",\"label\":\"Ext\",\"value\":\"12\"},{\"id\":\"5\",\"kind\":\"link\",\"label\":\"\",\"value\":\"www.kisa.example/docs/?q=1#x\"},{\"id\":\"6\",\"kind\":\"link\",\"label\":\"Site\",\"value\":\"HTTP://KISA.example:80\"},{\"id\":\"7\",\"kind\":\"text\",\"label\":\" only a label \",\"value\":\" \"},{\"id\":\"8\",\"kind\":\"text\",\"label\":\"gone\",\"value\":\"Berlin · <CET>\"}],\"layout\":\"stacked\",\"mode\":\"structured\",\"name\":\"Ana \\\"Q\\\" O'Neil\",\"note\":\"Line 1\\r\\nLine <2>\\rLine 3\",\"role\":\"R&D\"}",
+   "name": "stacked without image",
+   "normalized": {
+    "company": "Kisa & Co",
+    "includeOnReplies": false,
+    "items": [
+     {
+      "id": "1",
+      "kind": "email",
+      "label": "",
+      "value": "a+b'c@kisa.example"
+     },
+     {
+      "id": "2",
+      "kind": "email",
+      "label": "Mail",
+      "value": "ünï%code@kisa.example"
+     },
+     {
+      "id": "3",
+      "kind": "phone",
+      "label": "",
+      "value": "+49 (30) 5550100"
+     },
+     {
+      "id": "4",
+      "kind": "phone",
+      "label": "Ext",
+      "value": "12"
+     },
+     {
+      "id": "5",
+      "kind": "link",
+      "label": "",
+      "value": "https://www.kisa.example/docs/?q=1#x"
+     },
+     {
+      "id": "6",
+      "kind": "link",
+      "label": "Site",
+      "value": "http://kisa.example/"
+     },
+     {
+      "id": "7",
+      "kind": "text",
+      "label": "",
+      "value": "only a label"
+     },
+     {
+      "id": "8",
+      "kind": "text",
+      "label": "",
+      "value": "Berlin · <CET>"
+     }
+    ],
+    "layout": "stacked",
+    "mode": "structured",
+    "name": "Ana \"Q\" O'Neil",
+    "note": "Line 1\nLine <2>\nLine 3",
+    "role": "R&D",
+    "accentColor": "#2563eb",
+    "companyUrl": "https://kisa.example/"
+   },
+   "previewed": {
+    "html": "<div data-kisa-signature=\"true\" style=\"margin-top:16px;\"><table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"border-collapse:collapse;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;max-width:480px;\"><tr><td style=\"padding:0;\"><div style=\"font-size:14px;font-weight:600;line-height:1.35;\">Ana &quot;Q&quot; O&#39;Neil</div><div style=\"font-size:13px;line-height:1.4;color:#6b7280;margin-top:2px;\">R&amp;D &middot; <a href=\"https://kisa.example/\" style=\"color:#2563eb;text-decoration:none;\">Kisa &amp; Co</a></div><div style=\"font-size:12.5px;line-height:1.6;margin-top:6px;\"><a href=\"mailto:a%2Bb&#39;c@kisa.example\" style=\"color:#2563eb;text-decoration:none;white-space:nowrap;\">a+b&#39;c@kisa.example</a><span style=\"color:#a1a1aa;padding:0 5px;\">&middot;</span><a href=\"mailto:%C3%BCn%C3%AF%25code@kisa.example\" style=\"color:#2563eb;text-decoration:none;white-space:nowrap;\">Mail</a><span style=\"color:#a1a1aa;padding:0 5px;\">&middot;</span><a href=\"tel:+49305550100\" style=\"color:#6b7280;text-decoration:none;white-space:nowrap;\">+49 (30) 5550100</a><span style=\"color:#a1a1aa;padding:0 5px;\">&middot;</span><span style=\"color:#6b7280;white-space:nowrap;\">Ext</span><span style=\"color:#a1a1aa;padding:0 5px;\">&middot;</span><a href=\"https://www.kisa.example/docs/?q=1#x\" style=\"color:#2563eb;text-decoration:none;white-space:nowrap;\">kisa.example/docs/</a><span style=\"color:#a1a1aa;padding:0 5px;\">&middot;</span><a href=\"http://kisa.example/\" style=\"color:#2563eb;text-decoration:none;white-space:nowrap;\">Site</a><span style=\"color:#a1a1aa;padding:0 5px;\">&middot;</span><span style=\"color:#6b7280;white-space:nowrap;\">only a label</span><span style=\"color:#a1a1aa;padding:0 5px;\">&middot;</span><span style=\"color:#6b7280;white-space:nowrap;\">Berlin · &lt;CET&gt;</span></div><div style=\"font-size:12px;line-height:1.45;color:#6b7280;margin-top:6px;\">Line 1<br>Line &lt;2&gt;<br>Line 3</div></td></tr></table></div>",
+    "text": "-- \nAna \"Q\" O'Neil\nR&D · Kisa & Co\na+b'c@kisa.example · Mail: ünï%code@kisa.example · +49 (30) 5550100 · Ext: 12 · https://www.kisa.example/docs/?q=1#x · Site (http://kisa.example/) · only a label · Berlin · <CET>\nLine 1\nLine <2>\nLine 3"
+   },
+   "snapshot": {
+    "accountId": "ana@kisa.example",
+    "html": "<div data-kisa-signature=\"true\" style=\"margin-top:16px;\"><table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"border-collapse:collapse;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;max-width:480px;\"><tr><td style=\"padding:0;\"><div style=\"font-size:14px;font-weight:600;line-height:1.35;\">Ana &quot;Q&quot; O&#39;Neil</div><div style=\"font-size:13px;line-height:1.4;color:#6b7280;margin-top:2px;\">R&amp;D &middot; <a href=\"https://kisa.example/\" style=\"color:#2563eb;text-decoration:none;\">Kisa &amp; Co</a></div><div style=\"font-size:12.5px;line-height:1.6;margin-top:6px;\"><a href=\"mailto:a%2Bb&#39;c@kisa.example\" style=\"color:#2563eb;text-decoration:none;white-space:nowrap;\">a+b&#39;c@kisa.example</a><span style=\"color:#a1a1aa;padding:0 5px;\">&middot;</span><a href=\"mailto:%C3%BCn%C3%AF%25code@kisa.example\" style=\"color:#2563eb;text-decoration:none;white-space:nowrap;\">Mail</a><span style=\"color:#a1a1aa;padding:0 5px;\">&middot;</span><a href=\"tel:+49305550100\" style=\"color:#6b7280;text-decoration:none;white-space:nowrap;\">+49 (30) 5550100</a><span style=\"color:#a1a1aa;padding:0 5px;\">&middot;</span><span style=\"color:#6b7280;white-space:nowrap;\">Ext</span><span style=\"color:#a1a1aa;padding:0 5px;\">&middot;</span><a href=\"https://www.kisa.example/docs/?q=1#x\" style=\"color:#2563eb;text-decoration:none;white-space:nowrap;\">kisa.example/docs/</a><span style=\"color:#a1a1aa;padding:0 5px;\">&middot;</span><a href=\"http://kisa.example/\" style=\"color:#2563eb;text-decoration:none;white-space:nowrap;\">Site</a><span style=\"color:#a1a1aa;padding:0 5px;\">&middot;</span><span style=\"color:#6b7280;white-space:nowrap;\">only a label</span><span style=\"color:#a1a1aa;padding:0 5px;\">&middot;</span><span style=\"color:#6b7280;white-space:nowrap;\">Berlin · &lt;CET&gt;</span></div><div style=\"font-size:12px;line-height:1.45;color:#6b7280;margin-top:6px;\">Line 1<br>Line &lt;2&gt;<br>Line 3</div></td></tr></table></div>",
+    "text": "-- \nAna \"Q\" O'Neil\nR&D · Kisa & Co\na+b'c@kisa.example · Mail: ünï%code@kisa.example · +49 (30) 5550100 · Ext: 12 · https://www.kisa.example/docs/?q=1#x · Site (http://kisa.example/) · only a label · Berlin · <CET>\nLine 1\nLine <2>\nLine 3"
+   }
+  },
+  {
+   "compiled": {
+    "html": "<div data-kisa-signature=\"true\" style=\"margin-top:16px;\"><table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"border-collapse:collapse;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;max-width:480px;\"><tr><td style=\"padding:0 0 0 0;\"><a href=\"https://kisa.example/a%20b\" style=\"text-decoration:none;border:0;display:inline-block;\"><img src=\"cid:asset-1@signature.kisa.email\" alt=\"Ana\" width=\"56\" height=\"56\" style=\"display:block;border:0;outline:none;text-decoration:none;width:56px;height:56px;border-radius:9999px;object-fit:cover;\" /></a></td></tr></table></div>",
+    "text": "-- \nAna"
+   },
+   "described": "Image signature",
+   "included": {
+    "forward": true,
+    "new": true,
+    "reply": true,
+    "reply-all": true
+   },
+   "json": "{\"company\":\"\",\"includeOnReplies\":true,\"items\":[],\"layout\":\"stacked\",\"mode\":\"structured\",\"name\":\"\",\"note\":\"\",\"role\":\"\",\"image\":{\"alt\":\"Ana\",\"assetId\":\"asset-1\",\"contentId\":\"asset-1@signature.kisa.email\",\"frame\":\"circle\",\"height\":56,\"href\":\"kisa.example/a b\",\"size\":\"md\",\"width\":56}}",
+   "name": "stacked with an image alone",
+   "normalized": {
+    "company": "",
+    "includeOnReplies": true,
+    "items": [],
+    "layout": "stacked",
+    "mode": "structured",
+    "name": "",
+    "note": "",
+    "role": "",
+    "image": {
+     "alt": "Ana",
+     "assetId": "asset-1",
+     "contentId": "asset-1@signature.kisa.email",
+     "frame": "circle",
+     "height": 56,
+     "size": "md",
+     "width": 56,
+     "href": "https://kisa.example/a%20b"
+    }
+   },
+   "previewed": {
+    "html": "<div data-kisa-signature=\"true\" style=\"margin-top:16px;\"><table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"border-collapse:collapse;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;max-width:480px;\"><tr><td style=\"padding:0 0 0 0;\"><a href=\"https://kisa.example/a%20b\" style=\"text-decoration:none;border:0;display:inline-block;\"><img src=\"kisa://image?a=1&amp;b=&#39;2&#39;\" alt=\"Ana\" width=\"56\" height=\"56\" style=\"display:block;border:0;outline:none;text-decoration:none;width:56px;height:56px;border-radius:9999px;object-fit:cover;\" /></a></td></tr></table></div>",
+    "text": "-- \nAna"
+   },
+   "snapshot": {
+    "accountId": "ana@kisa.example",
+    "html": "<div data-kisa-signature=\"true\" style=\"margin-top:16px;\"><table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"border-collapse:collapse;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;max-width:480px;\"><tr><td style=\"padding:0 0 0 0;\"><a href=\"https://kisa.example/a%20b\" style=\"text-decoration:none;border:0;display:inline-block;\"><img src=\"cid:asset-1@signature.kisa.email\" alt=\"Ana\" width=\"56\" height=\"56\" style=\"display:block;border:0;outline:none;text-decoration:none;width:56px;height:56px;border-radius:9999px;object-fit:cover;\" /></a></td></tr></table></div>",
+    "text": "-- \nAna",
+    "imageAssetId": "asset-1",
+    "imageContentId": "asset-1@signature.kisa.email"
+   }
+  },
+  {
+   "compiled": {
+    "html": "<div data-kisa-signature=\"true\" style=\"margin-top:16px;\"><table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"border-collapse:collapse;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;max-width:480px;\"><tr><td style=\"padding:0;\"><div style=\"font-size:12px;line-height:1.45;color:#6b7280;\">Only this</div></td></tr></table></div>",
+    "text": "-- \nOnly this"
+   },
+   "described": "Configured",
+   "included": {
+    "forward": true,
+    "new": true,
+    "reply": true,
+    "reply-all": true
+   },
+   "json": "{\"company\":\"\",\"includeOnReplies\":true,\"items\":[],\"layout\":\"stacked\",\"mode\":\"structured\",\"name\":\"\",\"note\":\"Only this\",\"role\":\"\"}",
+   "name": "stacked with a note alone",
+   "normalized": {
+    "company": "",
+    "includeOnReplies": true,
+    "items": [],
+    "layout": "stacked",
+    "mode": "structured",
+    "name": "",
+    "note": "Only this",
+    "role": ""
+   },
+   "previewed": {
+    "html": "<div data-kisa-signature=\"true\" style=\"margin-top:16px;\"><table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"border-collapse:collapse;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;max-width:480px;\"><tr><td style=\"padding:0;\"><div style=\"font-size:12px;line-height:1.45;color:#6b7280;\">Only this</div></td></tr></table></div>",
+    "text": "-- \nOnly this"
+   },
+   "snapshot": {
+    "accountId": "ana@kisa.example",
+    "html": "<div data-kisa-signature=\"true\" style=\"margin-top:16px;\"><table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"border-collapse:collapse;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;max-width:480px;\"><tr><td style=\"padding:0;\"><div style=\"font-size:12px;line-height:1.45;color:#6b7280;\">Only this</div></td></tr></table></div>",
+    "text": "-- \nOnly this"
+   }
+  },
+  {
+   "compiled": {
+    "html": "<div data-kisa-signature=\"true\" style=\"margin-top:16px;\"><table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"border-collapse:collapse;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;max-width:480px;\"><tr><td style=\"border-top:1px solid #2563eb;padding:10px 0 0 0;\"><div style=\"font-size:14px;font-weight:600;line-height:1.35;\">Ana &quot;Q&quot; O&#39;Neil</div><div style=\"font-size:13px;line-height:1.4;color:#6b7280;margin-top:2px;\">R&amp;D &middot; <a href=\"https://kisa.example/\" style=\"color:#2563eb;text-decoration:none;\">Kisa &amp; Co</a></div><div style=\"font-size:12.5px;line-height:1.6;margin-top:6px;\"><a href=\"mailto:a%2Bb&#39;c@kisa.example\" style=\"color:#2563eb;text-decoration:none;white-space:nowrap;\">a+b&#39;c@kisa.example</a><span style=\"color:#a1a1aa;padding:0 5px;\">&middot;</span><a href=\"mailto:%C3%BCn%C3%AF%25code@kisa.example\" style=\"color:#2563eb;text-decoration:none;white-space:nowrap;\">Mail</a><span style=\"color:#a1a1aa;padding:0 5px;\">&middot;</span><a href=\"tel:+49305550100\" style=\"color:#6b7280;text-decoration:none;white-space:nowrap;\">+49 (30) 5550100</a><span style=\"color:#a1a1aa;padding:0 5px;\">&middot;</span><span style=\"color:#6b7280;white-space:nowrap;\">Ext</span><span style=\"color:#a1a1aa;padding:0 5px;\">&middot;</span><a href=\"https://www.kisa.example/docs/?q=1#x\" style=\"color:#2563eb;text-decoration:none;white-space:nowrap;\">kisa.example/docs/</a><span style=\"color:#a1a1aa;padding:0 5px;\">&middot;</span><a href=\"http://kisa.example/\" style=\"color:#2563eb;text-decoration:none;white-space:nowrap;\">Site</a><span style=\"color:#a1a1aa;padding:0 5px;\">&middot;</span><span style=\"color:#6b7280;white-space:nowrap;\">only a label</span><span style=\"color:#a1a1aa;padding:0 5px;\">&middot;</span><span style=\"color:#6b7280;white-space:nowrap;\">Berlin · &lt;CET&gt;</span></div><div style=\"font-size:12px;line-height:1.45;color:#6b7280;margin-top:6px;\">Line 1<br>Line &lt;2&gt;<br>Line 3</div></td></tr></table></div>",
+    "text": "-- \nAna \"Q\" O'Neil\nR&D · Kisa & Co\na+b'c@kisa.example · Mail: ünï%code@kisa.example · +49 (30) 5550100 · Ext: 12 · https://www.kisa.example/docs/?q=1#x · Site (http://kisa.example/) · only a label · Berlin · <CET>\nLine 1\nLine <2>\nLine 3"
+   },
+   "described": "Ana \"Q\" O'Neil · R&D",
+   "included": {
+    "forward": false,
+    "new": true,
+    "reply": false,
+    "reply-all": false
+   },
+   "json": "{\"accentColor\":\"#2563EB\",\"company\":\" Kisa & Co \",\"companyUrl\":\"kisa.example\",\"image\":{\"alt\":\"Ana\",\"assetId\":\"asset-1\",\"contentId\":\"asset-1@signature.kisa.email\",\"frame\":\"circle\",\"height\":56,\"href\":\"kisa.example/a b\",\"size\":\"md\",\"width\":56},\"includeOnReplies\":false,\"items\":[{\"id\":\"1\",\"kind\":\"email\",\"label\":\"\",\"value\":\"a+b'c@kisa.example\"},{\"id\":\"2\",\"kind\":\"email\",\"label\":\"Mail\",\"value\":\"ünï%code@kisa.example\"},{\"id\":\"3\",\"kind\":\"phone\",\"label\":\"\",\"value\":\"+49 (30) 5550100\"},{\"id\":\"4\",\"kind\":\"phone\",\"label\":\"Ext\",\"value\":\"12\"},{\"id\":\"5\",\"kind\":\"link\",\"label\":\"\",\"value\":\"www.kisa.example/docs/?q=1#x\"},{\"id\":\"6\",\"kind\":\"link\",\"label\":\"Site\",\"value\":\"HTTP://KISA.example:80\"},{\"id\":\"7\",\"kind\":\"text\",\"label\":\" only a label \",\"value\":\" \"},{\"id\":\"8\",\"kind\":\"text\",\"label\":\"gone\",\"value\":\"Berlin · <CET>\"}],\"layout\":\"minimal\",\"mode\":\"structured\",\"name\":\"Ana \\\"Q\\\" O'Neil\",\"note\":\"Line 1\\r\\nLine <2>\\rLine 3\",\"role\":\"R&D\"}",
+   "name": "minimal",
+   "normalized": {
+    "company": "Kisa & Co",
+    "includeOnReplies": false,
+    "items": [
+     {
+      "id": "1",
+      "kind": "email",
+      "label": "",
+      "value": "a+b'c@kisa.example"
+     },
+     {
+      "id": "2",
+      "kind": "email",
+      "label": "Mail",
+      "value": "ünï%code@kisa.example"
+     },
+     {
+      "id": "3",
+      "kind": "phone",
+      "label": "",
+      "value": "+49 (30) 5550100"
+     },
+     {
+      "id": "4",
+      "kind": "phone",
+      "label": "Ext",
+      "value": "12"
+     },
+     {
+      "id": "5",
+      "kind": "link",
+      "label": "",
+      "value": "https://www.kisa.example/docs/?q=1#x"
+     },
+     {
+      "id": "6",
+      "kind": "link",
+      "label": "Site",
+      "value": "http://kisa.example/"
+     },
+     {
+      "id": "7",
+      "kind": "text",
+      "label": "",
+      "value": "only a label"
+     },
+     {
+      "id": "8",
+      "kind": "text",
+      "label": "",
+      "value": "Berlin · <CET>"
+     }
+    ],
+    "layout": "minimal",
+    "mode": "structured",
+    "name": "Ana \"Q\" O'Neil",
+    "note": "Line 1\nLine <2>\nLine 3",
+    "role": "R&D",
+    "accentColor": "#2563eb",
+    "companyUrl": "https://kisa.example/",
+    "image": {
+     "alt": "Ana",
+     "assetId": "asset-1",
+     "contentId": "asset-1@signature.kisa.email",
+     "frame": "circle",
+     "height": 56,
+     "size": "md",
+     "width": 56,
+     "href": "https://kisa.example/a%20b"
+    }
+   },
+   "previewed": {
+    "html": "<div data-kisa-signature=\"true\" style=\"margin-top:16px;\"><table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"border-collapse:collapse;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;max-width:480px;\"><tr><td style=\"border-top:1px solid #2563eb;padding:10px 0 0 0;\"><div style=\"font-size:14px;font-weight:600;line-height:1.35;\">Ana &quot;Q&quot; O&#39;Neil</div><div style=\"font-size:13px;line-height:1.4;color:#6b7280;margin-top:2px;\">R&amp;D &middot; <a href=\"https://kisa.example/\" style=\"color:#2563eb;text-decoration:none;\">Kisa &amp; Co</a></div><div style=\"font-size:12.5px;line-height:1.6;margin-top:6px;\"><a href=\"mailto:a%2Bb&#39;c@kisa.example\" style=\"color:#2563eb;text-decoration:none;white-space:nowrap;\">a+b&#39;c@kisa.example</a><span style=\"color:#a1a1aa;padding:0 5px;\">&middot;</span><a href=\"mailto:%C3%BCn%C3%AF%25code@kisa.example\" style=\"color:#2563eb;text-decoration:none;white-space:nowrap;\">Mail</a><span style=\"color:#a1a1aa;padding:0 5px;\">&middot;</span><a href=\"tel:+49305550100\" style=\"color:#6b7280;text-decoration:none;white-space:nowrap;\">+49 (30) 5550100</a><span style=\"color:#a1a1aa;padding:0 5px;\">&middot;</span><span style=\"color:#6b7280;white-space:nowrap;\">Ext</span><span style=\"color:#a1a1aa;padding:0 5px;\">&middot;</span><a href=\"https://www.kisa.example/docs/?q=1#x\" style=\"color:#2563eb;text-decoration:none;white-space:nowrap;\">kisa.example/docs/</a><span style=\"color:#a1a1aa;padding:0 5px;\">&middot;</span><a href=\"http://kisa.example/\" style=\"color:#2563eb;text-decoration:none;white-space:nowrap;\">Site</a><span style=\"color:#a1a1aa;padding:0 5px;\">&middot;</span><span style=\"color:#6b7280;white-space:nowrap;\">only a label</span><span style=\"color:#a1a1aa;padding:0 5px;\">&middot;</span><span style=\"color:#6b7280;white-space:nowrap;\">Berlin · &lt;CET&gt;</span></div><div style=\"font-size:12px;line-height:1.45;color:#6b7280;margin-top:6px;\">Line 1<br>Line &lt;2&gt;<br>Line 3</div></td></tr></table></div>",
+    "text": "-- \nAna \"Q\" O'Neil\nR&D · Kisa & Co\na+b'c@kisa.example · Mail: ünï%code@kisa.example · +49 (30) 5550100 · Ext: 12 · https://www.kisa.example/docs/?q=1#x · Site (http://kisa.example/) · only a label · Berlin · <CET>\nLine 1\nLine <2>\nLine 3"
+   },
+   "snapshot": {
+    "accountId": "ana@kisa.example",
+    "html": "<div data-kisa-signature=\"true\" style=\"margin-top:16px;\"><table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"border-collapse:collapse;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;max-width:480px;\"><tr><td style=\"border-top:1px solid #2563eb;padding:10px 0 0 0;\"><div style=\"font-size:14px;font-weight:600;line-height:1.35;\">Ana &quot;Q&quot; O&#39;Neil</div><div style=\"font-size:13px;line-height:1.4;color:#6b7280;margin-top:2px;\">R&amp;D &middot; <a href=\"https://kisa.example/\" style=\"color:#2563eb;text-decoration:none;\">Kisa &amp; Co</a></div><div style=\"font-size:12.5px;line-height:1.6;margin-top:6px;\"><a href=\"mailto:a%2Bb&#39;c@kisa.example\" style=\"color:#2563eb;text-decoration:none;white-space:nowrap;\">a+b&#39;c@kisa.example</a><span style=\"color:#a1a1aa;padding:0 5px;\">&middot;</span><a href=\"mailto:%C3%BCn%C3%AF%25code@kisa.example\" style=\"color:#2563eb;text-decoration:none;white-space:nowrap;\">Mail</a><span style=\"color:#a1a1aa;padding:0 5px;\">&middot;</span><a href=\"tel:+49305550100\" style=\"color:#6b7280;text-decoration:none;white-space:nowrap;\">+49 (30) 5550100</a><span style=\"color:#a1a1aa;padding:0 5px;\">&middot;</span><span style=\"color:#6b7280;white-space:nowrap;\">Ext</span><span style=\"color:#a1a1aa;padding:0 5px;\">&middot;</span><a href=\"https://www.kisa.example/docs/?q=1#x\" style=\"color:#2563eb;text-decoration:none;white-space:nowrap;\">kisa.example/docs/</a><span style=\"color:#a1a1aa;padding:0 5px;\">&middot;</span><a href=\"http://kisa.example/\" style=\"color:#2563eb;text-decoration:none;white-space:nowrap;\">Site</a><span style=\"color:#a1a1aa;padding:0 5px;\">&middot;</span><span style=\"color:#6b7280;white-space:nowrap;\">only a label</span><span style=\"color:#a1a1aa;padding:0 5px;\">&middot;</span><span style=\"color:#6b7280;white-space:nowrap;\">Berlin · &lt;CET&gt;</span></div><div style=\"font-size:12px;line-height:1.45;color:#6b7280;margin-top:6px;\">Line 1<br>Line &lt;2&gt;<br>Line 3</div></td></tr></table></div>",
+    "text": "-- \nAna \"Q\" O'Neil\nR&D · Kisa & Co\na+b'c@kisa.example · Mail: ünï%code@kisa.example · +49 (30) 5550100 · Ext: 12 · https://www.kisa.example/docs/?q=1#x · Site (http://kisa.example/) · only a label · Berlin · <CET>\nLine 1\nLine <2>\nLine 3"
+   }
+  },
+  {
+   "compiled": {
+    "html": "<div data-kisa-signature=\"true\" style=\"margin-top:16px;\"><table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"border-collapse:collapse;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;max-width:480px;\"><tr><td style=\"border-top:1px solid #2563eb;padding:10px 0 0 0;\"><div style=\"font-size:14px;font-weight:600;line-height:1.35;\">Ana &quot;Q&quot; O&#39;Neil</div><div style=\"font-size:13px;line-height:1.4;color:#6b7280;margin-top:2px;\">R&amp;D &middot; <a href=\"https://kisa.example/\" style=\"color:#2563eb;text-decoration:none;\">Kisa &amp; Co</a></div><div style=\"font-size:12.5px;line-height:1.6;margin-top:6px;\"><a href=\"mailto:a%2Bb&#39;c@kisa.example\" style=\"color:#2563eb;text-decoration:none;white-space:nowrap;\">a+b&#39;c@kisa.example</a><span style=\"color:#a1a1aa;padding:0 5px;\">&middot;</span><a href=\"mailto:%C3%BCn%C3%AF%25code@kisa.example\" style=\"color:#2563eb;text-decoration:none;white-space:nowrap;\">Mail</a><span style=\"color:#a1a1aa;padding:0 5px;\">&middot;</span><a href=\"tel:+49305550100\" style=\"color:#6b7280;text-decoration:none;white-space:nowrap;\">+49 (30) 5550100</a><span style=\"color:#a1a1aa;padding:0 5px;\">&middot;</span><span style=\"color:#6b7280;white-space:nowrap;\">Ext</span><span style=\"color:#a1a1aa;padding:0 5px;\">&middot;</span><a href=\"https://www.kisa.example/docs/?q=1#x\" style=\"color:#2563eb;text-decoration:none;white-space:nowrap;\">kisa.example/docs/</a><span style=\"color:#a1a1aa;padding:0 5px;\">&middot;</span><a href=\"http://kisa.example/\" style=\"color:#2563eb;text-decoration:none;white-space:nowrap;\">Site</a><span style=\"color:#a1a1aa;padding:0 5px;\">&middot;</span><span style=\"color:#6b7280;white-space:nowrap;\">only a label</span><span style=\"color:#a1a1aa;padding:0 5px;\">&middot;</span><span style=\"color:#6b7280;white-space:nowrap;\">Berlin · &lt;CET&gt;</span></div><div style=\"font-size:12px;line-height:1.45;color:#6b7280;margin-top:6px;\">Line 1<br>Line &lt;2&gt;<br>Line 3</div></td></tr></table></div>",
+    "text": "-- \nAna \"Q\" O'Neil\nR&D · Kisa & Co\na+b'c@kisa.example · Mail: ünï%code@kisa.example · +49 (30) 5550100 · Ext: 12 · https://www.kisa.example/docs/?q=1#x · Site (http://kisa.example/) · only a label · Berlin · <CET>\nLine 1\nLine <2>\nLine 3"
+   },
+   "described": "Ana \"Q\" O'Neil · R&D",
+   "included": {
+    "forward": false,
+    "new": true,
+    "reply": false,
+    "reply-all": false
+   },
+   "json": "{\"accentColor\":\"#2563EB\",\"company\":\" Kisa & Co \",\"companyUrl\":\"kisa.example\",\"includeOnReplies\":false,\"items\":[{\"id\":\"1\",\"kind\":\"email\",\"label\":\"\",\"value\":\"a+b'c@kisa.example\"},{\"id\":\"2\",\"kind\":\"email\",\"label\":\"Mail\",\"value\":\"ünï%code@kisa.example\"},{\"id\":\"3\",\"kind\":\"phone\",\"label\":\"\",\"value\":\"+49 (30) 5550100\"},{\"id\":\"4\",\"kind\":\"phone\",\"label\":\"Ext\",\"value\":\"12\"},{\"id\":\"5\",\"kind\":\"link\",\"label\":\"\",\"value\":\"www.kisa.example/docs/?q=1#x\"},{\"id\":\"6\",\"kind\":\"link\",\"label\":\"Site\",\"value\":\"HTTP://KISA.example:80\"},{\"id\":\"7\",\"kind\":\"text\",\"label\":\" only a label \",\"value\":\" \"},{\"id\":\"8\",\"kind\":\"text\",\"label\":\"gone\",\"value\":\"Berlin · <CET>\"}],\"layout\":\"minimal\",\"mode\":\"structured\",\"name\":\"Ana \\\"Q\\\" O'Neil\",\"note\":\"Line 1\\r\\nLine <2>\\rLine 3\",\"role\":\"R&D\"}",
+   "name": "minimal without image",
+   "normalized": {
+    "company": "Kisa & Co",
+    "includeOnReplies": false,
+    "items": [
+     {
+      "id": "1",
+      "kind": "email",
+      "label": "",
+      "value": "a+b'c@kisa.example"
+     },
+     {
+      "id": "2",
+      "kind": "email",
+      "label": "Mail",
+      "value": "ünï%code@kisa.example"
+     },
+     {
+      "id": "3",
+      "kind": "phone",
+      "label": "",
+      "value": "+49 (30) 5550100"
+     },
+     {
+      "id": "4",
+      "kind": "phone",
+      "label": "Ext",
+      "value": "12"
+     },
+     {
+      "id": "5",
+      "kind": "link",
+      "label": "",
+      "value": "https://www.kisa.example/docs/?q=1#x"
+     },
+     {
+      "id": "6",
+      "kind": "link",
+      "label": "Site",
+      "value": "http://kisa.example/"
+     },
+     {
+      "id": "7",
+      "kind": "text",
+      "label": "",
+      "value": "only a label"
+     },
+     {
+      "id": "8",
+      "kind": "text",
+      "label": "",
+      "value": "Berlin · <CET>"
+     }
+    ],
+    "layout": "minimal",
+    "mode": "structured",
+    "name": "Ana \"Q\" O'Neil",
+    "note": "Line 1\nLine <2>\nLine 3",
+    "role": "R&D",
+    "accentColor": "#2563eb",
+    "companyUrl": "https://kisa.example/"
+   },
+   "previewed": {
+    "html": "<div data-kisa-signature=\"true\" style=\"margin-top:16px;\"><table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"border-collapse:collapse;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;max-width:480px;\"><tr><td style=\"border-top:1px solid #2563eb;padding:10px 0 0 0;\"><div style=\"font-size:14px;font-weight:600;line-height:1.35;\">Ana &quot;Q&quot; O&#39;Neil</div><div style=\"font-size:13px;line-height:1.4;color:#6b7280;margin-top:2px;\">R&amp;D &middot; <a href=\"https://kisa.example/\" style=\"color:#2563eb;text-decoration:none;\">Kisa &amp; Co</a></div><div style=\"font-size:12.5px;line-height:1.6;margin-top:6px;\"><a href=\"mailto:a%2Bb&#39;c@kisa.example\" style=\"color:#2563eb;text-decoration:none;white-space:nowrap;\">a+b&#39;c@kisa.example</a><span style=\"color:#a1a1aa;padding:0 5px;\">&middot;</span><a href=\"mailto:%C3%BCn%C3%AF%25code@kisa.example\" style=\"color:#2563eb;text-decoration:none;white-space:nowrap;\">Mail</a><span style=\"color:#a1a1aa;padding:0 5px;\">&middot;</span><a href=\"tel:+49305550100\" style=\"color:#6b7280;text-decoration:none;white-space:nowrap;\">+49 (30) 5550100</a><span style=\"color:#a1a1aa;padding:0 5px;\">&middot;</span><span style=\"color:#6b7280;white-space:nowrap;\">Ext</span><span style=\"color:#a1a1aa;padding:0 5px;\">&middot;</span><a href=\"https://www.kisa.example/docs/?q=1#x\" style=\"color:#2563eb;text-decoration:none;white-space:nowrap;\">kisa.example/docs/</a><span style=\"color:#a1a1aa;padding:0 5px;\">&middot;</span><a href=\"http://kisa.example/\" style=\"color:#2563eb;text-decoration:none;white-space:nowrap;\">Site</a><span style=\"color:#a1a1aa;padding:0 5px;\">&middot;</span><span style=\"color:#6b7280;white-space:nowrap;\">only a label</span><span style=\"color:#a1a1aa;padding:0 5px;\">&middot;</span><span style=\"color:#6b7280;white-space:nowrap;\">Berlin · &lt;CET&gt;</span></div><div style=\"font-size:12px;line-height:1.45;color:#6b7280;margin-top:6px;\">Line 1<br>Line &lt;2&gt;<br>Line 3</div></td></tr></table></div>",
+    "text": "-- \nAna \"Q\" O'Neil\nR&D · Kisa & Co\na+b'c@kisa.example · Mail: ünï%code@kisa.example · +49 (30) 5550100 · Ext: 12 · https://www.kisa.example/docs/?q=1#x · Site (http://kisa.example/) · only a label · Berlin · <CET>\nLine 1\nLine <2>\nLine 3"
+   },
+   "snapshot": {
+    "accountId": "ana@kisa.example",
+    "html": "<div data-kisa-signature=\"true\" style=\"margin-top:16px;\"><table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"border-collapse:collapse;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;max-width:480px;\"><tr><td style=\"border-top:1px solid #2563eb;padding:10px 0 0 0;\"><div style=\"font-size:14px;font-weight:600;line-height:1.35;\">Ana &quot;Q&quot; O&#39;Neil</div><div style=\"font-size:13px;line-height:1.4;color:#6b7280;margin-top:2px;\">R&amp;D &middot; <a href=\"https://kisa.example/\" style=\"color:#2563eb;text-decoration:none;\">Kisa &amp; Co</a></div><div style=\"font-size:12.5px;line-height:1.6;margin-top:6px;\"><a href=\"mailto:a%2Bb&#39;c@kisa.example\" style=\"color:#2563eb;text-decoration:none;white-space:nowrap;\">a+b&#39;c@kisa.example</a><span style=\"color:#a1a1aa;padding:0 5px;\">&middot;</span><a href=\"mailto:%C3%BCn%C3%AF%25code@kisa.example\" style=\"color:#2563eb;text-decoration:none;white-space:nowrap;\">Mail</a><span style=\"color:#a1a1aa;padding:0 5px;\">&middot;</span><a href=\"tel:+49305550100\" style=\"color:#6b7280;text-decoration:none;white-space:nowrap;\">+49 (30) 5550100</a><span style=\"color:#a1a1aa;padding:0 5px;\">&middot;</span><span style=\"color:#6b7280;white-space:nowrap;\">Ext</span><span style=\"color:#a1a1aa;padding:0 5px;\">&middot;</span><a href=\"https://www.kisa.example/docs/?q=1#x\" style=\"color:#2563eb;text-decoration:none;white-space:nowrap;\">kisa.example/docs/</a><span style=\"color:#a1a1aa;padding:0 5px;\">&middot;</span><a href=\"http://kisa.example/\" style=\"color:#2563eb;text-decoration:none;white-space:nowrap;\">Site</a><span style=\"color:#a1a1aa;padding:0 5px;\">&middot;</span><span style=\"color:#6b7280;white-space:nowrap;\">only a label</span><span style=\"color:#a1a1aa;padding:0 5px;\">&middot;</span><span style=\"color:#6b7280;white-space:nowrap;\">Berlin · &lt;CET&gt;</span></div><div style=\"font-size:12px;line-height:1.45;color:#6b7280;margin-top:6px;\">Line 1<br>Line &lt;2&gt;<br>Line 3</div></td></tr></table></div>",
+    "text": "-- \nAna \"Q\" O'Neil\nR&D · Kisa & Co\na+b'c@kisa.example · Mail: ünï%code@kisa.example · +49 (30) 5550100 · Ext: 12 · https://www.kisa.example/docs/?q=1#x · Site (http://kisa.example/) · only a label · Berlin · <CET>\nLine 1\nLine <2>\nLine 3"
+   }
+  },
+  {
+   "compiled": {
+    "html": "",
+    "text": ""
+   },
+   "described": "Not set",
+   "included": {
+    "forward": false,
+    "new": false,
+    "reply": false,
+    "reply-all": false
+   },
+   "json": "{\"company\":\"\",\"includeOnReplies\":true,\"items\":[],\"layout\":\"minimal\",\"mode\":\"structured\",\"name\":\"\",\"note\":\"\",\"role\":\"\",\"image\":{\"alt\":\"Ana\",\"assetId\":\"asset-1\",\"contentId\":\"asset-1@signature.kisa.email\",\"frame\":\"circle\",\"height\":56,\"href\":\"kisa.example/a b\",\"size\":\"md\",\"width\":56}}",
+   "name": "minimal with an image alone",
+   "normalized": {
+    "company": "",
+    "includeOnReplies": true,
+    "items": [],
+    "layout": "split",
+    "mode": "structured",
+    "name": "",
+    "note": "",
+    "role": ""
+   },
+   "previewed": {
+    "html": "",
+    "text": ""
+   },
+   "snapshot": null
+  },
+  {
+   "compiled": {
+    "html": "<div data-kisa-signature=\"true\" style=\"margin-top:16px;\"><table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"border-collapse:collapse;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;max-width:480px;\"><tr><td style=\"border-top:1px solid #d4d4d8;padding:10px 0 0 0;\"><div style=\"font-size:12px;line-height:1.45;color:#6b7280;\">Only this</div></td></tr></table></div>",
+    "text": "-- \nOnly this"
+   },
+   "described": "Configured",
+   "included": {
+    "forward": true,
+    "new": true,
+    "reply": true,
+    "reply-all": true
+   },
+   "json": "{\"company\":\"\",\"includeOnReplies\":true,\"items\":[],\"layout\":\"minimal\",\"mode\":\"structured\",\"name\":\"\",\"note\":\"Only this\",\"role\":\"\"}",
+   "name": "minimal with a note alone",
+   "normalized": {
+    "company": "",
+    "includeOnReplies": true,
+    "items": [],
+    "layout": "minimal",
+    "mode": "structured",
+    "name": "",
+    "note": "Only this",
+    "role": ""
+   },
+   "previewed": {
+    "html": "<div data-kisa-signature=\"true\" style=\"margin-top:16px;\"><table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"border-collapse:collapse;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;max-width:480px;\"><tr><td style=\"border-top:1px solid #d4d4d8;padding:10px 0 0 0;\"><div style=\"font-size:12px;line-height:1.45;color:#6b7280;\">Only this</div></td></tr></table></div>",
+    "text": "-- \nOnly this"
+   },
+   "snapshot": {
+    "accountId": "ana@kisa.example",
+    "html": "<div data-kisa-signature=\"true\" style=\"margin-top:16px;\"><table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"border-collapse:collapse;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;max-width:480px;\"><tr><td style=\"border-top:1px solid #d4d4d8;padding:10px 0 0 0;\"><div style=\"font-size:12px;line-height:1.45;color:#6b7280;\">Only this</div></td></tr></table></div>",
+    "text": "-- \nOnly this"
+   }
+  },
+  {
+   "compiled": {
+    "html": "",
+    "text": ""
+   },
+   "described": "Not set",
+   "included": {
+    "forward": false,
+    "new": false,
+    "reply": false,
+    "reply-all": false
+   },
+   "json": "{\"accentColor\":\"red\",\"company\":\" Kisa & Co \",\"companyUrl\":\"kisa.example\",\"image\":{\"alt\":\"Ana\",\"assetId\":\"asset-1\",\"contentId\":\"asset-1@signature.kisa.email\",\"frame\":\"circle\",\"height\":56,\"href\":\"kisa.example/a b\",\"size\":\"md\",\"width\":56},\"includeOnReplies\":false,\"items\":[{\"id\":\"1\",\"kind\":\"email\",\"label\":\"\",\"value\":\"a+b'c@kisa.example\"},{\"id\":\"2\",\"kind\":\"email\",\"label\":\"Mail\",\"value\":\"ünï%code@kisa.example\"},{\"id\":\"3\",\"kind\":\"phone\",\"label\":\"\",\"value\":\"+49 (30) 5550100\"},{\"id\":\"4\",\"kind\":\"phone\",\"label\":\"Ext\",\"value\":\"12\"},{\"id\":\"5\",\"kind\":\"link\",\"label\":\"\",\"value\":\"www.kisa.example/docs/?q=1#x\"},{\"id\":\"6\",\"kind\":\"link\",\"label\":\"Site\",\"value\":\"HTTP://KISA.example:80\"},{\"id\":\"7\",\"kind\":\"text\",\"label\":\" only a label \",\"value\":\" \"},{\"id\":\"8\",\"kind\":\"text\",\"label\":\"gone\",\"value\":\"Berlin · <CET>\"}],\"layout\":\"split\",\"mode\":\"structured\",\"name\":\"Ana \\\"Q\\\" O'Neil\",\"note\":\"Line 1\\r\\nLine <2>\\rLine 3\",\"role\":\"R&D\"}",
+   "name": "a bad accent colour",
+   "normalized": {
+    "company": "",
+    "includeOnReplies": true,
+    "items": [],
+    "layout": "split",
+    "mode": "structured",
+    "name": "",
+    "note": "",
+    "role": ""
+   },
+   "previewed": {
+    "html": "",
+    "text": ""
+   },
+   "snapshot": null
+  },
+  {
+   "compiled": {
+    "html": "",
+    "text": ""
+   },
+   "described": "Not set",
+   "included": {
+    "forward": false,
+    "new": false,
+    "reply": false,
+    "reply-all": false
+   },
+   "json": "{\"company\":\"\",\"includeOnReplies\":true,\"items\":[{\"id\":\"1\",\"kind\":\"link\",\"label\":\"x\",\"value\":\"data:text/html,1\"}],\"layout\":\"split\",\"mode\":\"structured\",\"name\":\"\",\"note\":\"\",\"role\":\"\"}",
+   "name": "an unsafe link alone",
+   "normalized": {
+    "company": "",
+    "includeOnReplies": true,
+    "items": [],
+    "layout": "split",
+    "mode": "structured",
+    "name": "",
+    "note": "",
+    "role": ""
+   },
+   "previewed": {
+    "html": "",
+    "text": ""
+   },
+   "snapshot": null
+  },
+  {
+   "compiled": {
+    "html": "",
+    "text": ""
+   },
+   "described": "Not set",
+   "included": {
+    "forward": false,
+    "new": false,
+    "reply": false,
+    "reply-all": false
+   },
+   "json": "{\"company\":\"\",\"includeOnReplies\":true,\"items\":[],\"layout\":\"split\",\"mode\":\"structured\",\"name\":\"  ﻿ \",\"note\":\"\",\"role\":\"\"}",
+   "name": "blank",
+   "normalized": {
+    "company": "",
+    "includeOnReplies": true,
+    "items": [],
+    "layout": "split",
+    "mode": "structured",
+    "name": "",
+    "note": "",
+    "role": ""
+   },
+   "previewed": {
+    "html": "",
+    "text": ""
+   },
+   "snapshot": null
+  },
+  {
+   "compiled": {
+    "html": "<div data-kisa-signature=\"true\" style=\"margin-top:16px;\"><table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"border-collapse:collapse;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;max-width:480px;\"><tr><td style=\"border-left:2px solid #d4d4d8;padding:0 0 0 12px;\"><div style=\"font-size:13px;line-height:1.4;color:#6b7280;\">Kisa</div></td></tr></table></div>",
+    "text": "-- \nKisa"
+   },
+   "described": "Kisa",
+   "included": {
+    "forward": true,
+    "new": true,
+    "reply": true,
+    "reply-all": true
+   },
+   "json": "{\"company\":\"Kisa\",\"includeOnReplies\":true,\"items\":[],\"layout\":\"split\",\"mode\":\"structured\",\"name\":\"\",\"note\":\"\",\"role\":\"\",\"companyUrl\":\"ftp://kisa.example\"}",
+   "name": "company alone",
+   "normalized": {
+    "company": "Kisa",
+    "includeOnReplies": true,
+    "items": [],
+    "layout": "split",
+    "mode": "structured",
+    "name": "",
+    "note": "",
+    "role": ""
+   },
+   "previewed": {
+    "html": "<div data-kisa-signature=\"true\" style=\"margin-top:16px;\"><table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"border-collapse:collapse;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;max-width:480px;\"><tr><td style=\"border-left:2px solid #d4d4d8;padding:0 0 0 12px;\"><div style=\"font-size:13px;line-height:1.4;color:#6b7280;\">Kisa</div></td></tr></table></div>",
+    "text": "-- \nKisa"
+   },
+   "snapshot": {
+    "accountId": "ana@kisa.example",
+    "html": "<div data-kisa-signature=\"true\" style=\"margin-top:16px;\"><table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"border-collapse:collapse;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;max-width:480px;\"><tr><td style=\"border-left:2px solid #d4d4d8;padding:0 0 0 12px;\"><div style=\"font-size:13px;line-height:1.4;color:#6b7280;\">Kisa</div></td></tr></table></div>",
+    "text": "-- \nKisa"
+   }
+  },
+  {
+   "compiled": {
+    "html": "<div data-kisa-signature=\"true\" style=\"margin-top:16px;\"><table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"border-collapse:collapse;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;max-width:480px;\"><tr><td style=\"border-left:2px solid #d4d4d8;padding:0 0 0 12px;\"><div style=\"font-size:13px;line-height:1.4;color:#6b7280;\"><a href=\"https://kisa.example/?a=1&amp;b=2\" style=\"color:inherit;text-decoration:none;\">Kisa</a></div></td></tr></table></div>",
+    "text": "-- \nKisa"
+   },
+   "described": "Kisa",
+   "included": {
+    "forward": true,
+    "new": true,
+    "reply": true,
+    "reply-all": true
+   },
+   "json": "{\"company\":\"Kisa\",\"includeOnReplies\":true,\"items\":[],\"layout\":\"split\",\"mode\":\"structured\",\"name\":\"\",\"note\":\"\",\"role\":\"\",\"companyUrl\":\"https://kisa.example/?a=1&b=2\"}",
+   "name": "company with a link and no accent",
+   "normalized": {
+    "company": "Kisa",
+    "includeOnReplies": true,
+    "items": [],
+    "layout": "split",
+    "mode": "structured",
+    "name": "",
+    "note": "",
+    "role": "",
+    "companyUrl": "https://kisa.example/?a=1&b=2"
+   },
+   "previewed": {
+    "html": "<div data-kisa-signature=\"true\" style=\"margin-top:16px;\"><table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"border-collapse:collapse;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;max-width:480px;\"><tr><td style=\"border-left:2px solid #d4d4d8;padding:0 0 0 12px;\"><div style=\"font-size:13px;line-height:1.4;color:#6b7280;\"><a href=\"https://kisa.example/?a=1&amp;b=2\" style=\"color:inherit;text-decoration:none;\">Kisa</a></div></td></tr></table></div>",
+    "text": "-- \nKisa"
+   },
+   "snapshot": {
+    "accountId": "ana@kisa.example",
+    "html": "<div data-kisa-signature=\"true\" style=\"margin-top:16px;\"><table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"border-collapse:collapse;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;max-width:480px;\"><tr><td style=\"border-left:2px solid #d4d4d8;padding:0 0 0 12px;\"><div style=\"font-size:13px;line-height:1.4;color:#6b7280;\"><a href=\"https://kisa.example/?a=1&amp;b=2\" style=\"color:inherit;text-decoration:none;\">Kisa</a></div></td></tr></table></div>",
+    "text": "-- \nKisa"
+   }
+  },
+  {
+   "compiled": {
+    "html": "<div data-kisa-signature=\"true\" style=\"margin-top:16px;\"><p>Best</p></div>",
+    "text": "-- \nBest,\nAna"
+   },
+   "described": "Best,",
+   "included": {
+    "forward": false,
+    "new": true,
+    "reply": false,
+    "reply-all": false
+   },
+   "json": "{\"html\":\" <p>Best</p>\\n\",\"includeOnReplies\":false,\"mode\":\"freeform\",\"text\":\"Best,\\r\\nAna\\r\\n\\r\\n\"}",
+   "name": "freeform",
+   "normalized": {
+    "html": "<p>Best</p>",
+    "includeOnReplies": false,
+    "mode": "freeform",
+    "text": "Best,\nAna\n\n"
+   },
+   "previewed": {
+    "html": "<div data-kisa-signature=\"true\" style=\"margin-top:16px;\"><p>Best</p></div>",
+    "text": "-- \nBest,\nAna"
+   },
+   "snapshot": {
+    "accountId": "ana@kisa.example",
+    "html": "<div data-kisa-signature=\"true\" style=\"margin-top:16px;\"><p>Best</p></div>",
+    "text": "-- \nBest,\nAna"
+   }
+  },
+  {
+   "compiled": {
+    "html": "<div data-kisa-signature=\"true\" style=\"margin-top:16px;\"><p>Ana</p></div>",
+    "text": "-- \nAna"
+   },
+   "described": "--",
+   "included": {
+    "forward": true,
+    "new": true,
+    "reply": true,
+    "reply-all": true
+   },
+   "json": "{\"html\":\"<p>Ana</p>\",\"includeOnReplies\":true,\"mode\":\"freeform\",\"text\":\"-- \\nAna  \"}",
+   "name": "freeform with its own mark",
+   "normalized": {
+    "html": "<p>Ana</p>",
+    "includeOnReplies": true,
+    "mode": "freeform",
+    "text": "-- \nAna  "
+   },
+   "previewed": {
+    "html": "<div data-kisa-signature=\"true\" style=\"margin-top:16px;\"><p>Ana</p></div>",
+    "text": "-- \nAna"
+   },
+   "snapshot": {
+    "accountId": "ana@kisa.example",
+    "html": "<div data-kisa-signature=\"true\" style=\"margin-top:16px;\"><p>Ana</p></div>",
+    "text": "-- \nAna"
+   }
+  },
+  {
+   "compiled": {
+    "html": "",
+    "text": ""
+   },
+   "described": "Not set",
+   "included": {
+    "forward": false,
+    "new": false,
+    "reply": false,
+    "reply-all": false
+   },
+   "json": "{\"html\":\"<img src=x>\",\"includeOnReplies\":false,\"mode\":\"freeform\",\"text\":\" \\r\\n \"}",
+   "name": "freeform without text",
+   "normalized": {
+    "company": "",
+    "includeOnReplies": true,
+    "items": [],
+    "layout": "split",
+    "mode": "structured",
+    "name": "",
+    "note": "",
+    "role": ""
+   },
+   "previewed": {
+    "html": "",
+    "text": ""
+   },
+   "snapshot": null
+  },
+  {
+   "compiled": {
+    "html": "<div data-kisa-signature=\"true\" style=\"margin-top:16px;\"><p>Best,<br>Ana</p></div>",
+    "text": "-- \nBest,\nAna"
+   },
+   "described": "Best,",
+   "included": {
+    "forward": true,
+    "new": true,
+    "reply": true,
+    "reply-all": true
+   },
+   "json": "{\"html\":\"<p>Best,<br>Ana</p>\",\"text\":\"Best,\\r\\nAna\"}",
+   "name": "legacy",
+   "normalized": {
+    "html": "<p>Best,<br>Ana</p>",
+    "includeOnReplies": true,
+    "mode": "freeform",
+    "text": "Best,\nAna"
+   },
+   "previewed": {
+    "html": "<div data-kisa-signature=\"true\" style=\"margin-top:16px;\"><p>Best,<br>Ana</p></div>",
+    "text": "-- \nBest,\nAna"
+   },
+   "snapshot": {
+    "accountId": "ana@kisa.example",
+    "html": "<div data-kisa-signature=\"true\" style=\"margin-top:16px;\"><p>Best,<br>Ana</p></div>",
+    "text": "-- \nBest,\nAna"
+   }
+  },
+  {
+   "compiled": {
+    "html": "",
+    "text": ""
+   },
+   "described": "Not set",
+   "included": {
+    "forward": false,
+    "new": false,
+    "reply": false,
+    "reply-all": false
+   },
+   "json": "{\"html\":\"\",\"text\":\"   \"}",
+   "name": "legacy and blank",
+   "normalized": {
+    "company": "",
+    "includeOnReplies": true,
+    "items": [],
+    "layout": "split",
+    "mode": "structured",
+    "name": "",
+    "note": "",
+    "role": ""
+   },
+   "previewed": {
+    "html": "",
+    "text": ""
+   },
+   "snapshot": null
+  },
+  {
+   "compiled": {
+    "html": "<div data-kisa-signature=\"true\" style=\"margin-top:16px;\"><table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"border-collapse:collapse;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;max-width:480px;\"><tr><td valign=\"top\" style=\"padding:0 14px 0 0;vertical-align:top;\"><a href=\"https://kisa.example/a%20b\" style=\"text-decoration:none;border:0;display:inline-block;\"><img src=\"cid:asset-1@signature.kisa.email\" alt=\"Ana &quot;Q&quot; O&#39;Neil\" width=\"56\" height=\"56\" style=\"display:block;border:0;outline:none;text-decoration:none;width:56px;height:56px;\" /></a></td><td valign=\"top\" style=\"border-left:2px solid #2563eb;padding:0 0 0 14px;vertical-align:top;\"><div style=\"font-size:14px;font-weight:600;line-height:1.35;\">Ana &quot;Q&quot; O&#39;Neil</div><div style=\"font-size:13px;line-height:1.4;color:#6b7280;margin-top:2px;\">R&amp;D &middot; <a href=\"https://kisa.example/\" style=\"color:#2563eb;text-decoration:none;\">Kisa &amp; Co</a></div><div style=\"font-size:12.5px;line-height:1.6;margin-top:6px;\"><a href=\"mailto:a%2Bb&#39;c@kisa.example\" style=\"color:#2563eb;text-decoration:none;white-space:nowrap;\">a+b&#39;c@kisa.example</a><span style=\"color:#a1a1aa;padding:0 5px;\">&middot;</span><a href=\"mailto:%C3%BCn%C3%AF%25code@kisa.example\" style=\"color:#2563eb;text-decoration:none;white-space:nowrap;\">Mail</a><span style=\"color:#a1a1aa;padding:0 5px;\">&middot;</span><a href=\"tel:+49305550100\" style=\"color:#6b7280;text-decoration:none;white-space:nowrap;\">+49 (30) 5550100</a><span style=\"color:#a1a1aa;padding:0 5px;\">&middot;</span><span style=\"color:#6b7280;white-space:nowrap;\">Ext</span><span style=\"color:#a1a1aa;padding:0 5px;\">&middot;</span><a href=\"https://www.kisa.example/docs/?q=1#x\" style=\"color:#2563eb;text-decoration:none;white-space:nowrap;\">kisa.example/docs/</a><span style=\"color:#a1a1aa;padding:0 5px;\">&middot;</span><a href=\"http://kisa.example/\" style=\"color:#2563eb;text-decoration:none;white-space:nowrap;\">Site</a><span style=\"color:#a1a1aa;padding:0 5px;\">&middot;</span><span style=\"color:#6b7280;white-space:nowrap;\">only a label</span><span style=\"color:#a1a1aa;padding:0 5px;\">&middot;</span><span style=\"color:#6b7280;white-space:nowrap;\">Berlin · &lt;CET&gt;</span></div><div style=\"font-size:12px;line-height:1.45;color:#6b7280;margin-top:6px;\">Line 1<br>Line &lt;2&gt;<br>Line 3</div></td></tr></table></div>",
+    "text": "-- \nAna \"Q\" O'Neil\nR&D · Kisa & Co\na+b'c@kisa.example · Mail: ünï%code@kisa.example · +49 (30) 5550100 · Ext: 12 · https://www.kisa.example/docs/?q=1#x · Site (http://kisa.example/) · only a label · Berlin · <CET>\nLine 1\nLine <2>\nLine 3"
+   },
+   "described": "Ana \"Q\" O'Neil · R&D",
+   "included": {
+    "forward": false,
+    "new": true,
+    "reply": false,
+    "reply-all": false
+   },
+   "json": "{\"accentColor\":\"#2563EB\",\"company\":\" Kisa & Co \",\"companyUrl\":\"kisa.example\",\"image\":{\"alt\":\" \",\"assetId\":\"asset-1\",\"contentId\":\"asset-1@signature.kisa.email\",\"frame\":\"logo\",\"height\":56,\"href\":\"kisa.example/a b\",\"size\":\"md\",\"width\":56},\"includeOnReplies\":false,\"items\":[{\"id\":\"1\",\"kind\":\"email\",\"label\":\"\",\"value\":\"a+b'c@kisa.example\"},{\"id\":\"2\",\"kind\":\"email\",\"label\":\"Mail\",\"value\":\"ünï%code@kisa.example\"},{\"id\":\"3\",\"kind\":\"phone\",\"label\":\"\",\"value\":\"+49 (30) 5550100\"},{\"id\":\"4\",\"kind\":\"phone\",\"label\":\"Ext\",\"value\":\"12\"},{\"id\":\"5\",\"kind\":\"link\",\"label\":\"\",\"value\":\"www.kisa.example/docs/?q=1#x\"},{\"id\":\"6\",\"kind\":\"link\",\"label\":\"Site\",\"value\":\"HTTP://KISA.example:80\"},{\"id\":\"7\",\"kind\":\"text\",\"label\":\" only a label \",\"value\":\" \"},{\"id\":\"8\",\"kind\":\"text\",\"label\":\"gone\",\"value\":\"Berlin · <CET>\"}],\"layout\":\"split\",\"mode\":\"structured\",\"name\":\"Ana \\\"Q\\\" O'Neil\",\"note\":\"Line 1\\r\\nLine <2>\\rLine 3\",\"role\":\"R&D\"}",
+   "name": "logo",
+   "normalized": {
+    "company": "Kisa & Co",
+    "includeOnReplies": false,
+    "items": [
+     {
+      "id": "1",
+      "kind": "email",
+      "label": "",
+      "value": "a+b'c@kisa.example"
+     },
+     {
+      "id": "2",
+      "kind": "email",
+      "label": "Mail",
+      "value": "ünï%code@kisa.example"
+     },
+     {
+      "id": "3",
+      "kind": "phone",
+      "label": "",
+      "value": "+49 (30) 5550100"
+     },
+     {
+      "id": "4",
+      "kind": "phone",
+      "label": "Ext",
+      "value": "12"
+     },
+     {
+      "id": "5",
+      "kind": "link",
+      "label": "",
+      "value": "https://www.kisa.example/docs/?q=1#x"
+     },
+     {
+      "id": "6",
+      "kind": "link",
+      "label": "Site",
+      "value": "http://kisa.example/"
+     },
+     {
+      "id": "7",
+      "kind": "text",
+      "label": "",
+      "value": "only a label"
+     },
+     {
+      "id": "8",
+      "kind": "text",
+      "label": "",
+      "value": "Berlin · <CET>"
+     }
+    ],
+    "layout": "split",
+    "mode": "structured",
+    "name": "Ana \"Q\" O'Neil",
+    "note": "Line 1\nLine <2>\nLine 3",
+    "role": "R&D",
+    "accentColor": "#2563eb",
+    "companyUrl": "https://kisa.example/",
+    "image": {
+     "alt": "",
+     "assetId": "asset-1",
+     "contentId": "asset-1@signature.kisa.email",
+     "frame": "logo",
+     "height": 56,
+     "size": "md",
+     "width": 56,
+     "href": "https://kisa.example/a%20b"
+    }
+   },
+   "previewed": {
+    "html": "<div data-kisa-signature=\"true\" style=\"margin-top:16px;\"><table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"border-collapse:collapse;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;max-width:480px;\"><tr><td valign=\"top\" style=\"padding:0 14px 0 0;vertical-align:top;\"><a href=\"https://kisa.example/a%20b\" style=\"text-decoration:none;border:0;display:inline-block;\"><img src=\"kisa://image?a=1&amp;b=&#39;2&#39;\" alt=\"Ana &quot;Q&quot; O&#39;Neil\" width=\"56\" height=\"56\" style=\"display:block;border:0;outline:none;text-decoration:none;width:56px;height:56px;\" /></a></td><td valign=\"top\" style=\"border-left:2px solid #2563eb;padding:0 0 0 14px;vertical-align:top;\"><div style=\"font-size:14px;font-weight:600;line-height:1.35;\">Ana &quot;Q&quot; O&#39;Neil</div><div style=\"font-size:13px;line-height:1.4;color:#6b7280;margin-top:2px;\">R&amp;D &middot; <a href=\"https://kisa.example/\" style=\"color:#2563eb;text-decoration:none;\">Kisa &amp; Co</a></div><div style=\"font-size:12.5px;line-height:1.6;margin-top:6px;\"><a href=\"mailto:a%2Bb&#39;c@kisa.example\" style=\"color:#2563eb;text-decoration:none;white-space:nowrap;\">a+b&#39;c@kisa.example</a><span style=\"color:#a1a1aa;padding:0 5px;\">&middot;</span><a href=\"mailto:%C3%BCn%C3%AF%25code@kisa.example\" style=\"color:#2563eb;text-decoration:none;white-space:nowrap;\">Mail</a><span style=\"color:#a1a1aa;padding:0 5px;\">&middot;</span><a href=\"tel:+49305550100\" style=\"color:#6b7280;text-decoration:none;white-space:nowrap;\">+49 (30) 5550100</a><span style=\"color:#a1a1aa;padding:0 5px;\">&middot;</span><span style=\"color:#6b7280;white-space:nowrap;\">Ext</span><span style=\"color:#a1a1aa;padding:0 5px;\">&middot;</span><a href=\"https://www.kisa.example/docs/?q=1#x\" style=\"color:#2563eb;text-decoration:none;white-space:nowrap;\">kisa.example/docs/</a><span style=\"color:#a1a1aa;padding:0 5px;\">&middot;</span><a href=\"http://kisa.example/\" style=\"color:#2563eb;text-decoration:none;white-space:nowrap;\">Site</a><span style=\"color:#a1a1aa;padding:0 5px;\">&middot;</span><span style=\"color:#6b7280;white-space:nowrap;\">only a label</span><span style=\"color:#a1a1aa;padding:0 5px;\">&middot;</span><span style=\"color:#6b7280;white-space:nowrap;\">Berlin · &lt;CET&gt;</span></div><div style=\"font-size:12px;line-height:1.45;color:#6b7280;margin-top:6px;\">Line 1<br>Line &lt;2&gt;<br>Line 3</div></td></tr></table></div>",
+    "text": "-- \nAna \"Q\" O'Neil\nR&D · Kisa & Co\na+b'c@kisa.example · Mail: ünï%code@kisa.example · +49 (30) 5550100 · Ext: 12 · https://www.kisa.example/docs/?q=1#x · Site (http://kisa.example/) · only a label · Berlin · <CET>\nLine 1\nLine <2>\nLine 3"
+   },
+   "snapshot": {
+    "accountId": "ana@kisa.example",
+    "html": "<div data-kisa-signature=\"true\" style=\"margin-top:16px;\"><table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"border-collapse:collapse;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;max-width:480px;\"><tr><td valign=\"top\" style=\"padding:0 14px 0 0;vertical-align:top;\"><a href=\"https://kisa.example/a%20b\" style=\"text-decoration:none;border:0;display:inline-block;\"><img src=\"cid:asset-1@signature.kisa.email\" alt=\"Ana &quot;Q&quot; O&#39;Neil\" width=\"56\" height=\"56\" style=\"display:block;border:0;outline:none;text-decoration:none;width:56px;height:56px;\" /></a></td><td valign=\"top\" style=\"border-left:2px solid #2563eb;padding:0 0 0 14px;vertical-align:top;\"><div style=\"font-size:14px;font-weight:600;line-height:1.35;\">Ana &quot;Q&quot; O&#39;Neil</div><div style=\"font-size:13px;line-height:1.4;color:#6b7280;margin-top:2px;\">R&amp;D &middot; <a href=\"https://kisa.example/\" style=\"color:#2563eb;text-decoration:none;\">Kisa &amp; Co</a></div><div style=\"font-size:12.5px;line-height:1.6;margin-top:6px;\"><a href=\"mailto:a%2Bb&#39;c@kisa.example\" style=\"color:#2563eb;text-decoration:none;white-space:nowrap;\">a+b&#39;c@kisa.example</a><span style=\"color:#a1a1aa;padding:0 5px;\">&middot;</span><a href=\"mailto:%C3%BCn%C3%AF%25code@kisa.example\" style=\"color:#2563eb;text-decoration:none;white-space:nowrap;\">Mail</a><span style=\"color:#a1a1aa;padding:0 5px;\">&middot;</span><a href=\"tel:+49305550100\" style=\"color:#6b7280;text-decoration:none;white-space:nowrap;\">+49 (30) 5550100</a><span style=\"color:#a1a1aa;padding:0 5px;\">&middot;</span><span style=\"color:#6b7280;white-space:nowrap;\">Ext</span><span style=\"color:#a1a1aa;padding:0 5px;\">&middot;</span><a href=\"https://www.kisa.example/docs/?q=1#x\" style=\"color:#2563eb;text-decoration:none;white-space:nowrap;\">kisa.example/docs/</a><span style=\"color:#a1a1aa;padding:0 5px;\">&middot;</span><a href=\"http://kisa.example/\" style=\"color:#2563eb;text-decoration:none;white-space:nowrap;\">Site</a><span style=\"color:#a1a1aa;padding:0 5px;\">&middot;</span><span style=\"color:#6b7280;white-space:nowrap;\">only a label</span><span style=\"color:#a1a1aa;padding:0 5px;\">&middot;</span><span style=\"color:#6b7280;white-space:nowrap;\">Berlin · &lt;CET&gt;</span></div><div style=\"font-size:12px;line-height:1.45;color:#6b7280;margin-top:6px;\">Line 1<br>Line &lt;2&gt;<br>Line 3</div></td></tr></table></div>",
+    "text": "-- \nAna \"Q\" O'Neil\nR&D · Kisa & Co\na+b'c@kisa.example · Mail: ünï%code@kisa.example · +49 (30) 5550100 · Ext: 12 · https://www.kisa.example/docs/?q=1#x · Site (http://kisa.example/) · only a label · Berlin · <CET>\nLine 1\nLine <2>\nLine 3",
+    "imageAssetId": "asset-1",
+    "imageContentId": "asset-1@signature.kisa.email"
+   }
+  },
+  {
+   "compiled": {
+    "html": "<div data-kisa-signature=\"true\" style=\"margin-top:16px;\"><table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"border-collapse:collapse;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;max-width:480px;\"><tr><td valign=\"top\" style=\"padding:0 14px 0 0;vertical-align:top;\"><img src=\"cid:asset-1@signature.kisa.email\" alt=\"Kisa\" width=\"56\" height=\"56\" style=\"display:block;border:0;outline:none;text-decoration:none;width:56px;height:56px;border-radius:10px;object-fit:cover;\" /></td><td valign=\"top\" style=\"border-left:2px solid #d4d4d8;padding:0 0 0 14px;vertical-align:top;\"><div style=\"font-size:13px;line-height:1.4;color:#6b7280;\">Kisa</div></td></tr></table></div>",
+    "text": "-- \nKisa"
+   },
+   "described": "Kisa",
+   "included": {
+    "forward": true,
+    "new": true,
+    "reply": true,
+    "reply-all": true
+   },
+   "json": "{\"company\":\"Kisa\",\"includeOnReplies\":true,\"items\":[],\"layout\":\"split\",\"mode\":\"structured\",\"name\":\"\",\"note\":\"\",\"role\":\"\",\"image\":{\"alt\":\"\",\"assetId\":\"asset-1\",\"contentId\":\"asset-1@signature.kisa.email\",\"frame\":\"rounded\",\"height\":56,\"href\":\"javascript:alert(1)\",\"size\":\"md\",\"width\":56}}",
+   "name": "portrait without a name",
+   "normalized": {
+    "company": "Kisa",
+    "includeOnReplies": true,
+    "items": [],
+    "layout": "split",
+    "mode": "structured",
+    "name": "",
+    "note": "",
+    "role": "",
+    "image": {
+     "alt": "",
+     "assetId": "asset-1",
+     "contentId": "asset-1@signature.kisa.email",
+     "frame": "rounded",
+     "height": 56,
+     "size": "md",
+     "width": 56
+    }
+   },
+   "previewed": {
+    "html": "<div data-kisa-signature=\"true\" style=\"margin-top:16px;\"><table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"border-collapse:collapse;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;max-width:480px;\"><tr><td valign=\"top\" style=\"padding:0 14px 0 0;vertical-align:top;\"><img src=\"kisa://image?a=1&amp;b=&#39;2&#39;\" alt=\"Kisa\" width=\"56\" height=\"56\" style=\"display:block;border:0;outline:none;text-decoration:none;width:56px;height:56px;border-radius:10px;object-fit:cover;\" /></td><td valign=\"top\" style=\"border-left:2px solid #d4d4d8;padding:0 0 0 14px;vertical-align:top;\"><div style=\"font-size:13px;line-height:1.4;color:#6b7280;\">Kisa</div></td></tr></table></div>",
+    "text": "-- \nKisa"
+   },
+   "snapshot": {
+    "accountId": "ana@kisa.example",
+    "html": "<div data-kisa-signature=\"true\" style=\"margin-top:16px;\"><table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"border-collapse:collapse;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;max-width:480px;\"><tr><td valign=\"top\" style=\"padding:0 14px 0 0;vertical-align:top;\"><img src=\"cid:asset-1@signature.kisa.email\" alt=\"Kisa\" width=\"56\" height=\"56\" style=\"display:block;border:0;outline:none;text-decoration:none;width:56px;height:56px;border-radius:10px;object-fit:cover;\" /></td><td valign=\"top\" style=\"border-left:2px solid #d4d4d8;padding:0 0 0 14px;vertical-align:top;\"><div style=\"font-size:13px;line-height:1.4;color:#6b7280;\">Kisa</div></td></tr></table></div>",
+    "text": "-- \nKisa",
+    "imageAssetId": "asset-1",
+    "imageContentId": "asset-1@signature.kisa.email"
+   }
+  },
+  {
+   "compiled": {
+    "html": "",
+    "text": ""
+   },
+   "described": "Not set",
+   "included": {
+    "forward": false,
+    "new": false,
+    "reply": false,
+    "reply-all": false
+   },
+   "json": "{\"company\":\"\",\"includeOnReplies\":true,\"items\":[{\"id\":\"0\",\"kind\":\"text\",\"label\":\"\",\"value\":\"Row 0\"},{\"id\":\"1\",\"kind\":\"text\",\"label\":\"\",\"value\":\"Row 1\"},{\"id\":\"2\",\"kind\":\"text\",\"label\":\"\",\"value\":\"Row 2\"},{\"id\":\"3\",\"kind\":\"text\",\"label\":\"\",\"value\":\"Row 3\"},{\"id\":\"4\",\"kind\":\"text\",\"label\":\"\",\"value\":\"Row 4\"},{\"id\":\"5\",\"kind\":\"text\",\"label\":\"\",\"value\":\"Row 5\"},{\"id\":\"6\",\"kind\":\"text\",\"label\":\"\",\"value\":\"Row 6\"},{\"id\":\"7\",\"kind\":\"text\",\"label\":\"\",\"value\":\"Row 7\"},{\"id\":\"8\",\"kind\":\"text\",\"label\":\"\",\"value\":\"Row 8\"}],\"layout\":\"split\",\"mode\":\"structured\",\"name\":\"\",\"note\":\"\",\"role\":\"\"}",
+   "name": "too many rows",
+   "normalized": {
+    "company": "",
+    "includeOnReplies": true,
+    "items": [],
+    "layout": "split",
+    "mode": "structured",
+    "name": "",
+    "note": "",
+    "role": ""
+   },
+   "previewed": {
+    "html": "",
+    "text": ""
+   },
+   "snapshot": null
+  },
+  {
+   "compiled": {
+    "html": "",
+    "text": ""
+   },
+   "described": "Not set",
+   "included": {
+    "forward": false,
+    "new": false,
+    "reply": false,
+    "reply-all": false
+   },
+   "json": "{\"mode\":\"structured\",\"name\":1}",
+   "name": "unreadable",
+   "normalized": {
+    "company": "",
+    "includeOnReplies": true,
+    "items": [],
+    "layout": "split",
+    "mode": "structured",
+    "name": "",
+    "note": "",
+    "role": ""
+   },
+   "previewed": {
+    "html": "",
+    "text": ""
+   },
+   "snapshot": null
+  }
+ ],
+ "urls": [
+  {
+   "raw": "",
+   "url": null
+  },
+  {
+   "raw": "   ",
+   "url": null
+  },
+  {
+   "raw": " kisa.example ",
+   "url": "https://kisa.example/"
+  },
+  {
+   "raw": "HTTPS://Kisa.Example/Ä?ö=1#ü",
+   "url": "https://kisa.example/%C3%84?%C3%B6=1#%C3%BC"
+  },
+  {
+   "raw": "http://kisa.example:80/../a",
+   "url": "http://kisa.example/a"
+  },
+  {
+   "raw": "localhost:3000",
+   "url": null
+  },
+  {
+   "raw": "ftp://kisa.example",
+   "url": null
+  },
+  {
+   "raw": "//kisa.example/x",
+   "url": "https://kisa.example/x"
+  },
+  {
+   "raw": "https:kisa.example",
+   "url": "https://kisa.example/"
+  },
+  {
+   "raw": "https://",
+   "url": null
+  },
+  {
+   "raw": "mailto:ana@kisa.example",
+   "url": null
+  },
+  {
+   "raw": "java\nscript:alert(1)",
+   "url": null
+  },
+  {
+   "raw": "\u0001javascript:alert(1)",
+   "url": null
+  },
+  {
+   "raw": "data:text/html,<script>",
+   "url": null
+  },
+  {
+   "raw": "file:///etc/passwd",
+   "url": null
+  },
+  {
+   "raw": "münchen.example",
+   "url": "https://xn--mnchen-3ya.example/"
+  },
+  {
+   "raw": "user:pass@kisa.example",
+   "url": null
+  },
+  {
+   "raw": "https://user:pass@kisa.example/",
+   "url": "https://user:pass@kisa.example/"
+  },
+  {
+   "raw": "a b.example",
+   "url": null
+  },
+  {
+   "raw": "1.2.3",
+   "url": "https://1.2.0.3/"
+  },
+  {
+   "raw": "[::1]/x",
+   "url": "https://[::1]/x"
+  },
+  {
+   "raw": "kisa.example/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "url": "https://kisa.example/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  },
+  {
+   "raw": "kisa.example/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "url": null
+  }
+ ]
+}

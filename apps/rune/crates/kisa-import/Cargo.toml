@@ -1,0 +1,28 @@
+[package]
+name = "kisa-import"
+description = "Recovery key export and database import that survive a crash at every step."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+kisa-contracts.workspace = true
+kisa-db.workspace = true
+kisa-secrets.workspace = true
+jiff.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+uuid.workspace = true
+zeroize.workspace = true
+tokio.workspace = true
+tokio-util.workspace = true
+tracing.workspace = true
+
+[dev-dependencies]
+base64.workspace = true
+tempfile.workspace = true

@@ -16,26 +16,18 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  test-and-build:
-    name: Test and build (${{ matrix.name }})
-    runs-on: ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - name: macOS
-            os: macos-latest
-          - name: Windows
-            os: windows-latest
-          - name: Linux
-            os: ubuntu-latest
+  check-and-test:
+    name: Check and test
+    runs-on: macos-latest
 
     steps:
       - name: Checkout
         uses: actions/checkout@v6
+        with:
+          submodules: true
 
       # Bun installs dependencies and runs scripts, at the version pinned in
-      # `packageManager`. The tools those scripts start still run on Node.js.
+      # `packageManager`. The website's tools still run on Node.js.
       - name: Set up Bun
         uses: oven-sh/setup-bun@v2
         with:
@@ -54,3 +46,56 @@ jobs:
 
       - name: Run tests
         run: bun run test
+
+  windows:
+    name: Windows
+    runs-on: windows-2025
+    defaults:
+      run:
+        working-directory: apps/rune
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          submodules: true
+
+      - name: Check code quality
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
+
+      - name: Run tests
+        run: cargo test --workspace --locked
+
+      # Nothing else shows that Microsoft's web view keeps a hostile message in.
+      - name: Check how messages are shown
+        timeout-minutes: 10
+        run: cargo run -p kisa-webview --example message_checks --locked
+
+  linux:
+    name: Linux
+    runs-on: ubuntu-22.04
+    defaults:
+      run:
+        working-directory: apps/rune
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          submodules: true
+
+      - name: Install what the build needs
+        run: scripts/linux-packages.sh
+
+      - name: Check code quality
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
+
+      - name: Run tests
+        run: cargo test --workspace --locked
+
+      - name: Check how messages are shown
+        timeout-minutes: 10
+        run: |
+          cargo build -p kisa-message-view --locked
+          xvfb-run --auto-servernum --server-args "-screen 0 1280x800x24" \
+            cargo run -p kisa-webview --example message_checks --locked

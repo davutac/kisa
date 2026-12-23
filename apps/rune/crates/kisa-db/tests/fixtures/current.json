@@ -1,0 +1,432 @@
+{
+  "migrations": [
+    {
+      "id": 1,
+      "hash": "d5e94af1caa8b8b1583be313a0f4d5024b8554c2bb34c428868fe935980ecfaa",
+      "created_at": 1795302660000,
+      "name": "20261121231100_baseline",
+      "created_at_type": "integer"
+    },
+    {
+      "id": 2,
+      "hash": "1561311f1a74c6e46706b0d8e2b382b104c2d32f9a3f1da9a3230706d27e7c63",
+      "created_at": 1795343113000,
+      "name": "20261122102513_drop_oauth_columns",
+      "created_at_type": "integer"
+    },
+    {
+      "id": 3,
+      "hash": "cb2497f5bb965f3fc392f524ff5135d1ee3e2e99d3b0afaa16f9fbd5fa5e928c",
+      "created_at": 1795350970000,
+      "name": "20261122123610_flag_cursor",
+      "created_at_type": "integer"
+    },
+    {
+      "id": 4,
+      "hash": "58db1fbf785624e8b7906b480f60ad4c300e3d14b8f5309d18639a6b6a7d0943",
+      "created_at": 1795381028000,
+      "name": "20261122205708_reset_generic_bodies",
+      "created_at_type": "integer"
+    },
+    {
+      "id": 5,
+      "hash": "79a217f7e494f9befeb0b99adb9bff5a00d1da0f5e8e218110f425501f9ba144",
+      "created_at": 1795390858000,
+      "name": "20261122234058_mail_messages_bodies_last",
+      "created_at_type": "integer"
+    },
+    {
+      "id": 6,
+      "hash": "5efb9916f4ea9c84b453dfb21b0bf70ab64dda41d33e89347c0fbccbb982b086",
+      "created_at": 1795390902000,
+      "name": "20261122234142_mail_sender_and_unread_indexes",
+      "created_at_type": "integer"
+    },
+    {
+      "id": 7,
+      "hash": "9ce07d2a4e55090a525ed24436bb1cbe6758656f8e0ac12724dd29864c62faac",
+      "created_at": 1795428829000,
+      "name": "20261123101349_mail_inline_images",
+      "created_at_type": "integer"
+    },
+    {
+      "id": 8,
+      "hash": "f49ded4b39beda5217a36a4aaea956a1cf592534b6bcbefc38f1780275d1d469",
+      "created_at": 1795429791000,
+      "name": "20261123102951_mail_inline_images_used_at",
+      "created_at_type": "integer"
+    },
+    {
+      "id": 9,
+      "hash": "d96183f0502584d4d1c468ef574c5029cf809329eca8187a06499cf980f12aba",
+      "created_at": 1795509587000,
+      "name": "20261124083947_mail_mailboxes_label_cursor",
+      "created_at_type": "integer"
+    },
+    {
+      "id": 10,
+      "hash": "02841c677e0accf854bf6628adde2fd88b55e53115860068655f40f43d671d96",
+      "created_at": 1796911971000,
+      "name": "20261210141251_rich_email_signatures",
+      "created_at_type": "integer"
+    },
+    {
+      "id": 11,
+      "hash": "73ec3ba31e1bb2f6962bdc5c76a34e60994194dcf50838ff5504f63d4c6a8e7d",
+      "created_at": 1797531056000,
+      "name": "20261217181056_mail_thread_otp_message",
+      "created_at_type": "integer"
+    },
+    {
+      "id": 12,
+      "hash": "c11eb6f64b2132a4120cae48c7e24216ba6c8bfffc0ddee0edbb5b94876894bf",
+      "created_at": 1797539200000,
+      "name": "20261217202640_mail_body_codes",
+      "created_at_type": "integer"
+    }
+  ],
+  "schema": [
+    {
+      "type": "index",
+      "name": "composer_templates_name_idx",
+      "tbl_name": "composer_templates",
+      "sql": "CREATE INDEX `composer_templates_name_idx` ON `composer_templates` (`name`)"
+    },
+    {
+      "type": "index",
+      "name": "mail_drafts_stashes_idx",
+      "tbl_name": "mail_drafts",
+      "sql": "CREATE INDEX `mail_drafts_stashes_idx` ON `mail_drafts` (`kind`,`updated_at`)"
+    },
+    {
+      "type": "index",
+      "name": "mail_drafts_thread_idx",
+      "tbl_name": "mail_drafts",
+      "sql": "CREATE UNIQUE INDEX `mail_drafts_thread_idx` ON `mail_drafts` (`account_email`,`thread_id`) WHERE \"mail_drafts\".\"thread_id\" is not null"
+    },
+    {
+      "type": "index",
+      "name": "mail_inline_images_used_idx",
+      "tbl_name": "mail_inline_images",
+      "sql": "CREATE INDEX `mail_inline_images_used_idx` ON `mail_inline_images` (`account_id`,`used_at`)"
+    },
+    {
+      "type": "index",
+      "name": "mail_message_locations_message_idx",
+      "tbl_name": "mail_message_locations",
+      "sql": "CREATE INDEX `mail_message_locations_message_idx` ON `mail_message_locations` (`account_id`,`message_id`)"
+    },
+    {
+      "type": "index",
+      "name": "mail_messages_body_queue_idx",
+      "tbl_name": "mail_messages",
+      "sql": "CREATE INDEX `mail_messages_body_queue_idx` ON `mail_messages` (`account_id`,`body_state`,\"received_at\" desc)"
+    },
+    {
+      "type": "index",
+      "name": "mail_messages_from_idx",
+      "tbl_name": "mail_messages",
+      "sql": "CREATE INDEX `mail_messages_from_idx` ON `mail_messages` (`account_id`,`from_address`,`from_name`,`received_at`,`thread_id`)"
+    },
+    {
+      "type": "index",
+      "name": "mail_messages_rfc822_idx",
+      "tbl_name": "mail_messages",
+      "sql": "CREATE INDEX `mail_messages_rfc822_idx` ON `mail_messages` (`account_id`,`rfc822_message_id`)"
+    },
+    {
+      "type": "index",
+      "name": "mail_messages_thread_idx",
+      "tbl_name": "mail_messages",
+      "sql": "CREATE INDEX `mail_messages_thread_idx` ON `mail_messages` (`account_id`,`thread_id`)"
+    },
+    {
+      "type": "index",
+      "name": "mail_threads_inbox_idx",
+      "tbl_name": "mail_threads",
+      "sql": "CREATE INDEX `mail_threads_inbox_idx` ON `mail_threads` (`is_in_inbox`,\"latest_at\" desc,`account_id`,`thread_id`)"
+    },
+    {
+      "type": "index",
+      "name": "mail_threads_sent_idx",
+      "tbl_name": "mail_threads",
+      "sql": "CREATE INDEX `mail_threads_sent_idx` ON `mail_threads` (`is_in_sent`,\"latest_at\" desc,`account_id`,`thread_id`)"
+    },
+    {
+      "type": "index",
+      "name": "mail_threads_spam_idx",
+      "tbl_name": "mail_threads",
+      "sql": "CREATE INDEX `mail_threads_spam_idx` ON `mail_threads` (`is_in_spam`,\"latest_at\" desc,`account_id`,`thread_id`)"
+    },
+    {
+      "type": "index",
+      "name": "mail_threads_trash_idx",
+      "tbl_name": "mail_threads",
+      "sql": "CREATE INDEX `mail_threads_trash_idx` ON `mail_threads` (`is_in_trash`,\"latest_at\" desc,`account_id`,`thread_id`)"
+    },
+    {
+      "type": "index",
+      "name": "mail_threads_unread_idx",
+      "tbl_name": "mail_threads",
+      "sql": "CREATE INDEX `mail_threads_unread_idx` ON `mail_threads` (`account_id`,`is_in_inbox`) WHERE \"mail_threads\".\"is_unread\" = 1 and \"mail_threads\".\"is_in_spam\" = 0 and \"mail_threads\".\"is_in_trash\" = 0"
+    },
+    {
+      "type": "index",
+      "name": "scheduled_messages_due_idx",
+      "tbl_name": "scheduled_messages",
+      "sql": "CREATE INDEX `scheduled_messages_due_idx` ON `scheduled_messages` (`status`,`next_attempt_at`,`scheduled_at`,`draft_id`)"
+    },
+    {
+      "type": "index",
+      "name": "signature_images_account_idx",
+      "tbl_name": "signature_images",
+      "sql": "CREATE INDEX `signature_images_account_idx` ON `signature_images` (`account_email`)"
+    },
+    {
+      "type": "index",
+      "name": "sqlite_autoindex_account_settings_1",
+      "tbl_name": "account_settings",
+      "sql": null
+    },
+    {
+      "type": "index",
+      "name": "sqlite_autoindex_composer_templates_1",
+      "tbl_name": "composer_templates",
+      "sql": null
+    },
+    {
+      "type": "index",
+      "name": "sqlite_autoindex_mail_accounts_1",
+      "tbl_name": "mail_accounts",
+      "sql": null
+    },
+    {
+      "type": "index",
+      "name": "sqlite_autoindex_mail_body_codes_1",
+      "tbl_name": "mail_body_codes",
+      "sql": null
+    },
+    {
+      "type": "index",
+      "name": "sqlite_autoindex_mail_drafts_1",
+      "tbl_name": "mail_drafts",
+      "sql": null
+    },
+    {
+      "type": "index",
+      "name": "sqlite_autoindex_mail_inline_images_1",
+      "tbl_name": "mail_inline_images",
+      "sql": null
+    },
+    {
+      "type": "index",
+      "name": "sqlite_autoindex_mail_labels_1",
+      "tbl_name": "mail_labels",
+      "sql": null
+    },
+    {
+      "type": "index",
+      "name": "sqlite_autoindex_mail_mailboxes_1",
+      "tbl_name": "mail_mailboxes",
+      "sql": null
+    },
+    {
+      "type": "index",
+      "name": "sqlite_autoindex_mail_message_locations_1",
+      "tbl_name": "mail_message_locations",
+      "sql": null
+    },
+    {
+      "type": "index",
+      "name": "sqlite_autoindex_mail_messages_1",
+      "tbl_name": "mail_messages",
+      "sql": null
+    },
+    {
+      "type": "index",
+      "name": "sqlite_autoindex_mail_sender_brands_1",
+      "tbl_name": "mail_sender_brands",
+      "sql": null
+    },
+    {
+      "type": "index",
+      "name": "sqlite_autoindex_mail_threads_1",
+      "tbl_name": "mail_threads",
+      "sql": null
+    },
+    {
+      "type": "index",
+      "name": "sqlite_autoindex_mail_trusted_image_senders_1",
+      "tbl_name": "mail_trusted_image_senders",
+      "sql": null
+    },
+    {
+      "type": "index",
+      "name": "sqlite_autoindex_scheduled_messages_1",
+      "tbl_name": "scheduled_messages",
+      "sql": null
+    },
+    {
+      "type": "index",
+      "name": "sqlite_autoindex_signature_images_1",
+      "tbl_name": "signature_images",
+      "sql": null
+    },
+    {
+      "type": "table",
+      "name": "__drizzle_migrations",
+      "tbl_name": "__drizzle_migrations",
+      "sql": "CREATE TABLE \"__drizzle_migrations\" (\n\t\t\t\t\tid INTEGER PRIMARY KEY,\n\t\t\t\t\thash text NOT NULL,\n\t\t\t\t\tcreated_at numeric,\n\t\t\t\t\tname text,\n\t\t\t\t\tapplied_at TEXT\n\t\t\t\t)"
+    },
+    {
+      "type": "table",
+      "name": "account_settings",
+      "tbl_name": "account_settings",
+      "sql": "CREATE TABLE `account_settings` (\n\t`account_email` text PRIMARY KEY,\n\t`categorization_enabled` integer DEFAULT false NOT NULL,\n\t`email_signature` text DEFAULT '{\"html\":\"\",\"text\":\"\"}' NOT NULL,\n\t`notifications_enabled` integer DEFAULT true NOT NULL,\n\t`show_system_labels` integer DEFAULT true NOT NULL,\n\t`spam_last_checked_at` integer DEFAULT 0 NOT NULL,\n\t`updated_at` integer NOT NULL\n)"
+    },
+    {
+      "type": "table",
+      "name": "ai_settings",
+      "tbl_name": "ai_settings",
+      "sql": "CREATE TABLE `ai_settings` (\n\t`active_provider` text,\n\t`claude_model` text DEFAULT 'claude-sonnet-5' NOT NULL,\n\t`claude_reasoning` text,\n\t`cleanup_instructions` text DEFAULT '' NOT NULL,\n\t`codex_model` text DEFAULT 'gpt-5.6-luna' NOT NULL,\n\t`codex_reasoning` text DEFAULT 'low',\n\t`id` integer PRIMARY KEY,\n\t`opencode_model` text,\n\t`opencode_reasoning` text,\n\t`reply_instructions` text DEFAULT '' NOT NULL,\n\t`updated_at` integer NOT NULL\n)"
+    },
+    {
+      "type": "table",
+      "name": "composer_templates",
+      "tbl_name": "composer_templates",
+      "sql": "CREATE TABLE `composer_templates` (\n\t`account_email` text,\n\t`bcc` text NOT NULL,\n\t`body_html` text NOT NULL,\n\t`body_text` text NOT NULL,\n\t`cc` text NOT NULL,\n\t`created_at` integer NOT NULL,\n\t`id` text PRIMARY KEY,\n\t`name` text NOT NULL,\n\t`subject` text NOT NULL,\n\t`to` text NOT NULL,\n\t`updated_at` integer NOT NULL,\n\tCONSTRAINT `fk_composer_templates_account_email_mail_accounts_account_id_fk` FOREIGN KEY (`account_email`) REFERENCES `mail_accounts`(`account_id`) ON DELETE SET NULL\n)"
+    },
+    {
+      "type": "table",
+      "name": "mail_accounts",
+      "tbl_name": "mail_accounts",
+      "sql": "CREATE TABLE `mail_accounts` (\n\t`account_id` text PRIMARY KEY,\n\t`created_at` integer NOT NULL,\n\t`credentials` blob NOT NULL,\n\t`dialect` text NOT NULL,\n\t`display_name` text,\n\t`email` text NOT NULL,\n\t`imap_host` text NOT NULL,\n\t`imap_port` integer NOT NULL,\n\t`imap_security` text NOT NULL,\n\t`provider` text NOT NULL,\n\t`smtp_host` text NOT NULL,\n\t`smtp_port` integer NOT NULL,\n\t`smtp_security` text NOT NULL,\n\t`sort_order` integer NOT NULL,\n\t`updated_at` integer NOT NULL,\n\t`username` text NOT NULL\n)"
+    },
+    {
+      "type": "table",
+      "name": "mail_body_codes",
+      "tbl_name": "mail_body_codes",
+      "sql": "CREATE TABLE `mail_body_codes` (\n\t`account_id` text NOT NULL,\n\t`message_id` text NOT NULL,\n\t`offset` integer NOT NULL,\n\tCONSTRAINT `mail_body_codes_pk` PRIMARY KEY(`account_id`, `message_id`),\n\tCONSTRAINT `fk_mail_body_codes_account_id_message_id_mail_messages_account_id_message_id_fk` FOREIGN KEY (`account_id`,`message_id`) REFERENCES `mail_messages`(`account_id`,`message_id`) ON DELETE CASCADE\n)"
+    },
+    {
+      "type": "table",
+      "name": "mail_drafts",
+      "tbl_name": "mail_drafts",
+      "sql": "CREATE TABLE `mail_drafts` (\n\t`account_email` text,\n\t`attachments` text NOT NULL,\n\t`bcc` text NOT NULL,\n\t`body_html` text NOT NULL,\n\t`body_text` text NOT NULL,\n\t`cc` text NOT NULL,\n\t`created_at` integer NOT NULL,\n\t`id` text PRIMARY KEY,\n\t`kind` text NOT NULL,\n\t`message_id` text,\n\t`subject` text NOT NULL,\n\t`thread_id` text,\n\t`to` text NOT NULL,\n\t`updated_at` integer NOT NULL\n, `signature_removed` integer DEFAULT false NOT NULL, `signature_snapshot` text)"
+    },
+    {
+      "type": "table",
+      "name": "mail_inline_images",
+      "tbl_name": "mail_inline_images",
+      "sql": "CREATE TABLE `mail_inline_images` (\n\t`account_id` text NOT NULL,\n\t`data` blob NOT NULL,\n\t`media_type` text NOT NULL,\n\t`message_id` text NOT NULL,\n\t`section` text NOT NULL, `used_at` integer DEFAULT 0 NOT NULL,\n\tCONSTRAINT `mail_inline_images_pk` PRIMARY KEY(`account_id`, `message_id`, `section`)\n)"
+    },
+    {
+      "type": "table",
+      "name": "mail_labels",
+      "tbl_name": "mail_labels",
+      "sql": "CREATE TABLE `mail_labels` (\n\t`account_id` text NOT NULL,\n\t`background_color` text,\n\t`kind` text NOT NULL,\n\t`label_id` text NOT NULL,\n\t`mailbox_path` text,\n\t`name` text NOT NULL,\n\t`text_color` text,\n\t`updated_at` integer NOT NULL,\n\tCONSTRAINT `mail_labels_pk` PRIMARY KEY(`account_id`, `label_id`)\n)"
+    },
+    {
+      "type": "table",
+      "name": "mail_mailboxes",
+      "tbl_name": "mail_mailboxes",
+      "sql": "CREATE TABLE `mail_mailboxes` (\n\t`account_id` text NOT NULL,\n\t`delimiter` text NOT NULL,\n\t`highest_modseq` text,\n\t`message_count` integer,\n\t`path` text NOT NULL,\n\t`role` text NOT NULL,\n\t`selectable` integer NOT NULL,\n\t`skeleton_floor` integer,\n\t`synced` integer NOT NULL,\n\t`uid_next` integer,\n\t`uid_validity` text,\n\t`updated_at` integer NOT NULL, `flag_cursor` integer, `label_cursor` integer,\n\tCONSTRAINT `mail_mailboxes_pk` PRIMARY KEY(`account_id`, `path`)\n)"
+    },
+    {
+      "type": "table",
+      "name": "mail_message_locations",
+      "tbl_name": "mail_message_locations",
+      "sql": "CREATE TABLE `mail_message_locations` (\n\t`account_id` text NOT NULL,\n\t`flags` text NOT NULL,\n\t`label_ids` text NOT NULL,\n\t`mailbox_path` text NOT NULL,\n\t`message_id` text NOT NULL,\n\t`modseq` text,\n\t`uid` integer NOT NULL,\n\t`uid_validity` text NOT NULL,\n\t`updated_at` integer NOT NULL,\n\tCONSTRAINT `mail_message_locations_pk` PRIMARY KEY(`account_id`, `mailbox_path`, `uid`)\n)"
+    },
+    {
+      "type": "table",
+      "name": "mail_messages",
+      "tbl_name": "mail_messages",
+      "sql": "CREATE TABLE \"mail_messages\" (\n\t`account_id` text NOT NULL,\n\t`message_id` text NOT NULL,\n\t`thread_id` text NOT NULL,\n\t`received_at` integer NOT NULL,\n\t`is_unread` integer NOT NULL,\n\t`is_starred` integer NOT NULL,\n\t`is_draft` integer NOT NULL,\n\t`body_state` text DEFAULT 'none' NOT NULL,\n\t`size` integer NOT NULL,\n\t`label_ids` text NOT NULL,\n\t`from_address` text NOT NULL,\n\t`from_name` text,\n\t`subject` text NOT NULL,\n\t`snippet` text DEFAULT '' NOT NULL,\n\t`attachments` text,\n\t`has_attachments` integer DEFAULT false NOT NULL,\n\t`has_blocked_remote_images` integer DEFAULT false NOT NULL,\n\t`sender_authenticated` integer DEFAULT false NOT NULL,\n\t`schema_version` integer DEFAULT 0 NOT NULL,\n\t`sent_at` integer,\n\t`updated_at` integer NOT NULL,\n\t`rfc822_message_id` text,\n\t`in_reply_to` text,\n\t`first_reference` text,\n\t`reply_to_address` text,\n\t`to_addresses` text NOT NULL,\n\t`cc_addresses` text NOT NULL,\n\t`bcc_addresses` text NOT NULL,\n\t`headers` text,\n\t`body_text` text,\n\t`body_html` blob,\n\tCONSTRAINT `mail_messages_pk` PRIMARY KEY(`account_id`, `message_id`)\n)"
+    },
+    {
+      "type": "table",
+      "name": "mail_messages_fts",
+      "tbl_name": "mail_messages_fts",
+      "sql": "CREATE VIRTUAL TABLE `mail_messages_fts` USING fts5(\n  `subject`,\n  `from_address`,\n  `body_text`,\n  content=`mail_messages`,\n  tokenize='unicode61 remove_diacritics 2'\n)"
+    },
+    {
+      "type": "table",
+      "name": "mail_messages_fts_config",
+      "tbl_name": "mail_messages_fts_config",
+      "sql": "CREATE TABLE 'mail_messages_fts_config'(k PRIMARY KEY, v) WITHOUT ROWID"
+    },
+    {
+      "type": "table",
+      "name": "mail_messages_fts_data",
+      "tbl_name": "mail_messages_fts_data",
+      "sql": "CREATE TABLE 'mail_messages_fts_data'(id INTEGER PRIMARY KEY, block BLOB)"
+    },
+    {
+      "type": "table",
+      "name": "mail_messages_fts_docsize",
+      "tbl_name": "mail_messages_fts_docsize",
+      "sql": "CREATE TABLE 'mail_messages_fts_docsize'(id INTEGER PRIMARY KEY, sz BLOB)"
+    },
+    {
+      "type": "table",
+      "name": "mail_messages_fts_idx",
+      "tbl_name": "mail_messages_fts_idx",
+      "sql": "CREATE TABLE 'mail_messages_fts_idx'(segid, term, pgno, PRIMARY KEY(segid, term)) WITHOUT ROWID"
+    },
+    {
+      "type": "table",
+      "name": "mail_sender_brands",
+      "tbl_name": "mail_sender_brands",
+      "sql": "CREATE TABLE `mail_sender_brands` (\n\t`authority_url` text,\n\t`domain` text NOT NULL,\n\t`expires_at` integer NOT NULL,\n\t`logo_data` blob,\n\t`logo_url` text,\n\t`selector` text NOT NULL,\n\t`status` text NOT NULL,\n\t`updated_at` integer NOT NULL,\n\tCONSTRAINT `mail_sender_brands_pk` PRIMARY KEY(`domain`, `selector`)\n)"
+    },
+    {
+      "type": "table",
+      "name": "mail_threads",
+      "tbl_name": "mail_threads",
+      "sql": "CREATE TABLE `mail_threads` (\n\t`account_id` text NOT NULL,\n\t`attachments` text NOT NULL,\n\t`from_address` text NOT NULL,\n\t`from_name` text,\n\t`has_attachments` integer NOT NULL,\n\t`is_in_inbox` integer NOT NULL,\n\t`is_in_sent` integer NOT NULL,\n\t`is_in_spam` integer NOT NULL,\n\t`is_in_trash` integer NOT NULL,\n\t`is_unread` integer NOT NULL,\n\t`label_ids` text NOT NULL,\n\t`latest_at` integer NOT NULL,\n\t`latest_message_id` text NOT NULL,\n\t`message_count` integer NOT NULL,\n\t`snippet` text NOT NULL,\n\t`spam_added_at` integer,\n\t`subject` text NOT NULL,\n\t`thread_id` text NOT NULL,\n\t`updated_at` integer NOT NULL, `otp_message_id` text,\n\tCONSTRAINT `mail_threads_pk` PRIMARY KEY(`account_id`, `thread_id`)\n)"
+    },
+    {
+      "type": "table",
+      "name": "mail_trusted_image_senders",
+      "tbl_name": "mail_trusted_image_senders",
+      "sql": "CREATE TABLE `mail_trusted_image_senders` (\n\t`account_email` text NOT NULL,\n\t`created_at` integer NOT NULL,\n\t`sender_email` text NOT NULL,\n\tCONSTRAINT `mail_trusted_image_senders_pk` PRIMARY KEY(`account_email`, `sender_email`)\n)"
+    },
+    {
+      "type": "table",
+      "name": "scheduled_messages",
+      "tbl_name": "scheduled_messages",
+      "sql": "CREATE TABLE `scheduled_messages` (\n\t`attempt_count` integer DEFAULT 0 NOT NULL,\n\t`attempt_id` text,\n\t`attention_reason` text,\n\t`created_at` integer NOT NULL,\n\t`draft_id` text PRIMARY KEY,\n\t`last_attempt_at` integer,\n\t`next_attempt_at` integer,\n\t`notification_claim_id` text,\n\t`notification_claimed_at` integer,\n\t`notified_at` integer,\n\t`rate_limit_started_at` integer,\n\t`revision` integer DEFAULT 1 NOT NULL,\n\t`rfc_message_id` text NOT NULL,\n\t`scheduled_at` integer NOT NULL,\n\t`status` text NOT NULL,\n\t`updated_at` integer NOT NULL,\n\tCONSTRAINT `fk_scheduled_messages_draft_id_mail_drafts_id_fk` FOREIGN KEY (`draft_id`) REFERENCES `mail_drafts`(`id`) ON DELETE CASCADE,\n\tCONSTRAINT \"scheduled_messages_attempt_count_check\" CHECK(\"attempt_count\" >= 0),\n\tCONSTRAINT \"scheduled_messages_revision_check\" CHECK(\"revision\" >= 1),\n\tCONSTRAINT \"scheduled_messages_rfc_message_id_check\" CHECK(length(\"rfc_message_id\") > 0),\n\tCONSTRAINT \"scheduled_messages_state_check\" CHECK((\n        (\"status\" = 'scheduled' AND \"next_attempt_at\" IS NOT NULL AND \"attempt_id\" IS NULL AND \"attention_reason\" IS NULL)\n        OR (\"status\" = 'preparing' AND \"next_attempt_at\" IS NULL AND \"attempt_id\" IS NOT NULL AND \"attention_reason\" IS NULL)\n        OR (\"status\" = 'sending' AND \"next_attempt_at\" IS NULL AND \"attempt_id\" IS NOT NULL AND \"attention_reason\" IS NULL)\n        OR (\"status\" = 'sent' AND \"next_attempt_at\" IS NULL AND \"attempt_id\" IS NULL AND \"attention_reason\" IS NULL)\n        OR (\"status\" = 'attention' AND \"next_attempt_at\" IS NULL AND \"attempt_id\" IS NULL AND \"attention_reason\" IS NOT NULL)\n      )),\n\tCONSTRAINT \"scheduled_messages_attention_reason_check\" CHECK(\"attention_reason\" IS NULL OR \"attention_reason\" IN (\n        'account-action-required',\n        'attachment-missing',\n        'attachment-changed',\n        'attachment-invalid',\n        'attachment-too-large',\n        'message-invalid',\n        'delivery-rejected',\n        'rate-limit-exhausted',\n        'outcome-unknown'\n      )),\n\tCONSTRAINT \"scheduled_messages_notification_claim_check\" CHECK((\n        (\"notification_claim_id\" IS NULL AND \"notification_claimed_at\" IS NULL)\n        OR (\"notification_claim_id\" IS NOT NULL AND \"notification_claimed_at\" IS NOT NULL)\n      )),\n\tCONSTRAINT \"scheduled_messages_notification_terminal_check\" CHECK((\n        (\"notification_claim_id\" IS NULL AND \"notification_claimed_at\" IS NULL AND \"notified_at\" IS NULL)\n        OR \"status\" IN ('sent', 'attention')\n      ))\n)"
+    },
+    {
+      "type": "table",
+      "name": "signature_images",
+      "tbl_name": "signature_images",
+      "sql": "CREATE TABLE `signature_images` (\n\t`account_email` text NOT NULL,\n\t`content_id` text NOT NULL,\n\t`created_at` integer NOT NULL,\n\t`filename` text NOT NULL,\n\t`height` integer NOT NULL,\n\t`id` text PRIMARY KEY,\n\t`media_type` text NOT NULL,\n\t`rendered_data` blob NOT NULL,\n\t`size` integer NOT NULL,\n\t`source_data` blob NOT NULL,\n\t`width` integer NOT NULL\n)"
+    },
+    {
+      "type": "table",
+      "name": "test",
+      "tbl_name": "test",
+      "sql": "CREATE TABLE `test` (\n\t`id` integer PRIMARY KEY\n)"
+    },
+    {
+      "type": "trigger",
+      "name": "mail_messages_fts_delete",
+      "tbl_name": "mail_messages",
+      "sql": "CREATE TRIGGER `mail_messages_fts_delete` AFTER DELETE ON `mail_messages` BEGIN\n  INSERT INTO `mail_messages_fts`(`mail_messages_fts`, `rowid`, `subject`, `from_address`, `body_text`)\n  VALUES ('delete', old.`rowid`, old.`subject`, old.`from_address`, old.`body_text`);\nEND"
+    },
+    {
+      "type": "trigger",
+      "name": "mail_messages_fts_insert",
+      "tbl_name": "mail_messages",
+      "sql": "CREATE TRIGGER `mail_messages_fts_insert` AFTER INSERT ON `mail_messages` BEGIN\n  INSERT INTO `mail_messages_fts`(`rowid`, `subject`, `from_address`, `body_text`)\n  VALUES (new.`rowid`, new.`subject`, new.`from_address`, new.`body_text`);\nEND"
+    },
+    {
+      "type": "trigger",
+      "name": "mail_messages_fts_update",
+      "tbl_name": "mail_messages",
+      "sql": "CREATE TRIGGER `mail_messages_fts_update` AFTER UPDATE OF `subject`, `from_address`, `body_text` ON `mail_messages` BEGIN\n  INSERT INTO `mail_messages_fts`(`mail_messages_fts`, `rowid`, `subject`, `from_address`, `body_text`)\n  VALUES ('delete', old.`rowid`, old.`subject`, old.`from_address`, old.`body_text`);\n  INSERT INTO `mail_messages_fts`(`rowid`, `subject`, `from_address`, `body_text`)\n  VALUES (new.`rowid`, new.`subject`, new.`from_address`, new.`body_text`);\nEND"
+    }
+  ]
+}

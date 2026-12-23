@@ -1,0 +1,193 @@
+//! Writing help. Nothing is asked of a model; the answers are fixed.
+
+use kisa_contracts::{
+    AiAuthentication, AiCleanedDraft, AiCleanupRequest, AiModel, AiModelSelection, AiProvider,
+    AiProviderStatus, AiReasoningOption, AiReplyRequest, LabelId, Reply, ThreadKey, UserError,
+};
+use kisa_text::whitespace::trim;
+
+use super::FakeWorld;
+
+const NO_MODEL: &str = "Choose an AI model before using AI features";
+const NOT_CACHED: &str = "This email conversation is not available in the local cache";
+const REPLY: &str = "Thank you for your message. That works for me.\n\nI will get back to you with the details tomorrow.";
+
+/// Claude Code's effort levels. The newer models also have the fourth.
+const EFFORTS: [&str; 5] = ["low", "medium", "high", "xhigh", "max"];
+
+fn efforts(ids: &[&str], default: &str) -> Vec<AiReasoningOption> {
+    ids.iter()
+        .map(|id| AiReasoningOption {
+            description: None,
+            id: (*id).into(),
+            is_default: *id == default,
+            label: None,
+        })
+        .collect()
+}
+
+fn model(id: &str, name: &str, is_default: bool, options: Vec<AiReasoningOption>) -> AiModel {
+    AiModel {
+        id: id.into(),
+        is_default,
+        name: name.into(),
+        option_label: None,
+        reasoning_options: options,
+    }
+}
+
+fn claude_models() -> Vec<AiModel> {
+    let without_xhigh = ["low", "medium", "high", "max"];
+    let mut models: Vec<_> = [
+        ("claude-fable-5-1", "Fable 5.1", &EFFORTS[..], "high"),
+        ("claude-fable-5", "Fable 5", &EFFORTS[..], "high"),
+        ("claude-opus-5-5", "Opus 5.5", &EFFORTS[..], "medium"),
+        ("claude-opus-5", "Opus 5", &EFFORTS[..], "high"),
+        ("claude-sonnet-5", "Sonnet 5", &EFFORTS[..], "high"),
+        ("claude-opus-4-8", "Opus 4.8", &EFFORTS[..], "high"),
+        ("claude-opus-4-7", "Opus 4.7", &EFFORTS[..], "xhigh"),
+        ("claude-opus-4-6", "Opus 4.6", &without_xhigh[..], "high"),
+        ("claude-opus-4-5", "Opus 4.5", &without_xhigh[..], "high"),
+        (
+            "claude-sonnet-4-6",
+            "Sonnet 4.6",
+            &without_xhigh[..],
+            "high",
+        ),
+    ]
+    .into_iter()
+    .map(|(id, name, ids, default)| model(id, name, id == "claude-sonnet-5", efforts(ids, default)))
+    .collect();
+    let thinking = |id: &str, label: &str, is_default| AiReasoningOption {
+        description: None,
+        id: id.into(),
+        is_default,
+        label: Some(label.into()),
+    };
+    models.push(AiModel {
+        option_label: Some("Thinking".into()),
+        ..model(
+            "claude-haiku-4-5",
+            "Haiku 4.5",
+            false,
+            vec![
+                thinking("disabled", "Off", true),
+                thinking("enabled", "On", false),
+            ],
+        )
+    });
+    models
+}
+
+/// The three tools as the reference captures show them, installed and signed in.
+pub(super) fn providers() -> Vec<AiProviderStatus> {
+    let status = |provider, version: &str, models| AiProviderStatus {
+        auth_email: None,
+        auth_label: None,
+        authentication: AiAuthentication::Authenticated,
+        error: None,
+        installed: true,
+        message: None,
+        models,
+        provider,
+        version: Some(version.into()),
+    };
+    let email = Some("someone@redacted.example".to_owned());
+
+    vec![
+        AiProviderStatus {
+            auth_email: email.clone(),
+            auth_label: Some("ChatGPT Pro 5x Subscription".into()),
+            ..status(
+                AiProvider::Codex,
+                "0.179.0",
+                vec![model(
+                    "gpt-5.6-luna",
+                    "GPT-5.6-Luna",
+                    true,
+                    efforts(&EFFORTS[..4], "low"),
+                )],
+            )
+        },
+        AiProviderStatus {
+            auth_email: email,
+            ..status(AiProvider::Claude, "2.1.355", claude_models())
+        },
+        AiProviderStatus {
+            auth_label: Some("opencode".into()),
+            message: Some("4 upstream providers connected through OpenCode.".into()),
+            ..status(
+                AiProvider::Opencode,
+                "2.4.1",
+                vec![model(
+                    "opencode/sample-model",
+                    "Sample model",
+                    false,
+                    Vec::new(),
+                )],
+            )
+        },
+    ]
+}
+
+impl FakeWorld {
+    /// Refuses when neither the request nor the settings name a model.
+    fn require_model(&self, requested: Option<&AiModelSelection>) -> Reply<()> {
+        let settings = &self.ai_settings;
+        let is_chosen = match settings.active_provider {
+            None => false,
+            Some(AiProvider::Opencode) => settings.provider_models.opencode.is_some(),
+            Some(AiProvider::Codex | AiProvider::Claude) => true,
+        };
+
+        if requested.is_some() || is_chosen {
+            Ok(())
+        } else {
+            Err(NO_MODEL.into())
+        }
+    }
+
+    pub fn generate_reply(&self, request: &AiReplyRequest) -> Reply<String> {
+        self.require_model(request.model.as_ref())?;
+        self.conversation(&request.key)
+            .map(|_| REPLY.to_owned())
+            .ok_or_else(|| NOT_CACHED.into())
+    }
+
+    /// Tidies whitespace, which is enough to see a draft change.
+    pub fn cleanup_draft(&self, request: &AiCleanupRequest) -> Reply<AiCleanedDraft> {
+        self.require_model(request.model.as_ref())?;
+        let body: Vec<_> = request.body.lines().map(trim).collect();
+
+        Ok(AiCleanedDraft {
+            body: trim(&body.join("\n")).to_owned(),
+            subject: trim(trim(&request.subject).lines().next().unwrap_or_default()).to_owned(),
+        })
+    }
+
+    /// Applies the first of the account's labels that the conversation lacks.
+    pub fn categorize(&mut self, key: &ThreadKey) -> Reply<Vec<LabelId>> {
+        self.require_model(None)?;
+        let conversation = self
+            .conversation(key)
+            .ok_or_else(|| UserError::from(NOT_CACHED))?;
+        let missing = self
+            .labels
+            .iter()
+            .filter(|label| label.account_id == key.account_id)
+            .map(super::labels::UserLabel::id)
+            .find(|label| !conversation.labels().contains(label));
+        let Some(label_id) = missing else {
+            return Ok(Vec::new());
+        };
+        self.act_on_thread(
+            key,
+            &kisa_contracts::BulkOperation::SetLabel {
+                applied: true,
+                label_id: label_id.clone(),
+            },
+        )?;
+
+        Ok(vec![label_id])
+    }
+}

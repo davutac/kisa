@@ -1,0 +1,427 @@
+{
+ "insertions": [
+  {
+   "description": "Localized date",
+   "expression": "date",
+   "label": "Date",
+   "group": "Date and time"
+  },
+  {
+   "description": "Example; type any valid date-fns format",
+   "expression": "date:dd.MM.yyyy",
+   "label": "Date with format",
+   "group": "Date and time"
+  },
+  {
+   "description": "Localized time",
+   "expression": "time",
+   "label": "Time",
+   "group": "Date and time"
+  },
+  {
+   "description": "Example; type any valid date-fns format",
+   "expression": "time:HH:mm",
+   "label": "Time with format",
+   "group": "Date and time"
+  },
+  {
+   "description": "Localized date and time",
+   "expression": "datetime",
+   "label": "Date and time",
+   "group": "Date and time"
+  },
+  {
+   "description": "Example; type any valid date-fns format",
+   "expression": "datetime:yyyy-MM-dd HH:mm",
+   "label": "Date and time with format",
+   "group": "Date and time"
+  },
+  {
+   "description": "Account selected when the template is applied",
+   "emptyPreview": "Current account when applied",
+   "expression": "account.email",
+   "label": "Account email",
+   "group": "Composer"
+  },
+  {
+   "description": "Display name of the account selected when the template is applied",
+   "emptyPreview": "Current account name when applied",
+   "expression": "account.name",
+   "label": "Account name",
+   "group": "Composer"
+  },
+  {
+   "description": "Available when there is exactly one To recipient",
+   "emptyPreview": "Requires one To recipient",
+   "expression": "to.email",
+   "label": "To email",
+   "group": "Composer"
+  }
+ ],
+ "now": 1796483049087,
+ "sources": [
+  {
+   "empty": {
+    "ok": true,
+    "value": ""
+   },
+   "full": {
+    "ok": true,
+    "value": ""
+   },
+   "source": ""
+  },
+  {
+   "empty": {
+    "ok": true,
+    "value": "Hello"
+   },
+   "full": {
+    "ok": true,
+    "value": "Hello"
+   },
+   "source": "Hello"
+  },
+  {
+   "empty": {
+    "ok": true,
+    "value": "Hi , it is 1970-01-01 at 00:00."
+   },
+   "full": {
+    "ok": true,
+    "value": "Hi you@kisa.example, it is 2026-12-05 at 15:04."
+   },
+   "source": "Hi {{to.email}}, it is {{date:yyyy-MM-dd}} at {{time:HH:mm}}."
+  },
+  {
+   "empty": {
+    "ok": true,
+    "value": " "
+   },
+   "full": {
+    "ok": true,
+    "value": "me@kisa.example Me & {{date}}"
+   },
+   "source": "{{account.email}} {{account.name}}"
+  },
+  {
+   "empty": {
+    "message": "Invalid template variable: date:'}'",
+    "ok": false
+   },
+   "full": {
+    "message": "Invalid template variable: date:'}'",
+    "ok": false
+   },
+   "source": "{{datetime:yyyy-MM-dd HH:mm}}{{date:'}'}}"
+  },
+  {
+   "empty": {
+    "message": "Invalid template variable: date:'{'",
+    "ok": false
+   },
+   "full": {
+    "message": "Invalid template variable: date:'{'",
+    "ok": false
+   },
+   "source": "{{date:'{'}}"
+  },
+  {
+   "empty": {
+    "message": "Date format cannot be empty",
+    "ok": false
+   },
+   "full": {
+    "message": "Date format cannot be empty",
+    "ok": false
+   },
+   "source": "{{date:}}"
+  },
+  {
+   "empty": {
+    "message": "Date format cannot be empty",
+    "ok": false
+   },
+   "full": {
+    "message": "Date format cannot be empty",
+    "ok": false
+   },
+   "source": "{{time:}}"
+  },
+  {
+   "empty": {
+    "message": "Date format cannot be empty",
+    "ok": false
+   },
+   "full": {
+    "message": "Date format cannot be empty",
+    "ok": false
+   },
+   "source": "{{datetime:}}"
+  },
+  {
+   "empty": {
+    "ok": true,
+    "value": "0000000000000000000000000000000000000000000000000000000000000001"
+   },
+   "full": {
+    "ok": true,
+    "value": "0000000000000000000000000000000000000000000000000000000000000005"
+   },
+   "source": "{{date:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd}}"
+  },
+  {
+   "empty": {
+    "ok": true,
+    "value": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+   },
+   "full": {
+    "ok": true,
+    "value": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+   },
+   "source": "{{date:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'}}"
+  },
+  {
+   "empty": {
+    "message": "Date format is too long",
+    "ok": false
+   },
+   "full": {
+    "message": "Date format is too long",
+    "ok": false
+   },
+   "source": "{{date:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'}}"
+  },
+  {
+   "empty": {
+    "ok": true,
+    "value": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀"
+   },
+   "full": {
+    "ok": true,
+    "value": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀"
+   },
+   "source": "{{date:'😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀'}}"
+  },
+  {
+   "empty": {
+    "message": "Date format is too long",
+    "ok": false
+   },
+   "full": {
+    "message": "Date format is too long",
+    "ok": false
+   },
+   "source": "{{date:'😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀'}}"
+  },
+  {
+   "empty": {
+    "message": "account.email does not support a format",
+    "ok": false
+   },
+   "full": {
+    "message": "account.email does not support a format",
+    "ok": false
+   },
+   "source": "{{account.email:x}}"
+  },
+  {
+   "empty": {
+    "message": "account.name does not support a format",
+    "ok": false
+   },
+   "full": {
+    "message": "account.name does not support a format",
+    "ok": false
+   },
+   "source": "{{account.name:}}"
+  },
+  {
+   "empty": {
+    "message": "to.email does not support a format",
+    "ok": false
+   },
+   "full": {
+    "message": "to.email does not support a format",
+    "ok": false
+   },
+   "source": "{{to.email:x}}"
+  },
+  {
+   "empty": {
+    "message": "Invalid template variable: account.email:{",
+    "ok": false
+   },
+   "full": {
+    "message": "Invalid template variable: account.email:{",
+    "ok": false
+   },
+   "source": "{{account.email:{}}"
+  },
+  {
+   "empty": {
+    "message": "Unknown template variable:  date",
+    "ok": false
+   },
+   "full": {
+    "message": "Unknown template variable:  date",
+    "ok": false
+   },
+   "source": "{{ date:yyyy }}"
+  },
+  {
+   "empty": {
+    "message": "Unknown template variable: Date",
+    "ok": false
+   },
+   "full": {
+    "message": "Unknown template variable: Date",
+    "ok": false
+   },
+   "source": "{{Date:yyyy}}"
+  },
+  {
+   "empty": {
+    "message": "Unknown template variable: ",
+    "ok": false
+   },
+   "full": {
+    "message": "Unknown template variable: ",
+    "ok": false
+   },
+   "source": "{{}}"
+  },
+  {
+   "empty": {
+    "message": "Unknown template variable: unknown",
+    "ok": false
+   },
+   "full": {
+    "message": "Unknown template variable: unknown",
+    "ok": false
+   },
+   "source": "{{unknown}}"
+  },
+  {
+   "empty": {
+    "message": "Unknown template variable: unknown",
+    "ok": false
+   },
+   "full": {
+    "message": "Unknown template variable: unknown",
+    "ok": false
+   },
+   "source": "{{unknown:a:b}}"
+  },
+  {
+   "empty": {
+    "ok": true,
+    "value": "00:00:00"
+   },
+   "full": {
+    "ok": true,
+    "value": "15:04:09"
+   },
+   "source": "{{time:HH:mm:ss}}"
+  },
+  {
+   "empty": {
+    "message": "Unexpected template variable closing braces",
+    "ok": false
+   },
+   "full": {
+    "message": "Unexpected template variable closing braces",
+    "ok": false
+   },
+   "source": "a }} b"
+  },
+  {
+   "empty": {
+    "message": "Unexpected template variable closing braces",
+    "ok": false
+   },
+   "full": {
+    "message": "Unexpected template variable closing braces",
+    "ok": false
+   },
+   "source": "a }} b {{to.email}}"
+  },
+  {
+   "empty": {
+    "message": "Unclosed template variable",
+    "ok": false
+   },
+   "full": {
+    "message": "Unclosed template variable",
+    "ok": false
+   },
+   "source": "a {{to.email"
+  },
+  {
+   "empty": {
+    "message": "Nested template variables are not supported",
+    "ok": false
+   },
+   "full": {
+    "message": "Nested template variables are not supported",
+    "ok": false
+   },
+   "source": "{{a {{to.email}} }}"
+  },
+  {
+   "empty": {
+    "message": "Unknown template variable: {to.email",
+    "ok": false
+   },
+   "full": {
+    "message": "Unknown template variable: {to.email",
+    "ok": false
+   },
+   "source": "{{{to.email}}}"
+  },
+  {
+   "empty": {
+    "ok": true,
+    "value": "}"
+   },
+   "full": {
+    "ok": true,
+    "value": "you@kisa.example}"
+   },
+   "source": "{{to.email}}}"
+  },
+  {
+   "empty": {
+    "ok": true,
+    "value": "{ {to.email} }"
+   },
+   "full": {
+    "ok": true,
+    "value": "{ {to.email} }"
+   },
+   "source": "{ {to.email} }"
+  },
+  {
+   "empty": {
+    "message": "Unsupported date format",
+    "ok": false
+   },
+   "full": {
+    "message": "Unsupported date format",
+    "ok": false
+   },
+   "source": "{{date:YYYY}}"
+  },
+  {
+   "empty": {
+    "ok": true,
+    "value": "Ünï  😀"
+   },
+   "full": {
+    "ok": true,
+    "value": "Ünï you@kisa.example 😀"
+   },
+   "source": "Ünï {{to.email}} 😀"
+  }
+ ]
+}

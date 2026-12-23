@@ -1,0 +1,4 @@
+[submodule "apps/rune/third_party/sqlite3mc"]
+	path = apps/rune/third_party/sqlite3mc
+	url = https://github.com/utelle/SQLite3MultipleCiphers.git
+	shallow = true

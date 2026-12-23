@@ -1,0 +1,13 @@
+[
+  {"block":"RnJvbTogPT9VVEYtOD9RP0o9QzM9QkNyZ2VuPz0gPGpAZXhhbXBsZS5jb20+DQpTdWJqZWN0OiBhIGxvbmcNCglmb2xkZWQgc3ViamVjdA0KQmFkIE5hbWU6IHgNCm5vdCBhIGhlYWRlcg0KIGNvbnRpbnVlZA0KUmVjZWl2ZWQ6IG9uZQ0KDQpib2R5OiBubw0K","headers":[["From","Jürgen <j@example.com>"],["Subject","a long\tfolded subject"],["Received","one"]],"truncated":false},
+  {"block":"DQpBOiAxDQo=","headers":[],"truncated":false},
+  {"block":"IGxlYWRpbmc6IGZvbGQNCkE6IDENCg==","headers":[["A","1"]],"truncated":false},
+  {"block":"QSA6IHNwYWNlZApCCTogdGFiCkPCoDogbmJzcAo6IGVtcHR5CkE6Cgp4","headers":[["A","spaced"],["B","tab"],["C","nbsp"],["A",""]],"truncated":false},
+  {"block":"T1RQLVRva2VuOiA9P1VURi04P1E/eD89DQpvdHAtVE9LRU46ICJhIjsgb3JpZ2luPSJodHRwczovL3giDQo=","headers":[["OTP-Token","=?UTF-8?Q?x?="],["otp-TOKEN","\"a\"; origin=\"https://x\""]],"truncated":false},
+  {"block":"QTogMQ1COiAyCkM6IDMNDQpEOiA0","headers":[["A","1\rB: 2"],["C","3"],["D","4"]],"truncated":false},
+  {"block":"QTogwqB4woXvu78NCg==","headers":[["A","x"]],"truncated":false},
+  {"block":"w5xuw686IDENCkF+ITogMg0K","headers":[["A~!","2"]],"truncated":false},
+  {"block":"77u/QTog/8MoCg==","headers":[["A","��("]],"truncated":false},
+  {"block":"QTriggpCOvCfkQ==","headers":[["A","�"],["B","�"]],"truncated":false},
+  {"block":"U3ViamVjdDogPT9VVEYtOD9RP2E/PQ0KID0/VVRGLTg/UT9iPz0NCg==","headers":[["Subject","ab"]],"truncated":false}
+]

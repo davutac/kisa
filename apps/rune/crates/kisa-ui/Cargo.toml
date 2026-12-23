@@ -1,0 +1,45 @@
+[package]
+name = "kisa-ui"
+description = "Every screen, its state and shortcuts."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[features]
+# Sample states of every screen, for the example and the tests. The app never has it.
+scenes = ["dep:kisa-fake"]
+
+[dependencies]
+base64.workspace = true
+kisa-contracts.workspace = true
+kisa-text.workspace = true
+kisa-shared.workspace = true
+kisa-html.workspace = true
+kisa-composer.workspace = true
+kisa-webview.workspace = true
+kisa-kit.workspace = true
+rune.workspace = true
+rune-headless.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+jiff.workspace = true
+regex.workspace = true
+uuid.workspace = true
+kisa-fake = { workspace = true, optional = true }
+
+[dev-dependencies]
+# Itself again, which turns the feature on for examples and tests.
+kisa-ui = { path = ".", features = ["scenes"] }
+tempfile.workspace = true
+
+[[example]]
+name = "kisa_ui_scenes"
+required-features = ["scenes"]
+
+[[example]]
+name = "reader_live"
+required-features = ["scenes"]

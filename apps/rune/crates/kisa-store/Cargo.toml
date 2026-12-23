@@ -1,0 +1,31 @@
+[package]
+name = "kisa-store"
+description = "SQL behind the mail store, reads, search, drafts and scheduled mail."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+kisa-contracts.workspace = true
+kisa-text.workspace = true
+kisa-shared.workspace = true
+kisa-mail.workspace = true
+kisa-db.workspace = true
+rusqlite.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+flate2.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+uuid.workspace = true
+regex.workspace = true
+
+[dev-dependencies]
+tokio-util.workspace = true
+futures.workspace = true
+tokio = { workspace = true, features = ["test-util"] }
+tempfile.workspace = true

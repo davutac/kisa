@@ -1,0 +1,1017 @@
+[
+ {
+  "name": "empty string",
+  "input": "",
+  "html": "<p></p>",
+  "text": "",
+  "isEmpty": true
+ },
+ {
+  "name": "empty paragraph",
+  "input": "<p></p>",
+  "html": "<p></p>",
+  "text": "",
+  "isEmpty": true
+ },
+ {
+  "name": "one line",
+  "input": "<p>Hi</p>",
+  "html": "<p>Hi</p>",
+  "text": "Hi",
+  "isEmpty": false
+ },
+ {
+  "name": "blank line between",
+  "input": "<p>Hi</p><p></p><p>Bye</p>",
+  "html": "<p>Hi</p><p></p><p>Bye</p>",
+  "text": "Hi\n\n\n\nBye",
+  "isEmpty": false
+ },
+ {
+  "name": "leading and trailing empty paragraphs",
+  "input": "<p></p><p>a</p><p></p><p></p>",
+  "html": "<p></p><p>a</p><p></p><p></p>",
+  "text": "\n\na\n\n\n\n",
+  "isEmpty": false
+ },
+ {
+  "name": "line break",
+  "input": "<p>a<br>b</p>",
+  "html": "<p>a<br>b</p>",
+  "text": "a\nb",
+  "isEmpty": false
+ },
+ {
+  "name": "break at start",
+  "input": "<p><br>b</p>",
+  "html": "<p><br>b</p>",
+  "text": "\nb",
+  "isEmpty": false
+ },
+ {
+  "name": "break at end",
+  "input": "<p>a<br></p>",
+  "html": "<p>a<br></p>",
+  "text": "a\n",
+  "isEmpty": false
+ },
+ {
+  "name": "two breaks",
+  "input": "<p>a<br><br>b</p>",
+  "html": "<p>a<br><br>b</p>",
+  "text": "a\n\nb",
+  "isEmpty": false
+ },
+ {
+  "name": "only a break",
+  "input": "<p><br></p>",
+  "html": "<p><br></p>",
+  "text": "\n",
+  "isEmpty": false
+ },
+ {
+  "name": "five marks",
+  "input": "<p><strong>b</strong><em>i</em><u>u</u><s>s</s><code>c</code></p>",
+  "html": "<p><strong>b</strong><em>i</em><u>u</u><s>s</s><code>c</code></p>",
+  "text": "biusc",
+  "isEmpty": false
+ },
+ {
+  "name": "stacked marks",
+  "input": "<p><u><s><em><strong>x</strong></em></s></u></p>",
+  "html": "<p><strong><em><s><u>x</u></s></em></strong></p>",
+  "text": "x",
+  "isEmpty": false
+ },
+ {
+  "name": "bold link",
+  "input": "<p><strong><a href=\"https://example.com/?a=1&amp;b=2\">ex</a></strong></p>",
+  "html": "<p><a target=\"_blank\" rel=\"noopener noreferrer nofollow\" href=\"https://example.com/?a=1&amp;b=2\"><strong>ex</strong></a></p>",
+  "text": "ex",
+  "isEmpty": false
+ },
+ {
+  "name": "partially bold link",
+  "input": "<p><a target=\"_blank\" rel=\"noopener noreferrer nofollow\" href=\"https://example.com/\">a<strong>b</strong>c</a></p>",
+  "html": "<p><a target=\"_blank\" rel=\"noopener noreferrer nofollow\" href=\"https://example.com/\">a<strong>b</strong>c</a></p>",
+  "text": "abc",
+  "isEmpty": false
+ },
+ {
+  "name": "overlapping bold italic",
+  "input": "<p><strong>a<em>b</em></strong><em>c</em></p>",
+  "html": "<p><strong>a<em>b</em></strong><em>c</em></p>",
+  "text": "abc",
+  "isEmpty": false
+ },
+ {
+  "name": "italic outside bold",
+  "input": "<p><em>a<strong>b</strong>c</em></p>",
+  "html": "<p><em>a</em><strong><em>b</em></strong><em>c</em></p>",
+  "text": "abc",
+  "isEmpty": false
+ },
+ {
+  "name": "underline around strike",
+  "input": "<p><u>a<s>b</s>c</u></p>",
+  "html": "<p><u>a</u><s><u>b</u></s><u>c</u></p>",
+  "text": "abc",
+  "isEmpty": false
+ },
+ {
+  "name": "strike around underline",
+  "input": "<p><s>a<u>b</u>c</s></p>",
+  "html": "<p><s>a<u>b</u>c</s></p>",
+  "text": "abc",
+  "isEmpty": false
+ },
+ {
+  "name": "mark across break",
+  "input": "<p><strong>a<br>b</strong></p>",
+  "html": "<p><strong>a<br>b</strong></p>",
+  "text": "a\nb",
+  "isEmpty": false
+ },
+ {
+  "name": "marks either side of plain break",
+  "input": "<p><strong>a</strong><br><strong>b</strong></p>",
+  "html": "<p><strong>a</strong><br><strong>b</strong></p>",
+  "text": "a\nb",
+  "isEmpty": false
+ },
+ {
+  "name": "link across break",
+  "input": "<p><a target=\"_blank\" rel=\"noopener noreferrer nofollow\" href=\"https://a.b/\">a<br>b</a></p>",
+  "html": "<p><a target=\"_blank\" rel=\"noopener noreferrer nofollow\" href=\"https://a.b/\">a<br>b</a></p>",
+  "text": "a\nb",
+  "isEmpty": false
+ },
+ {
+  "name": "code across break",
+  "input": "<p><code>a<br>b</code></p>",
+  "html": "<p><code>a<br>b</code></p>",
+  "text": "a\nb",
+  "isEmpty": false
+ },
+ {
+  "name": "marked break alone",
+  "input": "<p>a<strong><br></strong>b</p>",
+  "html": "<p>a<strong><br></strong>b</p>",
+  "text": "a\nb",
+  "isEmpty": false
+ },
+ {
+  "name": "code drops bold",
+  "input": "<p><strong>a<code>b</code>c</strong></p>",
+  "html": "<p><strong>a</strong><code>b</code><strong>c</strong></p>",
+  "text": "abc",
+  "isEmpty": false
+ },
+ {
+  "name": "bold inside code",
+  "input": "<p><code>a<strong>b</strong>c</code></p>",
+  "html": "<p><code>abc</code></p>",
+  "text": "abc",
+  "isEmpty": false
+ },
+ {
+  "name": "link inside code",
+  "input": "<p><code>a<a target=\"_blank\" rel=\"noopener noreferrer nofollow\" href=\"https://a.b/\">b</a>c</code></p>",
+  "html": "<p><code>abc</code></p>",
+  "text": "abc",
+  "isEmpty": false
+ },
+ {
+  "name": "code inside link",
+  "input": "<p><a target=\"_blank\" rel=\"noopener noreferrer nofollow\" href=\"https://a.b/\">a<code>b</code>c</a></p>",
+  "html": "<p><a target=\"_blank\" rel=\"noopener noreferrer nofollow\" href=\"https://a.b/\">a</a><code>b</code><a target=\"_blank\" rel=\"noopener noreferrer nofollow\" href=\"https://a.b/\">c</a></p>",
+  "text": "abc",
+  "isEmpty": false
+ },
+ {
+  "name": "adjacent links same href",
+  "input": "<p><a target=\"_blank\" rel=\"noopener noreferrer nofollow\" href=\"https://a.b/\">a</a><a target=\"_blank\" rel=\"noopener noreferrer nofollow\" href=\"https://a.b/\">b</a></p>",
+  "html": "<p><a target=\"_blank\" rel=\"noopener noreferrer nofollow\" href=\"https://a.b/\">ab</a></p>",
+  "text": "ab",
+  "isEmpty": false
+ },
+ {
+  "name": "adjacent links other href",
+  "input": "<p><a target=\"_blank\" rel=\"noopener noreferrer nofollow\" href=\"https://a.b/\">a</a><a target=\"_blank\" rel=\"noopener noreferrer nofollow\" href=\"https://c.d/\">b</a></p>",
+  "html": "<p><a target=\"_blank\" rel=\"noopener noreferrer nofollow\" href=\"https://a.b/\">a</a><a target=\"_blank\" rel=\"noopener noreferrer nofollow\" href=\"https://c.d/\">b</a></p>",
+  "text": "ab",
+  "isEmpty": false
+ },
+ {
+  "name": "three marks interleaved",
+  "input": "<p><strong>a<em>b<u>c</u></em></strong><u>d<em>e</em></u></p>",
+  "html": "<p><strong>a<em>b<u>c</u></em></strong><u>d</u><em><u>e</u></em></p>",
+  "text": "abcde",
+  "isEmpty": false
+ },
+ {
+  "name": "bold paragraphs",
+  "input": "<p><strong>a</strong></p><p><strong>b</strong></p>",
+  "html": "<p><strong>a</strong></p><p><strong>b</strong></p>",
+  "text": "a\n\nb",
+  "isEmpty": false
+ },
+ {
+  "name": "bullets",
+  "input": "<ul><li><p>a</p></li><li><p>b</p></li></ul>",
+  "html": "<ul><li><p>a</p></li><li><p>b</p></li></ul>",
+  "text": "\n\n\n\na\n\n\n\nb",
+  "isEmpty": false
+ },
+ {
+  "name": "tight bullets",
+  "input": "<ul><li>a</li><li>b</li></ul>",
+  "html": "<ul><li><p>a</p></li><li><p>b</p></li></ul>",
+  "text": "\n\n\n\na\n\n\n\nb",
+  "isEmpty": false
+ },
+ {
+  "name": "nested bullets",
+  "input": "<ul><li><p>a</p></li><li><p>b</p><ul><li><p>c</p></li></ul></li></ul>",
+  "html": "<ul><li><p>a</p></li><li><p>b</p><ul><li><p>c</p></li></ul></li></ul>",
+  "text": "\n\n\n\na\n\n\n\nb\n\n\n\n\n\nc",
+  "isEmpty": false
+ },
+ {
+  "name": "nested then back",
+  "input": "<ul><li><p>a</p><ul><li><p>b</p></li></ul></li><li><p>c</p></li></ul>",
+  "html": "<ul><li><p>a</p><ul><li><p>b</p></li></ul></li><li><p>c</p></li></ul>",
+  "text": "\n\n\n\na\n\n\n\n\n\nb\n\n\n\nc",
+  "isEmpty": false
+ },
+ {
+  "name": "four levels",
+  "input": "<ul><li><p>1</p><ul><li><p>2</p><ul><li><p>3</p><ul><li><p>4</p></li></ul></li></ul></li></ul></li></ul>",
+  "html": "<ul><li><p>1</p><ul><li><p>2</p><ul><li><p>3</p><ul><li><p>4</p></li></ul></li></ul></li></ul></li></ul>",
+  "text": "\n\n\n\n1\n\n\n\n\n\n2\n\n\n\n\n\n3\n\n\n\n\n\n4",
+  "isEmpty": false
+ },
+ {
+  "name": "five levels",
+  "input": "<ul><li><p>1</p><ul><li><p>2</p><ul><li><p>3</p><ul><li><p>4</p><ul><li><p>5</p></li></ul></li></ul></li></ul></li></ul></li></ul>",
+  "html": "<ul><li><p>1</p><ul><li><p>2</p><ul><li><p>3</p><ul><li><p>4</p><ul><li><p>5</p></li></ul></li></ul></li></ul></li></ul></li></ul>",
+  "text": "\n\n\n\n1\n\n\n\n\n\n2\n\n\n\n\n\n3\n\n\n\n\n\n4\n\n\n\n\n\n5",
+  "isEmpty": false
+ },
+ {
+  "name": "numbered",
+  "input": "<ol><li><p>a</p></li><li><p>b</p></li></ol>",
+  "html": "<ol><li><p>a</p></li><li><p>b</p></li></ol>",
+  "text": "\n\n\n\na\n\n\n\nb",
+  "isEmpty": false
+ },
+ {
+  "name": "numbered from 3",
+  "input": "<ol start=\"3\"><li><p>a</p></li></ol>",
+  "html": "<ol start=\"3\"><li><p>a</p></li></ol>",
+  "text": "\n\n\n\na",
+  "isEmpty": false
+ },
+ {
+  "name": "numbered lettered",
+  "input": "<ol type=\"a\"><li><p>a</p></li></ol>",
+  "html": "<ol type=\"a\"><li><p>a</p></li></ol>",
+  "text": "\n\n\n\na",
+  "isEmpty": false
+ },
+ {
+  "name": "numbered in bullets",
+  "input": "<ul><li><p>a</p><ol><li><p>b</p></li><li><p>c</p></li></ol></li></ul>",
+  "html": "<ul><li><p>a</p><ol><li><p>b</p></li><li><p>c</p></li></ol></li></ul>",
+  "text": "\n\n\n\na\n\n\n\n\n\nb\n\n\n\nc",
+  "isEmpty": false
+ },
+ {
+  "name": "bullets in numbered",
+  "input": "<ol><li><p>a</p><ul><li><p>b</p></li></ul></li><li><p>c</p></li></ol>",
+  "html": "<ol><li><p>a</p><ul><li><p>b</p></li></ul></li><li><p>c</p></li></ol>",
+  "text": "\n\n\n\na\n\n\n\n\n\nb\n\n\n\nc",
+  "isEmpty": false
+ },
+ {
+  "name": "bullets and numbers under one item",
+  "input": "<ul><li><p>a</p><ul><li><p>b</p></li></ul><ol><li><p>c</p></li></ol></li></ul>",
+  "html": "<ul><li><p>a</p><ul><li><p>b</p></li></ul><ol><li><p>c</p></li></ol></li></ul>",
+  "text": "\n\n\n\na\n\n\n\n\n\nb\n\n\n\n\n\nc",
+  "isEmpty": false
+ },
+ {
+  "name": "bullets then numbered",
+  "input": "<ul><li><p>a</p></li></ul><ol><li><p>b</p></li></ol>",
+  "html": "<ul><li><p>a</p></li></ul><ol><li><p>b</p></li></ol>",
+  "text": "\n\n\n\na\n\n\n\n\n\nb",
+  "isEmpty": false
+ },
+ {
+  "name": "two bullet lists",
+  "input": "<ul><li><p>a</p></li></ul><ul><li><p>b</p></li></ul>",
+  "html": "<ul><li><p>a</p></li></ul><ul><li><p>b</p></li></ul>",
+  "text": "\n\n\n\na\n\n\n\n\n\nb",
+  "isEmpty": false
+ },
+ {
+  "name": "lists split by text",
+  "input": "<ol><li><p>a</p></li></ol><p>x</p><ol><li><p>b</p></li></ol>",
+  "html": "<ol><li><p>a</p></li></ol><p>x</p><ol><li><p>b</p></li></ol>",
+  "text": "\n\n\n\na\n\nx\n\n\n\n\n\nb",
+  "isEmpty": false
+ },
+ {
+  "name": "empty item",
+  "input": "<ul><li><p></p></li></ul>",
+  "html": "<ul><li><p></p></li></ul>",
+  "text": "\n\n\n\n",
+  "isEmpty": true
+ },
+ {
+  "name": "empty item between",
+  "input": "<ul><li><p>a</p></li><li><p></p></li><li><p>b</p></li></ul>",
+  "html": "<ul><li><p>a</p></li><li><p></p></li><li><p>b</p></li></ul>",
+  "text": "\n\n\n\na\n\n\n\n\n\n\n\nb",
+  "isEmpty": false
+ },
+ {
+  "name": "break in item",
+  "input": "<ul><li><p>a<br>b</p></li><li><p>c</p></li></ul>",
+  "html": "<ul><li><p>a<br>b</p></li><li><p>c</p></li></ul>",
+  "text": "\n\n\n\na\nb\n\n\n\nc",
+  "isEmpty": false
+ },
+ {
+  "name": "marks in items",
+  "input": "<ul><li><p><strong>a</strong></p></li><li><p><em>b</em></p></li></ul>",
+  "html": "<ul><li><p><strong>a</strong></p></li><li><p><em>b</em></p></li></ul>",
+  "text": "\n\n\n\na\n\n\n\nb",
+  "isEmpty": false
+ },
+ {
+  "name": "two paragraphs in item",
+  "input": "<ul><li><p>a</p><p>b</p></li></ul>",
+  "html": "<ul><li><p>a</p><p>b</p></li></ul>",
+  "text": "\n\n\n\na\n\nb",
+  "isEmpty": false
+ },
+ {
+  "name": "quote in item",
+  "input": "<ul><li><p>a</p><blockquote><p>q</p></blockquote></li></ul>",
+  "html": "<ul><li><p>a</p><blockquote><p>q</p></blockquote></li></ul>",
+  "text": "\n\n\n\na\n\n\n\nq",
+  "isEmpty": false
+ },
+ {
+  "name": "code in item",
+  "input": "<ul><li><p>a</p><pre><code>x</code></pre></li></ul>",
+  "html": "<ul><li><p>a</p><pre><code>x</code></pre></li></ul>",
+  "text": "\n\n\n\na\n\nx",
+  "isEmpty": false
+ },
+ {
+  "name": "paragraph after nested list",
+  "input": "<ul><li><p>a</p><ul><li><p>b</p></li></ul><p>c</p></li></ul>",
+  "html": "<ul><li><p>a</p><ul><li><p>b</p></li></ul><p>c</p></li></ul>",
+  "text": "\n\n\n\na\n\n\n\n\n\nb\n\nc",
+  "isEmpty": false
+ },
+ {
+  "name": "list directly in list",
+  "input": "<ul><li><p>a</p></li><ul><li><p>b</p></li></ul></ul>",
+  "html": "<ul><li><p>a</p><ul><li><p>b</p></li></ul></li></ul>",
+  "text": "\n\n\n\na\n\n\n\n\n\nb",
+  "isEmpty": false
+ },
+ {
+  "name": "item without paragraph then list",
+  "input": "<ul><li><ul><li><p>b</p></li></ul></li></ul>",
+  "html": "<ul><li><p></p></li></ul><ul><li><p>b</p></li></ul>",
+  "text": "\n\n\n\n\n\n\n\n\n\nb",
+  "isEmpty": false
+ },
+ {
+  "name": "quote",
+  "input": "<blockquote><p>q</p></blockquote>",
+  "html": "<blockquote><p>q</p></blockquote>",
+  "text": "\n\nq",
+  "isEmpty": false
+ },
+ {
+  "name": "two paragraph quote",
+  "input": "<blockquote><p>q1</p><p>q2</p></blockquote>",
+  "html": "<blockquote><p>q1</p><p>q2</p></blockquote>",
+  "text": "\n\nq1\n\nq2",
+  "isEmpty": false
+ },
+ {
+  "name": "bare quote",
+  "input": "<blockquote>q</blockquote>",
+  "html": "<blockquote><p>q</p></blockquote>",
+  "text": "\n\nq",
+  "isEmpty": false
+ },
+ {
+  "name": "break in quote",
+  "input": "<blockquote><p>a<br>b</p><p>c</p></blockquote>",
+  "html": "<blockquote><p>a<br>b</p><p>c</p></blockquote>",
+  "text": "\n\na\nb\n\nc",
+  "isEmpty": false
+ },
+ {
+  "name": "empty quote",
+  "input": "<blockquote><p></p></blockquote>",
+  "html": "<blockquote><p></p></blockquote>",
+  "text": "\n\n",
+  "isEmpty": true
+ },
+ {
+  "name": "two quotes",
+  "input": "<blockquote><p>a</p></blockquote><blockquote><p>b</p></blockquote>",
+  "html": "<blockquote><p>a</p></blockquote><blockquote><p>b</p></blockquote>",
+  "text": "\n\na\n\n\n\nb",
+  "isEmpty": false
+ },
+ {
+  "name": "nested quotes",
+  "input": "<blockquote><p>a</p><blockquote><p>b</p></blockquote></blockquote>",
+  "html": "<blockquote><p>a</p><blockquote><p>b</p></blockquote></blockquote>",
+  "text": "\n\na\n\n\n\nb",
+  "isEmpty": false
+ },
+ {
+  "name": "list in quote",
+  "input": "<blockquote><p>a</p><ul><li><p>b</p></li></ul></blockquote>",
+  "html": "<blockquote><p>a</p><ul><li><p>b</p></li></ul></blockquote>",
+  "text": "\n\na\n\n\n\n\n\nb",
+  "isEmpty": false
+ },
+ {
+  "name": "code in quote",
+  "input": "<blockquote><pre><code>x</code></pre></blockquote>",
+  "html": "<blockquote><pre><code>x</code></pre></blockquote>",
+  "text": "\n\nx",
+  "isEmpty": false
+ },
+ {
+  "name": "rule in quote",
+  "input": "<blockquote><p>a</p><hr><p>b</p></blockquote>",
+  "html": "<blockquote><p>a</p><hr><p>b</p></blockquote>",
+  "text": "\n\na\n\n\n\nb",
+  "isEmpty": false
+ },
+ {
+  "name": "code block",
+  "input": "<pre><code>x &lt; 1\ny</code></pre>",
+  "html": "<pre><code>x &lt; 1\ny</code></pre>",
+  "text": "x < 1\ny",
+  "isEmpty": false
+ },
+ {
+  "name": "code block with language",
+  "input": "<pre><code class=\"language-ts\">x</code></pre>",
+  "html": "<pre><code class=\"language-ts\">x</code></pre>",
+  "text": "x",
+  "isEmpty": false
+ },
+ {
+  "name": "code block without code tag",
+  "input": "<pre>x\n  y</pre>",
+  "html": "<pre><code>x\n  y</code></pre>",
+  "text": "x\n  y",
+  "isEmpty": false
+ },
+ {
+  "name": "code block blank lines",
+  "input": "<pre><code>a\n\nb\n</code></pre>",
+  "html": "<pre><code>a\n\nb\n</code></pre>",
+  "text": "a\n\nb\n",
+  "isEmpty": false
+ },
+ {
+  "name": "empty code block",
+  "input": "<pre><code></code></pre>",
+  "html": "<pre><code></code></pre>",
+  "text": "",
+  "isEmpty": true
+ },
+ {
+  "name": "code block leading newline",
+  "input": "<pre><code>\na</code></pre>",
+  "html": "<pre><code>\na</code></pre>",
+  "text": "\na",
+  "isEmpty": false
+ },
+ {
+  "name": "two code blocks",
+  "input": "<pre><code>a</code></pre><pre><code>b</code></pre>",
+  "html": "<pre><code>a</code></pre><pre><code>b</code></pre>",
+  "text": "a\n\nb",
+  "isEmpty": false
+ },
+ {
+  "name": "code block spaces and tabs",
+  "input": "<pre><code>\ta  b </code></pre>",
+  "html": "<pre><code>\ta  b </code></pre>",
+  "text": "\ta  b ",
+  "isEmpty": false
+ },
+ {
+  "name": "marks in code block",
+  "input": "<pre><code>a<strong>b</strong></code></pre>",
+  "html": "<pre><code>ab</code></pre>",
+  "text": "ab",
+  "isEmpty": false
+ },
+ {
+  "name": "break in code block",
+  "input": "<pre><code>a<br>b</code></pre>",
+  "html": "<pre><code>a\nb</code></pre>",
+  "text": "a\nb",
+  "isEmpty": false
+ },
+ {
+  "name": "code between text",
+  "input": "<p>a</p><pre><code>b</code></pre><p>c</p>",
+  "html": "<p>a</p><pre><code>b</code></pre><p>c</p>",
+  "text": "a\n\nb\n\nc",
+  "isEmpty": false
+ },
+ {
+  "name": "rule between",
+  "input": "<p>a</p><hr><p>b</p>",
+  "html": "<p>a</p><hr><p>b</p>",
+  "text": "a\n\n\n\nb",
+  "isEmpty": false
+ },
+ {
+  "name": "rule at end",
+  "input": "<p>a</p><hr>",
+  "html": "<p>a</p><hr>",
+  "text": "a\n\n",
+  "isEmpty": false
+ },
+ {
+  "name": "rule alone",
+  "input": "<hr>",
+  "html": "<hr>",
+  "text": "",
+  "isEmpty": false
+ },
+ {
+  "name": "two rules",
+  "input": "<hr><hr><p></p>",
+  "html": "<hr><hr><p></p>",
+  "text": "\n\n\n\n",
+  "isEmpty": false
+ },
+ {
+  "name": "rule at start",
+  "input": "<hr><p>a</p>",
+  "html": "<hr><p>a</p>",
+  "text": "\n\na",
+  "isEmpty": false
+ },
+ {
+  "name": "special characters",
+  "input": "<p>a &amp; b &lt;c&gt; \"q\" 'r' &nbsp;z</p>",
+  "html": "<p>a &amp; b &lt;c&gt; \"q\" 'r' &nbsp;z</p>",
+  "text": "a & b <c> \"q\" 'r'  z",
+  "isEmpty": false
+ },
+ {
+  "name": "special characters in link",
+  "input": "<p><a href='https://a.b/?q=\"x\"&amp;y=&lt;z&gt;'>l</a></p>",
+  "html": "<p><a target=\"_blank\" rel=\"noopener noreferrer nofollow\" href=\"https://a.b/?q=&quot;x&quot;&amp;y=&lt;z&gt;\">l</a></p>",
+  "text": "l",
+  "isEmpty": false
+ },
+ {
+  "name": "emoji and scripts",
+  "input": "<p>👩‍👩‍👧 é Привет مرحبا 日本</p>",
+  "html": "<p>👩‍👩‍👧 é Привет مرحبا 日本</p>",
+  "text": "👩‍👩‍👧 é Привет مرحبا 日本",
+  "isEmpty": false
+ },
+ {
+  "name": "inner spaces collapse",
+  "input": "<p>a   b\n  c</p>",
+  "html": "<p>a b c</p>",
+  "text": "a b c",
+  "isEmpty": false
+ },
+ {
+  "name": "outer spaces drop",
+  "input": "<p>  a  </p>\n<p> b </p>\n",
+  "html": "<p>a</p><p>b</p>",
+  "text": "a\n\nb",
+  "isEmpty": false
+ },
+ {
+  "name": "spaces around marks",
+  "input": "<p>a <strong> b </strong> c</p>",
+  "html": "<p>a <strong>b </strong>c</p>",
+  "text": "a b c",
+  "isEmpty": false
+ },
+ {
+  "name": "space after break",
+  "input": "<p>a<br> b</p>",
+  "html": "<p>a<br>b</p>",
+  "text": "a\nb",
+  "isEmpty": false
+ },
+ {
+  "name": "nbsp runs",
+  "input": "<p>a&nbsp;&nbsp;b</p>",
+  "html": "<p>a&nbsp;&nbsp;b</p>",
+  "text": "a  b",
+  "isEmpty": false
+ },
+ {
+  "name": "template variable",
+  "input": "<p>On <span class=\"template-variable\" data-template-variable=\"date\">{{date}}</span></p>",
+  "html": "<p>On <span class=\"template-variable\" data-template-variable=\"date\">{{date}}</span></p>",
+  "text": "On {{date}}",
+  "isEmpty": false
+ },
+ {
+  "name": "bold template variable",
+  "input": "<p><strong>On <span class=\"template-variable\" data-template-variable=\"date:dd.MM.yyyy\">{{date:dd.MM.yyyy}}</span>!</strong></p>",
+  "html": "<p><strong>On <span class=\"template-variable\" data-template-variable=\"date:dd.MM.yyyy\">{{date:dd.MM.yyyy}}</span>!</strong></p>",
+  "text": "On {{date:dd.MM.yyyy}}!",
+  "isEmpty": false
+ },
+ {
+  "name": "variables side by side",
+  "input": "<p><span class=\"template-variable\" data-template-variable=\"date\">{{date}}</span><span class=\"template-variable\" data-template-variable=\"date\">{{date}}</span></p>",
+  "html": "<p><span class=\"template-variable\" data-template-variable=\"date\">{{date}}</span><span class=\"template-variable\" data-template-variable=\"date\">{{date}}</span></p>",
+  "text": "{{date}}{{date}}",
+  "isEmpty": false
+ },
+ {
+  "name": "variable alone",
+  "input": "<p><span class=\"template-variable\" data-template-variable=\"to.email\">{{to.email}}</span></p>",
+  "html": "<p><span class=\"template-variable\" data-template-variable=\"to.email\">{{to.email}}</span></p>",
+  "text": "{{to.email}}",
+  "isEmpty": false
+ },
+ {
+  "name": "variable with quotes",
+  "input": "<p><span data-template-variable='time:h \"o&apos;clock\"'>x</span></p>",
+  "html": "<p><span class=\"template-variable\" data-template-variable=\"time:h &quot;o'clock&quot;\">{{time:h \"o'clock\"}}</span></p>",
+  "text": "{{time:h \"o'clock\"}}",
+  "isEmpty": false
+ },
+ {
+  "name": "variable in item",
+  "input": "<ul><li><p><span class=\"template-variable\" data-template-variable=\"time\">{{time}}</span></p></li></ul>",
+  "html": "<ul><li><p><span class=\"template-variable\" data-template-variable=\"time\">{{time}}</span></p></li></ul>",
+  "text": "\n\n\n\n{{time}}",
+  "isEmpty": false
+ },
+ {
+  "name": "variable in code mark",
+  "input": "<p><code>a<span class=\"template-variable\" data-template-variable=\"time\">{{time}}</span>b</code></p>",
+  "html": "<p><code>a<span class=\"template-variable\" data-template-variable=\"time\">{{time}}</span>b</code></p>",
+  "text": "a{{time}}b",
+  "isEmpty": false
+ },
+ {
+  "name": "variable in code block",
+  "input": "<pre><code>a<span class=\"template-variable\" data-template-variable=\"time\">{{time}}</span>b</code></pre>",
+  "html": "<pre><code>a</code></pre><p><code><span class=\"template-variable\" data-template-variable=\"time\">{{time}}</span>b</code></p>",
+  "text": "a\n\n{{time}}b",
+  "isEmpty": false
+ },
+ {
+  "name": "linked variable",
+  "input": "<p><a target=\"_blank\" rel=\"noopener noreferrer nofollow\" href=\"https://a.b/\"><span class=\"template-variable\" data-template-variable=\"time\">{{time}}</span></a></p>",
+  "html": "<p><a target=\"_blank\" rel=\"noopener noreferrer nofollow\" href=\"https://a.b/\"><span class=\"template-variable\" data-template-variable=\"time\">{{time}}</span></a></p>",
+  "text": "{{time}}",
+  "isEmpty": false
+ },
+ {
+  "name": "literal braces",
+  "input": "<p>{{date}}</p>",
+  "html": "<p>{{date}}</p>",
+  "text": "{{date}}",
+  "isEmpty": false
+ },
+ {
+  "name": "inline image",
+  "input": "<p>a <img alt=\"cat.png\" src=\"cid:1@inline.kisa.email\"> b</p>",
+  "html": "<p>a <img alt=\"cat.png\" src=\"cid:1@inline.kisa.email\"> b</p>",
+  "text": "a [Image: cat.png] b",
+  "isEmpty": false
+ },
+ {
+  "name": "images side by side",
+  "input": "<p><img alt=\"a.png\" src=\"cid:1\"><img alt=\"b.png\" src=\"cid:2\"></p>",
+  "html": "<p><img alt=\"a.png\" src=\"cid:1\"><img alt=\"b.png\" src=\"cid:2\"></p>",
+  "text": "[Image: a.png][Image: b.png]",
+  "isEmpty": false
+ },
+ {
+  "name": "same image twice",
+  "input": "<p><img alt=\"a.png\" src=\"cid:1\"><img alt=\"a.png\" src=\"cid:1\"></p>",
+  "html": "<p><img alt=\"a.png\" src=\"cid:1\"><img alt=\"a.png\" src=\"cid:1\"></p>",
+  "text": "[Image: a.png][Image: a.png]",
+  "isEmpty": false
+ },
+ {
+  "name": "image without alt",
+  "input": "<p><img src=\"cid:1\"></p>",
+  "html": "<p><img alt=\"image\" src=\"cid:1\"></p>",
+  "text": "[Image: image]",
+  "isEmpty": false
+ },
+ {
+  "name": "image with empty alt",
+  "input": "<p><img alt=\"\" src=\"cid:1\"></p>",
+  "html": "<p><img alt=\"\" src=\"cid:1\"></p>",
+  "text": "[Image: ]",
+  "isEmpty": false
+ },
+ {
+  "name": "image name with quotes",
+  "input": "<p><img alt='a \"b\" &amp; &lt;c&gt;.png' src=\"cid:1\"></p>",
+  "html": "<p><img alt=\"a &quot;b&quot; &amp; &lt;c&gt;.png\" src=\"cid:1\"></p>",
+  "text": "[Image: a \"b\" & <c>.png]",
+  "isEmpty": false
+ },
+ {
+  "name": "image alone at top",
+  "input": "<img alt=\"a.png\" src=\"cid:1\">",
+  "html": "<p><img alt=\"a.png\" src=\"cid:1\"></p>",
+  "text": "[Image: a.png]",
+  "isEmpty": false
+ },
+ {
+  "name": "bold image",
+  "input": "<p><strong><img alt=\"a.png\" src=\"cid:1\"></strong></p>",
+  "html": "<p><strong><img alt=\"a.png\" src=\"cid:1\"></strong></p>",
+  "text": "[Image: a.png]",
+  "isEmpty": false
+ },
+ {
+  "name": "linked image",
+  "input": "<p><a target=\"_blank\" rel=\"noopener noreferrer nofollow\" href=\"https://a.b/\"><img alt=\"a.png\" src=\"cid:1\"></a></p>",
+  "html": "<p><a target=\"_blank\" rel=\"noopener noreferrer nofollow\" href=\"https://a.b/\"><img alt=\"a.png\" src=\"cid:1\"></a></p>",
+  "text": "[Image: a.png]",
+  "isEmpty": false
+ },
+ {
+  "name": "image in quote",
+  "input": "<blockquote><p><img alt=\"a.png\" src=\"cid:1\"></p></blockquote>",
+  "html": "<blockquote><p><img alt=\"a.png\" src=\"cid:1\"></p></blockquote>",
+  "text": "\n\n[Image: a.png]",
+  "isEmpty": false
+ },
+ {
+  "name": "remote image dropped",
+  "input": "<p>a<img src=\"https://x.y/t.gif\" alt=\"t\">b</p>",
+  "html": "<p>ab</p>",
+  "text": "ab",
+  "isEmpty": false
+ },
+ {
+  "name": "data image dropped",
+  "input": "<p>a<img src=\"data:image/gif;base64,AA\" alt=\"t\">b</p>",
+  "html": "<p>ab</p>",
+  "text": "ab",
+  "isEmpty": false
+ },
+ {
+  "name": "bare text",
+  "input": "hello",
+  "html": "<p>hello</p>",
+  "text": "hello",
+  "isEmpty": false
+ },
+ {
+  "name": "bare text and break",
+  "input": "a<br>b",
+  "html": "<p>a<br>b</p>",
+  "text": "a\nb",
+  "isEmpty": false
+ },
+ {
+  "name": "bare text before paragraph",
+  "input": "x<p>a</p>y",
+  "html": "<p>x</p><p>a</p><p>y</p>",
+  "text": "x\n\na\n\ny",
+  "isEmpty": false
+ },
+ {
+  "name": "divs",
+  "input": "<div>a</div><div>b</div>",
+  "html": "<p>a</p><p>b</p>",
+  "text": "a\n\nb",
+  "isEmpty": false
+ },
+ {
+  "name": "nested divs",
+  "input": "<div><div>a</div>b</div>",
+  "html": "<p>a</p><p>b</p>",
+  "text": "a\n\nb",
+  "isEmpty": false
+ },
+ {
+  "name": "div with break",
+  "input": "<div>a</div><div><br></div><div>b</div>",
+  "html": "<p>a</p><p><br></p><p>b</p>",
+  "text": "a\n\n\n\n\nb",
+  "isEmpty": false
+ },
+ {
+  "name": "headings",
+  "input": "<h1>A</h1><p>b</p><h2><strong>C</strong></h2>",
+  "html": "<p>A</p><p>b</p><p><strong>C</strong></p>",
+  "text": "A\n\nb\n\nC",
+  "isEmpty": false
+ },
+ {
+  "name": "table",
+  "input": "<table><tbody><tr><td>a</td><td>b</td></tr><tr><td>c</td></tr></tbody></table>",
+  "html": "<p>abc</p>",
+  "text": "abc",
+  "isEmpty": false
+ },
+ {
+  "name": "spans keep text",
+  "input": "<p><span style=\"color:red\">a</span><font face=\"x\">b</font></p>",
+  "html": "<p>ab</p>",
+  "text": "ab",
+  "isEmpty": false
+ },
+ {
+  "name": "b and i tags",
+  "input": "<p><b>a</b><i>b</i><strike>c</strike><del>d</del></p>",
+  "html": "<p><strong>a</strong><em>b</em><s>cd</s></p>",
+  "text": "abcd",
+  "isEmpty": false
+ },
+ {
+  "name": "ins and small",
+  "input": "<p><ins>a</ins><small>b</small><sub>c</sub></p>",
+  "html": "<p>abc</p>",
+  "text": "abc",
+  "isEmpty": false
+ },
+ {
+  "name": "styled bold",
+  "input": "<p><span style=\"font-weight: 700\">a</span><span style=\"font-weight:bold\">b</span><span style=\"font-weight:400\">c</span></p>",
+  "html": "<p><strong>ab</strong>c</p>",
+  "text": "abc",
+  "isEmpty": false
+ },
+ {
+  "name": "styled italic",
+  "input": "<p><span style=\"font-style: italic\">a</span><em>b<span style=\"font-style:normal\">c</span></em></p>",
+  "html": "<p><em>ab</em>c</p>",
+  "text": "abc",
+  "isEmpty": false
+ },
+ {
+  "name": "styled decoration",
+  "input": "<p><span style=\"text-decoration: underline\">a</span><span style=\"text-decoration: line-through\">b</span><span style=\"text-decoration: underline line-through\">c</span></p>",
+  "html": "<p><u>a</u><s>b<u>c</u></s></p>",
+  "text": "abc",
+  "isEmpty": false
+ },
+ {
+  "name": "google docs wrapper",
+  "input": "<b style=\"font-weight:normal\"><p><span style=\"font-weight:700\">a</span>b</p></b>",
+  "html": "<p><strong>a</strong>b</p>",
+  "text": "ab",
+  "isEmpty": false
+ },
+ {
+  "name": "bold reset inside bold",
+  "input": "<p><strong>a<span style=\"font-weight:400\">b</span></strong></p>",
+  "html": "<p><strong>a</strong>b</p>",
+  "text": "ab",
+  "isEmpty": false
+ },
+ {
+  "name": "link without target",
+  "input": "<p><a href=\"https://a.b/\">l</a></p>",
+  "html": "<p><a target=\"_blank\" rel=\"noopener noreferrer nofollow\" href=\"https://a.b/\">l</a></p>",
+  "text": "l",
+  "isEmpty": false
+ },
+ {
+  "name": "link with own target",
+  "input": "<p><a href=\"https://a.b/\" target=\"_self\" rel=\"x\" class=\"c\" title=\"T\">l</a></p>",
+  "html": "<p><a target=\"_self\" rel=\"x\" class=\"c\" href=\"https://a.b/\" title=\"T\">l</a></p>",
+  "text": "l",
+  "isEmpty": false
+ },
+ {
+  "name": "link schemes kept",
+  "input": "<p><a href=\"mailto:a@b.c\">m</a><a href=\"tel:+1\">t</a><a href=\"ftp://a.b\">f</a><a href=\"sms:1\">s</a><a href=\"/rel\">r</a><a href=\"#x\">h</a></p>",
+  "html": "<p><a target=\"_blank\" rel=\"noopener noreferrer nofollow\" href=\"mailto:a@b.c\">m</a><a target=\"_blank\" rel=\"noopener noreferrer nofollow\" href=\"tel:+1\">t</a><a target=\"_blank\" rel=\"noopener noreferrer nofollow\" href=\"ftp://a.b\">f</a><a target=\"_blank\" rel=\"noopener noreferrer nofollow\" href=\"sms:1\">s</a><a target=\"_blank\" rel=\"noopener noreferrer nofollow\" href=\"/rel\">r</a><a target=\"_blank\" rel=\"noopener noreferrer nofollow\" href=\"#x\">h</a></p>",
+  "text": "mtfsrh",
+  "isEmpty": false
+ },
+ {
+  "name": "link schemes dropped",
+  "input": "<p><a href=\"javascript:alert(1)\">j</a> <a href=\"JaVaScRiPt:alert(1)\">k</a> <a href=\"data:text/html,x\">d</a> <a href=\"vbscript:x\">v</a> <a href=\"file:///x\">f</a></p>",
+  "html": "<p>j k d v f</p>",
+  "text": "j k d v f",
+  "isEmpty": false
+ },
+ {
+  "name": "link scheme with control",
+  "input": "<p><a href=\"java&#9;script:alert(1)\">j</a></p>",
+  "html": "<p>j</p>",
+  "text": "j",
+  "isEmpty": false
+ },
+ {
+  "name": "link without href",
+  "input": "<p><a name=\"x\">n</a><a href=\"\">e</a></p>",
+  "html": "<p>ne</p>",
+  "text": "ne",
+  "isEmpty": false
+ },
+ {
+  "name": "script and style dropped",
+  "input": "<p>a</p><script>alert(1)</script><style>p{}</style><p>b</p>",
+  "html": "<p>a</p><p>b</p>",
+  "text": "a\n\nb",
+  "isEmpty": false
+ },
+ {
+  "name": "comments dropped",
+  "input": "<p>a<!-- x -->b</p>",
+  "html": "<p>ab</p>",
+  "text": "ab",
+  "isEmpty": false
+ },
+ {
+  "name": "title dropped",
+  "input": "<title>t</title><p>a</p>",
+  "html": "<p>a</p>",
+  "text": "a",
+  "isEmpty": false
+ },
+ {
+  "name": "aligned paragraph",
+  "input": "<p style=\"text-align:center\">a</p>",
+  "html": "<p>a</p>",
+  "text": "a",
+  "isEmpty": false
+ },
+ {
+  "name": "paragraph in item with text after",
+  "input": "<ul><li><p>a</p>b</li></ul>",
+  "html": "<ul><li><p>a</p><p>b</p></li></ul>",
+  "text": "\n\n\n\na\n\nb",
+  "isEmpty": false
+ },
+ {
+  "name": "item text then list",
+  "input": "<ul><li>a<ul><li>b</li></ul></li></ul>",
+  "html": "<ul><li><p>a</p><ul><li><p>b</p></li></ul></li></ul>",
+  "text": "\n\n\n\na\n\n\n\n\n\nb",
+  "isEmpty": false
+ },
+ {
+  "name": "stray item",
+  "input": "<li>a</li>",
+  "html": "<ul><li><p>a</p></li></ul>",
+  "text": "\n\n\n\na",
+  "isEmpty": false
+ },
+ {
+  "name": "definition list",
+  "input": "<dl><dt>a</dt><dd>b</dd></dl>",
+  "html": "<p>a</p><p>b</p>",
+  "text": "a\n\nb",
+  "isEmpty": false
+ },
+ {
+  "name": "whitespace only",
+  "input": "  \n ",
+  "html": "<p></p>",
+  "text": "",
+  "isEmpty": true
+ },
+ {
+  "name": "paragraph with only spaces",
+  "input": "<p>   </p>",
+  "html": "<p></p>",
+  "text": "",
+  "isEmpty": true
+ },
+ {
+  "name": "full letter",
+  "input": "<p>Hi Ann,</p><p></p><p>See <strong>this</strong> and <a target=\"_blank\" rel=\"noopener noreferrer nofollow\" href=\"https://a.b/x\">that</a>:</p><ol><li><p>one</p></li><li><p>two</p><ul><li><p><em>deep</em></p></li></ul></li></ol><blockquote><p>said</p></blockquote><hr><pre><code>let x = 1;</code></pre><p>Bye<br>B</p>",
+  "html": "<p>Hi Ann,</p><p></p><p>See <strong>this</strong> and <a target=\"_blank\" rel=\"noopener noreferrer nofollow\" href=\"https://a.b/x\">that</a>:</p><ol><li><p>one</p></li><li><p>two</p><ul><li><p><em>deep</em></p></li></ul></li></ol><blockquote><p>said</p></blockquote><hr><pre><code>let x = 1;</code></pre><p>Bye<br>B</p>",
+  "text": "Hi Ann,\n\n\n\nSee this and that:\n\n\n\n\n\none\n\n\n\ntwo\n\n\n\n\n\ndeep\n\n\n\nsaid\n\n\n\nlet x = 1;\n\nBye\nB",
+  "isEmpty": false
+ }
+]

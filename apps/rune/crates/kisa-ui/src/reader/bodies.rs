@@ -1,0 +1,835 @@
+//! The message bodies of the open conversation, each in a web view of its own.
+//!
+//! What a message is and how it looks are two things. [`Parts`] is what was read out of it: the reply
+//! apart from the messages it quotes, and whether it wants images from the network. It never changes
+//! while the message does not. [`Dress`] is how it is to be shown: the theme, the reader's choice of
+//! colours, and whether its images may load. [`sync`] loads a document wherever the dress on screen is
+//! not the wanted one, so theme, consent and trust need no handling of their own.
+//!
+//! A web view exists only for an expanded message that has come near the visible part of the page. It
+//! goes when the message collapses; its height is remembered, so that it opens again in place.
+//!
+//! Remote images are allowed in one place, [`allows_images`], and nowhere is a sender's text made
+//! part of a document by this crate: `kisa_html` writes every document.
+
+use super::address;
+use crate::ui::Ui;
+use crate::windows::WindowId;
+use kisa_contracts::{MailThread, MessageBody, MessageId, ThreadMessage};
+use kisa_html::{
+    ADAPT_COLORS, BodyContent, ColorScheme, MessageColors, MessageDocument, SplitMessageBody,
+    Surface, contains_remote_images, external_link, is_forward_subject, match_quoted_messages,
+    rendered_text, resolve_copy_text, split_quoted_messages,
+};
+use kisa_kit::ui::toast::{Toast, ToastKind};
+use kisa_shared::sender_trust::can_apply_sender_trust;
+use kisa_webview::{
+    Appearance, Area, Document, Event, Failure, Images, MIN_HEIGHT, MessageView, Script, Snapshot,
+};
+use rune::Tx;
+use std::cell::Cell;
+use std::collections::{HashMap, HashSet};
+use std::sync::atomic::{AtomicU64, Ordering};
+
+/// A message up to this many bytes is read on the thread that draws, in well under a millisecond, and
+/// so shows with the frame that opens it. A longer one is read beside it.
+const SHORT: usize = 32 * 1024;
+
+/// Numbers views and opened conversations, so that what still arrives for one that is gone finds
+/// nobody, even when the same conversation is open again.
+pub fn next_number() -> u64 {
+    static NEXT: AtomicU64 = AtomicU64::new(1);
+    NEXT.fetch_add(1, Ordering::Relaxed)
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Part {
+    /// What the message itself says, without what it quotes.
+    Own,
+    /// One of the messages it quotes.
+    Quote(usize),
+    /// All of it, under the reply area that forwards it.
+    Forwarded,
+}
+
+/// One body on screen.
+#[derive(Clone, PartialEq, Eq, Hash)]
+pub struct BodyId {
+    pub message: MessageId,
+    pub part: Part,
+}
+
+impl BodyId {
+    pub fn new(message: &MessageId, part: Part) -> Self {
+        Self {
+            message: message.clone(),
+            part,
+        }
+    }
+
+    /// Within its window.
+    pub fn key(&self) -> String {
+        match self.part {
+            Part::Own => format!("body-{}", self.message),
+            Part::Quote(at) => format!("body-{}-quote-{at}", self.message),
+            Part::Forwarded => format!("body-{}-forwarded", self.message),
+        }
+    }
+}
+
+/// What was read out of a message.
+pub struct Parts {
+    source: MessageBody,
+    split: Option<SplitMessageBody>,
+    /// For each quote, the conversation's own message it repeats.
+    pub matches: Vec<Option<MessageId>>,
+    pub has_remote_images: bool,
+}
+
+impl Parts {
+    fn read(source: MessageBody, folds_quotes: bool) -> Self {
+        let (html, text) = (source.html.as_deref(), source.text.as_deref());
+        Self {
+            has_remote_images: contains_remote_images(html),
+            split: folds_quotes
+                .then(|| split_quoted_messages(html, text))
+                .flatten(),
+            matches: Vec::new(),
+            source,
+        }
+    }
+
+    pub fn quotes(&self) -> &[kisa_html::QuotedMessage] {
+        self.split.as_ref().map_or(&[], |split| &split.quotes)
+    }
+
+    /// What was split off. `None` where the message is shown as it came.
+    fn split_off(&self, part: Part) -> Option<&BodyContent> {
+        match part {
+            Part::Own => self.split.as_ref().map(|split| &split.reply),
+            Part::Quote(at) => self.quotes().get(at).map(|quote| &quote.body),
+            Part::Forwarded => None,
+        }
+    }
+
+    fn html(&self, part: Part) -> Option<&str> {
+        match self.split_off(part) {
+            Some(BodyContent::Html(html)) => Some(html),
+            Some(BodyContent::Text(_)) => None,
+            None => self.source.html.as_deref(),
+        }
+    }
+
+    /// The body as text, where it is one or has one beside its markup.
+    pub fn text(&self, part: Part) -> Option<&str> {
+        match self.split_off(part) {
+            Some(BodyContent::Html(_)) => None,
+            Some(BodyContent::Text(text)) => Some(text),
+            None => self.source.text.as_deref(),
+        }
+    }
+
+    pub fn is_html(&self, part: Part) -> bool {
+        self.html(part).is_some()
+    }
+}
+
+/// How a body is to be shown.
+#[derive(Clone, Copy, PartialEq, Eq)]
+struct Dress {
+    scheme: ColorScheme,
+    shows_own_colors: bool,
+    allows_images: bool,
+}
+
+/// One web view.
+pub struct Body {
+    number: u64,
+    view: MessageView,
+    dress: Dress,
+    /// The message has another body now.
+    is_outdated: bool,
+    /// Counts the documents asked for. A long one may be ready after a later one.
+    loads: u64,
+    colors: Option<MessageColors>,
+    /// The page the message ended on, once the script that repairs its colours has said so.
+    surface: Option<Surface>,
+    is_ready: bool,
+    /// It is to be copied once it can be read.
+    copy_when_ready: bool,
+    pub picture: Option<Snapshot>,
+}
+
+impl Body {
+    pub fn view(&self) -> &MessageView {
+        &self.view
+    }
+
+    fn plan(&self) -> Option<kisa_html::SurfacePlan> {
+        let dress = self.dress;
+        self.colors
+            .map(|colors| colors.plan(dress.scheme, dress.shows_own_colors))
+    }
+
+    /// Whether the message sits on a light page, whatever the theme.
+    pub fn is_light(&self) -> bool {
+        self.plan().is_some_and(|plan| plan.is_light(self.surface))
+    }
+
+    pub fn can_choose_colors(&self) -> bool {
+        self.plan()
+            .is_some_and(|plan| plan.can_choose_colors(self.surface))
+    }
+}
+
+/// How one body is shown, kept while its web view comes and goes.
+struct Kept {
+    height: f32,
+    shows_own_colors: bool,
+    /// The web view cannot show it, so its text stands there instead.
+    failure: Option<Failure>,
+    /// What it says then, if it came as HTML only.
+    words: Option<String>,
+}
+
+impl Default for Kept {
+    fn default() -> Self {
+        Self {
+            height: MIN_HEIGHT,
+            shows_own_colors: false,
+            failure: None,
+            words: None,
+        }
+    }
+}
+
+#[derive(Default)]
+pub struct Bodies {
+    parts: HashMap<MessageId, Parts>,
+    /// Messages being read beside the thread that draws.
+    reading: HashSet<MessageId>,
+    views: HashMap<BodyId, Body>,
+    kept: HashMap<BodyId, Kept>,
+    near: HashSet<BodyId>,
+    /// Messages whose images the reader asked for. For this one opening only.
+    shown_images: HashSet<MessageId>,
+    /// The quote open under a message.
+    quotes: HashMap<MessageId, usize>,
+    /// The message unfolded under the reply area that forwards it.
+    forwarded: Option<MessageId>,
+    /// The view that has the keyboard.
+    focused: Option<u64>,
+    /// How wide a message is. Zero before the first layout.
+    width: f32,
+    /// As last drawn. Only a view knows the theme in force.
+    scheme: Cell<Option<ColorScheme>>,
+    is_sync_posted: Cell<bool>,
+    /// How high WebKit makes these messages, which a scene cannot measure.
+    #[cfg(feature = "scenes")]
+    pub scene_heights: HashMap<BodyId, f32>,
+}
+
+impl Bodies {
+    pub fn parts(&self, id: &MessageId) -> Option<&Parts> {
+        self.parts.get(id)
+    }
+
+    pub fn body(&self, id: &BodyId) -> Option<&Body> {
+        self.views.get(id)
+    }
+
+    pub fn height(&self, id: &BodyId) -> f32 {
+        #[cfg(feature = "scenes")]
+        if rune::is_headless()
+            && let Some(height) = self.scene_heights.get(id)
+        {
+            return *height;
+        }
+        self.kept.get(id).map_or(MIN_HEIGHT, |kept| kept.height)
+    }
+
+    pub fn has_failed(&self, id: &BodyId) -> bool {
+        self.kept.get(id).is_some_and(|kept| kept.failure.is_some())
+    }
+
+    /// The system has nothing to show it with.
+    pub fn lacks_web_view(&self, id: &BodyId) -> bool {
+        self.kept
+            .get(id)
+            .is_some_and(|kept| kept.failure == Some(Failure::Unsupported))
+    }
+
+    /// The whole of a body the web view cannot show, however it came.
+    pub fn text(&self, id: &BodyId) -> Option<&str> {
+        let text = self
+            .parts(&id.message)
+            .and_then(|parts| parts.text(id.part));
+
+        text.or_else(|| self.kept.get(id)?.words.as_deref())
+    }
+
+    pub fn shows_own_colors(&self, id: &BodyId) -> bool {
+        self.kept.get(id).is_some_and(|kept| kept.shows_own_colors)
+    }
+
+    pub fn width(&self) -> f32 {
+        self.width
+    }
+
+    pub fn is_near(&self, id: &BodyId) -> bool {
+        self.near.contains(id)
+    }
+
+    pub fn is_forwarded_open(&self, id: &MessageId) -> bool {
+        self.forwarded.as_ref() == Some(id)
+    }
+
+    pub fn open_quote(&self, id: &MessageId) -> Option<usize> {
+        self.quotes.get(id).copied()
+    }
+
+    fn keep(&mut self, id: &BodyId) -> &mut Kept {
+        self.kept.entry(id.clone()).or_default()
+    }
+
+    /// The conversation was read again. Messages whose body is another one now start over; the others
+    /// stay as they are on screen. A message is new to the quotes of those after it, too.
+    pub fn thread_changed(&mut self, thread: &MailThread) {
+        let same = |id: &MessageId, parts: &Parts| {
+            thread
+                .messages
+                .iter()
+                .any(|message| message.id == *id && message.body == parts.source)
+        };
+        self.parts.retain(|id, parts| same(id, parts));
+        for (id, body) in &mut self.views {
+            body.is_outdated |= !self.parts.contains_key(&id.message);
+        }
+        self.reading.clear();
+        for (at, message) in thread.messages.iter().enumerate() {
+            if let Some(parts) = self.parts.get_mut(&message.id) {
+                parts.matches = matches(parts, &thread.messages[..at]);
+            }
+        }
+    }
+}
+
+/// The conversation's own messages that `parts` quotes. `earlier` are those before it.
+fn matches(parts: &Parts, earlier: &[ThreadMessage]) -> Vec<Option<MessageId>> {
+    let from: Vec<&str> = earlier.iter().map(|message| &*message.from).collect();
+    match_quoted_messages(parts.quotes().iter().map(|quote| &quote.sender), &from)
+        .into_iter()
+        .map(|at| at.map(|at| earlier[at].id.clone()))
+        .collect()
+}
+
+/// Whether a body may load images from the network: the reader asked for it, or trusts this sender,
+/// which counts only where the server vouched for the address and did not call the message spam.
+pub fn allows_images(ui: &Ui, win: WindowId, message: &ThreadMessage, part: Part) -> bool {
+    // What is about to be sent on is looked at without telling its sender.
+    if part == Part::Forwarded {
+        return false;
+    }
+    ui.reader(win).is_some_and(|reader| {
+        let sender = address::parse(&message.from).email;
+        let trusted = &ui.data.trusted_senders;
+        reader.bodies.shown_images.contains(&message.id)
+            || (can_apply_sender_trust(message)
+                && trusted.is_trusted(&reader.key.account_id, sender))
+    })
+}
+
+/// How a body should be shown now. `None` before the first view.
+fn wanted(ui: &Ui, win: WindowId, message: &ThreadMessage, id: &BodyId) -> Option<Dress> {
+    let bodies = &ui.reader(win)?.bodies;
+    Some(Dress {
+        scheme: bodies.scheme.get()?,
+        shows_own_colors: bodies.shows_own_colors(id),
+        allows_images: allows_images(ui, win, message, id.part),
+    })
+}
+
+/// The bodies that belong on screen: of every expanded message its own and the quote open under it,
+/// and the message being forwarded.
+fn on_screen(ui: &Ui, win: WindowId) -> Vec<(&ThreadMessage, BodyId)> {
+    let Some(reader) = ui.reader(win) else {
+        return Vec::new();
+    };
+    let Some(thread) = &reader.thread else {
+        return Vec::new();
+    };
+    let mut shown = Vec::new();
+    for message in &thread.messages {
+        let id = &message.id;
+        if reader.conversation.is_expanded(id) {
+            shown.push((message, BodyId::new(id, Part::Own)));
+            let quote = reader.bodies.open_quote(id);
+            shown.extend(quote.map(|at| (message, BodyId::new(id, Part::Quote(at)))));
+        }
+        if reader.bodies.is_forwarded_open(id) {
+            shown.push((message, BodyId::new(id, Part::Forwarded)));
+        }
+    }
+    shown
+}
+
+/// Called by the view. Asks for a [`sync`] when something it does not hear about has changed: the
+/// theme, or whom the reader trusts.
+pub fn check(ui: &Ui, win: WindowId, is_dark: bool) {
+    let Some(reader) = ui.reader(win) else {
+        return;
+    };
+    let scheme = if is_dark {
+        ColorScheme::Dark
+    } else {
+        ColorScheme::Light
+    };
+    let bodies = &reader.bodies;
+    let is_first = bodies.scheme.replace(Some(scheme)).is_none();
+    let is_stale = is_first
+        || on_screen(ui, win).iter().any(|(message, id)| {
+            bodies.views.get(id).is_some_and(|body| {
+                wanted(ui, win, message, id).is_some_and(|dress| dress != body.dress)
+            })
+        });
+    if is_stale && !bodies.is_sync_posted.replace(true) {
+        ui.poster(win)(Box::new(move |ui, tx| {
+            ui.reader_mut(win).bodies.is_sync_posted.set(false);
+            sync(ui, win, tx);
+        }));
+    }
+}
+
+/// Makes the web views what they should be: drops those of collapsed messages, makes the missing ones
+/// that are near, and loads a document into each that is dressed for something else.
+pub fn sync(ui: &mut Ui, win: WindowId, tx: &mut Tx) {
+    read_expanded(ui, win);
+
+    let shown = on_screen(ui, win);
+    let mut loads = Vec::new();
+    for (message, id) in &shown {
+        let bodies = match ui.reader(win) {
+            Some(reader) => &reader.bodies,
+            None => return,
+        };
+        let is_html = bodies
+            .parts(&message.id)
+            .is_some_and(|parts| parts.is_html(id.part));
+        let Some(dress) = wanted(ui, win, message, id).filter(|_| is_html) else {
+            continue;
+        };
+        let is_due = match bodies.views.get(id) {
+            Some(body) => body.is_outdated || body.dress != dress,
+            None => bodies.is_near(id) && bodies.width > 0.0,
+        };
+        if is_due && !bodies.has_failed(id) {
+            loads.push((id.clone(), dress));
+        }
+    }
+    let shown: HashSet<BodyId> = shown.into_iter().map(|(_, id)| id).collect();
+    let bodies = &mut ui.reader_mut(win).bodies;
+    bodies.views.retain(|id, _| shown.contains(id));
+    bodies.near.retain(|id| shown.contains(id));
+    if let Some(focused) = bodies.focused
+        && !bodies.views.values().any(|body| body.number == focused)
+    {
+        focus_changed(ui, win, focused, false);
+    }
+    for (id, dress) in loads {
+        load(ui, win, id, dress, tx);
+    }
+}
+
+/// Reads the messages that have been expanded since.
+fn read_expanded(ui: &mut Ui, win: WindowId) {
+    let mut long = Vec::new();
+    let reader = ui.reader_mut(win);
+    let Some(thread) = &reader.thread else {
+        return;
+    };
+    let bodies = &mut reader.bodies;
+    for (at, message) in thread.messages.iter().enumerate() {
+        let id = &message.id;
+        let is_shown = reader.conversation.is_expanded(id) || bodies.is_forwarded_open(id);
+        if !is_shown || bodies.parts.contains_key(id) || bodies.reading.contains(id) {
+            continue;
+        }
+        // The first message repeats nothing above it, and a forward is about what it quotes.
+        let folds_quotes = at > 0 && !is_forward_subject(&message.subject);
+        let source = message.body.clone();
+        let length = source.html.as_ref().or(source.text.as_ref());
+        if length.is_none_or(|text| text.len() <= SHORT) {
+            let mut parts = Parts::read(source, folds_quotes);
+            parts.matches = matches(&parts, &thread.messages[..at]);
+            bodies.parts.insert(id.clone(), parts);
+        } else {
+            bodies.reading.insert(id.clone());
+            long.push((id.clone(), source, folds_quotes));
+        }
+    }
+    let opening = reader.opening;
+    for (id, source, folds_quotes) in long {
+        let post = ui.poster(win);
+        let started = rune::task::spawn_background("read-message", move || {
+            let parts = Parts::read(source, folds_quotes);
+            post(Box::new(move |ui, tx| {
+                was_read(ui, win, opening, id, parts, tx);
+            }));
+        });
+        // Without a thread to spare the body stays empty until the conversation is opened again.
+        // Nothing else in the app would work by then either.
+        let _ = started;
+    }
+}
+
+fn was_read(
+    ui: &mut Ui,
+    win: WindowId,
+    opening: u64,
+    id: MessageId,
+    mut parts: Parts,
+    tx: &mut Tx,
+) {
+    let reader = ui.reader_mut(win);
+    let thread = reader.thread.as_ref().filter(|_| reader.opening == opening);
+    let Some(thread) = thread else {
+        return;
+    };
+    let at = thread.messages.iter().position(|message| message.id == id);
+    // It may have been read again meanwhile, with another body.
+    let Some(at) = at.filter(|at| thread.messages[*at].body == parts.source) else {
+        return;
+    };
+    parts.matches = matches(&parts, &thread.messages[..at]);
+    reader.bodies.reading.remove(&id);
+    reader.bodies.parts.insert(id, parts);
+    sync(ui, win, tx);
+}
+
+/// Loads a body as `dress` says, into its view or a new one.
+fn load(ui: &mut Ui, win: WindowId, id: BodyId, dress: Dress, tx: &mut Tx) {
+    let post = ui.poster(win);
+    let zoom = ui.prefs.zoom();
+    let bodies = &mut ui.reader_mut(win).bodies;
+    let html = bodies
+        .parts
+        .get(&id.message)
+        .and_then(|parts| parts.html(id.part))
+        .map(str::to_owned);
+    let Some(html) = html else {
+        return;
+    };
+    let width = bodies.width;
+    let body = bodies.views.entry(id.clone()).or_insert_with(|| {
+        let number = next_number();
+        let (events, of) = (post.clone(), id.clone());
+        // Called while Rune may be drawing, and by the view itself: it only queues work.
+        let view = MessageView::new(width, move |event| {
+            let id = of.clone();
+            events(Box::new(move |ui, tx| {
+                received(ui, win, &id, number, event, tx);
+            }));
+        });
+        Body {
+            number,
+            view,
+            dress,
+            is_outdated: false,
+            loads: 0,
+            colors: None,
+            surface: None,
+            is_ready: false,
+            copy_when_ready: false,
+            picture: None,
+        }
+    });
+    body.dress = dress;
+    if std::mem::take(&mut body.is_outdated) {
+        body.colors = None;
+    }
+    body.loads += 1;
+    body.surface = None;
+    body.is_ready = false;
+    // It is measured before it is on screen.
+    body.view.set_zoom(zoom);
+    body.view.set_appearance(match dress.scheme {
+        ColorScheme::Light => Appearance::Light,
+        ColorScheme::Dark => Appearance::Dark,
+    });
+    let (number, loads, known) = (body.number, body.loads, body.colors);
+    let write = move || {
+        let colors = known.unwrap_or_else(|| MessageColors::of(&html));
+        let plan = colors.plan(dress.scheme, dress.shows_own_colors);
+        let document = MessageDocument::message(&html, dress.scheme, plan, dress.allows_images);
+        (colors, document)
+    };
+    let is_short = bodies.parts.get(&id.message).is_some_and(|parts| {
+        let html = parts.html(id.part).map_or(0, str::len);
+        html <= SHORT
+    });
+    if is_short {
+        let (colors, document) = write();
+        written(ui, win, &id, (number, loads), colors, document, tx);
+        return;
+    }
+    let started = rune::task::spawn_background("write-message", move || {
+        let (colors, document) = write();
+        post(Box::new(move |ui, tx| {
+            written(ui, win, &id, (number, loads), colors, document, tx);
+        }));
+    });
+    // As in `read_expanded`.
+    let _ = started;
+}
+
+/// A document is ready. Only the last one asked for counts, so a document that may load images cannot
+/// arrive after one that may not.
+fn written(
+    ui: &mut Ui,
+    win: WindowId,
+    id: &BodyId,
+    (number, loads): (u64, u64),
+    colors: MessageColors,
+    document: MessageDocument,
+    _tx: &mut Tx,
+) {
+    let body = ui.reader_mut(win).bodies.views.get_mut(id);
+    let Some(body) = body.filter(|body| body.number == number && body.loads == loads) else {
+        return;
+    };
+    body.colors = Some(colors);
+    body.view.load(to_web_document(document));
+}
+
+fn to_web_document(document: MessageDocument) -> Document {
+    let images = if document.allows_remote_images {
+        Images::AllowedOverHttps
+    } else {
+        Images::Blocked
+    };
+    let scripts = document.scripts;
+    scripts
+        .into_iter()
+        .fold(Document::new(document.html, images), |document, script| {
+            document.script(Script::new(script.name, script.body))
+        })
+}
+
+/// What a web view reported.
+fn received(ui: &mut Ui, win: WindowId, id: &BodyId, number: u64, event: Event, tx: &mut Tx) {
+    let bodies = &mut ui.reader_mut(win).bodies;
+    let body = bodies.views.get_mut(id);
+    let Some(body) = body.filter(|body| body.number == number) else {
+        return;
+    };
+    match event {
+        Event::Ready => {
+            body.is_ready = true;
+            if std::mem::take(&mut body.copy_when_ready) {
+                copy(ui, win, id, tx);
+            }
+        }
+        Event::HeightChanged { height, .. } => bodies.keep(id).height = height,
+        Event::LinkActivated(link) => open_link(link.as_str(), tx),
+        // Rune does not see this press.
+        Event::Pressed => {
+            ui.reader_mut(win).conversation.select(&id.message);
+        }
+        Event::FocusChanged(has_focus) => focus_changed(ui, win, number, has_focus),
+        Event::ScriptFinished { name, value } if name == ADAPT_COLORS => {
+            body.surface = value.as_str().and_then(Surface::from_script);
+        }
+        // The message is shown all the same, only not repaired.
+        Event::Failed(Failure::Script(_)) => {}
+        Event::Failed(failure) => {
+            bodies.views.remove(id);
+            let html = bodies
+                .parts(&id.message)
+                .and_then(|parts| parts.html(id.part));
+            let words = html.map(|html| {
+                rendered_text(html).unwrap_or_else(|| kisa_text::html_text::to_index_text(html))
+            });
+            let kept = bodies.keep(id);
+            kept.failure = Some(failure);
+            kept.words = words;
+            focus_changed(ui, win, number, false);
+        }
+        Event::KeyForwarded
+        | Event::SelectionChanged(_)
+        | Event::Copied
+        | Event::ScriptFinished { .. } => {}
+    }
+}
+
+/// The one way a message leads out of the app. The address may name the reader, so Rune keeps it out
+/// of its logs.
+fn open_link(url: &str, tx: &mut Tx) {
+    if let Some(url) = external_link(url) {
+        // Refused only when it is no web address, and those are not opened.
+        let _ = tx.open_url_redacted(url);
+    }
+}
+
+/// The keyboard moves straight from one message to another, and the news of that may come in either
+/// order.
+fn focus_changed(ui: &mut Ui, win: WindowId, number: u64, has_focus: bool) {
+    let focused = &mut ui.reader_mut(win).bodies.focused;
+    if has_focus {
+        *focused = Some(number);
+    } else if *focused == Some(number) {
+        *focused = None;
+    }
+    let is_any = focused.is_some();
+    ui.window_mut(win).hotkeys.message_focused = is_any;
+}
+
+// ---------------------------------------------------------------- What the reader does
+
+pub fn width_changed(ui: &mut Ui, win: WindowId, width: f32, tx: &mut Tx) {
+    let bodies = &mut ui.reader_mut(win).bodies;
+    let is_first = bodies.width <= 0.0;
+    bodies.width = width;
+    if is_first {
+        sync(ui, win, tx);
+    }
+}
+
+/// A body has come near the visible part of the page, or left it. Answers whether that is new.
+pub fn near_changed(ui: &mut Ui, win: WindowId, id: &BodyId, is_near: bool, tx: &mut Tx) -> bool {
+    let bodies = &mut ui.reader_mut(win).bodies;
+    if bodies.near.contains(id) == is_near {
+        return false;
+    }
+    if is_near {
+        bodies.near.insert(id.clone());
+        if !bodies.views.contains_key(id) {
+            sync(ui, win, tx);
+        }
+    } else {
+        bodies.near.remove(id);
+    }
+    true
+}
+
+pub fn show_images(ui: &mut Ui, win: WindowId, id: &MessageId, tx: &mut Tx) {
+    ui.reader_mut(win).bodies.shown_images.insert(id.clone());
+    sync(ui, win, tx);
+}
+
+pub fn toggle_quote(ui: &mut Ui, win: WindowId, id: &MessageId, quote: usize, tx: &mut Tx) {
+    let bodies = &mut ui.reader_mut(win).bodies;
+    if bodies.quotes.get(id) == Some(&quote) {
+        bodies.quotes.remove(id);
+    } else {
+        bodies.quotes.insert(id.clone(), quote);
+    }
+    sync(ui, win, tx);
+}
+
+pub fn toggle_forwarded(ui: &mut Ui, win: WindowId, id: &MessageId, tx: &mut Tx) {
+    let bodies = &mut ui.reader_mut(win).bodies;
+    bodies.forwarded = (!bodies.is_forwarded_open(id)).then(|| id.clone());
+    sync(ui, win, tx);
+}
+
+pub fn toggle_colors(ui: &mut Ui, win: WindowId, id: &BodyId, tx: &mut Tx) {
+    let kept = ui.reader_mut(win).bodies.keep(id);
+    kept.shows_own_colors = !kept.shows_own_colors;
+    sync(ui, win, tx);
+}
+
+/// Copies a body as text: as it was written, its own text part, or what the page shows of it.
+pub fn copy(ui: &mut Ui, win: WindowId, id: &BodyId, tx: &mut Tx) {
+    let reader = ui.reader_mut(win);
+    let thread = reader.thread.as_ref();
+    let message = thread.and_then(|t| t.messages.iter().find(|m| m.id == id.message));
+    let (Some(message), Some(parts)) = (message, reader.bodies.parts.get(&id.message)) else {
+        return;
+    };
+    let fallback = match id.part {
+        Part::Own | Part::Forwarded => message.snippet.clone(),
+        Part::Quote(_) => String::new(),
+    };
+    // The whole message, the quotes folded away under it included.
+    let split = parts.split.as_ref().filter(|_| id.part == Part::Own);
+    let split = split.map(|split| &*split.copy_text);
+    let text = reader.bodies.text(id);
+    let is_known = split.or(text).is_some();
+    let has_failed = reader.bodies.has_failed(id);
+    if is_known || !parts.is_html(id.part) || has_failed {
+        let text = resolve_copy_text(split, text, None, &fallback);
+        copy_text(win, text, tx);
+        return;
+    }
+    match reader.bodies.views.get_mut(id) {
+        Some(body) if body.is_ready => {
+            let post = ui.poster(win);
+            let body = &ui.reader_mut(win).bodies.views[id];
+            body.view.visible_text(move |shown| {
+                post(Box::new(move |_, tx| {
+                    let text = resolve_copy_text(None, None, shown.ok(), &fallback);
+                    copy_text(win, text, tx);
+                }));
+            });
+        }
+        Some(body) => body.copy_when_ready = true,
+        // Scrolled far away since it was expanded.
+        None => {
+            near_changed(ui, win, id, true, tx);
+            if let Some(body) = ui.reader_mut(win).bodies.views.get_mut(id) {
+                body.copy_when_ready = true;
+            }
+        }
+    }
+}
+
+fn copy_text(win: WindowId, text: String, tx: &mut Tx) {
+    tx.copy_then(text, move |ui: &mut Ui, copied, tx| match copied {
+        Ok(()) => {
+            let toast = Toast::new(ToastKind::Success, "Message copied");
+            ui.toast(win, toast, tx);
+        }
+        Err(_) => ui.show_error(win, "Could not copy message", tx),
+    });
+}
+
+/// Puts a picture in the place of each message in view, or takes the pictures away. A dialog blurs
+/// what is under it, which reaches only what Rune draws. The live message stays until its picture has
+/// come, a frame or two later.
+pub fn cover(ui: &mut Ui, win: WindowId, is_covered: bool) {
+    let post = ui.poster(win);
+    let bodies = &mut ui.reader_mut(win).bodies;
+    for (id, body) in &mut bodies.views {
+        body.picture = None;
+        if !is_covered || !bodies.near.contains(id) {
+            continue;
+        }
+        let (post, id, number) = (post.clone(), id.clone(), body.number);
+        body.view.snapshot(Area::Visible, move |picture| {
+            post(Box::new(move |ui, _| {
+                let reader = ui.reader_mut(win);
+                let body = reader.bodies.views.get_mut(&id);
+                if let Some(body) = body.filter(|body| body.number == number)
+                    && reader.is_covered
+                {
+                    body.picture = picture;
+                }
+            }));
+        });
+    }
+}
+
+/// Gives the keyboard back to Rune, for a focus that is about to move within the window.
+pub fn release_focus(ui: &Ui, win: WindowId) {
+    let Some(reader) = ui.reader(win) else {
+        return;
+    };
+    let bodies = &reader.bodies;
+    let focused = bodies
+        .views
+        .values()
+        .find(|body| Some(body.number) == bodies.focused);
+    if let Some(body) = focused {
+        body.view.release_focus();
+    }
+}

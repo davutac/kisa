@@ -1,0 +1,31 @@
+[package]
+name = "kisa-engine"
+description = "Account loops, sessions, sync cycles and events."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+futures.workspace = true
+kisa-contracts.workspace = true
+kisa-db.workspace = true
+kisa-html.workspace = true
+kisa-mail.workspace = true
+kisa-shared.workspace = true
+kisa-store.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+tokio-util.workspace = true
+tracing.workspace = true
+zeroize.workspace = true
+
+[dev-dependencies]
+kisa-demo.workspace = true
+secrecy.workspace = true
+serde_json.workspace = true
+tempfile.workspace = true
+tokio = { workspace = true, features = ["test-util"] }

@@ -1,0 +1,32 @@
+[package]
+name = "kisa-net"
+description = "HTTPS and loopback HTTP clients, TLS setup, DNS."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[features]
+# A certificate authority for loopback TLS servers in tests. Only for dev-dependencies: it is
+# the one way to make a client trust something other than the operating system's roots.
+test-support = []
+
+[dependencies]
+kisa-contracts.workspace = true
+reqwest.workspace = true
+rustls.workspace = true
+rustls-platform-verifier.workspace = true
+tokio.workspace = true
+socket2.workspace = true
+tokio-rustls.workspace = true
+hickory-resolver.workspace = true
+thiserror.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+zeroize.workspace = true
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["test-util"] }

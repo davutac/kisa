@@ -1,0 +1,4 @@
+# The app carries Microsoft's C runtime. Otherwise it would not start on a computer that has no other
+# program that brought it.
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]

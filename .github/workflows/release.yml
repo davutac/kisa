@@ -3,118 +3,240 @@ name: Release
 on:
   push:
     tags:
-      - "*"
+      - "v*"
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: release-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
-  build:
-    name: Build ${{ matrix.name }}
-    runs-on: ${{ matrix.os }}
-    # The Apple signing and notarization credentials are environment secrets.
-    environment: Prod
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - name: macOS
-            # macOS 26.6 rejects electron-builder's temporary signing-keychain setup.
-            os: macos-15
-            target: --mac
-            artifact: macos
-            signed: true
-          - name: Windows
-            os: windows-latest
-            target: --win
-            artifact: windows
-            signed: false
-          - name: Linux
-            os: ubuntu-latest
-            target: --linux
-            artifact: linux
-            signed: false
-    env:
-      # macOS signs with the Developer ID cert imported from CSC_LINK; the other
-      # platforms stay unsigned.
-      CSC_IDENTITY_AUTO_DISCOVERY: ${{ matrix.signed }}
+  version:
+    name: Check the version
+    runs-on: ubuntu-latest
 
     steps:
       - name: Checkout
         uses: actions/checkout@v6
 
-      # Bun installs dependencies and runs scripts, at the version pinned in
-      # `packageManager`. The tools those scripts start still run on Node.js.
+      - name: Check that the tag is the app's version
+        working-directory: apps/rune
+        run: |
+          version="$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -1)"
+          if [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "::error::The tag is $GITHUB_REF_NAME, but Cargo.toml says $version."
+            exit 1
+          fi
+
+  macos:
+    name: Build and notarize for macOS
+    needs: version
+    runs-on: macos-15
+    # The credentials are environment secrets.
+    environment: Prod
+    defaults:
+      run:
+        shell: bash
+        working-directory: apps/rune
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          submodules: true
+
       - name: Set up Bun
         uses: oven-sh/setup-bun@v2
         with:
           bun-version-file: package.json
 
-      - name: Set up Node.js
-        uses: actions/setup-node@v6
-        with:
-          node-version: 24
+      - name: Run tests
+        run: cargo test --workspace --locked
 
-      - name: Install dependencies
-        run: bun install --frozen-lockfile
-
-      - name: Build app
+      - name: Import the signing certificate
         env:
-          # Kisa's Microsoft Entra client ID. Not truly secret (the built app
-          # carries it), but kept with the other Prod environment secrets.
+          CERTIFICATE: ${{ secrets.APPLE_CSC_LINK }}
+          CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CSC_KEY_PASSWORD }}
+          NOTARY_ID: ${{ secrets.APPLE_ID }}
+          NOTARY_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+          NOTARY_TEAM: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          keychain="$RUNNER_TEMP/signing.keychain-db"
+          password="$(openssl rand -hex 32)"
+          certificate="$RUNNER_TEMP/certificate.p12"
+          printf '%s' "$CERTIFICATE" | base64 --decode > "$certificate"
+          security create-keychain -p "$password" "$keychain"
+          security set-keychain-settings -lut 21600 "$keychain"
+          security unlock-keychain -p "$password" "$keychain"
+          security import "$certificate" -k "$keychain" -P "$CERTIFICATE_PASSWORD" -T /usr/bin/codesign
+          rm "$certificate"
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$password" "$keychain" > /dev/null
+          security list-keychains -d user -s "$keychain" login.keychain-db
+          # notarytool looks for its credentials in the default one.
+          security default-keychain -d user -s "$keychain"
+          xcrun notarytool store-credentials kisa-notary --apple-id "$NOTARY_ID" --team-id "$NOTARY_TEAM" --password "$NOTARY_PASSWORD"
+
+      - name: Build, sign and notarize
+        env:
+          APPLE_NOTARY_PROFILE: kisa-notary
+          APPLE_SIGN_IDENTITY: Developer ID Application
+          # Built into the app. It has to stay where installed copies look.
+          KISA_UPDATE_FEED: https://github.com/${{ github.repository }}/releases/latest/download/latest.json
           MAIN_VITE_MICROSOFT_CLIENT_ID: ${{ secrets.MICROSOFT_CLIENT_ID }}
-        run: bun run build
+        run: |
+          scripts/package.sh --format app,app-zip,dmg --notarize
+          codesign --verify --deep --strict target/bundle/Kisa.app
+          spctl --assess --type execute target/bundle/Kisa.app
+          # Only the archives of it are released.
+          rm -r target/bundle/Kisa.app
 
-      - name: Build package
-        working-directory: apps/desktop
-        env:
-          # Only exported on macOS: CSC_LINK is shared with the Windows signer,
-          # so leaking it into that job would make electron-builder try to sign
-          # the installer with the Developer ID certificate.
-          CSC_LINK: ${{ matrix.signed && secrets.APPLE_CSC_LINK || '' }}
-          CSC_KEY_PASSWORD: ${{ matrix.signed && secrets.APPLE_CSC_KEY_PASSWORD || '' }}
-          APPLE_ID: ${{ matrix.signed && secrets.APPLE_ID || '' }}
-          APPLE_APP_SPECIFIC_PASSWORD: ${{ matrix.signed && secrets.APPLE_APP_SPECIFIC_PASSWORD || '' }}
-          APPLE_TEAM_ID: ${{ matrix.signed && secrets.APPLE_TEAM_ID || '' }}
-        run: bun run electron-builder ${{ matrix.target }} --publish never
-
-      - name: Upload build artifacts
+      - name: Keep what was built
         uses: actions/upload-artifact@v7
         with:
-          name: ${{ matrix.artifact }}
+          name: macos
+          path: apps/rune/target/bundle/Kisa*.*
           if-no-files-found: error
-          path: |
-            apps/desktop/dist/*.AppImage
-            apps/desktop/dist/*.blockmap
-            apps/desktop/dist/*.dmg
-            apps/desktop/dist/*.exe
-            apps/desktop/dist/*.zip
-            apps/desktop/dist/latest*.yml
+          retention-days: 7
 
-  release:
-    name: Publish GitHub release
-    needs: build
-    runs-on: ubuntu-latest
+  windows:
+    name: Build for Windows
+    needs: version
+    runs-on: windows-2025
+    # The credentials are environment secrets.
+    environment: Prod
+    defaults:
+      run:
+        shell: bash
+        working-directory: apps/rune
 
     steps:
-      - name: Download build artifacts
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          submodules: true
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+
+      - name: Run tests
+        run: cargo test --workspace --locked
+
+      # There is no certificate for Windows: SmartScreen will warn about the setup file.
+      - name: Build
+        env:
+          # Built into the app. It has to stay where installed copies look.
+          KISA_UPDATE_FEED: https://github.com/${{ github.repository }}/releases/latest/download/latest.json
+          MAIN_VITE_MICROSOFT_CLIENT_ID: ${{ secrets.MICROSOFT_CLIENT_ID }}
+        run: scripts/package.sh
+
+      - name: Keep what was built
+        uses: actions/upload-artifact@v7
+        with:
+          name: windows
+          path: apps/rune/target/bundle/Kisa*.*
+          if-no-files-found: error
+          retention-days: 7
+
+  linux:
+    name: Build for Linux
+    needs: version
+    # The app runs on no system with an older C library than the one it is built on.
+    runs-on: ubuntu-22.04
+    # The credentials are environment secrets.
+    environment: Prod
+    defaults:
+      run:
+        shell: bash
+        working-directory: apps/rune
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          submodules: true
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+
+      - name: Install what the build needs
+        run: scripts/linux-packages.sh
+
+      - name: Run tests
+        run: cargo test --workspace --locked
+
+      - name: Fetch what makes AppImages
+        run: |
+          fetch() {
+            curl --fail --location --silent --show-error --output "$RUNNER_TEMP/$1" "$2"
+            echo "$3  $RUNNER_TEMP/$1" | sha256sum --check
+            chmod +x "$RUNNER_TEMP/$1"
+          }
+          fetch appimagetool https://github.com/AppImage/appimagetool/releases/download/1.9.1/appimagetool-x86_64.AppImage \
+            ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0
+          fetch runtime https://github.com/AppImage/type2-runtime/releases/download/20251108/runtime-x86_64 \
+            2fca8b443c92510f1483a883f60061ad09b46b978b2631c807cd873a47ec260d
+          echo "APPIMAGETOOL=$RUNNER_TEMP/appimagetool" >> "$GITHUB_ENV"
+
+      - name: Build
+        env:
+          # The runner has no FUSE, which appimagetool would start with.
+          APPIMAGE_EXTRACT_AND_RUN: "1"
+          ARCH: x86_64
+          # Built into the app. It has to stay where installed copies look.
+          KISA_UPDATE_FEED: https://github.com/${{ github.repository }}/releases/latest/download/latest.json
+          MAIN_VITE_MICROSOFT_CLIENT_ID: ${{ secrets.MICROSOFT_CLIENT_ID }}
+        run: scripts/package.sh --appimage-runtime-file "$RUNNER_TEMP/runtime"
+
+      - name: Keep what was built
+        uses: actions/upload-artifact@v7
+        with:
+          name: linux
+          path: apps/rune/target/bundle/Kisa*.*
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    name: Publish
+    needs: [macos, windows, linux]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    defaults:
+      run:
+        working-directory: apps/rune
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+
+      - name: Fetch what was built
         uses: actions/download-artifact@v8
         with:
-          path: release-assets
-          merge-multiple: true
+          path: apps/rune/built
 
-      - name: Publish release
+      - name: Describe the release to installed copies
+        run: |
+          bun scripts/release-feed.ts release "https://github.com/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME" \
+            built/macos built/windows built/linux
+
+      # It becomes the latest release only once every file is there.
+      - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          TAG_NAME: ${{ github.ref_name }}
         run: |
-          if gh release view "$TAG_NAME" >/dev/null 2>&1; then
-            gh release upload "$TAG_NAME" release-assets/* --clobber
+          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" release/* --clobber
           else
-            gh release create "$TAG_NAME" release-assets/* --title "$TAG_NAME" --generate-notes
+            gh release create "$GITHUB_REF_NAME" release/* --verify-tag --title "$GITHUB_REF_NAME" --generate-notes
           fi

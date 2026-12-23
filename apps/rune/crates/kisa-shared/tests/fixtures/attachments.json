@@ -1,0 +1,128 @@
+[
+ {
+  "filename": "invoice.pdf",
+  "isInline": false,
+  "kind": "pdf",
+  "label": "PDF",
+  "mediaType": "application/octet-stream"
+ },
+ {
+  "filename": "invoice.scr",
+  "isInline": false,
+  "kind": null,
+  "label": "SCR",
+  "mediaType": "text/csv"
+ },
+ {
+  "filename": "photo.JPeG",
+  "isInline": false,
+  "kind": "image",
+  "label": "JPEG",
+  "mediaType": ""
+ },
+ {
+  "filename": "photo.tiff",
+  "isInline": false,
+  "kind": "image",
+  "label": "TIFF",
+  "mediaType": "application/octet-stream"
+ },
+ {
+  "filename": "photo",
+  "isInline": true,
+  "kind": "image",
+  "label": "IMAGE",
+  "mediaType": "IMAGE/PNG; name=x"
+ },
+ {
+  "filename": "scan",
+  "isInline": false,
+  "kind": "pdf",
+  "label": "PDF",
+  "mediaType": " application/pdf ;x"
+ },
+ {
+  "filename": "archive.tar.gz",
+  "isInline": false,
+  "kind": null,
+  "label": "GZ",
+  "mediaType": "application/gzip"
+ },
+ {
+  "filename": "archive",
+  "isInline": false,
+  "kind": null,
+  "label": "GZIP",
+  "mediaType": "application/gzip"
+ },
+ {
+  "filename": "a.verylongextension",
+  "isInline": false,
+  "kind": null,
+  "label": "TXT",
+  "mediaType": "text/plain"
+ },
+ {
+  "filename": "a.",
+  "isInline": false,
+  "kind": null,
+  "label": "VIDEO",
+  "mediaType": "video/mp4"
+ },
+ {
+  "filename": ".env",
+  "isInline": false,
+  "kind": null,
+  "label": "ENV",
+  "mediaType": ""
+ },
+ {
+  "filename": "a.p df",
+  "isInline": false,
+  "kind": null,
+  "label": "EMAIL",
+  "mediaType": "message/rfc822"
+ },
+ {
+  "filename": "a.ünï",
+  "isInline": false,
+  "kind": null,
+  "label": "FONT",
+  "mediaType": "font/woff2"
+ },
+ {
+  "filename": "photo.png‮",
+  "isInline": false,
+  "kind": null,
+  "label": "AUDIO",
+  "mediaType": "audio/ogg"
+ },
+ {
+  "filename": "no type",
+  "isInline": false,
+  "kind": null,
+  "label": "FILE",
+  "mediaType": ""
+ },
+ {
+  "filename": "photo",
+  "isInline": true,
+  "kind": "image",
+  "label": "IMAGE",
+  "mediaType": "image/webp"
+ },
+ {
+  "filename": "photo",
+  "isInline": false,
+  "kind": "image",
+  "label": "SVG",
+  "mediaType": "image/svg+xml"
+ },
+ {
+  "filename": "photo.gif",
+  "isInline": true,
+  "kind": "image",
+  "label": "GIF",
+  "mediaType": "image/gif;charset=x"
+ }
+]

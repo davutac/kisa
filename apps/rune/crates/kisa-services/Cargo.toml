@@ -1,0 +1,47 @@
+[package]
+name = "kisa-services"
+description = "Everything the UI can ask for, put together from the crates that do it."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+kisa-contracts.workspace = true
+kisa-shared.workspace = true
+kisa-mail.workspace = true
+kisa-db.workspace = true
+kisa-files.workspace = true
+kisa-store.workspace = true
+kisa-electron.workspace = true
+kisa-engine.workspace = true
+kisa-net.workspace = true
+kisa-send.workspace = true
+kisa-accounts.workspace = true
+kisa-ai.workspace = true
+kisa-settings.workspace = true
+kisa-import.workspace = true
+kisa-updates.workspace = true
+kisa-secrets.workspace = true
+kisa-demo.workspace = true
+tokio.workspace = true
+psl.workspace = true
+resvg.workspace = true
+regex.workspace = true
+futures.workspace = true
+tokio-util.workspace = true
+zeroize.workspace = true
+url.workspace = true
+tracing.workspace = true
+base64.workspace = true
+
+[target.'cfg(target_os = "macos")'.dependencies]
+xattr.workspace = true
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["test-util"] }
+tempfile.workspace = true
+serde_json.workspace = true
