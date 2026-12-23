@@ -617,6 +617,8 @@ impl Hosted for View {
             return;
         };
         let (kind, button) = match (pointed.act, pointed.button) {
+            // Chromium selects text only while a move names the button that is held.
+            (Act::Move, Button::Left) => ("mouseMoved", "left"),
             (Act::Move | Act::Leave, _) => ("mouseMoved", "none"),
             (Act::Press, Button::Middle) => ("mousePressed", "middle"),
             (Act::Press, _) => ("mousePressed", "left"),

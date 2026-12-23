@@ -11,7 +11,7 @@ use std::ffi::c_void;
 use std::path::PathBuf;
 use std::rc::{Rc, Weak};
 
-use serde_json::Value;
+use serde_json::{Value, json};
 use webview2_com::Microsoft::Web::WebView2::Win32::*;
 use webview2_com::{
     BasicAuthenticationRequestedEventHandler, CallDevToolsProtocolMethodCompletedHandler,
@@ -203,7 +203,6 @@ pub(super) struct Browser {
     composition: ICoreWebView2CompositionController,
     controller: ICoreWebView2Controller,
     web: ICoreWebView2,
-    profile: ICoreWebView2Profile,
     parent: Cell<HWND>,
     /// The navigation that was let go last.
     going: Rc<Cell<u64>>,
@@ -304,14 +303,16 @@ impl Browser {
         }
     }
 
+    /// Told to the page and not to its profile, whose change may come after the message.
     pub fn set_look(&self, look: Appearance) {
-        // SAFETY: as above.
-        unsafe {
-            let _ = self.profile.SetPreferredColorScheme(match look {
-                Appearance::Light => COREWEBVIEW2_PREFERRED_COLOR_SCHEME_LIGHT,
-                Appearance::Dark => COREWEBVIEW2_PREFERRED_COLOR_SCHEME_DARK,
-            });
-        }
+        let scheme = match look {
+            Appearance::Light => "light",
+            Appearance::Dark => "dark",
+        };
+        self.tell(
+            "Emulation.setEmulatedMedia",
+            &json!({ "features": [{ "name": "prefers-color-scheme", "value": scheme }] }),
+        );
     }
 
     pub fn set_backdrop(&self, [red, green, blue]: [u8; 3]) {
@@ -469,13 +470,12 @@ fn set_up(
             composition,
             controller,
             web,
-            profile,
             parent: Cell::new(parent),
             going: Rc::default(),
             _name: name,
         };
         let mut is_private = BOOL::default();
-        browser.profile.IsInPrivateModeEnabled(&mut is_private)?;
+        profile.IsInPrivateModeEnabled(&mut is_private)?;
 
         if !is_private.as_bool() {
             return Err(E_FAIL.into());
