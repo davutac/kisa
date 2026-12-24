@@ -129,7 +129,7 @@ pub fn conversation_picker(
         .size(Size::IconSm)
         .corners([12.0; 4]);
     let button = build(ui, win, look, menu, CONVERSATION_MENU, button, layer);
-    super::conversation_row::tip(
+    crate::shell::tip::conversation_tip(
         ui,
         win,
         look,

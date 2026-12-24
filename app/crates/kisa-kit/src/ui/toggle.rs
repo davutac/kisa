@@ -1,4 +1,4 @@
-//! Buttons that stay pressed: `components/ui/toggle.tsx`.
+//! Buttons that keep their pressed state until toggled again.
 
 use crate::look::Look;
 use crate::theme::pct;

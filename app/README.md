@@ -1,11 +1,12 @@
 # Kisa
 
-The app, in Rust on [Rune](https://github.com/anomalyco/rune). It is one process without Node or a
-browser: Rune draws the interface, and only a message's HTML is shown by the system's web view.
+[Rune](https://github.com/anomalyco/rune) draws the interface. The UI and mail engine
+share a Rust process. The system web view isolates HTML. On Linux, a separate helper
+hosts WebKitGTK.
 
-It replaced an Electron app, Kisa up to 0.2.4, and was made to look, move and behave like it. Where
-the code speaks of the Electron or TypeScript app, it means that one. Its source is in the
-repository's history up to `eefa09d2`, which is also where the recorded test fixtures come from.
+Kisa through 0.2.4 used Electron. Commit `eefa09d2` contains that app and is the
+reference for compatibility fixtures. See the [architecture guides](../docs/architecture/README.md)
+for current behavior.
 
 It runs on macOS 13 and later, on Windows 10 and later, and on Linux.
 
@@ -121,10 +122,10 @@ beside the one in use. After Kisa has quit in its usual way, the two change plac
   one still has the mailbox open: with `--stage-warm` or `--version` after the download, and with
   `--apply-update` to take its place. The setup file on Windows is the app too. None of these may
   reach `start::run`.
-- **Only a release looks for updates.** The address of the feed is built in from `KISA_UPDATE_FEED`,
-  which the release workflow sets. Any other release build says "Unavailable", so a release never
-  replaces it. A development build in a signed bundle takes the address when it starts, also in demo
-  mode, and does without notarization. That is how to try an update out:
+- **Update feeds.** The release workflow sets `KISA_UPDATE_FEED` at build time.
+  Release builds skip updates in demo mode and when built without a feed. A signed
+  development bundle can read the address at launch, including in demo mode, and
+  test updates without notarization.
 
   ```bash
   scripts/package.sh --debug --id com.kisa.app.dev --format app,app-zip --sign-identity "Developer ID Application" -o /tmp/kisa-new
@@ -151,9 +152,10 @@ macOS, and publish it once all are there, with the secrets in
   On Windows it reads `latest.yml` and runs `Kisa-windows-setup.exe` with the words its own installer
   took. `released/windows.rs` understands those, installs into the old app's folder, and removes what
   that installer left in the registry.
-- **After 0.3.1, offer the Electron app that version for good**, as it updates itself to the newest:
-  release its three `.yml` files again with every version, with `../v0.3.1/` before the files' names,
-  instead of writing new ones. Then delete what is marked "Delete after 0.3.1".
+- **Planned transition after 0.3.1.** The [feed script](scripts/release-feed.ts) still generates
+  Electron feeds for each build. Before removing code marked "Delete after 0.3.1", point
+  those three feeds at the 0.3.1 artifacts using `../v0.3.1/` and continue publishing the
+  feeds with every release. That version can then update through `latest.json`.
 
 ## The crates
 
@@ -173,7 +175,7 @@ macOS, and publish it once all are there, with the secrets in
 
 ## What must hold
 
-- **A message is never sent twice.** `kisa-smtp` knows whether the server had agreed to take a message
+- **Never retry an uncertain send automatically.** `kisa-smtp` knows whether the server had agreed to take a message
   when a connection broke. After that point nothing sends it again without asking. A scheduled message
   is marked as being sent, on the disk itself (`Db::write_durably`), before it is handed over.
 - **A message stays inside its page.** Its scripts are off, and every request is blocked until the user
@@ -183,9 +185,6 @@ macOS, and publish it once all are there, with the secrets in
 - **Secrets stay sealed.** Passwords and refresh tokens are stored encrypted with a key from the
   system's credential store, bound to their account, except in a mailbox shared with the Electron app. Access tokens live in memory only.
 - **Mail work stays off the interface's thread**, and foreground work goes before background work.
-
-In one process there is no sandbox between the interface and the engine, as Electron has. The web
-view's own process is the boundary that hostile content meets.
 
 ## Rune
 

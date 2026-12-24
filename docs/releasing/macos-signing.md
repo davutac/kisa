@@ -1,14 +1,14 @@
 # macOS Code Signing and Notarization
 
-Kisa is signed with a **Developer ID Application** certificate and notarized by Apple. Both are required: Gatekeeper blocks an unsigned app, and installed copies refuse an update that another team signed or that Apple has not notarized.
-
-The release runner is `macos-15`, on Apple silicon.
+The [release workflow](../../.github/workflows/release.yml) signs macOS builds with
+a **Developer ID Application** certificate and notarizes them. Installed copies check
+the signing team and notarization before accepting an update.
 
 ## One-time setup
 
 ### 1. Certificate
 
-Requires an Apple Developer Program membership ($99/yr).
+Requires an Apple Developer Program membership.
 
 1. In Xcode (Settings → Accounts → Manage Certificates) or on [developer.apple.com](https://developer.apple.com/account/resources/certificates), create a **Developer ID Application** certificate. Do not use "Apple Development" or "Mac App Distribution" — those cannot be notarized for distribution outside the App Store.
 2. In Keychain Access, select the certificate _and_ its private key, right-click → Export, and save as `DeveloperID.p12` with a password.
@@ -18,15 +18,13 @@ Requires an Apple Developer Program membership ($99/yr).
    base64 -i DeveloperID.p12 | pbcopy
    ```
 
-Certificates expire after five years; the signature on already-notarized builds stays valid past expiry, but new builds need a fresh certificate.
-
 ### 2. App-specific password
 
 At [appleid.apple.com](https://appleid.apple.com) → Sign-In and Security → App-Specific Passwords, generate one for notarization. Your Team ID is the 10-character string in the Apple Developer account's Membership Details.
 
 ### 3. GitHub secrets
 
-Add these under Settings → Secrets and variables → Actions:
+Add these environment secrets under **Settings → Environments → Prod** in the GitHub repository.
 
 | Secret                        | Value                                   |
 | ----------------------------- | --------------------------------------- |
@@ -64,7 +62,8 @@ Apple's service has to accept the upload and return a ticket, which is then stap
 APPLE_NOTARY_PROFILE=kisa-notary scripts/install-mac.sh --notarize
 ```
 
-With `--notarize`, the script fails unless the build ends up with a stapled ticket that Gatekeeper accepts. Without it, a build that is signed but not notarized still installs: a locally built app has no quarantine attribute, so Gatekeeper lets it run.
+With `--notarize`, installation also requires a stapled ticket and a successful
+Gatekeeper assessment.
 
 ## Verifying an artifact
 

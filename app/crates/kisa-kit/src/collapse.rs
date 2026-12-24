@@ -9,8 +9,7 @@ use std::collections::HashMap;
 
 /// Height 0 to its content's, clipped while it moves: disclosure panels.
 ///
-/// The content stays built while closed, unlike in the Electron app, and is
-/// inert then so neither focus nor the pointer reaches it.
+/// Closed panels keep their content mounted but inert so it cannot receive focus or clicks.
 pub fn collapsible_height(open: bool, anim: Anim, content: El) -> El {
     let shell = col().w_full().animated_changes();
     let shell = shell.animated_height_auto(open, anim).child(still(content));

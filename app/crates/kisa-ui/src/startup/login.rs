@@ -8,7 +8,7 @@ use kisa_kit::ui::button::{Button, Size};
 use kisa_kit::{Look, font};
 use rune::{Align, El, ImageCache, Pixels, ScrollSpec, Tx, col, el, icon, row, text};
 
-static APP_ICON: &[u8] = include_bytes!("icon.png");
+static APP_ICON: &[u8] = include_bytes!("../../../../packaging/icon.png");
 
 /// What the login screen keeps while it shows. Drop it when an account comes.
 pub struct Login {

@@ -1,11 +1,6 @@
-//! The little physics behind the login screen's floating provider tiles, ported
-//! line for line from `components/accounts/provider-tile-physics.ts`.
-//!
-//! Tiles are equal discs that drift at a calm cruising speed, bounce off one
-//! another, off the sign-in block they float around and off the window's edges,
-//! and take a kick when booped. A tile the pointer holds follows the pointer and
-//! shoves the others like an immovable wall; let go, it flies off at the
-//! pointer's speed. Numbers are `f64`, as JavaScript's are.
+//! The sign-in screen's floating provider tiles bounce off each other, the
+//! sign-in block and the window edges. A dragged tile pushes other tiles
+//! aside and inherits the pointer's velocity on release.
 
 use std::f64::consts::TAU;
 use std::hash::{BuildHasher, RandomState};

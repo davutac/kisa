@@ -2,10 +2,8 @@
 
 Every screen of Kisa, its state and its shortcuts. It talks to the rest of the
 app only through the traits of `kisa-contracts`, so all of it runs headless on
-`kisa-fake`. Read `../kisa-kit/README.md` first: it holds the look, the
+`kisa-fake`. Start with the [kit guide](../kisa-kit/README.md) for the look, the
 components and the rules of motion.
-
-The signatures below are the ones in the code; their rustdoc says more.
 
 ## One state, many windows
 
@@ -63,7 +61,7 @@ let post = ui.poster(win);        // for callbacks of others, such as a web view
 - Check that an answer still matters (same thread, same request number) before
   using it.
 - What an ask captures must be `Send`: ids and values, not elements.
-- No thread, timer or blocking call lives in this crate.
+- Use `ui.after` for delayed UI work. Keep blocking calls off the UI thread.
 - Text for people comes from the reply's `UserError` (`error.message()`) or from
   `kisa_contracts::fallback`: `ui.show_error(win, error.message(), tx)`. Keep
   the wording the rest of the app uses.
@@ -71,7 +69,7 @@ let post = ui.poster(win);        // for callbacks of others, such as a web view
 
 **Motion.** Rune animates only commits made by input. An answer or event that
 adds, removes or moves something on screen calls `tx.animated()`; a page load, a
-new mailbox or a restored setting does not. Which is which follows the source.
+new mailbox or a restored setting does not.
 Something small that appears, goes or swaps fades, and what stands beside it
 glides instead of jumping. What people do all day stays still: switching
 mailboxes, search results, J and K.
@@ -153,9 +151,9 @@ ui.data.pending.open_thread(&thread)  // its labels and places
 
 **After an action.** `mailbox::leaving` moves the selection to the next row, else
 the one before, while the conversations are still listed. `reader::close` then
-drops the conversation and calls `mailbox::focus_selected`. The main window
-closes at once; a conversation's own window waits until the server has agreed, or
-nobody could read the failure.
+drops the conversation and calls `mailbox::focus_selected`. The inline reader
+closes at once. A separate conversation window stays open until the server
+confirms the action so the user can see any error.
 
 **Leaving what one writes.** `nav` asks `compose::prepare_to_leave` before it
 goes anywhere, and `reader::closing` has `reply::closing` save its draft.
@@ -250,88 +248,22 @@ draws nothing, whatever it changed: post the change with `ui.after`. And
 `El::raise` lifts above the whole window, dialogs included; among siblings it is
 `El::paint_order`.
 
-## A module from end to end
+## Following a request through Scheduled
 
-The Scheduled page, reduced to its list: the parts of `scheduled/mod.rs` that
-change. The other functions there stay as they are.
+1. [`scheduled::opened`](src/scheduled/mod.rs) selects the current account scope
+   and starts a refresh. The Reload command goes through the same module's
+   `enabled` and `run` functions.
+2. [`feed`](src/scheduled/feed.rs) keeps pages by sorted account IDs and numbers
+   first-page requests. A late answer from an older request cannot replace the
+   current list or append another scope's next page.
+3. [`list`](src/scheduled/list.rs) computes the rows and their positions.
+   [`view`](src/scheduled/view.rs) draws the visible portion. Each row is keyed
+   by account and draft.
+4. `mail_changed` invalidates affected scopes. Removing a message also closes
+   its editor.
 
-```rust
-#[derive(Default)]
-pub struct State {
-    items: Vec<ScheduledSummary>,
-    error: Option<String>,
-    /// Counts the requests, so that an answer to an earlier one is dropped.
-    request: u64,
-}
-
-/// The page is on screen.
-pub(crate) fn opened(ui: &mut Ui, _tx: &mut Tx) {
-    load(ui);
-}
-
-fn load(ui: &mut Ui) {
-    let request = ScheduledPageRequest {
-        account_ids: nav::scope(ui),
-        cursor: None,
-    };
-    let state = &mut ui.main_mut().scheduled;
-    state.request += 1;
-    let number = state.request;
-    ui.ask(
-        MAIN,
-        |service, done| service.list_scheduled_mail_page(request, done),
-        move |ui, reply, _tx| {
-            let state = &mut ui.main_mut().scheduled;
-            if state.request != number {
-                return;
-            }
-            match reply {
-                Ok(page) => (state.items, state.error) = (page.items, None),
-                Err(error) => state.error = Some(error.message().to_owned()),
-            }
-        },
-    );
-}
-
-pub fn view(ui: &Ui, look: Look, _cx: &mut Cx<Ui>, _layer: &mut Vec<El>) -> El {
-    let state = &ui.main().scheduled;
-    let reload = Button::new("scheduled-reload")
-        .label("Reload")
-        .on_press(|ui: &mut Ui, tx: &mut Tx| {
-            hotkeys::run(ui, MAIN, Command::ScheduledReload, tx);
-        })
-        .build(look);
-    let reload = hotkeys::help(ui, reload, "Reload", Command::ScheduledReload, None);
-    let rows = state.items.iter().map(|item| {
-        text(item.subject.clone()).key(format!("{}/{}", item.key.account_id, item.key.draft_id))
-    });
-    col()
-        .child(reload)
-        .children(state.error.clone().map(text))
-        .children(rows)
-}
-
-pub(crate) fn enabled(_ui: &Ui, command: Command) -> bool {
-    command == Command::ScheduledReload
-}
-
-pub(crate) fn run(ui: &mut Ui, command: Command, _tx: &mut Tx) {
-    if command == Command::ScheduledReload {
-        load(ui);
-    }
-}
-```
-
-Its commands need no more than that: the table in `hotkeys::commands` has
-`ScheduledReload` with its key, and `hotkeys` sends everything of the Scheduled
-layer to this module. Its scene, in `scheduled/scenes.rs`:
-
-```rust
-pub(crate) const SCENES: &[Scene] = &[Scene::new("scheduled-list", |ui, tx| {
-    nav::toggle_page(ui, Page::Scheduled, tx);
-})
-.scenario(Scenario::Populated)];
-```
+The [Scheduled scenes](src/scheduled/scenes.rs) cover a populated list, an
+uncertain delivery and a long list.
 
 ## While a conversation loads
 
@@ -354,13 +286,12 @@ and has to be long enough for that.
 
 ## Before a conversation is opened
 
-Most openings show no skeleton at all, because `reader::ahead` has the conversation
-ready. Tell it with `ahead::expect(ui, key, after)` which one the user seems about to
-open: the row the pointer rests on, the one the keyboard moved to, and after "next
-conversation" the one after that. When that still holds 60 ms later, it reads the
-conversation from the cache and lays out the message that will be open in a web view
-nobody sees. `reader::open` then takes it over and loads it as always, which is what
-marks it read.
+[`reader::ahead`](src/reader/ahead.rs) prepares conversations that are likely
+to open inline. It waits 60 ms while the pointer or keyboard stays on a row,
+or 400 ms before preparing the next conversation after navigation. If the
+candidate is still current, it reads cached mail and lays out the expected
+message in a hidden web view. Opening takes over the prepared conversation
+and runs the usual load, including the read-state change.
 
 - Nobody may learn of a conversation that is only expected. It is read with
   `peek_thread`, which contacts no server and marks nothing as read, and
@@ -379,7 +310,7 @@ after what it shows (`inbox`, `thread`, `compose-filled`, …).
 Each module lists its own in `scenes.rs`. They are how a screen is looked at without running the app:
 
 ```sh
-cargo run -p kisa-ui --example kisa_ui_scenes -- \
+cargo run -p kisa-ui --features scenes --example kisa_ui_scenes -- \
     --snap out.png --scene inbox --size 900x670 --scale 2 --theme dark --settle
 ```
 

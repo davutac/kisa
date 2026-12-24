@@ -1,9 +1,7 @@
-//! What the form holds, what it still needs, and what it sends: the rules of
-//! `account-setup/account-setup-form.ts`, in its order.
+//! Account setup fields, validation and request construction.
 //!
-//! The password is deliberately not here. The form is told only whether one was
-//! typed; [`AccountSetup`](super::AccountSetup) moves the password itself from
-//! its field into the request.
+//! The form tracks only whether a password was entered. [`AccountSetup`](super::AccountSetup)
+//! moves the password directly from its field into the request.
 
 use kisa_contracts::{
     AccountProvider, DisplayName, InvalidRequest, MAX_DISPLAY_NAME_LENGTH, MailServer, MailServers,

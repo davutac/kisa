@@ -1,11 +1,8 @@
-//! Every curve in the app, and whether it runs.
+//! Animation curves and reduced motion settings.
 //!
-//! Nothing in Kisa springs, overshoots or staggers. An animation is either a
-//! CSS transition or a `motion/react` tween, and the two differ when they are
-//! interrupted: a transition turns back at once and takes only as long as the
-//! part it had travelled, while a tween starts again from where it is and
-//! takes its full time. Rune's bare `Curve::tween` blends the old and the new
-//! motion and matches neither, so take a curve from here.
+//! Reversing a transition takes time proportional to the distance travelled.
+//! An interrupted tween restarts from its current value for the full duration.
+//! Use these helpers because Rune's default tween blends the old and new motion.
 
 use rune::{Anim, AnimExt, Beat, Curve, Easing, El, LoopSpec, Sequence, Velocity};
 
@@ -18,7 +15,7 @@ pub const TW_OUT: Easing = Easing::cubic(0.0, 0.0, 0.2, 1.0);
 /// `animate-pulse`.
 const PULSE: Easing = Easing::cubic(0.4, 0.0, 0.6, 1.0);
 
-/// Seconds. The inventory with every use is in the port's motion spec.
+/// Shared animation durations in seconds.
 pub mod secs {
     /// Tailwind's default: buttons, chevrons, disclosure panels, switches.
     pub const DEFAULT: f32 = 0.15;
@@ -35,8 +32,7 @@ pub mod secs {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Mode {
     Full,
-    /// The system asks for reduced motion. Tweens stop; plain CSS transitions
-    /// and spinners go on, as they do in the Electron app.
+    /// System reduced motion stops tweens but keeps ordinary transitions and spinners.
     SystemReduced,
     /// Kisa's own Animations setting is off. Nothing moves, spinners included.
     Off,
@@ -81,7 +77,7 @@ impl Motion {
         Curve::tween_proportional(duration, easing)
     }
 
-    /// `easeInOut(duration)` of the renderer's `lib/motion.ts`.
+    /// A full-duration ease-in-out tween.
     pub fn motion_tween(self, duration: f32) -> Anim {
         self.motion_tween_with(duration, Easing::EASE_IN_OUT)
     }

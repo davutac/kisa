@@ -3,9 +3,7 @@
 use crate::theme::pct;
 use rune::{Color, El, Shadow, el};
 
-/// `--radius` is .825rem; the rest are its multiples in `main.css`. All are
-/// plain circular arcs, never `continuous_corners`. For `rounded-full` pass
-/// half the height.
+/// Circular corner radii in points. For a pill, use half its height.
 pub mod radius {
     pub const SM: f32 = 7.92;
     pub const MD: f32 = 10.56;

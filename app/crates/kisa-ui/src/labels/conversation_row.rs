@@ -5,15 +5,13 @@ use super::badge::Badge;
 use super::badges::{Badges, visible};
 use super::{categorize, picker};
 use crate::data::label_names::display;
-use crate::hotkeys::{self, Command};
 use crate::mailbox::actions::{Action, LabelChange, act};
-use crate::shell::tip::Tip;
 use crate::ui::Ui;
-use crate::windows::{MAIN, WindowId};
+use crate::windows::WindowId;
 use kisa_contracts::{MailThread, ThreadKey};
 use kisa_kit::theme::pct;
 use kisa_kit::{Look, font};
-use rune::{El, Side, Tx, row, text};
+use rune::{El, Tx, row, text};
 
 /// Its key, for whoever scrolls it into view.
 pub(super) const ROW: &str = "conversation-labels-row";
@@ -94,33 +92,4 @@ fn no_labels(look: Look) -> El {
         .border(1.0, pct(ink, 0.3))
         .border_dash(3.0, 3.0)
         .child(text("No labels").font(font::medium(font::XS)).color(ink))
-}
-
-/// A tooltip under a button. The shell's own exist in the main window only.
-#[expect(
-    clippy::too_many_arguments,
-    reason = "a control, its place and its words"
-)]
-pub(super) fn tip(
-    ui: &Ui,
-    win: WindowId,
-    look: Look,
-    layer: &mut Vec<El>,
-    key: &str,
-    control: El,
-    words: &str,
-    command: Option<Command>,
-) -> El {
-    if win == MAIN {
-        let mut tip = Tip::new(Side::Bottom, words);
-        if let Some(command) = command {
-            tip = tip.command(command);
-        }
-        return tip.on(ui, look, layer, key, control);
-    }
-    let control = match command {
-        Some(command) => hotkeys::help(ui, control, words, command, None),
-        None => control.help(words),
-    };
-    control.help_side(Side::Bottom)
 }

@@ -1,5 +1,4 @@
-//! The centred tile, title and line that the splash and the closing overlay
-//! share: `components/ui/empty.tsx` as both of them set it.
+//! Shared layout for the splash screen and closing overlay.
 
 use kisa_kit::paint::radius;
 use kisa_kit::{Look, font};

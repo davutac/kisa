@@ -8,6 +8,7 @@ use std::cell::Cell;
 
 use crate::hotkeys::{self, Command};
 use crate::ui::Ui;
+use crate::windows::{MAIN, WindowId};
 use kisa_kit::font;
 use kisa_kit::paint::radius;
 use kisa_kit::popup::popup_shell;
@@ -83,6 +84,34 @@ impl Tips {
     pub fn show_for_scene(&mut self, key: &str) {
         self.show(key);
     }
+}
+
+/// Only the main window has the shell tooltip layer. Separate conversation windows
+/// use Rune's help with the same label and shortcuts.
+#[expect(
+    clippy::too_many_arguments,
+    reason = "a control, its place and its words"
+)]
+pub(crate) fn conversation_tip(
+    ui: &Ui,
+    win: WindowId,
+    look: Look,
+    layer: &mut Vec<El>,
+    key: &str,
+    control: El,
+    words: &str,
+    command: Option<Command>,
+) -> El {
+    if win == MAIN {
+        return Tip::new(Side::Bottom, words)
+            .also(command)
+            .on(ui, look, layer, key, control);
+    }
+    let control = match command {
+        Some(command) => hotkeys::help(ui, control, words, command, None),
+        None => control.help(words),
+    };
+    control.help_side(Side::Bottom)
 }
 
 pub struct Tip {

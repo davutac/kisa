@@ -12,11 +12,9 @@ const buttonVariants = cva(
         outline:
           "border border-border bg-background text-foreground shadow-xs hover:bg-muted",
         ghost: "text-foreground hover:bg-muted",
-        link: "text-foreground underline-offset-4 hover:underline",
       },
       size: {
         default: "h-9 px-4 py-2",
-        sm: "h-8 rounded-md px-3 text-xs",
         lg: "h-11 rounded-lg px-5 text-sm",
         icon: "size-9",
       },

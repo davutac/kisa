@@ -3,8 +3,8 @@
 
 use super::commands::{self, Offer};
 use super::icon_button::{IconButton, icon_button};
-use crate::hotkeys::{self, Command};
-use crate::shell::tip::Tip;
+use crate::hotkeys::Command;
+use crate::shell::tip::conversation_tip;
 use crate::shell::{TITLEBAR_SLOT, title_actions};
 use crate::ui::Ui;
 use crate::windows::{MAIN, WindowId};
@@ -18,7 +18,7 @@ use kisa_kit::theme::pct;
 use kisa_kit::ui::button::Button;
 use kisa_kit::ui::toggle::{PressedLook, Toggle};
 use kisa_kit::{Look, font};
-use rune::{Cx, El, Icon, Side, TextStyle, Tx, col, el, row, text};
+use rune::{Cx, El, Icon, TextStyle, Tx, col, el, row, text};
 
 /// From this width of the titlebar on, the date has room beside the subject.
 const WIDE_TITLEBAR: f32 = 672.0;
@@ -117,7 +117,16 @@ fn date(
         .color(look.theme.muted_foreground)
         .mr(room)
         .label(exact.clone());
-    Some(tip(ui, win, look, layer, "thread-date", date, &exact, None))
+    Some(conversation_tip(
+        ui,
+        win,
+        look,
+        layer,
+        "thread-date",
+        date,
+        &exact,
+        None,
+    ))
 }
 
 fn buttons(
@@ -134,7 +143,7 @@ fn buttons(
         let button = Button::icon_only(&*key, label, art)
             .on_press(run(win, command))
             .build(look);
-        tip(ui, win, look, layer, &key, button, label, Some(command))
+        conversation_tip(ui, win, look, layer, &key, button, label, Some(command))
     };
     if offer.not_spam {
         buttons.push(add(Command::ThreadNotSpam, "Not spam", &INBOX));
@@ -202,7 +211,7 @@ fn star_button(ui: &Ui, win: WindowId, look: Look, layer: &mut Vec<El>, is_starr
         toggle = toggle.face(|face| face.ink(look.theme.mail_star));
     }
     let command = Some(Command::ThreadToggleThreadStar);
-    tip(
+    conversation_tip(
         ui,
         win,
         look,
@@ -229,34 +238,5 @@ fn delete_button(ui: &Ui, win: WindowId, look: Look, layer: &mut Vec<El>, label:
     };
     let command = Command::ThreadTrashThread;
     let button = icon_button(look, button, run(win, command));
-    tip(ui, win, look, layer, key, button, label, Some(command))
-}
-
-/// A tooltip under a control. The shell's own exist in the main window only.
-#[expect(
-    clippy::too_many_arguments,
-    reason = "a control, its place and its words"
-)]
-fn tip(
-    ui: &Ui,
-    win: WindowId,
-    look: Look,
-    layer: &mut Vec<El>,
-    key: &str,
-    control: El,
-    words: &str,
-    command: Option<Command>,
-) -> El {
-    if win == MAIN {
-        let mut tip = Tip::new(Side::Bottom, words);
-        if let Some(command) = command {
-            tip = tip.command(command);
-        }
-        return tip.on(ui, look, layer, key, control);
-    }
-    let control = match command {
-        Some(command) => hotkeys::help(ui, control, words, command, None),
-        None => control.help(words),
-    };
-    control.help_side(Side::Bottom)
+    conversation_tip(ui, win, look, layer, key, button, label, Some(command))
 }
