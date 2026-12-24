@@ -18,7 +18,7 @@ Clients do one of three things, and the names for them come from Litmus and are 
 
 ## What this means for Kisa
 
-Kisa's repair is a partial invert that is narrower still: it changes a colour only where the dark page made text unreadable or a background stood in for the page, and leaves a message built out of backgrounds on its light page. It keeps a per-message switch, as Thunderbird does. [The desktop design](../architecture/desktop.md) describes it.
+Kisa's repair is a partial invert that is narrower still: it changes a colour only where the dark page made text unreadable or a background stood in for the page, and leaves a message built out of backgrounds on its light page. It keeps a per-message switch, as Thunderbird does. [The desktop design](2026-12-23-electron-app/desktop.md) describes it.
 
 ## Not verified
 

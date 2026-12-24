@@ -1,0 +1,376 @@
+//! What the bar lists: completions, conversations, and the way out of a search.
+//!
+//! While a filter is being typed its completions lead, so that Enter adds it. Otherwise the
+//! conversations lead with "Show all results", so that Enter fills the mailbox's list however far the
+//! matches have loaded.
+
+use super::bar::{Bar, act, can_search};
+use super::completions::{Completes, Completion, Completions};
+use super::query::{Query, describe_scope};
+use super::shows_results;
+use crate::mailbox::{self, account_chip, unread_dot};
+use crate::nav;
+use crate::ui::Ui;
+use kisa_contracts::{SearchField, ThreadKey, ThreadSummary};
+use kisa_kit::icons::{
+    self,
+    lucide::{MAIL, MAIL_OPEN, PAPERCLIP, SEARCH, SEND, TAG, TYPE, USER_ROUND, X},
+};
+use kisa_kit::island::still;
+use kisa_kit::paint::radius;
+use kisa_kit::scroll_fade::{FadeSize, scroll_fade_y};
+use kisa_kit::theme::pct;
+use kisa_kit::{Look, font};
+use kisa_text::address::to_displayed_mailbox;
+use rune::{El, Icon, ScrollSpec, Tx, col, el, row, text};
+use std::rc::Rc;
+
+pub(super) const LIST: &str = "search-list";
+const SHOW_ALL: &str = "show-all";
+const CLEAR: &str = "clear";
+/// As high as it gets, and the share of the window it may take.
+const HIGHEST: f32 = 448.0;
+const SHARE: f32 = 0.55;
+
+pub(super) enum Section {
+    Completions(Completions),
+    Conversations(Vec<Rc<ThreadSummary>>),
+    Clear,
+}
+
+/// What a row does.
+#[derive(Clone)]
+pub(super) enum Action {
+    Complete(Completes),
+    ShowAll,
+    Open(ThreadKey),
+    Clear,
+}
+
+/// A row as the keyboard knows it.
+pub(super) struct Item {
+    pub id: String,
+    pub action: Action,
+}
+
+pub(super) fn row_key(id: &str) -> String {
+    format!("{LIST}-{id}")
+}
+
+pub(super) fn sections(ui: &Ui, bar: &Bar, query: &Query) -> Vec<Section> {
+    let mut sections = vec![Section::Completions(bar.completions(ui, query))];
+    if can_search(&query.live()) {
+        let threads = mailbox::shown(&ui.data.pending, bar.found.threads()).collect();
+        let at = usize::from(query.draft().is_some());
+        sections.insert(at, Section::Conversations(threads));
+    }
+    if shows_results(ui) {
+        sections.push(Section::Clear);
+    }
+    sections
+}
+
+/// Every row, in the order the arrows reach them.
+pub(super) fn items(sections: &[Section]) -> Vec<Item> {
+    let item = |id: &str, action| Item {
+        id: id.to_owned(),
+        action,
+    };
+    let mut items = Vec::new();
+    for section in sections {
+        match section {
+            Section::Completions(completions) => {
+                for completion in &completions.items {
+                    let does = Action::Complete(completion.does.clone());
+                    items.push(item(&completion.id, does));
+                }
+            }
+            Section::Conversations(threads) => {
+                items.push(item(SHOW_ALL, Action::ShowAll));
+                for thread in threads {
+                    let key = thread.key();
+                    items.push(item(&mailbox::row_key(&key), Action::Open(key)));
+                }
+            }
+            Section::Clear => items.push(item(CLEAR, Action::Clear)),
+        }
+    }
+    items
+}
+
+/// The lit row: the one that was, while it is listed, else the first.
+pub(super) fn lit<'a>(items: &'a [Item], last: Option<&str>) -> Option<&'a str> {
+    items
+        .iter()
+        .find(|item| Some(item.id.as_str()) == last)
+        .or(items.first())
+        .map(|item| item.id.as_str())
+}
+
+// ---------------------------------------------------------------- Drawing
+
+pub(super) fn view(
+    ui: &Ui,
+    look: Look,
+    bar: &Bar,
+    query: &Query,
+    sections: &[Section],
+    lit: Option<&str>,
+) -> El {
+    let rows = Rows { ui, look, lit };
+    let groups = sections.iter().filter_map(|section| match section {
+        Section::Completions(completions) if completions.items.is_empty() => None,
+        Section::Completions(completions) => {
+            let items = completions.items.iter().map(|item| rows.completion(item));
+            Some(group(look, completions.heading, items.collect()))
+        }
+        Section::Conversations(threads) => Some(group(
+            look,
+            "Conversations",
+            rows.conversations(bar, query, threads),
+        )),
+        Section::Clear => {
+            let label = "Clear search results";
+            let words = said(look, label).color(look.theme.foreground);
+            let row = rows
+                .row(CLEAR, label, Action::Clear)
+                .child(rows.icon(&X, rows.is_lit(CLEAR)))
+                .child(words);
+            Some(group(look, "Results in the mailbox", vec![row]))
+        }
+    });
+    let list = col()
+        .key(LIST)
+        .role("listbox")
+        .label("Suggestions")
+        .items_stretch()
+        .shrink()
+        .min_h(0.0)
+        .max_h((look.window.1 * SHARE).min(HIGHEST))
+        .px(4.0)
+        .pb(6.0)
+        .scroll(ScrollSpec::default())
+        .scroll_margin(4.0)
+        .preserve_focus_on_press(true)
+        .children(groups);
+    still(scroll_fade_y(
+        look,
+        list,
+        bar.fades,
+        [FadeSize::Auto; 2],
+        |ui: &mut Ui| &mut ui.main_mut().search.bar.fades,
+    ))
+}
+
+/// What a filter without completions says, over the list: a list holds only what can be chosen.
+pub(super) fn hint(look: Look, sections: &[Section]) -> Option<El> {
+    let completions = sections.iter().find_map(|section| match section {
+        Section::Completions(completions) => Some(completions),
+        _ => None,
+    })?;
+    if !completions.items.is_empty() {
+        return None;
+    }
+    let words = said(look, completions.empty?);
+    Some(
+        col()
+            .px(4.0)
+            .items_stretch()
+            .child(heading(look, completions.heading))
+            .child(row().px(12.0).py(10.0).child(words)),
+    )
+}
+
+fn group(look: Look, name: &str, rows: Vec<El>) -> El {
+    col()
+        .key(format!("group-{name}"))
+        .role("group")
+        .label(name.to_owned())
+        .items_stretch()
+        .child(heading(look, name).a11y_hidden())
+        .children(rows)
+}
+
+fn heading(look: Look, name: &str) -> El {
+    row().px(12.0).pt(12.0).pb(6.0).child(
+        text(name.to_owned())
+            .font(font::XS)
+            .color(look.theme.muted_foreground),
+    )
+}
+
+/// Muted, at the list's size, and as short as it has to be.
+fn said(look: Look, words: &str) -> El {
+    text(words.to_owned())
+        .font(font::SM)
+        .color(look.theme.muted_foreground)
+        .truncate()
+        .shrink()
+        .min_w(0.0)
+}
+
+fn icon_of(field: SearchField) -> &'static Icon {
+    match field {
+        SearchField::From => &USER_ROUND,
+        SearchField::Has => &PAPERCLIP,
+        SearchField::Is => &MAIL_OPEN,
+        SearchField::Label => &TAG,
+        SearchField::Subject => &TYPE,
+        SearchField::To => &SEND,
+    }
+}
+
+struct Rows<'a> {
+    ui: &'a Ui,
+    look: Look,
+    lit: Option<&'a str>,
+}
+
+impl Rows<'_> {
+    fn is_lit(&self, id: &str) -> bool {
+        self.lit == Some(id)
+    }
+
+    fn icon(&self, art: &'static Icon, is_lit: bool) -> El {
+        let theme = self.look.theme;
+        icons::stroke(art, 16.0, 2.0).color(if is_lit {
+            theme.foreground
+        } else {
+            theme.muted_foreground
+        })
+    }
+
+    /// The row around its content. It follows the pointer as well as the keys.
+    fn row(&self, id: &str, label: &str, action: Action) -> El {
+        let theme = self.look.theme;
+        let is_lit = self.is_lit(id);
+        let over = id.to_owned();
+        let row = row()
+            .key(row_key(id))
+            .role("option")
+            .label(label.to_owned())
+            .checked(is_lit)
+            .focusable(false)
+            .w_full()
+            .min_h(36.0)
+            .px(12.0)
+            .py(8.0)
+            .gap(12.0)
+            .items_center()
+            .radius(radius::LG)
+            .on_pointer_move_local(move |ui: &mut Ui, _, tx: &mut Tx| {
+                let lit = &mut ui.main_mut().search.bar.lit;
+                if lit.as_deref() == Some(over.as_str()) {
+                    tx.live_only();
+                } else {
+                    *lit = Some(over.clone());
+                }
+            })
+            .on_press(move |ui: &mut Ui, tx: &mut Tx| act(ui, action.clone(), tx));
+        if is_lit {
+            row.fill(pct(theme.foreground, 0.1))
+        } else {
+            row
+        }
+    }
+
+    fn completion(&self, item: &Completion) -> El {
+        let theme = self.look.theme;
+        let parts = [
+            Some(item.label.as_str()),
+            item.detail.as_deref(),
+            item.count.as_deref(),
+        ];
+        let spoken: Vec<&str> = parts.into_iter().flatten().collect();
+        // The label is what gets chosen, so the detail gives way first. A long name stops where the
+        // address still shows.
+        let label = said(self.look, &item.label).color(theme.foreground);
+        let mut words = row().grow(1.0).min_w(0.0).gap(12.0).items_center();
+        words = match &item.detail {
+            None => words.child(label),
+            Some(detail) => words
+                .child(label.shrink_by(0.0).max_w_frac(0.6))
+                .child(el().grow(1.0).ml(-12.0))
+                .child(said(self.look, detail)),
+        };
+        let count = item.count.as_ref().map(|count| {
+            text(count.clone())
+                .font(font::tabular(font::XS))
+                .color(theme.muted_foreground)
+        });
+        let action = Action::Complete(item.does.clone());
+        self.row(&item.id, &spoken.join(" "), action)
+            .child(self.icon(icon_of(item.field), self.is_lit(&item.id)))
+            .child(words)
+            .children(count)
+    }
+
+    fn conversations(&self, bar: &Bar, query: &Query, threads: &[Rc<ThreadSummary>]) -> Vec<El> {
+        let (ui, look) = (self.ui, self.look);
+        let live = query.live().format();
+        let label = "Show all results";
+        let mut rows = vec![
+            self.row(SHOW_ALL, &format!("{label} {live}"), Action::ShowAll)
+                .child(self.icon(&SEARCH, self.is_lit(SHOW_ALL)))
+                .child(text(label).font(font::SM).color(look.theme.foreground))
+                .child(el().grow(1.0).ml(-12.0))
+                .child(said(look, &live)),
+        ];
+        rows.extend(threads.iter().map(|thread| self.conversation(thread)));
+        if threads.is_empty() {
+            let words = if bar.found.is_loading() {
+                "Searching…".to_owned()
+            } else {
+                let scope = describe_scope(ui.main().nav.place(), ui.prefs.unread_only());
+                format!("Nothing matches in {scope}.")
+            };
+            rows.push(row().px(12.0).py(10.0).child(said(look, &words)));
+        }
+        rows
+    }
+
+    fn conversation(&self, thread: &ThreadSummary) -> El {
+        let (ui, look) = (self.ui, self.look);
+        let theme = look.theme;
+        let key = thread.key();
+        let id = mailbox::row_key(&key);
+        let from = to_displayed_mailbox(&thread.from);
+        let from = from.name.unwrap_or(from.address);
+        let date = ui.clock.dates().mail_date(thread.latest_at, ui.clock.now());
+        let (weight, ink) = if thread.is_unread {
+            (font::semibold(font::SM), theme.foreground)
+        } else {
+            (font::SM, theme.muted_foreground)
+        };
+        let shows_account = nav::scope(ui).len() > 1;
+        let account = if shows_account {
+            format!(" {}", thread.account_id)
+        } else {
+            String::new()
+        };
+        let spoken = format!("{from} {}{account} {date}", thread.subject);
+        let who = row()
+            .items_center()
+            .gap(8.0)
+            .min_w(0.0)
+            .children(thread.is_unread.then(|| unread_dot(look)))
+            .child(said(look, &from).font(weight).color(theme.foreground));
+        let subject = text(thread.subject.clone())
+            .font(font::sized(12.0, 20.0 / 12.0))
+            .color(theme.muted_foreground)
+            .truncate()
+            .min_w(0.0);
+        let words = col()
+            .grow(1.0)
+            .min_w(0.0)
+            .items_stretch()
+            .child(who)
+            .child(subject);
+        let is_lit = self.is_lit(&id);
+        self.row(&id, &spoken, Action::Open(key))
+            .child(self.icon(&MAIL, is_lit).self_start().mt(2.0))
+            .child(words)
+            .children(shows_account.then(|| account_chip(ui, look, &thread.account_id)))
+            .child(text(date).font(font::tabular(font::XS)).color(ink))
+    }
+}

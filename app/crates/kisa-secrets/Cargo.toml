@@ -1,0 +1,38 @@
+[package]
+name = "kisa-secrets"
+description = "Seals credentials and the database key with a key kept in the OS credential store."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+kisa-contracts.workspace = true
+kisa-db.workspace = true
+aes-gcm = { workspace = true, features = ["zeroize"] }
+aes = { workspace = true, features = ["zeroize"] }
+cbc = { workspace = true, features = ["block-padding", "zeroize"] }
+chacha20poly1305 = { workspace = true, features = ["zeroize"] }
+pbkdf2.workspace = true
+sha1.workspace = true
+zeroize.workspace = true
+secrecy.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+getrandom.workspace = true
+rune-shell.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+kisa-windows.workspace = true
+base64.workspace = true
+
+[target.'cfg(not(any(target_os = "macos", windows)))'.dependencies]
+rune-dbus.workspace = true
+
+[dev-dependencies]
+base64.workspace = true
+tempfile.workspace = true

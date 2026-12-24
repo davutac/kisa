@@ -1,0 +1,126 @@
+//! The dialogs for the user's own instructions to the AI.
+
+use super::super::rows::{FieldLook, field};
+use super::{ai, change, current};
+use crate::ui::Ui;
+use kisa_contracts::{AiSettings, MAX_AI_INSTRUCTIONS_LENGTH};
+use kisa_kit::ui::button::{Button, Variant};
+use kisa_kit::ui::dialog::Dialog;
+use kisa_kit::ui::input::Input;
+use kisa_kit::{Look, font};
+use kisa_shared::ai_instructions::{DEFAULT_CLEANUP_INSTRUCTIONS, DEFAULT_REPLY_INSTRUCTIONS};
+use rune::{El, TextEdit, Tx};
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum Kind {
+    Reply,
+    Cleanup,
+}
+
+pub(super) struct Editor {
+    kind: Kind,
+    edit: TextEdit,
+}
+
+impl Kind {
+    pub fn title(self) -> &'static str {
+        match self {
+            Self::Reply => "Reply instructions",
+            Self::Cleanup => "Draft cleanup instructions",
+        }
+    }
+
+    fn description(self) -> &'static str {
+        match self {
+            Self::Reply => {
+                "Set user instructions for writing replies. Kisa's task and output format are \
+                 fixed system instructions."
+            }
+            Self::Cleanup => {
+                "Set user instructions for cleaning up drafts. Kisa's task and output format are \
+                 fixed system instructions."
+            }
+        }
+    }
+
+    fn defaults(self) -> &'static str {
+        match self {
+            Self::Reply => DEFAULT_REPLY_INSTRUCTIONS,
+            Self::Cleanup => DEFAULT_CLEANUP_INSTRUCTIONS,
+        }
+    }
+
+    fn of(self, settings: &AiSettings) -> &str {
+        match self {
+            Self::Reply => &settings.reply_user_instructions,
+            Self::Cleanup => &settings.cleanup_user_instructions,
+        }
+    }
+
+    fn set(self, settings: &mut AiSettings, instructions: String) {
+        match self {
+            Self::Reply => settings.reply_user_instructions = instructions,
+            Self::Cleanup => settings.cleanup_user_instructions = instructions,
+        }
+    }
+}
+
+pub(super) fn open(ui: &mut Ui, kind: Kind) {
+    if let Some(settings) = current(ui) {
+        let edit = TextEdit::new(kind.of(settings));
+        ai(ui).editor = Some(Editor { kind, edit });
+    }
+}
+
+fn close(ui: &mut Ui, _: &mut Tx) {
+    ai(ui).editor = None;
+}
+
+fn save(ui: &mut Ui, _: &mut Tx) {
+    if let Some(Editor { kind, edit }) = ai(ui).editor.take() {
+        change(ui, |settings| {
+            kind.set(settings, edit.text.trim().to_owned());
+        });
+    }
+}
+
+pub(super) fn dialog(ui: &Ui, look: Look, editor: &Editor, layer: &mut Vec<El>) {
+    let kind = editor.kind;
+    let is_changed =
+        current(ui).is_some_and(|settings| kind.of(settings) != editor.edit.text.trim());
+    let input = Input::new("ai-instructions-text", &editor.edit)
+        .name(kind.title())
+        .spellcheck()
+        .placeholder(kind.defaults())
+        .font(font::sized(12.0, font::leading::RELAXED).mono())
+        .autofocus()
+        .with(|field| {
+            field.on_edit_opt(|ui: &mut Ui| ai(ui).editor.as_mut().map(|editor| &mut editor.edit))
+        });
+    let field = field(
+        look,
+        input,
+        FieldLook {
+            max: MAX_AI_INSTRUCTIONS_LENGTH,
+            area: Some((288.0, (look.window.1 - 220.0).max(288.0))),
+            ..FieldLook::default()
+        },
+    );
+    Dialog::new("ai-instructions", kind.title())
+        .description(kind.description())
+        .width(576.0)
+        .child(field)
+        .footer([
+            Button::new("ai-instructions-cancel")
+                .label("Cancel")
+                .variant(Variant::Secondary)
+                .on_press(close)
+                .build(look),
+            Button::new("ai-instructions-save")
+                .label("Save")
+                .disabled(!is_changed)
+                .on_press(save)
+                .build(look),
+        ])
+        .build(look, true, close, layer);
+}

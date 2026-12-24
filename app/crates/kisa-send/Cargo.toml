@@ -1,0 +1,39 @@
+[package]
+name = "kisa-send"
+description = "Builds and sends messages, holds sends for undo, runs scheduled mail, owns draft attachments."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+kisa-contracts.workspace = true
+kisa-text.workspace = true
+kisa-shared.workspace = true
+kisa-html.workspace = true
+kisa-mail.workspace = true
+kisa-db.workspace = true
+kisa-files.workspace = true
+kisa-store.workspace = true
+kisa-engine.workspace = true
+tokio.workspace = true
+tokio-util.workspace = true
+base64.workspace = true
+uuid.workspace = true
+sha2.workspace = true
+regex.workspace = true
+jiff.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+futures.workspace = true
+zeroize.workspace = true
+kisa-demo.workspace = true
+tokio = { workspace = true, features = ["test-util"] }
+tempfile.workspace = true

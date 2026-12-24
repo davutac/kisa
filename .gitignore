@@ -1,10 +1,8 @@
 node_modules
 .astro
-.turbo
 dist
 out
 .DS_Store
-.eslintcache
 .wrangler
 .cloudflare
 .env
@@ -13,5 +11,4 @@ out
 !.env.*.example
 *.tsbuildinfo
 *.log*
-.alchemy
 *.p12

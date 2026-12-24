@@ -1,0 +1,3046 @@
+[
+ {
+  "name": "type",
+  "input": "<p></p>",
+  "steps": [
+   "Hello"
+  ],
+  "html": "<p>Hello</p>",
+  "text": "Hello",
+  "isEmpty": false
+ },
+ {
+  "name": "type two paragraphs",
+  "input": "<p></p>",
+  "steps": [
+   "a\nb"
+  ],
+  "html": "<p>a</p><p>b</p>",
+  "text": "a\n\nb",
+  "isEmpty": false
+ },
+ {
+  "name": "type blank line",
+  "input": "<p></p>",
+  "steps": [
+   "Hi\n\nBye"
+  ],
+  "html": "<p>Hi</p><p></p><p>Bye</p>",
+  "text": "Hi\n\n\n\nBye",
+  "isEmpty": false
+ },
+ {
+  "name": "split bold",
+  "input": "<p><strong>a⟦b</strong></p>",
+  "steps": [
+   "\nx"
+  ],
+  "html": "<p><strong>a</strong></p><p><strong>xb</strong></p>",
+  "text": "a\n\nxb",
+  "isEmpty": false
+ },
+ {
+  "name": "type at end of link",
+  "input": "<p><a href=\"https://a.b/\">l</a>⟦</p>",
+  "steps": [
+   "x"
+  ],
+  "html": "<p><a target=\"_blank\" rel=\"noopener noreferrer nofollow\" href=\"https://a.b/\">lx</a></p>",
+  "text": "lx",
+  "isEmpty": false
+ },
+ {
+  "name": "type at end of bold",
+  "input": "<p><strong>l</strong>⟦</p>",
+  "steps": [
+   "x"
+  ],
+  "html": "<p><strong>lx</strong></p>",
+  "text": "lx",
+  "isEmpty": false
+ },
+ {
+  "name": "type at start of bold",
+  "input": "<p>⟦<strong>l</strong></p>",
+  "steps": [
+   "x"
+  ],
+  "html": "<p><strong>xl</strong></p>",
+  "text": "xl",
+  "isEmpty": false
+ },
+ {
+  "name": "type at end of code",
+  "input": "<p><code>l</code>⟦</p>",
+  "steps": [
+   "x"
+  ],
+  "html": "<p><code>lx</code></p>",
+  "text": "lx",
+  "isEmpty": false
+ },
+ {
+  "name": "bold rule",
+  "input": "<p></p>",
+  "steps": [
+   "a **b** c"
+  ],
+  "html": "<p>a <strong>b</strong> c</p>",
+  "text": "a b c",
+  "isEmpty": false
+ },
+ {
+  "name": "bold underscore rule",
+  "input": "<p></p>",
+  "steps": [
+   "a __b c__ d"
+  ],
+  "html": "<p>a <strong>b c</strong> d</p>",
+  "text": "a b c d",
+  "isEmpty": false
+ },
+ {
+  "name": "italic rule",
+  "input": "<p></p>",
+  "steps": [
+   "*b* c"
+  ],
+  "html": "<p><em>b</em> c</p>",
+  "text": "b c",
+  "isEmpty": false
+ },
+ {
+  "name": "italic underscore rule",
+  "input": "<p></p>",
+  "steps": [
+   "a _b_ c"
+  ],
+  "html": "<p>a <em>b</em> c</p>",
+  "text": "a b c",
+  "isEmpty": false
+ },
+ {
+  "name": "strike rule",
+  "input": "<p></p>",
+  "steps": [
+   "~~b~~ c"
+  ],
+  "html": "<p><s>b</s> c</p>",
+  "text": "b c",
+  "isEmpty": false
+ },
+ {
+  "name": "code rule",
+  "input": "<p></p>",
+  "steps": [
+   "a`b`c"
+  ],
+  "html": "<p>a<code>b</code>c</p>",
+  "text": "abc",
+  "isEmpty": false
+ },
+ {
+  "name": "no rule inside word",
+  "input": "<p></p>",
+  "steps": [
+   "snake_case_name a*b*c"
+  ],
+  "html": "<p>snake_case_name a*b*c</p>",
+  "text": "snake_case_name a*b*c",
+  "isEmpty": false
+ },
+ {
+  "name": "bold around spaces",
+  "input": "<p></p>",
+  "steps": [
+   "2 ** 3 ** 4"
+  ],
+  "html": "<p>2 <strong> 3 </strong> 4</p>",
+  "text": "2  3  4",
+  "isEmpty": false
+ },
+ {
+  "name": "bold rule with lead",
+  "input": "<p></p>",
+  "steps": [
+   "** b** c"
+  ],
+  "html": "<p><strong> b</strong> c</p>",
+  "text": " b c",
+  "isEmpty": false
+ },
+ {
+  "name": "nested mark rules",
+  "input": "<p></p>",
+  "steps": [
+   "**a *b* c**"
+  ],
+  "html": "<p><strong>a <em>b</em> c</strong></p>",
+  "text": "a b c",
+  "isEmpty": false
+ },
+ {
+  "name": "rule after bold",
+  "input": "<p><strong>x</strong>⟦</p>",
+  "steps": [
+   " *a* b"
+  ],
+  "html": "<p><strong>x <em>a</em> b</strong></p>",
+  "text": "x a b",
+  "isEmpty": false
+ },
+ {
+  "name": "no rule in inline code",
+  "input": "<p><code>x</code>⟦</p>",
+  "steps": [
+   " *a* b"
+  ],
+  "html": "<p><code>x *a* b</code></p>",
+  "text": "x *a* b",
+  "isEmpty": false
+ },
+ {
+  "name": "bullet rule dash",
+  "input": "<p></p>",
+  "steps": [
+   "- a"
+  ],
+  "html": "<ul><li><p>a</p></li></ul><p></p>",
+  "text": "\n\n\n\na\n\n",
+  "isEmpty": false
+ },
+ {
+  "name": "bullet rule plus",
+  "input": "<p></p>",
+  "steps": [
+   "+ a"
+  ],
+  "html": "<ul><li><p>a</p></li></ul><p></p>",
+  "text": "\n\n\n\na\n\n",
+  "isEmpty": false
+ },
+ {
+  "name": "bullet rule star",
+  "input": "<p></p>",
+  "steps": [
+   "* a"
+  ],
+  "html": "<ul><li><p>a</p></li></ul><p></p>",
+  "text": "\n\n\n\na\n\n",
+  "isEmpty": false
+ },
+ {
+  "name": "bullet rule before text",
+  "input": "<p>⟦abc</p>",
+  "steps": [
+   "- "
+  ],
+  "html": "<ul><li><p>abc</p></li></ul><p></p>",
+  "text": "\n\n\n\nabc\n\n",
+  "isEmpty": false
+ },
+ {
+  "name": "bullet rule not mid line",
+  "input": "<p></p>",
+  "steps": [
+   "a - b"
+  ],
+  "html": "<p>a - b</p>",
+  "text": "a - b",
+  "isEmpty": false
+ },
+ {
+  "name": "bullet rule after break",
+  "input": "<p>a<br>⟦</p>",
+  "steps": [
+   "- b"
+  ],
+  "html": "<p>a<br>- b</p>",
+  "text": "a\n- b",
+  "isEmpty": false
+ },
+ {
+  "name": "numbered rule",
+  "input": "<p></p>",
+  "steps": [
+   "1. a\nb"
+  ],
+  "html": "<ol><li><p>a</p></li><li><p>b</p></li></ol><p></p>",
+  "text": "\n\n\n\na\n\n\n\nb\n\n",
+  "isEmpty": false
+ },
+ {
+  "name": "numbered rule from 1 twice",
+  "input": "<p></p>",
+  "steps": [
+   "1. a\n\n1. b"
+  ],
+  "html": "<ol><li><p>a</p></li></ol><ol><li><p>b</p></li></ol><p></p>",
+  "text": "\n\n\n\na\n\n\n\n\n\nb\n\n",
+  "isEmpty": false
+ },
+ {
+  "name": "bullet joins list above",
+  "input": "<ul><li><p>a</p></li></ul><p>⟦</p>",
+  "steps": [
+   "- b"
+  ],
+  "html": "<ul><li><p>a</p></li><li><p>b</p></li></ul><p></p>",
+  "text": "\n\n\n\na\n\n\n\nb\n\n",
+  "isEmpty": false
+ },
+ {
+  "name": "numbered continues list above",
+  "input": "<ol><li><p>a</p></li></ol><p>⟦</p>",
+  "steps": [
+   "2. b"
+  ],
+  "html": "<ol><li><p>a</p></li><li><p>b</p></li></ol><p></p>",
+  "text": "\n\n\n\na\n\n\n\nb\n\n",
+  "isEmpty": false
+ },
+ {
+  "name": "quote rule",
+  "input": "<p></p>",
+  "steps": [
+   "> q"
+  ],
+  "html": "<blockquote><p>q</p></blockquote><p></p>",
+  "text": "\n\nq\n\n",
+  "isEmpty": false
+ },
+ {
+  "name": "quote two lines",
+  "input": "<p></p>",
+  "steps": [
+   "> q\nr"
+  ],
+  "html": "<blockquote><p>q</p><p>r</p></blockquote><p></p>",
+  "text": "\n\nq\n\nr\n\n",
+  "isEmpty": false
+ },
+ {
+  "name": "leave quote",
+  "input": "<p></p>",
+  "steps": [
+   "> q\n\nr"
+  ],
+  "html": "<blockquote><p>q</p></blockquote><p>r</p><p></p>",
+  "text": "\n\nq\n\nr\n\n",
+  "isEmpty": false
+ },
+ {
+  "name": "code block rule backticks",
+  "input": "<p></p>",
+  "steps": [
+   "``` x"
+  ],
+  "html": "<pre><code>x</code></pre><p></p>",
+  "text": "x\n\n",
+  "isEmpty": false
+ },
+ {
+  "name": "code block rule tildes",
+  "input": "<p></p>",
+  "steps": [
+   "~~~ x"
+  ],
+  "html": "<pre><code>x</code></pre><p></p>",
+  "text": "x\n\n",
+  "isEmpty": false
+ },
+ {
+  "name": "code block rule enter",
+  "input": "<p></p>",
+  "steps": [
+   "```\nx"
+  ],
+  "html": "<pre><code>x</code></pre><p></p>",
+  "text": "x\n\n",
+  "isEmpty": false
+ },
+ {
+  "name": "code block two lines",
+  "input": "<p></p>",
+  "steps": [
+   "``` x\ny"
+  ],
+  "html": "<pre><code>x\ny</code></pre><p></p>",
+  "text": "x\ny\n\n",
+  "isEmpty": false
+ },
+ {
+  "name": "no rules in code block",
+  "input": "<pre><code>⟦</code></pre>",
+  "steps": [
+   "- **a** b"
+  ],
+  "html": "<pre><code>- **a** b</code></pre><p></p>",
+  "text": "- **a** b\n\n",
+  "isEmpty": false
+ },
+ {
+  "name": "rule dashes",
+  "input": "<p></p>",
+  "steps": [
+   "---a"
+  ],
+  "html": "<hr><p>a</p>",
+  "text": "\n\na",
+  "isEmpty": false
+ },
+ {
+  "name": "rule stars",
+  "input": "<p></p>",
+  "steps": [
+   "*** a"
+  ],
+  "html": "<hr><p>a</p>",
+  "text": "\n\na",
+  "isEmpty": false
+ },
+ {
+  "name": "rule underscores",
+  "input": "<p></p>",
+  "steps": [
+   "___ a"
+  ],
+  "html": "<hr><p>a</p>",
+  "text": "\n\na",
+  "isEmpty": false
+ },
+ {
+  "name": "rule dashes after text",
+  "input": "<p>x</p><p>⟦</p>",
+  "steps": [
+   "---y"
+  ],
+  "html": "<p>x</p><hr><p>y</p>",
+  "text": "x\n\n\n\ny",
+  "isEmpty": false
+ },
+ {
+  "name": "rule dashes with text after",
+  "input": "<p>⟦x</p>",
+  "steps": [
+   "---"
+  ],
+  "html": "<hr><p>x</p>",
+  "text": "\n\nx",
+  "isEmpty": false
+ },
+ {
+  "name": "rule dashes between",
+  "input": "<p>x</p><p>⟦</p><p>y</p>",
+  "steps": [
+   "---z"
+  ],
+  "html": "<p>x</p><hr><p>z</p><p>y</p>",
+  "text": "x\n\n\n\nz\n\ny",
+  "isEmpty": false
+ },
+ {
+  "name": "end of list",
+  "input": "<p></p>",
+  "steps": [
+   "- a\n\nb"
+  ],
+  "html": "<ul><li><p>a</p></li></ul><p>b</p><p></p>",
+  "text": "\n\n\n\na\n\nb\n\n",
+  "isEmpty": false
+ },
+ {
+  "name": "list items",
+  "input": "<p></p>",
+  "steps": [
+   "- a\nb\nc"
+  ],
+  "html": "<ul><li><p>a</p></li><li><p>b</p></li><li><p>c</p></li></ul><p></p>",
+  "text": "\n\n\n\na\n\n\n\nb\n\n\n\nc\n\n",
+  "isEmpty": false
+ },
+ {
+  "name": "tab nests",
+  "input": "<p></p>",
+  "steps": [
+   "- a\n",
+   {
+    "key": "Tab"
+   },
+   "b"
+  ],
+  "html": "<ul><li><p>a</p><ul><li><p>b</p></li></ul></li></ul><p></p>",
+  "text": "\n\n\n\na\n\n\n\n\n\nb\n\n",
+  "isEmpty": false
+ },
+ {
+  "name": "tab does nothing on first item",
+  "input": "<ul><li><p>a⟦</p></li></ul>",
+  "steps": [
+   {
+    "key": "Tab"
+   }
+  ],
+  "html": "<ul><li><p>a</p></li></ul><p></p>",
+  "text": "\n\n\n\na\n\n",
+  "isEmpty": false
+ },
+ {
+  "name": "tab nests one level at most",
+  "input": "<ul><li><p>a</p></li><li><p>b⟦</p></li></ul>",
+  "steps": [
+   {
+    "key": "Tab"
+   },
+   {
+    "key": "Tab"
+   }
+  ],
+  "html": "<ul><li><p>a</p><ul><li><p>b</p></li></ul></li></ul><p></p>",
+  "text": "\n\n\n\na\n\n\n\n\n\nb\n\n",
+  "isEmpty": false
+ },
+ {
+  "name": "tab takes children",
+  "input": "<ul><li><p>a</p></li><li><p>b⟦</p><ul><li><p>c</p></li></ul></li></ul>",
+  "steps": [
+   {
+    "key": "Tab"
+   }
+  ],
+  "html": "<ul><li><p>a</p><ul><li><p>b</p><ul><li><p>c</p></li></ul></li></ul></li></ul><p></p>",
+  "text": "\n\n\n\na\n\n\n\n\n\nb\n\n\n\n\n\nc\n\n",
+  "isEmpty": false
+ },
+ {
+  "name": "shift tab lifts",
+  "input": "<ul><li><p>a</p><ul><li><p>b⟦</p></li></ul></li></ul>",
+  "steps": [
+   {
+    "key": "Tab",
+    "shift": true
+   }
+  ],
+  "html": "<ul><li><p>a</p></li><li><p>b</p></li></ul><p></p>",
+  "text": "\n\n\n\na\n\n\n\nb\n\n",
+  "isEmpty": false
+ },
+ {
+  "name": "shift tab lifts out of list",
+  "input": "<ul><li><p>a⟦</p></li></ul>",
+  "steps": [
+   {
+    "key": "Tab",
+    "shift": true
+   }
+  ],
+  "html": "<p>a</p><p></p>",
+  "text": "a\n\n",
+  "isEmpty": false
+ },
+ {
+  "name": "shift tab takes children",
+  "input": "<ul><li><p>a</p><ul><li><p>b⟦</p><ul><li><p>c</p></li></ul></li></ul></li></ul>",
+  "steps": [
+   {
+    "key": "Tab",
+    "shift": true
+   }
+  ],
+  "html": "<ul><li><p>a</p></li><li><p>b</p><ul><li><p>c</p></li></ul></li></ul><p></p>",
+  "text": "\n\n\n\na\n\n\n\nb\n\n\n\n\n\nc\n\n",
+  "isEmpty": false
+ },
+ {
+  "name": "enter on empty nested item",
+  "input": "<ul><li><p>a</p><ul><li><p>b⟦</p></li></ul></li></ul>",
+  "steps": [
+   "\n\nc"
+  ],
+  "html": "<ul><li><p>a</p><ul><li><p>b</p></li></ul></li><li><p>c</p></li></ul><p></p>",
+  "text": "\n\n\n\na\n\n\n\n\n\nb\n\n\n\nc\n\n",
+  "isEmpty": false
+ },
+ {
+  "name": "enter splits list",
+  "input": "<ul><li><p>a⟦</p></li><li><p>b</p></li></ul>",
+  "steps": [
+   "\n\nx"
+  ],
+  "html": "<ul><li><p>a</p></li></ul><p>x</p><ul><li><p>b</p></li></ul><p></p>",
+  "text": "\n\n\n\na\n\nx\n\n\n\n\n\nb\n\n",
+  "isEmpty": false
+ },
+ {
+  "name": "enter splits item",
+  "input": "<ul><li><p>a⟦b</p></li></ul>",
+  "steps": [
+   "\n"
+  ],
+  "html": "<ul><li><p>a</p></li><li><p>b</p></li></ul><p></p>",
+  "text": "\n\n\n\na\n\n\n\nb\n\n",
+  "isEmpty": false
+ },
+ {
+  "name": "shift enter",
+  "input": "<p>a⟦</p>",
+  "steps": [
+   {
+    "key": "Enter",
+    "shift": true
+   },
+   "b"
+  ],
+  "html": "<p>a<br>b</p>",
+  "text": "a\nb",
+  "isEmpty": false
+ },
+ {
+  "name": "shift enter in bold",
+  "input": "<p><strong>a⟦</strong></p>",
+  "steps": [
+   {
+    "key": "Enter",
+    "shift": true
+   },
+   "b"
+  ],
+  "html": "<p><strong>a</strong><br><strong>b</strong></p>",
+  "text": "a\nb",
+  "isEmpty": false
+ },
+ {
+  "name": "shift enter inside bold",
+  "input": "<p><strong>a⟦b</strong></p>",
+  "steps": [
+   {
+    "key": "Enter",
+    "shift": true
+   }
+  ],
+  "html": "<p><strong>a</strong><br><strong>b</strong></p>",
+  "text": "a\nb",
+  "isEmpty": false
+ },
+ {
+  "name": "shift enter in link",
+  "input": "<p><a href=\"https://a.b/\">a⟦b</a></p>",
+  "steps": [
+   {
+    "key": "Enter",
+    "shift": true
+   }
+  ],
+  "html": "<p><a target=\"_blank\" rel=\"noopener noreferrer nofollow\" href=\"https://a.b/\">a</a><br><a target=\"_blank\" rel=\"noopener noreferrer nofollow\" href=\"https://a.b/\">b</a></p>",
+  "text": "a\nb",
+  "isEmpty": false
+ },
+ {
+  "name": "shift enter in item",
+  "input": "<ul><li><p>a⟦</p></li></ul>",
+  "steps": [
+   {
+    "key": "Enter",
+    "shift": true
+   },
+   "b"
+  ],
+  "html": "<ul><li><p>a<br>b</p></li></ul><p></p>",
+  "text": "\n\n\n\na\nb\n\n",
+  "isEmpty": false
+ },
+ {
+  "name": "bold selection",
+  "input": "<p>a⟦b⟧c</p>",
+  "steps": [
+   {
+    "toggle": "toggleBold"
+   }
+  ],
+  "html": "<p>a<strong>b</strong>c</p>",
+  "text": "abc",
+  "isEmpty": false
+ },
+ {
+  "name": "bold across paragraphs",
+  "input": "<p>a⟦b</p><p>c⟧d</p>",
+  "steps": [
+   {
+    "toggle": "toggleBold"
+   }
+  ],
+  "html": "<p>a<strong>b</strong></p><p><strong>c</strong>d</p>",
+  "text": "ab\n\ncd",
+  "isEmpty": false
+ },
+ {
+  "name": "bold across break",
+  "input": "<p>a⟦b<br>c⟧d</p>",
+  "steps": [
+   {
+    "toggle": "toggleBold"
+   }
+  ],
+  "html": "<p>a<strong>b<br>c</strong>d</p>",
+  "text": "ab\ncd",
+  "isEmpty": false
+ },
+ {
+  "name": "unbold middle",
+  "input": "<p><strong>a⟦b⟧c</strong></p>",
+  "steps": [
+   {
+    "toggle": "toggleBold"
+   }
+  ],
+  "html": "<p><strong>a</strong>b<strong>c</strong></p>",
+  "text": "abc",
+  "isEmpty": false
+ },
+ {
+  "name": "bold typing",
+  "input": "<p>a⟦</p>",
+  "steps": [
+   {
+    "toggle": "toggleBold"
+   },
+   "b",
+   {
+    "toggle": "toggleBold"
+   },
+   "c"
+  ],
+  "html": "<p>a<strong>b</strong>c</p>",
+  "text": "abc",
+  "isEmpty": false
+ },
+ {
+  "name": "code replaces bold",
+  "input": "<p><strong>a⟦b⟧c</strong></p>",
+  "steps": [
+   {
+    "toggle": "toggleCode"
+   }
+  ],
+  "html": "<p><strong>a</strong><code>b</code><strong>c</strong></p>",
+  "text": "abc",
+  "isEmpty": false
+ },
+ {
+  "name": "bold leaves code",
+  "input": "<p>⟦a<code>b</code>c⟧</p>",
+  "steps": [
+   {
+    "toggle": "toggleBold"
+   }
+  ],
+  "html": "<p><strong>a</strong><code>b</code><strong>c</strong></p>",
+  "text": "abc",
+  "isEmpty": false
+ },
+ {
+  "name": "italic on code does nothing",
+  "input": "<p><code>a⟦b⟧c</code></p>",
+  "steps": [
+   {
+    "toggle": "toggleItalic"
+   }
+  ],
+  "html": "<p><code>abc</code></p>",
+  "text": "abc",
+  "isEmpty": false
+ },
+ {
+  "name": "code typing drops bold",
+  "input": "<p><strong>a⟦</strong></p>",
+  "steps": [
+   {
+    "toggle": "toggleCode"
+   },
+   "b"
+  ],
+  "html": "<p><strong>a</strong><code>b</code></p>",
+  "text": "ab",
+  "isEmpty": false
+ },
+ {
+  "name": "strike and underline",
+  "input": "<p>⟦a⟧</p>",
+  "steps": [
+   {
+    "toggle": "toggleUnderline"
+   },
+   {
+    "toggle": "toggleStrike"
+   },
+   {
+    "toggle": "toggleItalic"
+   }
+  ],
+  "html": "<p><em><s><u>a</u></s></em></p>",
+  "text": "a",
+  "isEmpty": false
+ },
+ {
+  "name": "bullet toggle",
+  "input": "<p>a⟦</p>",
+  "steps": [
+   {
+    "toggle": "toggleBulletList"
+   }
+  ],
+  "html": "<ul><li><p>a</p></li></ul><p></p>",
+  "text": "\n\n\n\na\n\n",
+  "isEmpty": false
+ },
+ {
+  "name": "bullet toggle several",
+  "input": "<p>⟦a</p><p>b⟧</p>",
+  "steps": [
+   {
+    "toggle": "toggleBulletList"
+   }
+  ],
+  "html": "<ul><li><p>a</p></li><li><p>b</p></li></ul><p></p>",
+  "text": "\n\n\n\na\n\n\n\nb\n\n",
+  "isEmpty": false
+ },
+ {
+  "name": "bullet toggle off",
+  "input": "<ul><li><p>a⟦</p></li></ul>",
+  "steps": [
+   {
+    "toggle": "toggleBulletList"
+   }
+  ],
+  "html": "<p>a</p><p></p>",
+  "text": "a\n\n",
+  "isEmpty": false
+ },
+ {
+  "name": "bullet to numbered",
+  "input": "<ul><li><p>a⟦</p></li><li><p>b</p></li></ul>",
+  "steps": [
+   {
+    "toggle": "toggleOrderedList"
+   }
+  ],
+  "html": "<ol><li><p>a</p></li><li><p>b</p></li></ol><p></p>",
+  "text": "\n\n\n\na\n\n\n\nb\n\n",
+  "isEmpty": false
+ },
+ {
+  "name": "bullet toggle off middle",
+  "input": "<ul><li><p>a</p></li><li><p>b⟦</p></li><li><p>c</p></li></ul>",
+  "steps": [
+   {
+    "toggle": "toggleBulletList"
+   }
+  ],
+  "html": "<ul><li><p>a</p></li></ul><p>b</p><ul><li><p>c</p></li></ul><p></p>",
+  "text": "\n\n\n\na\n\nb\n\n\n\n\n\nc\n\n",
+  "isEmpty": false
+ },
+ {
+  "name": "bullet toggle beside list",
+  "input": "<ul><li><p>a</p></li></ul><p>b⟦</p>",
+  "steps": [
+   {
+    "toggle": "toggleBulletList"
+   }
+  ],
+  "html": "<ul><li><p>a</p></li><li><p>b</p></li></ul><p></p>",
+  "text": "\n\n\n\na\n\n\n\nb\n\n",
+  "isEmpty": false
+ },
+ {
+  "name": "quote toggle",
+  "input": "<p>a⟦</p>",
+  "steps": [
+   {
+    "toggle": "toggleBlockquote"
+   }
+  ],
+  "html": "<blockquote><p>a</p></blockquote><p></p>",
+  "text": "\n\na\n\n",
+  "isEmpty": false
+ },
+ {
+  "name": "quote toggle off",
+  "input": "<blockquote><p>a⟦</p></blockquote>",
+  "steps": [
+   {
+    "toggle": "toggleBlockquote"
+   }
+  ],
+  "html": "<p>a</p><p></p>",
+  "text": "a\n\n",
+  "isEmpty": false
+ },
+ {
+  "name": "quote toggle off middle",
+  "input": "<blockquote><p>a</p><p>b⟦</p><p>c</p></blockquote>",
+  "steps": [
+   {
+    "toggle": "toggleBlockquote"
+   }
+  ],
+  "html": "<blockquote><p>a</p></blockquote><p>b</p><blockquote><p>c</p></blockquote><p></p>",
+  "text": "\n\na\n\nb\n\n\n\nc\n\n",
+  "isEmpty": false
+ },
+ {
+  "name": "quote toggle on line with break",
+  "input": "<p>a<br>b⟦</p>",
+  "steps": [
+   {
+    "toggle": "toggleBlockquote"
+   }
+  ],
+  "html": "<blockquote><p>a<br>b</p></blockquote><p></p>",
+  "text": "\n\na\nb\n\n",
+  "isEmpty": false
+ },
+ {
+  "name": "bullet toggle on line with break",
+  "input": "<p>a<br>b⟦</p>",
+  "steps": [
+   {
+    "toggle": "toggleBulletList"
+   }
+  ],
+  "html": "<ul><li><p>a<br>b</p></li></ul><p></p>",
+  "text": "\n\n\n\na\nb\n\n",
+  "isEmpty": false
+ },
+ {
+  "name": "code block toggle",
+  "input": "<p>a⟦</p>",
+  "steps": [
+   {
+    "toggle": "toggleCodeBlock"
+   }
+  ],
+  "html": "<pre><code>a</code></pre><p></p>",
+  "text": "a\n\n",
+  "isEmpty": false
+ },
+ {
+  "name": "code block toggle drops marks",
+  "input": "<p><strong>a</strong>b⟦</p>",
+  "steps": [
+   {
+    "toggle": "toggleCodeBlock"
+   }
+  ],
+  "html": "<pre><code>ab</code></pre><p></p>",
+  "text": "ab\n\n",
+  "isEmpty": false
+ },
+ {
+  "name": "code block toggle on line with break",
+  "input": "<p>a<br>b⟦</p>",
+  "steps": [
+   {
+    "toggle": "toggleCodeBlock"
+   }
+  ],
+  "html": "<pre><code>a\nb</code></pre><p></p>",
+  "text": "a\nb\n\n",
+  "isEmpty": false
+ },
+ {
+  "name": "code block toggle off",
+  "input": "<pre><code>a⟦</code></pre>",
+  "steps": [
+   {
+    "toggle": "toggleCodeBlock"
+   }
+  ],
+  "html": "<p>a</p><p></p>",
+  "text": "a\n\n",
+  "isEmpty": false
+ },
+ {
+  "name": "code block toggle off two lines",
+  "input": "<pre><code>a\nb⟦</code></pre>",
+  "steps": [
+   {
+    "toggle": "toggleCodeBlock"
+   }
+  ],
+  "html": "<p>a<br>b</p><p></p>",
+  "text": "a\nb\n\n",
+  "isEmpty": false
+ },
+ {
+  "name": "rule button at end",
+  "input": "<p>a⟦</p>",
+  "steps": [
+   {
+    "toggle": "setHorizontalRule"
+   }
+  ],
+  "html": "<p>a</p><hr><p></p>",
+  "text": "a\n\n\n\n",
+  "isEmpty": false
+ },
+ {
+  "name": "rule button in empty",
+  "input": "<p>⟦</p>",
+  "steps": [
+   {
+    "toggle": "setHorizontalRule"
+   },
+   "x"
+  ],
+  "html": "<hr><p>x</p>",
+  "text": "\n\nx",
+  "isEmpty": false
+ },
+ {
+  "name": "rule button in middle",
+  "input": "<p>a⟦b</p>",
+  "steps": [
+   {
+    "toggle": "setHorizontalRule"
+   },
+   "x"
+  ],
+  "html": "<p>a</p><hr><p>xb</p>",
+  "text": "a\n\n\n\nxb",
+  "isEmpty": false
+ },
+ {
+  "name": "rule button at start",
+  "input": "<p>⟦ab</p>",
+  "steps": [
+   {
+    "toggle": "setHorizontalRule"
+   },
+   "x"
+  ],
+  "html": "<hr><p>xab</p>",
+  "text": "\n\nxab",
+  "isEmpty": false
+ },
+ {
+  "name": "rule button before text",
+  "input": "<p>a⟦</p><p>b</p>",
+  "steps": [
+   {
+    "toggle": "setHorizontalRule"
+   },
+   "x"
+  ],
+  "html": "<p>a</p><hr><p>xb</p>",
+  "text": "a\n\n\n\nxb",
+  "isEmpty": false
+ },
+ {
+  "name": "rule button in empty before text",
+  "input": "<p>⟦</p><p>b</p>",
+  "steps": [
+   {
+    "toggle": "setHorizontalRule"
+   },
+   "x"
+  ],
+  "html": "<hr><p>xb</p>",
+  "text": "\n\nxb",
+  "isEmpty": false
+ },
+ {
+  "name": "autolink space",
+  "input": "<p></p>",
+  "steps": [
+   "see https://a.com/x?y=1 ok"
+  ],
+  "html": "<p>see <a target=\"_blank\" rel=\"noopener noreferrer nofollow\" href=\"https://a.com/x?y=1\">https://a.com/x?y=1</a> ok</p>",
+  "text": "see https://a.com/x?y=1 ok",
+  "isEmpty": false
+ },
+ {
+  "name": "autolink enter",
+  "input": "<p></p>",
+  "steps": [
+   "see https://a.com\nok"
+  ],
+  "html": "<p>see <a target=\"_blank\" rel=\"noopener noreferrer nofollow\" href=\"https://a.com\">https://a.com</a></p><p>ok</p>",
+  "text": "see https://a.com\n\nok",
+  "isEmpty": false
+ },
+ {
+  "name": "autolink bare host",
+  "input": "<p></p>",
+  "steps": [
+   "example.com ok"
+  ],
+  "html": "<p><a target=\"_blank\" rel=\"noopener noreferrer nofollow\" href=\"http://example.com\">example.com</a> ok</p>",
+  "text": "example.com ok",
+  "isEmpty": false
+ },
+ {
+  "name": "autolink email",
+  "input": "<p></p>",
+  "steps": [
+   "ann@example.com ok"
+  ],
+  "html": "<p><a target=\"_blank\" rel=\"noopener noreferrer nofollow\" href=\"mailto:ann@example.com\">ann@example.com</a> ok</p>",
+  "text": "ann@example.com ok",
+  "isEmpty": false
+ },
+ {
+  "name": "autolink not a tld",
+  "input": "<p></p>",
+  "steps": [
+   "file.nope main.rs2 a.b1 ok"
+  ],
+  "html": "<p>file.nope main.rs2 a.b1 ok</p>",
+  "text": "file.nope main.rs2 a.b1 ok",
+  "isEmpty": false
+ },
+ {
+  "name": "autolink not a number",
+  "input": "<p></p>",
+  "steps": [
+   "1.2.3.4 3.14 ok"
+  ],
+  "html": "<p>1.2.3.4 3.14 ok</p>",
+  "text": "1.2.3.4 3.14 ok",
+  "isEmpty": false
+ },
+ {
+  "name": "autolink localhost with scheme",
+  "input": "<p></p>",
+  "steps": [
+   "http://localhost:3000/x ok"
+  ],
+  "html": "<p><a target=\"_blank\" rel=\"noopener noreferrer nofollow\" href=\"http://localhost:3000/x\">http://localhost:3000/x</a> ok</p>",
+  "text": "http://localhost:3000/x ok",
+  "isEmpty": false
+ },
+ {
+  "name": "autolink ip with scheme",
+  "input": "<p></p>",
+  "steps": [
+   "http://127.0.0.1/x ok"
+  ],
+  "html": "<p><a target=\"_blank\" rel=\"noopener noreferrer nofollow\" href=\"http://127.0.0.1/x\">http://127.0.0.1/x</a> ok</p>",
+  "text": "http://127.0.0.1/x ok",
+  "isEmpty": false
+ },
+ {
+  "name": "autolink trailing dot",
+  "input": "<p></p>",
+  "steps": [
+   "https://a.com. ok"
+  ],
+  "html": "<p>https://a.com. ok</p>",
+  "text": "https://a.com. ok",
+  "isEmpty": false
+ },
+ {
+  "name": "autolink trailing comma",
+  "input": "<p></p>",
+  "steps": [
+   "a.com, ok"
+  ],
+  "html": "<p>a.com, ok</p>",
+  "text": "a.com, ok",
+  "isEmpty": false
+ },
+ {
+  "name": "autolink parentheses",
+  "input": "<p></p>",
+  "steps": [
+   "(https://a.com) ok"
+  ],
+  "html": "<p>(<a target=\"_blank\" rel=\"noopener noreferrer nofollow\" href=\"https://a.com\">https://a.com</a>) ok</p>",
+  "text": "(https://a.com) ok",
+  "isEmpty": false
+ },
+ {
+  "name": "autolink path with parentheses",
+  "input": "<p></p>",
+  "steps": [
+   "https://a.com/x_(y) ok"
+  ],
+  "html": "<p><a target=\"_blank\" rel=\"noopener noreferrer nofollow\" href=\"https://a.com/x_(y)\">https://a.com/x_(y)</a> ok</p>",
+  "text": "https://a.com/x_(y) ok",
+  "isEmpty": false
+ },
+ {
+  "name": "autolink upper case",
+  "input": "<p></p>",
+  "steps": [
+   "HTTPS://A.COM/X Example.Com ok"
+  ],
+  "html": "<p><a target=\"_blank\" rel=\"noopener noreferrer nofollow\" href=\"HTTPS://A.COM/X\">HTTPS://A.COM/X</a> <a target=\"_blank\" rel=\"noopener noreferrer nofollow\" href=\"http://Example.Com\">Example.Com</a> ok</p>",
+  "text": "HTTPS://A.COM/X Example.Com ok",
+  "isEmpty": false
+ },
+ {
+  "name": "autolink www",
+  "input": "<p></p>",
+  "steps": [
+   "www.example.co.uk/a-b_c#d ok"
+  ],
+  "html": "<p><a target=\"_blank\" rel=\"noopener noreferrer nofollow\" href=\"http://www.example.co.uk/a-b_c#d\">www.example.co.uk/a-b_c#d</a> ok</p>",
+  "text": "www.example.co.uk/a-b_c#d ok",
+  "isEmpty": false
+ },
+ {
+  "name": "autolink port",
+  "input": "<p></p>",
+  "steps": [
+   "example.com:8080/x ok"
+  ],
+  "html": "<p>example.com:8080/x ok</p>",
+  "text": "example.com:8080/x ok",
+  "isEmpty": false
+ },
+ {
+  "name": "autolink ftp and mailto",
+  "input": "<p></p>",
+  "steps": [
+   "ftp://a.com/x mailto:a@b.com ok"
+  ],
+  "html": "<p><a target=\"_blank\" rel=\"noopener noreferrer nofollow\" href=\"ftp://a.com/x\">ftp://a.com/x</a> <a target=\"_blank\" rel=\"noopener noreferrer nofollow\" href=\"mailto:a@b.com\">mailto:a@b.com</a> ok</p>",
+  "text": "ftp://a.com/x mailto:a@b.com ok",
+  "isEmpty": false
+ },
+ {
+  "name": "autolink glued prefix",
+  "input": "<p></p>",
+  "steps": [
+   "x:https://a.com ok"
+  ],
+  "html": "<p>x:https://a.com ok</p>",
+  "text": "x:https://a.com ok",
+  "isEmpty": false
+ },
+ {
+  "name": "autolink quotes",
+  "input": "<p></p>",
+  "steps": [
+   "\"https://a.com\" ok"
+  ],
+  "html": "<p>\"https://a.com\" ok</p>",
+  "text": "\"https://a.com\" ok",
+  "isEmpty": false
+ },
+ {
+  "name": "autolink sentence end",
+  "input": "<p></p>",
+  "steps": [
+   "done.Then it.is me.too ok"
+  ],
+  "html": "<p>done.Then <a target=\"_blank\" rel=\"noopener noreferrer nofollow\" href=\"http://it.is\">it.is</a> me.too ok</p>",
+  "text": "done.Then it.is me.too ok",
+  "isEmpty": false
+ },
+ {
+  "name": "autolink bold",
+  "input": "<p><strong>⟦</strong></p>",
+  "steps": [
+   {
+    "toggle": "toggleBold"
+   },
+   "a.com ok"
+  ],
+  "html": "<p><a target=\"_blank\" rel=\"noopener noreferrer nofollow\" href=\"http://a.com\"><strong>a.com</strong></a><strong> ok</strong></p>",
+  "text": "a.com ok",
+  "isEmpty": false
+ },
+ {
+  "name": "autolink keeps set link",
+  "input": "<p><a href=\"https://x.y/\">a.com</a>⟦</p>",
+  "steps": [
+   " ok"
+  ],
+  "html": "<p><a target=\"_blank\" rel=\"noopener noreferrer nofollow\" href=\"https://x.y/\">a.com</a> ok</p>",
+  "text": "a.com ok",
+  "isEmpty": false
+ },
+ {
+  "name": "autolink in item",
+  "input": "<p></p>",
+  "steps": [
+   "- a.com ok"
+  ],
+  "html": "<ul><li><p><a target=\"_blank\" rel=\"noopener noreferrer nofollow\" href=\"http://a.com\">a.com</a> ok</p></li></ul><p></p>",
+  "text": "\n\n\n\na.com ok\n\n",
+  "isEmpty": false
+ },
+ {
+  "name": "autolink unicode host",
+  "input": "<p></p>",
+  "steps": [
+   "https://münchen.de/ü ok"
+  ],
+  "html": "<p><a target=\"_blank\" rel=\"noopener noreferrer nofollow\" href=\"https://münchen.de/ü\">https://münchen.de/ü</a> ok</p>",
+  "text": "https://münchen.de/ü ok",
+  "isEmpty": false
+ },
+ {
+  "name": "autolink emoji before",
+  "input": "<p></p>",
+  "steps": [
+   "👍 https://a.com ok"
+  ],
+  "html": "<p>👍 <a target=\"_blank\" rel=\"noopener noreferrer nofollow\" href=\"https://a.com\">https://a.com</a> ok</p>",
+  "text": "👍 https://a.com ok",
+  "isEmpty": false
+ },
+ {
+  "name": "space after link leaves it",
+  "input": "<p><a href=\"https://a.b/\">l</a>⟦</p>",
+  "steps": [
+   " x"
+  ],
+  "html": "<p><a target=\"_blank\" rel=\"noopener noreferrer nofollow\" href=\"https://a.b/\">l</a> x</p>",
+  "text": "l x",
+  "isEmpty": false
+ },
+ {
+  "name": "space inside link stays",
+  "input": "<p><a href=\"https://a.b/\">l⟦m</a></p>",
+  "steps": [
+   " "
+  ],
+  "html": "<p><a target=\"_blank\" rel=\"noopener noreferrer nofollow\" href=\"https://a.b/\">l m</a></p>",
+  "text": "l m",
+  "isEmpty": false
+ },
+ {
+  "name": "set link on selection",
+  "input": "<p>a⟦b⟧c</p>",
+  "steps": [
+   {
+    "link": "https://x.y/"
+   }
+  ],
+  "html": "<p>a<a target=\"_blank\" rel=\"noopener noreferrer nofollow\" href=\"https://x.y/\">b</a>c</p>",
+  "text": "abc",
+  "isEmpty": false
+ },
+ {
+  "name": "change link at caret",
+  "input": "<p>z<a href=\"https://a.b/\">l⟦m</a>z</p>",
+  "steps": [
+   {
+    "link": "https://x.y/"
+   }
+  ],
+  "html": "<p>z<a target=\"_blank\" rel=\"noopener noreferrer nofollow\" href=\"https://x.y/\">lm</a>z</p>",
+  "text": "zlmz",
+  "isEmpty": false
+ },
+ {
+  "name": "remove link at caret",
+  "input": "<p>z<a href=\"https://a.b/\">l⟦m</a>z</p>",
+  "steps": [
+   {
+    "link": null
+   }
+  ],
+  "html": "<p>zlmz</p>",
+  "text": "zlmz",
+  "isEmpty": false
+ },
+ {
+  "name": "remove link keeps bold",
+  "input": "<p><a href=\"https://a.b/\">l<strong>m⟦</strong></a>z</p>",
+  "steps": [
+   {
+    "link": null
+   }
+  ],
+  "html": "<p>l<strong>m</strong>z</p>",
+  "text": "lmz",
+  "isEmpty": false
+ },
+ {
+  "name": "set link over code",
+  "input": "<p>a⟦<code>b</code>c⟧</p>",
+  "steps": [
+   {
+    "link": "https://x.y/"
+   }
+  ],
+  "html": "<p>a<code>b</code><a target=\"_blank\" rel=\"noopener noreferrer nofollow\" href=\"https://x.y/\">c</a></p>",
+  "text": "abc",
+  "isEmpty": false
+ },
+ {
+  "name": "set link without selection",
+  "input": "<p>a⟦</p>",
+  "steps": [
+   {
+    "link": "https://x.y/"
+   },
+   "b"
+  ],
+  "html": "<p>a<a target=\"_blank\" rel=\"noopener noreferrer nofollow\" href=\"https://x.y/\">b</a></p>",
+  "text": "ab",
+  "isEmpty": false
+ },
+ {
+  "name": "paste url over selection",
+  "input": "<p>a⟦b⟧c</p>",
+  "steps": [
+   {
+    "pasteText": "https://a.com/x"
+   }
+  ],
+  "html": "<p>a<a target=\"_blank\" rel=\"noopener noreferrer nofollow\" href=\"https://a.com/x\">b</a>c</p>",
+  "text": "abc",
+  "isEmpty": false
+ },
+ {
+  "name": "paste host over selection",
+  "input": "<p>a⟦b⟧c</p>",
+  "steps": [
+   {
+    "pasteText": "a.com"
+   }
+  ],
+  "html": "<p>a<a target=\"_blank\" rel=\"noopener noreferrer nofollow\" href=\"http://a.com\">b</a>c</p>",
+  "text": "abc",
+  "isEmpty": false
+ },
+ {
+  "name": "paste url",
+  "input": "<p>a ⟦</p>",
+  "steps": [
+   {
+    "pasteText": "https://a.com/x"
+   }
+  ],
+  "html": "<p>a <a target=\"_blank\" rel=\"noopener noreferrer nofollow\" href=\"https://a.com/x\">https://a.com/x</a></p>",
+  "text": "a https://a.com/x",
+  "isEmpty": false
+ },
+ {
+  "name": "paste text with urls",
+  "input": "<p></p>",
+  "steps": [
+   {
+    "pasteText": "go a.com, (https://b.com/c) or x@y.com."
+   }
+  ],
+  "html": "<p>go <a target=\"_blank\" rel=\"noopener noreferrer nofollow\" href=\"http://a.com\">a.com</a>, (<a target=\"_blank\" rel=\"noopener noreferrer nofollow\" href=\"https://b.com/c\">https://b.com/c</a>) or <a target=\"_blank\" rel=\"noopener noreferrer nofollow\" href=\"mailto:x@y.com\">x@y.com</a>.</p>",
+  "text": "go a.com, (https://b.com/c) or x@y.com.",
+  "isEmpty": false
+ },
+ {
+  "name": "paste text over selection",
+  "input": "<p>a⟦b⟧c</p>",
+  "steps": [
+   {
+    "pasteText": "xy"
+   }
+  ],
+  "html": "<p>axyc</p>",
+  "text": "axyc",
+  "isEmpty": false
+ },
+ {
+  "name": "paste lines",
+  "input": "<p>a⟦b</p>",
+  "steps": [
+   {
+    "pasteText": "x\ny\n\nz"
+   }
+  ],
+  "html": "<p>ax</p><p>y</p><p>zb</p>",
+  "text": "ax\n\ny\n\nzb",
+  "isEmpty": false
+ },
+ {
+  "name": "paste lines crlf",
+  "input": "<p></p>",
+  "steps": [
+   {
+    "pasteText": "x\r\ny"
+   }
+  ],
+  "html": "<p>x</p><p>y</p>",
+  "text": "x\n\ny",
+  "isEmpty": false
+ },
+ {
+  "name": "paste trailing newline",
+  "input": "<p>a⟦</p>",
+  "steps": [
+   {
+    "pasteText": "x\n"
+   }
+  ],
+  "html": "<p>ax</p><p></p>",
+  "text": "ax\n\n",
+  "isEmpty": false
+ },
+ {
+  "name": "paste into bold",
+  "input": "<p><strong>a⟦b</strong></p>",
+  "steps": [
+   {
+    "pasteText": "x"
+   }
+  ],
+  "html": "<p><strong>axb</strong></p>",
+  "text": "axb",
+  "isEmpty": false
+ },
+ {
+  "name": "paste lines into item",
+  "input": "<ul><li><p>a⟦</p></li></ul>",
+  "steps": [
+   {
+    "pasteText": "x\ny"
+   }
+  ],
+  "html": "<ul><li><p>ax</p><p>y</p></li></ul><p></p>",
+  "text": "\n\n\n\nax\n\ny\n\n",
+  "isEmpty": false
+ },
+ {
+  "name": "paste lines into code block",
+  "input": "<pre><code>a⟦b</code></pre>",
+  "steps": [
+   {
+    "pasteText": "x\n\ny"
+   }
+  ],
+  "html": "<pre><code>ax\n\nyb</code></pre><p></p>",
+  "text": "ax\n\nyb\n\n",
+  "isEmpty": false
+ },
+ {
+  "name": "paste markdown marks",
+  "input": "<p></p>",
+  "steps": [
+   {
+    "pasteText": "a **b** *c* ~~d~~ `e` f"
+   }
+  ],
+  "html": "<p>a <strong>b</strong> <em>c</em> <s>d</s> <code>e</code> f</p>",
+  "text": "a b c d e f",
+  "isEmpty": false
+ },
+ {
+  "name": "paste variable",
+  "input": "<p></p>",
+  "variables": true,
+  "steps": [
+   {
+    "pasteText": "on {{date}} at {{time:HH:mm}}!"
+   }
+  ],
+  "html": "<p>on <span class=\"template-variable\" data-template-variable=\"date\">{{date}}</span> at <span class=\"template-variable\" data-template-variable=\"time:HH:mm\">{{time:HH:mm}}</span>!</p>",
+  "text": "on {{date}} at {{time:HH:mm}}!",
+  "isEmpty": false
+ },
+ {
+  "name": "paste variable without rules",
+  "input": "<p></p>",
+  "steps": [
+   {
+    "pasteText": "on {{date}}!"
+   }
+  ],
+  "html": "<p>on {{date}}!</p>",
+  "text": "on {{date}}!",
+  "isEmpty": false
+ },
+ {
+  "name": "paste html",
+  "input": "<p>a⟦b</p>",
+  "steps": [
+   {
+    "paste": "<b>x</b> y"
+   }
+  ],
+  "html": "<p>a<strong>x</strong> yb</p>",
+  "text": "ax yb",
+  "isEmpty": false
+ },
+ {
+  "name": "paste html paragraphs",
+  "input": "<p>a⟦b</p>",
+  "steps": [
+   {
+    "paste": "<p>x</p><p><i>y</i></p>"
+   }
+  ],
+  "html": "<p>ax</p><p><em>y</em>b</p>",
+  "text": "ax\n\nyb",
+  "isEmpty": false
+ },
+ {
+  "name": "paste html list into empty",
+  "input": "<p></p>",
+  "steps": [
+   {
+    "paste": "<ul><li>x</li><li>y</li></ul>"
+   }
+  ],
+  "html": "<ul><li><p>x</p></li><li><p>y</p></li></ul><p></p>",
+  "text": "\n\n\n\nx\n\n\n\ny\n\n",
+  "isEmpty": false
+ },
+ {
+  "name": "paste html paragraph into bold",
+  "input": "<p><strong>a⟦b</strong></p>",
+  "steps": [
+   {
+    "paste": "<p>x</p>"
+   }
+  ],
+  "html": "<p><strong>a</strong>x<strong>b</strong></p>",
+  "text": "axb",
+  "isEmpty": false
+ },
+ {
+  "name": "paste html unsafe",
+  "input": "<p></p>",
+  "steps": [
+   {
+    "paste": "<p onclick=\"x()\">a<script>x()</script><img src=\"https://t.x/p.gif\"><a href=\"javascript:x()\">b</a></p>"
+   }
+  ],
+  "html": "<p>ab</p>",
+  "text": "ab",
+  "isEmpty": false
+ },
+ {
+  "name": "paste html into code block",
+  "input": "<pre><code>a⟦</code></pre>",
+  "steps": [
+   {
+    "paste": "<p>x</p><p>y</p>"
+   }
+  ],
+  "html": "<pre><code>ax</code></pre><p>y</p><p></p>",
+  "text": "ax\n\ny\n\n",
+  "isEmpty": false
+ },
+ {
+  "name": "paste html rule",
+  "input": "<p>a⟦</p>",
+  "steps": [
+   {
+    "paste": "<p>x</p><hr><p>y</p>"
+   }
+  ],
+  "html": "<p>ax</p><hr><p>y</p>",
+  "text": "ax\n\n\n\ny",
+  "isEmpty": false
+ },
+ {
+  "name": "paste html quote into empty",
+  "input": "<p></p>",
+  "steps": [
+   {
+    "paste": "<blockquote><p>x</p></blockquote>"
+   }
+  ],
+  "html": "<blockquote><p>x</p></blockquote><p></p>",
+  "text": "\n\nx\n\n",
+  "isEmpty": false
+ },
+ {
+  "name": "type variable",
+  "input": "<p></p>",
+  "variables": true,
+  "steps": [
+   "Hi {{date}} x"
+  ],
+  "html": "<p>Hi <span class=\"template-variable\" data-template-variable=\"date\">{{date}}</span> x</p>",
+  "text": "Hi {{date}} x",
+  "isEmpty": false
+ },
+ {
+  "name": "type variable without rules",
+  "input": "<p></p>",
+  "steps": [
+   "Hi {{date}} x"
+  ],
+  "html": "<p>Hi {{date}} x</p>",
+  "text": "Hi {{date}} x",
+  "isEmpty": false
+ },
+ {
+  "name": "type variable in bold",
+  "input": "<p><strong>a⟦</strong></p>",
+  "variables": true,
+  "steps": [
+   "{{time}}b"
+  ],
+  "html": "<p><strong>a</strong><span class=\"template-variable\" data-template-variable=\"time\">{{time}}</span>b</p>",
+  "text": "a{{time}}b",
+  "isEmpty": false
+ },
+ {
+  "name": "delete everything",
+  "input": "<p>⟦a</p><p>b⟧</p>",
+  "steps": [
+   {
+    "key": "Backspace"
+   }
+  ],
+  "html": "<p></p>",
+  "text": "",
+  "isEmpty": true
+ },
+ {
+  "name": "replace everything",
+  "input": "<p>⟦a</p><p>b⟧</p>",
+  "steps": [
+   "x"
+  ],
+  "html": "<p>x</p>",
+  "text": "x",
+  "isEmpty": false
+ },
+ {
+  "name": "undo a mark rule with backspace",
+  "input": "<p></p>",
+  "steps": [
+   "*a*",
+   {
+    "key": "Backspace"
+   },
+   "!"
+  ],
+  "html": "<p>*a*!</p>",
+  "text": "*a*!",
+  "isEmpty": false
+ },
+ {
+  "name": "undo a list rule with backspace",
+  "input": "<p></p>",
+  "steps": [
+   "- ",
+   {
+    "key": "Backspace"
+   },
+   "x"
+  ],
+  "html": "<p>- x</p>",
+  "text": "- x",
+  "isEmpty": false
+ },
+ {
+  "name": "undo a rule rule with backspace",
+  "input": "<p></p>",
+  "steps": [
+   "---",
+   {
+    "key": "Backspace"
+   }
+  ],
+  "html": "<p>---</p>",
+  "text": "---",
+  "isEmpty": false
+ },
+ {
+  "name": "<p>a⟦</p> [{\"paste\":\"<ul><li>x</li><li>y</li></ul>\"}]",
+  "input": "<p>a⟦</p>",
+  "steps": [
+   {
+    "paste": "<ul><li>x</li><li>y</li></ul>"
+   }
+  ],
+  "html": "<p>ax</p><ul><li><p>y</p></li></ul><p></p>",
+  "text": "ax\n\n\n\n\n\ny\n\n",
+  "isEmpty": false
+ },
+ {
+  "name": "<p>⟦b</p> [{\"paste\":\"<ul><li>x</li><li>y</li></ul>\"}]",
+  "input": "<p>⟦b</p>",
+  "steps": [
+   {
+    "paste": "<ul><li>x</li><li>y</li></ul>"
+   }
+  ],
+  "html": "<ul><li><p>x</p></li><li><p>yb</p></li></ul><p></p>",
+  "text": "\n\n\n\nx\n\n\n\nyb\n\n",
+  "isEmpty": false
+ },
+ {
+  "name": "<p>a⟦b</p> [{\"paste\":\"<ul><li>x</li><li>y</li></ul>\"}]",
+  "input": "<p>a⟦b</p>",
+  "steps": [
+   {
+    "paste": "<ul><li>x</li><li>y</li></ul>"
+   }
+  ],
+  "html": "<p>ax</p><ul><li><p>yb</p></li></ul><p></p>",
+  "text": "ax\n\n\n\n\n\nyb\n\n",
+  "isEmpty": false
+ },
+ {
+  "name": "<ul><li><p>a⟦</p></li></ul> [{\"paste\":\"<ul><li>x</li><li>y</li></ul>\"}]",
+  "input": "<ul><li><p>a⟦</p></li></ul>",
+  "steps": [
+   {
+    "paste": "<ul><li>x</li><li>y</li></ul>"
+   }
+  ],
+  "html": "<ul><li><p>ax</p></li><li><p>y</p></li></ul><p></p>",
+  "text": "\n\n\n\nax\n\n\n\ny\n\n",
+  "isEmpty": false
+ },
+ {
+  "name": "<ul><li><p>⟦</p></li></ul> [{\"paste\":\"<ul><li>x</li><li>y</li></ul>\"}]",
+  "input": "<ul><li><p>⟦</p></li></ul>",
+  "steps": [
+   {
+    "paste": "<ul><li>x</li><li>y</li></ul>"
+   }
+  ],
+  "html": "<ul><li><p>x</p></li><li><p>y</p></li></ul><p></p>",
+  "text": "\n\n\n\nx\n\n\n\ny\n\n",
+  "isEmpty": false
+ },
+ {
+  "name": "<ul><li><p>a⟦b</p></li></ul> [{\"paste\":\"<ul><li>x</li><li>y</li></ul>\"}]",
+  "input": "<ul><li><p>a⟦b</p></li></ul>",
+  "steps": [
+   {
+    "paste": "<ul><li>x</li><li>y</li></ul>"
+   }
+  ],
+  "html": "<ul><li><p>ax</p></li><li><p>yb</p></li></ul><p></p>",
+  "text": "\n\n\n\nax\n\n\n\nyb\n\n",
+  "isEmpty": false
+ },
+ {
+  "name": "<ul><li><p>a⟦</p></li></ul> [{\"paste\":\"<ol><li>x</li></ol>\"}]",
+  "input": "<ul><li><p>a⟦</p></li></ul>",
+  "steps": [
+   {
+    "paste": "<ol><li>x</li></ol>"
+   }
+  ],
+  "html": "<ul><li><p>ax</p></li></ul><p></p>",
+  "text": "\n\n\n\nax\n\n",
+  "isEmpty": false
+ },
+ {
+  "name": "<ul><li><p>a⟦</p></li></ul> [{\"paste\":\"<p>x</p><p>y</p>\"}]",
+  "input": "<ul><li><p>a⟦</p></li></ul>",
+  "steps": [
+   {
+    "paste": "<p>x</p><p>y</p>"
+   }
+  ],
+  "html": "<ul><li><p>ax</p><p>y</p></li></ul><p></p>",
+  "text": "\n\n\n\nax\n\ny\n\n",
+  "isEmpty": false
+ },
+ {
+  "name": "<ul><li><p>a⟦</p></li></ul> [{\"paste\":\"<p>x</p><ul><li>y</li></ul>\"}]",
+  "input": "<ul><li><p>a⟦</p></li></ul>",
+  "steps": [
+   {
+    "paste": "<p>x</p><ul><li>y</li></ul>"
+   }
+  ],
+  "html": "<ul><li><p>ax</p><ul><li><p>y</p></li></ul></li></ul><p></p>",
+  "text": "\n\n\n\nax\n\n\n\n\n\ny\n\n",
+  "isEmpty": false
+ },
+ {
+  "name": "<p>a⟦b</p> [{\"paste\":\"<blockquote><p>x</p><p>y</p></blockquote>\"}]",
+  "input": "<p>a⟦b</p>",
+  "steps": [
+   {
+    "paste": "<blockquote><p>x</p><p>y</p></blockquote>"
+   }
+  ],
+  "html": "<p>ax</p><p>yb</p>",
+  "text": "ax\n\nyb",
+  "isEmpty": false
+ },
+ {
+  "name": "<p>a⟦b</p> [{\"paste\":\"<blockquote><p>x</p></blockquote>\"}]",
+  "input": "<p>a⟦b</p>",
+  "steps": [
+   {
+    "paste": "<blockquote><p>x</p></blockquote>"
+   }
+  ],
+  "html": "<p>axb</p>",
+  "text": "axb",
+  "isEmpty": false
+ },
+ {
+  "name": "<p>a⟦b</p> [{\"paste\":\"<p>x</p><ul><li>y</li></ul>\"}]",
+  "input": "<p>a⟦b</p>",
+  "steps": [
+   {
+    "paste": "<p>x</p><ul><li>y</li></ul>"
+   }
+  ],
+  "html": "<p>ax</p><ul><li><p>yb</p></li></ul><p></p>",
+  "text": "ax\n\n\n\n\n\nyb\n\n",
+  "isEmpty": false
+ },
+ {
+  "name": "<p>a⟦b</p> [{\"paste\":\"<ul><li>x</li></ul><p>y</p>\"}]",
+  "input": "<p>a⟦b</p>",
+  "steps": [
+   {
+    "paste": "<ul><li>x</li></ul><p>y</p>"
+   }
+  ],
+  "html": "<p>ax</p><p>yb</p>",
+  "text": "ax\n\nyb",
+  "isEmpty": false
+ },
+ {
+  "name": "<p>a⟦b</p> [{\"paste\":\"<pre><code>x</code></pre>\"}]",
+  "input": "<p>a⟦b</p>",
+  "steps": [
+   {
+    "paste": "<pre><code>x</code></pre>"
+   }
+  ],
+  "html": "<p>axb</p>",
+  "text": "axb",
+  "isEmpty": false
+ },
+ {
+  "name": "<p>⟦</p> [{\"paste\":\"<pre><code>x\\ny</code></pre>\"}]",
+  "input": "<p>⟦</p>",
+  "steps": [
+   {
+    "paste": "<pre><code>x\ny</code></pre>"
+   }
+  ],
+  "html": "<pre><code>x\ny</code></pre><p></p>",
+  "text": "x\ny\n\n",
+  "isEmpty": false
+ },
+ {
+  "name": "<p>a⟦b</p> [{\"paste\":\"<pre><code>x\\ny</code></pre>\"}]",
+  "input": "<p>a⟦b</p>",
+  "steps": [
+   {
+    "paste": "<pre><code>x\ny</code></pre>"
+   }
+  ],
+  "html": "<p>ax\nyb</p>",
+  "text": "ax\nyb",
+  "isEmpty": false
+ },
+ {
+  "name": "<p>a⟦b</p> [{\"paste\":\"<hr>\"}]",
+  "input": "<p>a⟦b</p>",
+  "steps": [
+   {
+    "paste": "<hr>"
+   }
+  ],
+  "html": "<p>a</p><hr><p>b</p>",
+  "text": "a\n\n\n\nb",
+  "isEmpty": false
+ },
+ {
+  "name": "<p>⟦</p> [{\"paste\":\"<hr>\"}]",
+  "input": "<p>⟦</p>",
+  "steps": [
+   {
+    "paste": "<hr>"
+   }
+  ],
+  "html": "<hr><p></p>",
+  "text": "\n\n",
+  "isEmpty": false
+ },
+ {
+  "name": "<blockquote><p>a⟦b</p></blockquote> [{\"paste\":\"<p>x</p><p>y</p>\"}]",
+  "input": "<blockquote><p>a⟦b</p></blockquote>",
+  "steps": [
+   {
+    "paste": "<p>x</p><p>y</p>"
+   }
+  ],
+  "html": "<blockquote><p>ax</p><p>yb</p></blockquote><p></p>",
+  "text": "\n\nax\n\nyb\n\n",
+  "isEmpty": false
+ },
+ {
+  "name": "<blockquote><p>a⟦b</p></blockquote> [{\"paste\":\"<blockquote><p>x</p><p>y</p></blockquote>\"}]",
+  "input": "<blockquote><p>a⟦b</p></blockquote>",
+  "steps": [
+   {
+    "paste": "<blockquote><p>x</p><p>y</p></blockquote>"
+   }
+  ],
+  "html": "<blockquote><p>ax</p><p>yb</p></blockquote><p></p>",
+  "text": "\n\nax\n\nyb\n\n",
+  "isEmpty": false
+ },
+ {
+  "name": "<p>a⟦</p> [{\"paste\":\"<a href=\\\"https://real.com/\\\">https://f.com</a>\"}]",
+  "input": "<p>a⟦</p>",
+  "steps": [
+   {
+    "paste": "<a href=\"https://real.com/\">https://f.com</a>"
+   }
+  ],
+  "html": "<p>a<a target=\"_blank\" rel=\"noopener noreferrer nofollow\" href=\"https://f.com\">https://f.com</a></p>",
+  "text": "ahttps://f.com",
+  "isEmpty": false
+ },
+ {
+  "name": "<p>a⟦</p> [{\"paste\":\"<a href=\\\"https://real.com/\\\">x https://f.com y</a> z\"}]",
+  "input": "<p>a⟦</p>",
+  "steps": [
+   {
+    "paste": "<a href=\"https://real.com/\">x https://f.com y</a> z"
+   }
+  ],
+  "html": "<p>a<a target=\"_blank\" rel=\"noopener noreferrer nofollow\" href=\"https://real.com/\">x </a><a target=\"_blank\" rel=\"noopener noreferrer nofollow\" href=\"https://f.com\">https://f.com</a><a target=\"_blank\" rel=\"noopener noreferrer nofollow\" href=\"https://real.com/\"> y</a> z</p>",
+  "text": "ax https://f.com y z",
+  "isEmpty": false
+ },
+ {
+  "name": "<p>a⟦</p> [{\"paste\":\"<code>**a** https://f.com</code>\"}]",
+  "input": "<p>a⟦</p>",
+  "steps": [
+   {
+    "paste": "<code>**a** https://f.com</code>"
+   }
+  ],
+  "html": "<p>a<code>**a** https://f.com</code></p>",
+  "text": "a**a** https://f.com",
+  "isEmpty": false
+ },
+ {
+  "name": "<p>a⟦b⟧c</p> [{\"paste\":\"<a href=\\\"https://real.com/\\\">x</a>\"}]",
+  "input": "<p>a⟦b⟧c</p>",
+  "steps": [
+   {
+    "paste": "<a href=\"https://real.com/\">x</a>"
+   }
+  ],
+  "html": "<p>a<a target=\"_blank\" rel=\"noopener noreferrer nofollow\" href=\"https://real.com/\">x</a>c</p>",
+  "text": "axc",
+  "isEmpty": false
+ },
+ {
+  "name": "<p>a⟦b⟧c</p> [{\"paste\":\"<a href=\\\"https://real.com/\\\">https://f.com</a>\"}]",
+  "input": "<p>a⟦b⟧c</p>",
+  "steps": [
+   {
+    "paste": "<a href=\"https://real.com/\">https://f.com</a>"
+   }
+  ],
+  "html": "<p>a<a target=\"_blank\" rel=\"noopener noreferrer nofollow\" href=\"https://f.com\">b</a>c</p>",
+  "text": "abc",
+  "isEmpty": false
+ },
+ {
+  "name": "<p>⟦</p> [{\"paste\":\"<p>x</p><p></p>\"}]",
+  "input": "<p>⟦</p>",
+  "steps": [
+   {
+    "paste": "<p>x</p><p></p>"
+   }
+  ],
+  "html": "<p>x</p><p></p>",
+  "text": "x\n\n",
+  "isEmpty": false
+ },
+ {
+  "name": "<p>⟦a</p><p>b⟧</p> [{\"pasteText\":\"x\\ny\"}]",
+  "input": "<p>⟦a</p><p>b⟧</p>",
+  "steps": [
+   {
+    "pasteText": "x\ny"
+   }
+  ],
+  "html": "<p>x</p><p>y</p>",
+  "text": "x\n\ny",
+  "isEmpty": false
+ },
+ {
+  "name": "<p><strong>a⟦</strong></p> [{\"pasteText\":\"x\\ny\"}]",
+  "input": "<p><strong>a⟦</strong></p>",
+  "steps": [
+   {
+    "pasteText": "x\ny"
+   }
+  ],
+  "html": "<p><strong>ax</strong></p><p><strong>y</strong></p>",
+  "text": "ax\n\ny",
+  "isEmpty": false
+ },
+ {
+  "name": "<p>⟦<strong>a</strong></p> [{\"pasteText\":\"x\"}]",
+  "input": "<p>⟦<strong>a</strong></p>",
+  "steps": [
+   {
+    "pasteText": "x"
+   }
+  ],
+  "html": "<p><strong>xa</strong></p>",
+  "text": "xa",
+  "isEmpty": false
+ },
+ {
+  "name": "<p><a href='https://r.com/'>a⟦b</a></p> [{\"pasteText\":\"x\"}]",
+  "input": "<p><a href='https://r.com/'>a⟦b</a></p>",
+  "steps": [
+   {
+    "pasteText": "x"
+   }
+  ],
+  "html": "<p><a target=\"_blank\" rel=\"noopener noreferrer nofollow\" href=\"https://r.com/\">axb</a></p>",
+  "text": "axb",
+  "isEmpty": false
+ },
+ {
+  "name": "<p><a href='https://r.com/'>a⟦</a></p> [{\"pasteText\":\"x y\"}]",
+  "input": "<p><a href='https://r.com/'>a⟦</a></p>",
+  "steps": [
+   {
+    "pasteText": "x y"
+   }
+  ],
+  "html": "<p><a target=\"_blank\" rel=\"noopener noreferrer nofollow\" href=\"https://r.com/\">ax y</a></p>",
+  "text": "ax y",
+  "isEmpty": false
+ },
+ {
+  "name": "<p>⟦</p> [{\"pasteText\":\"  a  b\\tc \"}]",
+  "input": "<p>⟦</p>",
+  "steps": [
+   {
+    "pasteText": "  a  b\tc "
+   }
+  ],
+  "html": "<p>  a  b\tc </p>",
+  "text": "  a  b\tc ",
+  "isEmpty": false
+ },
+ {
+  "name": "<p>⟦</p> [{\"pasteText\":\"\\na\"}]",
+  "input": "<p>⟦</p>",
+  "steps": [
+   {
+    "pasteText": "\na"
+   }
+  ],
+  "html": "<p></p><p>a</p>",
+  "text": "\n\na",
+  "isEmpty": false
+ },
+ {
+  "name": "<p>⟦</p> [{\"pasteText\":\"- a\\n- b\"}]",
+  "input": "<p>⟦</p>",
+  "steps": [
+   {
+    "pasteText": "- a\n- b"
+   }
+  ],
+  "html": "<p>- a</p><p>- b</p>",
+  "text": "- a\n\n- b",
+  "isEmpty": false
+ },
+ {
+  "name": "<p>⟦</p> [{\"pasteText\":\"a*b*c **d** __e__ **f*\"}]",
+  "input": "<p>⟦</p>",
+  "steps": [
+   {
+    "pasteText": "a*b*c **d** __e__ **f*"
+   }
+  ],
+  "html": "<p>a*b*c <strong>d</strong> <strong>e</strong> **f*</p>",
+  "text": "a*b*c d e **f*",
+  "isEmpty": false
+ },
+ {
+  "name": "<p>⟦</p> [{\"pasteText\":\"**https://a.com** `https://b.com`\"}]",
+  "input": "<p>⟦</p>",
+  "steps": [
+   {
+    "pasteText": "**https://a.com** `https://b.com`"
+   }
+  ],
+  "html": "<p><a target=\"_blank\" rel=\"noopener noreferrer nofollow\" href=\"https://a.com**\"><strong>https://a.com</strong></a> <code>https://b.com</code></p>",
+  "text": "https://a.com https://b.com",
+  "isEmpty": false
+ },
+ {
+  "name": "<ul><li><p>a⟦b</p></li></ul> [{\"pasteText\":\"x\\ny\"}]",
+  "input": "<ul><li><p>a⟦b</p></li></ul>",
+  "steps": [
+   {
+    "pasteText": "x\ny"
+   }
+  ],
+  "html": "<ul><li><p>ax</p><p>yb</p></li></ul><p></p>",
+  "text": "\n\n\n\nax\n\nyb\n\n",
+  "isEmpty": false
+ },
+ {
+  "name": "<p>a⟦<br>b</p> [{\"pasteText\":\"x\\ny\"}]",
+  "input": "<p>a⟦<br>b</p>",
+  "steps": [
+   {
+    "pasteText": "x\ny"
+   }
+  ],
+  "html": "<p>ax</p><p>y<br>b</p>",
+  "text": "ax\n\ny\nb",
+  "isEmpty": false
+ },
+ {
+  "name": "<pre><code>⟦a⟧</code></pre> [{\"pasteText\":\"https://a.com\"}]",
+  "input": "<pre><code>⟦a⟧</code></pre>",
+  "steps": [
+   {
+    "pasteText": "https://a.com"
+   }
+  ],
+  "html": "<pre><code>https://a.com</code></pre><p></p>",
+  "text": "https://a.com\n\n",
+  "isEmpty": false
+ },
+ {
+  "name": "<ul><li><p>a</p></li><li><p>⟦b</p></li></ul> [{\"key\":\"Backspace\"}]",
+  "input": "<ul><li><p>a</p></li><li><p>⟦b</p></li></ul>",
+  "steps": [
+   {
+    "key": "Backspace"
+   }
+  ],
+  "html": "<ul><li><p>a</p></li></ul><p>b</p><p></p>",
+  "text": "\n\n\n\na\n\nb\n\n",
+  "isEmpty": false
+ },
+ {
+  "name": "<p>x</p><ul><li><p>⟦b</p></li></ul> [{\"key\":\"Backspace\"}]",
+  "input": "<p>x</p><ul><li><p>⟦b</p></li></ul>",
+  "steps": [
+   {
+    "key": "Backspace"
+   }
+  ],
+  "html": "<p>x</p><p>b</p><p></p>",
+  "text": "x\n\nb\n\n",
+  "isEmpty": false
+ },
+ {
+  "name": "<ul><li><p>b</p></li></ul><p>⟦c</p> [{\"key\":\"Backspace\"}]",
+  "input": "<ul><li><p>b</p></li></ul><p>⟦c</p>",
+  "steps": [
+   {
+    "key": "Backspace"
+   }
+  ],
+  "html": "<ul><li><p>bc</p></li></ul><p></p>",
+  "text": "\n\n\n\nbc\n\n",
+  "isEmpty": false
+ },
+ {
+  "name": "<blockquote><p>b</p></blockquote><p>⟦c</p> [{\"key\":\"Backspace\"}]",
+  "input": "<blockquote><p>b</p></blockquote><p>⟦c</p>",
+  "steps": [
+   {
+    "key": "Backspace"
+   }
+  ],
+  "html": "<blockquote><p>bc</p></blockquote><p></p>",
+  "text": "\n\nbc\n\n",
+  "isEmpty": false
+ },
+ {
+  "name": "<blockquote><p>⟦b</p></blockquote> [{\"key\":\"Backspace\"}]",
+  "input": "<blockquote><p>⟦b</p></blockquote>",
+  "steps": [
+   {
+    "key": "Backspace"
+   }
+  ],
+  "html": "<p>b</p><p></p>",
+  "text": "b\n\n",
+  "isEmpty": false
+ },
+ {
+  "name": "<p>a</p><hr><p>⟦b</p> [{\"key\":\"Backspace\"}]",
+  "input": "<p>a</p><hr><p>⟦b</p>",
+  "steps": [
+   {
+    "key": "Backspace"
+   }
+  ],
+  "html": "<p>a</p><p>b</p>",
+  "text": "a\n\nb",
+  "isEmpty": false
+ },
+ {
+  "name": "<pre><code>a</code></pre><p>⟦b</p> [{\"key\":\"Backspace\"}]",
+  "input": "<pre><code>a</code></pre><p>⟦b</p>",
+  "steps": [
+   {
+    "key": "Backspace"
+   }
+  ],
+  "html": "<pre><code>ab</code></pre><p></p>",
+  "text": "ab\n\n",
+  "isEmpty": false
+ },
+ {
+  "name": "<p>a</p><pre><code>⟦b</code></pre> [{\"key\":\"Backspace\"}]",
+  "input": "<p>a</p><pre><code>⟦b</code></pre>",
+  "steps": [
+   {
+    "key": "Backspace"
+   }
+  ],
+  "html": "<p>ab</p><p></p>",
+  "text": "ab\n\n",
+  "isEmpty": false
+ },
+ {
+  "name": "<p>a</p><p>⟦b</p> [{\"key\":\"Backspace\"}]",
+  "input": "<p>a</p><p>⟦b</p>",
+  "steps": [
+   {
+    "key": "Backspace"
+   }
+  ],
+  "html": "<p>ab</p>",
+  "text": "ab",
+  "isEmpty": false
+ },
+ {
+  "name": "<ul><li><p>a</p><ul><li><p>⟦b</p></li></ul></li></ul> [{\"key\":\"Backspace\"}]",
+  "input": "<ul><li><p>a</p><ul><li><p>⟦b</p></li></ul></li></ul>",
+  "steps": [
+   {
+    "key": "Backspace"
+   }
+  ],
+  "html": "<ul><li><p>a</p></li><li><p>b</p></li></ul><p></p>",
+  "text": "\n\n\n\na\n\n\n\nb\n\n",
+  "isEmpty": false
+ },
+ {
+  "name": "<pre><code>a⟦b</code></pre> [{\"key\":\"Enter\",\"shift\":true},\"x\"]",
+  "input": "<pre><code>a⟦b</code></pre>",
+  "steps": [
+   {
+    "key": "Enter",
+    "shift": true
+   },
+   "x"
+  ],
+  "html": "<pre><code>ab</code></pre><p>x</p><p></p>",
+  "text": "ab\n\nx\n\n",
+  "isEmpty": false
+ },
+ {
+  "name": "<pre><code>a⟦</code></pre> [\"\\n\\n\\nx\"]",
+  "input": "<pre><code>a⟦</code></pre>",
+  "steps": [
+   "\n\n\nx"
+  ],
+  "html": "<pre><code>a</code></pre><p>x</p><p></p>",
+  "text": "a\n\nx\n\n",
+  "isEmpty": false
+ },
+ {
+  "name": "<pre><code>a⟦b</code></pre> [\"\\n\"]",
+  "input": "<pre><code>a⟦b</code></pre>",
+  "steps": [
+   "\n"
+  ],
+  "html": "<pre><code>a\nb</code></pre><p></p>",
+  "text": "a\nb\n\n",
+  "isEmpty": false
+ },
+ {
+  "name": "<p>⟦</p> [\"3. a\"]",
+  "input": "<p>⟦</p>",
+  "steps": [
+   "3. a"
+  ],
+  "html": "<ol start=\"3\"><li><p>a</p></li></ol><p></p>",
+  "text": "\n\n\n\na\n\n",
+  "isEmpty": false
+ },
+ {
+  "name": "<p>⟦</p> [\"1. a\\n\\n3. b\"]",
+  "input": "<p>⟦</p>",
+  "steps": [
+   "1. a\n\n3. b"
+  ],
+  "html": "<ol><li><p>a</p></li></ol><ol start=\"3\"><li><p>b</p></li></ol><p></p>",
+  "text": "\n\n\n\na\n\n\n\n\n\nb\n\n",
+  "isEmpty": false
+ },
+ {
+  "name": "<ul><li><p>⟦</p></li></ul> [\"- a\"]",
+  "input": "<ul><li><p>⟦</p></li></ul>",
+  "steps": [
+   "- a"
+  ],
+  "html": "<ul><li><p>- a</p></li></ul><p></p>",
+  "text": "\n\n\n\n- a\n\n",
+  "isEmpty": false
+ },
+ {
+  "name": "<blockquote><p>⟦</p></blockquote> [\"- a\"]",
+  "input": "<blockquote><p>⟦</p></blockquote>",
+  "steps": [
+   "- a"
+  ],
+  "html": "<blockquote><ul><li><p>a</p></li></ul></blockquote><p></p>",
+  "text": "\n\n\n\n\n\na\n\n",
+  "isEmpty": false
+ },
+ {
+  "name": "<ul><li><p>⟦</p></li></ul> [\"> a\"]",
+  "input": "<ul><li><p>⟦</p></li></ul>",
+  "steps": [
+   "> a"
+  ],
+  "html": "<ul><li><p>&gt; a</p></li></ul><p></p>",
+  "text": "\n\n\n\n> a\n\n",
+  "isEmpty": false
+ },
+ {
+  "name": "<p>⟦</p> [\"```ts x\"]",
+  "input": "<p>⟦</p>",
+  "steps": [
+   "```ts x"
+  ],
+  "html": "<pre><code class=\"language-ts\">x</code></pre><p></p>",
+  "text": "x\n\n",
+  "isEmpty": false
+ },
+ {
+  "name": "<pre><code>a\nb⟦</code></pre> [{\"toggle\":\"toggleBulletList\"}]",
+  "input": "<pre><code>a\nb⟦</code></pre>",
+  "steps": [
+   {
+    "toggle": "toggleBulletList"
+   }
+  ],
+  "html": "<ul><li><p>a\nb</p></li></ul><p></p>",
+  "text": "\n\n\n\na\nb\n\n",
+  "isEmpty": false
+ },
+ {
+  "name": "<ul><li><p>a⟦</p></li></ul> [{\"toggle\":\"toggleBlockquote\"}]",
+  "input": "<ul><li><p>a⟦</p></li></ul>",
+  "steps": [
+   {
+    "toggle": "toggleBlockquote"
+   }
+  ],
+  "html": "<ul><li><p>a</p></li></ul><p></p>",
+  "text": "\n\n\n\na\n\n",
+  "isEmpty": false
+ },
+ {
+  "name": "<ul><li><p>a⟦</p></li><li><p>b</p></li></ul> [{\"toggle\":\"toggleCodeBlock\"}]",
+  "input": "<ul><li><p>a⟦</p></li><li><p>b</p></li></ul>",
+  "steps": [
+   {
+    "toggle": "toggleCodeBlock"
+   }
+  ],
+  "html": "<pre><code>a</code></pre><ul><li><p>b</p></li></ul><p></p>",
+  "text": "a\n\n\n\n\n\nb\n\n",
+  "isEmpty": false
+ },
+ {
+  "name": "<p>⟦a</p><p>b⟧</p> [{\"toggle\":\"toggleBlockquote\"}]",
+  "input": "<p>⟦a</p><p>b⟧</p>",
+  "steps": [
+   {
+    "toggle": "toggleBlockquote"
+   }
+  ],
+  "html": "<blockquote><p>a</p><p>b</p></blockquote><p></p>",
+  "text": "\n\na\n\nb\n\n",
+  "isEmpty": false
+ },
+ {
+  "name": "<ul><li><p>a⟦</p><ul><li><p>c</p></li></ul></li></ul> [{\"toggle\":\"toggleBulletList\"}]",
+  "input": "<ul><li><p>a⟦</p><ul><li><p>c</p></li></ul></li></ul>",
+  "steps": [
+   {
+    "toggle": "toggleBulletList"
+   }
+  ],
+  "html": "<p>a</p><ul><li><p>c</p></li></ul><p></p>",
+  "text": "a\n\n\n\n\n\nc\n\n",
+  "isEmpty": false
+ },
+ {
+  "name": "<ul><li><p>a</p><ul><li><p>c⟦</p></li><li><p>d</p></li></ul></li></ul> [{\"toggle\":\"toggleOrderedList\"}]",
+  "input": "<ul><li><p>a</p><ul><li><p>c⟦</p></li><li><p>d</p></li></ul></li></ul>",
+  "steps": [
+   {
+    "toggle": "toggleOrderedList"
+   }
+  ],
+  "html": "<ul><li><p>a</p><ol><li><p>c</p></li><li><p>d</p></li></ol></li></ul><p></p>",
+  "text": "\n\n\n\na\n\n\n\n\n\nc\n\n\n\nd\n\n",
+  "isEmpty": false
+ },
+ {
+  "name": "<ol><li><p>a</p></li></ol><ul><li><p>c⟦</p></li></ul> [{\"toggle\":\"toggleOrderedList\"}]",
+  "input": "<ol><li><p>a</p></li></ol><ul><li><p>c⟦</p></li></ul>",
+  "steps": [
+   {
+    "toggle": "toggleOrderedList"
+   }
+  ],
+  "html": "<ol><li><p>a</p></li><li><p>c</p></li></ol><p></p>",
+  "text": "\n\n\n\na\n\n\n\nc\n\n",
+  "isEmpty": false
+ },
+ {
+  "name": "<ul><li><p>⟦a</p></li><li><p>b⟧</p></li><li><p>c</p></li></ul> [{\"toggle\":\"toggleBulletList\"}]",
+  "input": "<ul><li><p>⟦a</p></li><li><p>b⟧</p></li><li><p>c</p></li></ul>",
+  "steps": [
+   {
+    "toggle": "toggleBulletList"
+   }
+  ],
+  "html": "<p>a</p><p>b</p><ul><li><p>c</p></li></ul><p></p>",
+  "text": "a\n\nb\n\n\n\n\n\nc\n\n",
+  "isEmpty": false
+ },
+ {
+  "name": "<p>a⟦<br>b</p> [{\"toggle\":\"setHorizontalRule\"}]",
+  "input": "<p>a⟦<br>b</p>",
+  "steps": [
+   {
+    "toggle": "setHorizontalRule"
+   }
+  ],
+  "html": "<p>a</p><hr><p><br>b</p>",
+  "text": "a\n\n\n\n\nb",
+  "isEmpty": false
+ },
+ {
+  "name": "<ul><li><p>a</p></li><li><p>⟦b</p></li><li><p>c⟧</p></li></ul> [{\"key\":\"Tab\"}]",
+  "input": "<ul><li><p>a</p></li><li><p>⟦b</p></li><li><p>c⟧</p></li></ul>",
+  "steps": [
+   {
+    "key": "Tab"
+   }
+  ],
+  "html": "<ul><li><p>a</p><ul><li><p>b</p></li><li><p>c</p></li></ul></li></ul><p></p>",
+  "text": "\n\n\n\na\n\n\n\n\n\nb\n\n\n\nc\n\n",
+  "isEmpty": false
+ },
+ {
+  "name": "<ul><li><p>a</p><ol><li><p>b⟦</p></li><li><p>c</p></li></ol></li></ul> [{\"key\":\"Tab\",\"shift\":true}]",
+  "input": "<ul><li><p>a</p><ol><li><p>b⟦</p></li><li><p>c</p></li></ol></li></ul>",
+  "steps": [
+   {
+    "key": "Tab",
+    "shift": true
+   }
+  ],
+  "html": "<ul><li><p>a</p></li><li><p>b</p><ol><li><p>c</p></li></ol></li></ul><p></p>",
+  "text": "\n\n\n\na\n\n\n\nb\n\n\n\n\n\nc\n\n",
+  "isEmpty": false
+ },
+ {
+  "name": "<ul><li><p>a</p><ul><li><p>c</p></li></ul></li><li><p>b⟦</p></li></ul> [{\"key\":\"Tab\"}]",
+  "input": "<ul><li><p>a</p><ul><li><p>c</p></li></ul></li><li><p>b⟦</p></li></ul>",
+  "steps": [
+   {
+    "key": "Tab"
+   }
+  ],
+  "html": "<ul><li><p>a</p><ul><li><p>c</p></li><li><p>b</p></li></ul></li></ul><p></p>",
+  "text": "\n\n\n\na\n\n\n\n\n\nc\n\n\n\nb\n\n",
+  "isEmpty": false
+ },
+ {
+  "name": "<p>⟦a<strong>b</strong><code>c</code>⟧</p> [{\"toggle\":\"toggleBold\"}]",
+  "input": "<p>⟦a<strong>b</strong><code>c</code>⟧</p>",
+  "steps": [
+   {
+    "toggle": "toggleBold"
+   }
+  ],
+  "html": "<p><strong>ab</strong><code>c</code></p>",
+  "text": "abc",
+  "isEmpty": false
+ },
+ {
+  "name": "<p>⟦<strong>b</strong><code>c</code>⟧</p> [{\"toggle\":\"toggleBold\"}]",
+  "input": "<p>⟦<strong>b</strong><code>c</code>⟧</p>",
+  "steps": [
+   {
+    "toggle": "toggleBold"
+   }
+  ],
+  "html": "<p>b<code>c</code></p>",
+  "text": "bc",
+  "isEmpty": false
+ },
+ {
+  "name": "<p><code>b⟦</code></p> [{\"toggle\":\"toggleBold\"},\"x\"]",
+  "input": "<p><code>b⟦</code></p>",
+  "steps": [
+   {
+    "toggle": "toggleBold"
+   },
+   "x"
+  ],
+  "html": "<p><code>bx</code></p>",
+  "text": "bx",
+  "isEmpty": false
+ },
+ {
+  "name": "<p><code>b⟦</code></p> [{\"toggle\":\"toggleCode\"},\"x\"]",
+  "input": "<p><code>b⟦</code></p>",
+  "steps": [
+   {
+    "toggle": "toggleCode"
+   },
+   "x"
+  ],
+  "html": "<p><code>b</code>x</p>",
+  "text": "bx",
+  "isEmpty": false
+ },
+ {
+  "name": "<p>**b `c`⟦</p> [\"**\"]",
+  "input": "<p>**b `c`⟦</p>",
+  "steps": [
+   "**"
+  ],
+  "html": "<p><strong>b `c`</strong></p>",
+  "text": "b `c`",
+  "isEmpty": false
+ },
+ {
+  "name": "<p>a <a href='https://a.b/'>**b⟦</a></p> [\"**c\"]",
+  "input": "<p>a <a href='https://a.b/'>**b⟦</a></p>",
+  "steps": [
+   "**c"
+  ],
+  "html": "<p>a <a target=\"_blank\" rel=\"noopener noreferrer nofollow\" href=\"https://a.b/\"><strong>b</strong>c</a></p>",
+  "text": "a bc",
+  "isEmpty": false
+ },
+ {
+  "name": "<p>a<br>⟦</p> [\"**b**\"]",
+  "input": "<p>a<br>⟦</p>",
+  "steps": [
+   "**b**"
+  ],
+  "html": "<p>a<br>**b**</p>",
+  "text": "a\n**b**",
+  "isEmpty": false
+ },
+ {
+  "name": "<p>⟦</p> [\"> a\\nb\\n\\n\\nc\"]",
+  "input": "<p>⟦</p>",
+  "steps": [
+   "> a\nb\n\n\nc"
+  ],
+  "html": "<blockquote><p>a</p><p>b</p></blockquote><p></p><p>c</p><p></p>",
+  "text": "\n\na\n\nb\n\n\n\nc\n\n",
+  "isEmpty": false
+ },
+ {
+  "name": "<p><strong>a⟦</strong></p> [\"\\n\\nx\"]",
+  "input": "<p><strong>a⟦</strong></p>",
+  "steps": [
+   "\n\nx"
+  ],
+  "html": "<p><strong>a</strong></p><p></p><p><strong>x</strong></p>",
+  "text": "a\n\n\n\nx",
+  "isEmpty": false
+ },
+ {
+  "name": "<p><code>a⟦</code></p> [\"\\nx\"]",
+  "input": "<p><code>a⟦</code></p>",
+  "steps": [
+   "\nx"
+  ],
+  "html": "<p><code>a</code></p><p><code>x</code></p>",
+  "text": "a\n\nx",
+  "isEmpty": false
+ },
+ {
+  "name": "<p><a href='https://a.b/'>a⟦</a></p> [\"\\nx\"]",
+  "input": "<p><a href='https://a.b/'>a⟦</a></p>",
+  "steps": [
+   "\nx"
+  ],
+  "html": "<p><a target=\"_blank\" rel=\"noopener noreferrer nofollow\" href=\"https://a.b/\">a</a></p><p>x</p>",
+  "text": "a\n\nx",
+  "isEmpty": false
+ },
+ {
+  "name": "<p>a.com⟦</p> [{\"key\":\"Enter\",\"shift\":true}]",
+  "input": "<p>a.com⟦</p>",
+  "steps": [
+   {
+    "key": "Enter",
+    "shift": true
+   }
+  ],
+  "html": "<p><a target=\"_blank\" rel=\"noopener noreferrer nofollow\" href=\"http://a.com\">a.com</a><br></p>",
+  "text": "a.com\n",
+  "isEmpty": false
+ },
+ {
+  "name": "<p>a.com⟦ b</p> [\" \"]",
+  "input": "<p>a.com⟦ b</p>",
+  "steps": [
+   " "
+  ],
+  "html": "<p><a target=\"_blank\" rel=\"noopener noreferrer nofollow\" href=\"http://a.com\">a.com</a>  b</p>",
+  "text": "a.com  b",
+  "isEmpty": false
+ },
+ {
+  "name": "<p>a⟦b</p> [{\"paste\":\"<blockquote><p>x</p><p>y</p><p>z</p></blockquote>\"}]",
+  "input": "<p>a⟦b</p>",
+  "steps": [
+   {
+    "paste": "<blockquote><p>x</p><p>y</p><p>z</p></blockquote>"
+   }
+  ],
+  "html": "<p>ax</p><p>y</p><p>zb</p>",
+  "text": "ax\n\ny\n\nzb",
+  "isEmpty": false
+ },
+ {
+  "name": "<p>x</p><blockquote><p>⟦b</p></blockquote> [{\"key\":\"Backspace\"}]",
+  "input": "<p>x</p><blockquote><p>⟦b</p></blockquote>",
+  "steps": [
+   {
+    "key": "Backspace"
+   }
+  ],
+  "html": "<p>x</p><p>b</p><p></p>",
+  "text": "x\n\nb\n\n",
+  "isEmpty": false
+ },
+ {
+  "name": "<blockquote><p>a</p><p>⟦b</p></blockquote> [{\"key\":\"Backspace\"}]",
+  "input": "<blockquote><p>a</p><p>⟦b</p></blockquote>",
+  "steps": [
+   {
+    "key": "Backspace"
+   }
+  ],
+  "html": "<blockquote><p>a</p></blockquote><p>b</p><p></p>",
+  "text": "\n\na\n\nb\n\n",
+  "isEmpty": false
+ },
+ {
+  "name": "<p>x</p><blockquote><p>⟦b</p><p>c</p></blockquote> [{\"key\":\"Backspace\"}]",
+  "input": "<p>x</p><blockquote><p>⟦b</p><p>c</p></blockquote>",
+  "steps": [
+   {
+    "key": "Backspace"
+   }
+  ],
+  "html": "<p>x</p><p>b</p><blockquote><p>c</p></blockquote><p></p>",
+  "text": "x\n\nb\n\n\n\nc\n\n",
+  "isEmpty": false
+ },
+ {
+  "name": "<ul><li><p>a</p></li><li><p>⟦</p></li></ul> [{\"key\":\"Backspace\"}]",
+  "input": "<ul><li><p>a</p></li><li><p>⟦</p></li></ul>",
+  "steps": [
+   {
+    "key": "Backspace"
+   }
+  ],
+  "html": "<ul><li><p>a</p></li></ul><p></p><p></p>",
+  "text": "\n\n\n\na\n\n\n\n",
+  "isEmpty": false
+ },
+ {
+  "name": "<ol><li><p>a⟦</p></li></ol> [{\"paste\":\"<ul><li>x</li><li>y</li></ul>\"}]",
+  "input": "<ol><li><p>a⟦</p></li></ol>",
+  "steps": [
+   {
+    "paste": "<ul><li>x</li><li>y</li></ul>"
+   }
+  ],
+  "html": "<ol><li><p>ax</p></li><li><p>y</p></li></ol><p></p>",
+  "text": "\n\n\n\nax\n\n\n\ny\n\n",
+  "isEmpty": false
+ },
+ {
+  "name": "<p>⟦</p> [{\"paste\":\"<p>x</p><p>y</p>\"}]",
+  "input": "<p>⟦</p>",
+  "steps": [
+   {
+    "paste": "<p>x</p><p>y</p>"
+   }
+  ],
+  "html": "<p>x</p><p>y</p>",
+  "text": "x\n\ny",
+  "isEmpty": false
+ },
+ {
+  "name": "<ul><li><p>a</p><ol><li><p>⟦b</p></li></ol></li></ul> [{\"key\":\"Backspace\"}]",
+  "input": "<ul><li><p>a</p><ol><li><p>⟦b</p></li></ol></li></ul>",
+  "steps": [
+   {
+    "key": "Backspace"
+   }
+  ],
+  "html": "<ul><li><p>a</p></li><li><p>b</p></li></ul><p></p>",
+  "text": "\n\n\n\na\n\n\n\nb\n\n",
+  "isEmpty": false
+ },
+ {
+  "name": "<p><strong>a⟦b⟧</strong></p> [{\"pasteText\":\"x\"}]",
+  "input": "<p><strong>a⟦b⟧</strong></p>",
+  "steps": [
+   {
+    "pasteText": "x"
+   }
+  ],
+  "html": "<p><strong>ax</strong></p>",
+  "text": "ax",
+  "isEmpty": false
+ },
+ {
+  "name": "<p>x<code>a⟦</code></p> [{\"pasteText\":\"y\"}]",
+  "input": "<p>x<code>a⟦</code></p>",
+  "steps": [
+   {
+    "pasteText": "y"
+   }
+  ],
+  "html": "<p>x<code>ay</code></p>",
+  "text": "xay",
+  "isEmpty": false
+ },
+ {
+  "name": "<p><strong>a⟦b</strong></p> [{\"paste\":\"<i>x</i>\"}]",
+  "input": "<p><strong>a⟦b</strong></p>",
+  "steps": [
+   {
+    "paste": "<i>x</i>"
+   }
+  ],
+  "html": "<p><strong>a</strong><em>x</em><strong>b</strong></p>",
+  "text": "axb",
+  "isEmpty": false
+ },
+ {
+  "name": "<ul><li><p>a⟦</p></li></ul> [{\"paste\":\"<ul><li>x<ul><li>z</li></ul></li><li>y</li></ul>\"}]",
+  "input": "<ul><li><p>a⟦</p></li></ul>",
+  "steps": [
+   {
+    "paste": "<ul><li>x<ul><li>z</li></ul></li><li>y</li></ul>"
+   }
+  ],
+  "html": "<ul><li><p>ax</p><ul><li><p>z</p></li></ul></li><li><p>y</p></li></ul><p></p>",
+  "text": "\n\n\n\nax\n\n\n\n\n\nz\n\n\n\ny\n\n",
+  "isEmpty": false
+ },
+ {
+  "name": "<ul><li><p>a⟦</p></li></ul> [{\"paste\":\"<blockquote><p>x</p><p>y</p></blockquote>\"}]",
+  "input": "<ul><li><p>a⟦</p></li></ul>",
+  "steps": [
+   {
+    "paste": "<blockquote><p>x</p><p>y</p></blockquote>"
+   }
+  ],
+  "html": "<ul><li><p>ax</p><p>y</p></li></ul><p></p>",
+  "text": "\n\n\n\nax\n\ny\n\n",
+  "isEmpty": false
+ },
+ {
+  "name": "<p>⟦</p> [{\"paste\":\"<ul><li>x</li></ul><p>y</p>\"}]",
+  "input": "<p>⟦</p>",
+  "steps": [
+   {
+    "paste": "<ul><li>x</li></ul><p>y</p>"
+   }
+  ],
+  "html": "<ul><li><p>x</p></li></ul><p>y</p>",
+  "text": "\n\n\n\nx\n\ny",
+  "isEmpty": false
+ },
+ {
+  "name": "<ul><li><p>a</p></li></ul><p>⟦b</p> [\"- \"]",
+  "input": "<ul><li><p>a</p></li></ul><p>⟦b</p>",
+  "steps": [
+   "- "
+  ],
+  "html": "<ul><li><p>a</p></li><li><p>b</p></li></ul><p></p>",
+  "text": "\n\n\n\na\n\n\n\nb\n\n",
+  "isEmpty": false
+ },
+ {
+  "name": "<p>⟦a</p><ul><li><p>b</p></li></ul> [\"- \"]",
+  "input": "<p>⟦a</p><ul><li><p>b</p></li></ul>",
+  "steps": [
+   "- "
+  ],
+  "html": "<ul><li><p>a</p></li></ul><ul><li><p>b</p></li></ul><p></p>",
+  "text": "\n\n\n\na\n\n\n\n\n\nb\n\n",
+  "isEmpty": false
+ },
+ {
+  "name": "<p>a</p><hr><p>⟦</p> [{\"key\":\"Backspace\"}]",
+  "input": "<p>a</p><hr><p>⟦</p>",
+  "steps": [
+   {
+    "key": "Backspace"
+   }
+  ],
+  "html": "<p>a</p><hr><p></p>",
+  "text": "a\n\n\n\n",
+  "isEmpty": false
+ },
+ {
+  "name": "<p>a⟦</p><hr><p>b</p> [{\"key\":\"Delete\"}]",
+  "input": "<p>a⟦</p><hr><p>b</p>",
+  "steps": [
+   {
+    "key": "Delete"
+   }
+  ],
+  "html": "<p>a</p><p>b</p>",
+  "text": "a\n\nb",
+  "isEmpty": false
+ },
+ {
+  "name": "<p>a⟦b</p><ul><li><p>c⟧d</p></li><li><p>e</p></li></ul> [{\"key\":\"Backspace\"}]",
+  "input": "<p>a⟦b</p><ul><li><p>c⟧d</p></li><li><p>e</p></li></ul>",
+  "steps": [
+   {
+    "key": "Backspace"
+   }
+  ],
+  "html": "<p>ad</p><ul><li><p>e</p></li></ul><p></p>",
+  "text": "ad\n\n\n\n\n\ne\n\n",
+  "isEmpty": false
+ },
+ {
+  "name": "<ul><li><p>c⟦d</p></li></ul><p>e⟧f</p> [{\"key\":\"Backspace\"}]",
+  "input": "<ul><li><p>c⟦d</p></li></ul><p>e⟧f</p>",
+  "steps": [
+   {
+    "key": "Backspace"
+   }
+  ],
+  "html": "<ul><li><p>cf</p></li></ul><p></p>",
+  "text": "\n\n\n\ncf\n\n",
+  "isEmpty": false
+ },
+ {
+  "name": "<p>a</p><p>⟦b</p> [{\"toggle\":\"setHorizontalRule\"},\"x\"]",
+  "input": "<p>a</p><p>⟦b</p>",
+  "steps": [
+   {
+    "toggle": "setHorizontalRule"
+   },
+   "x"
+  ],
+  "html": "<p>a</p><hr><p>xb</p>",
+  "text": "a\n\n\n\nxb",
+  "isEmpty": false
+ },
+ {
+  "name": "<p>a⟦b⟧c</p> [{\"toggle\":\"setHorizontalRule\"},\"x\"]",
+  "input": "<p>a⟦b⟧c</p>",
+  "steps": [
+   {
+    "toggle": "setHorizontalRule"
+   },
+   "x"
+  ],
+  "html": "<p>a</p><hr><p>xc</p>",
+  "text": "a\n\n\n\nxc",
+  "isEmpty": false
+ },
+ {
+  "name": "<pre><code>a⟦</code></pre> [{\"toggle\":\"setHorizontalRule\"},\"x\"]",
+  "input": "<pre><code>a⟦</code></pre>",
+  "steps": [
+   {
+    "toggle": "setHorizontalRule"
+   },
+   "x"
+  ],
+  "html": "<pre><code>a</code></pre><hr><p>x</p>",
+  "text": "a\n\n\n\nx",
+  "isEmpty": false
+ },
+ {
+  "name": "<p>⟦a<br>b⟧</p> [{\"toggle\":\"toggleBold\"}]",
+  "input": "<p>⟦a<br>b⟧</p>",
+  "steps": [
+   {
+    "toggle": "toggleBold"
+   }
+  ],
+  "html": "<p><strong>a<br>b</strong></p>",
+  "text": "a\nb",
+  "isEmpty": false
+ },
+ {
+  "name": "<p>⟦</p> [{\"toggle\":\"toggleBold\"},{\"toggle\":\"toggleItalic\"},\"x\"]",
+  "input": "<p>⟦</p>",
+  "steps": [
+   {
+    "toggle": "toggleBold"
+   },
+   {
+    "toggle": "toggleItalic"
+   },
+   "x"
+  ],
+  "html": "<p><strong><em>x</em></strong></p>",
+  "text": "x",
+  "isEmpty": false
+ },
+ {
+  "name": "<p>⟦<img alt='a' src='cid:1'>⟧</p> [{\"toggle\":\"toggleBold\"}]",
+  "input": "<p>⟦<img alt='a' src='cid:1'>⟧</p>",
+  "steps": [
+   {
+    "toggle": "toggleBold"
+   }
+  ],
+  "html": "<p><strong><img alt=\"a\" src=\"cid:1\"></strong></p>",
+  "text": "[Image: a]",
+  "isEmpty": false
+ },
+ {
+  "name": "<p>⟦<img alt='a' src='cid:1'>⟧b</p> [{\"link\":\"https://x.y\"}]",
+  "input": "<p>⟦<img alt='a' src='cid:1'>⟧b</p>",
+  "steps": [
+   {
+    "link": "https://x.y"
+   }
+  ],
+  "html": "<p><a target=\"_blank\" rel=\"noopener noreferrer nofollow\" href=\"https://x.y\"><img alt=\"a\" src=\"cid:1\"></a>b</p>",
+  "text": "[Image: a]b",
+  "isEmpty": false
+ }
+]

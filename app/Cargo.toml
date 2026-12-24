@@ -1,0 +1,136 @@
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+
+[workspace.package]
+version = "0.2.4"
+edition = "2024"
+rust-version = "1.99"
+publish = false
+
+[workspace.dependencies]
+kisa-contracts = { path = "crates/kisa-contracts" }
+kisa-windows = { path = "crates/kisa-windows" }
+kisa-files = { path = "crates/kisa-files" }
+kisa-message-view = { path = "crates/kisa-message-view" }
+kisa-text = { path = "crates/kisa-text" }
+kisa-shared = { path = "crates/kisa-shared" }
+kisa-mail = { path = "crates/kisa-mail" }
+kisa-db = { path = "crates/kisa-db" }
+kisa-store = { path = "crates/kisa-store" }
+kisa-net = { path = "crates/kisa-net" }
+kisa-imap = { path = "crates/kisa-imap" }
+kisa-smtp = { path = "crates/kisa-smtp" }
+kisa-secrets = { path = "crates/kisa-secrets" }
+kisa-engine = { path = "crates/kisa-engine" }
+kisa-send = { path = "crates/kisa-send" }
+kisa-services = { path = "crates/kisa-services" }
+kisa-demo = { path = "crates/kisa-demo" }
+kisa-accounts = { path = "crates/kisa-accounts" }
+kisa-settings = { path = "crates/kisa-settings" }
+kisa-electron = { path = "crates/kisa-electron" }
+kisa-import = { path = "crates/kisa-import" }
+kisa-ai = { path = "crates/kisa-ai" }
+kisa-updates = { path = "crates/kisa-updates" }
+kisa-fake = { path = "crates/kisa-fake" }
+kisa-html = { path = "crates/kisa-html" }
+kisa-composer = { path = "crates/kisa-composer" }
+kisa-webview = { path = "crates/kisa-webview" }
+kisa-kit = { path = "crates/kisa-kit" }
+kisa-ui = { path = "crates/kisa-ui" }
+
+rune = { git = "https://github.com/anomalyco/rune", rev = "a29d16a1a9afc0e76fe28f85fd63ccce846ae600", features = ["woff2"] }
+rune-headless = { git = "https://github.com/anomalyco/rune", rev = "a29d16a1a9afc0e76fe28f85fd63ccce846ae600" }
+rune-shell = { git = "https://github.com/anomalyco/rune", rev = "a29d16a1a9afc0e76fe28f85fd63ccce846ae600" }
+rune-dbus = { git = "https://github.com/anomalyco/rune", rev = "a29d16a1a9afc0e76fe28f85fd63ccce846ae600" }
+rune-notify = { git = "https://github.com/anomalyco/rune", rev = "a29d16a1a9afc0e76fe28f85fd63ccce846ae600" }
+rune-update = { git = "https://github.com/anomalyco/rune", rev = "a29d16a1a9afc0e76fe28f85fd63ccce846ae600", default-features = false }
+# Unpacks what the Electron app kept in the browser's local storage.
+snap = "1"
+cc = "1.2.27"
+# Its bindings and `third_party/sqlite3mc` are of the same SQLite, so move both together. `in_gecko`
+# leaves linking SQLite to the app: see `kisa-db/build.rs`.
+rusqlite = { version = "=0.43.0", features = ["functions", "hooks", "in_gecko"] }
+tokio = { version = "1.55", features = ["rt-multi-thread", "net", "time", "sync", "macros", "io-util", "fs", "process"] }
+tokio-util = { version = "0.7", features = ["rt", "compat"] }
+futures = "0.3"
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12", "logging"] }
+tokio-rustls = { version = "0.26", default-features = false, features = ["ring", "tls12"] }
+rustls-platform-verifier = "0.7"
+async-compression = { version = "0.4", features = ["tokio", "deflate"] }
+reqwest = { version = "0.13", default-features = false, features = ["rustls-no-provider", "json", "form", "stream"] }
+hickory-resolver = "0.26"
+psl = "2"
+encoding_rs = "0.8"
+html5ever = "0.40"
+markup5ever_rcdom = "0.40"
+regex = "1.13"
+icu_collator = "2.4"
+icu_locale_core = "2"
+unicode-normalization = "0.1"
+flate2 = "1.1"
+resvg = "0.51"
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "gif", "webp"] }
+chacha20poly1305 = "0.11"
+# What Electron seals its secrets with on macOS.
+aes = "0.9"
+cbc = "0.2"
+aes-gcm = "0.11"
+pbkdf2 = "0.13"
+sha1 = "0.11"
+secrecy = "0.10"
+objc2 = "0.6"
+objc2-app-kit = "0.3"
+objc2-foundation = "0.3"
+zeroize = { version = "1.9", features = ["derive"] }
+getrandom = "0.3"
+jiff = "1"
+serde = { version = "1", features = ["derive", "rc"] }
+# Without exact floats, a stored file time comes back changed one time in nine, and the file it
+# belongs to is refused as changed.
+serde_json = { version = "1", features = ["float_roundtrip"] }
+sha2 = "0.11"
+libc = "0.2"
+rustix = { version = "1", features = ["system"] }
+socket2 = "0.6"
+base64 = "0.23"
+url = "2"
+uuid = { version = "1", features = ["v4"] }
+thiserror = "2"
+tracing = "0.1"
+tracing-subscriber = "0.3"
+xattr = "1.7"
+tempfile = "3"
+dunce = "1"
+winapi-util = "0.1"
+# The version webview2-com is built on.
+windows = "0.62"
+windows-registry = "0.101"
+raw-window-handle = "0.6"
+
+[workspace.lints.rust]
+unsafe_code = "deny"
+
+[workspace.lints.clippy]
+dbg_macro = "deny"
+todo = "warn"
+unwrap_used = "warn"
+
+# Rune documents a miscompile at opt-level 1 on Apple Silicon, so nothing here uses it.
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+opt-level = 2
+
+# Rune checks here that pinned headers are listed in element order, which stops being so once closing
+# a conversation has made it renumber its elements. All that follows is that a screen reader may be
+# told an old place for a pinned header; without this line, a debug build stops. Look again when Rune
+# is updated.
+[profile.dev.package.rune-runtime-a11y]
+debug-assertions = false
+opt-level = 2
+
+[profile.release]
+debug = "line-tables-only"
+lto = "thin"

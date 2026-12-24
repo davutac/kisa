@@ -1,0 +1,18 @@
+[package]
+name = "kisa-text"
+description = "Text rules that must match the TypeScript app: UTF-16 lengths, collation, entities, addresses, one-time codes."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+regex.workspace = true
+icu_collator.workspace = true
+icu_locale_core.workspace = true
+html5ever.workspace = true
+markup5ever_rcdom.workspace = true
+unicode-normalization.workspace = true

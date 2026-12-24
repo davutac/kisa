@@ -1,0 +1,113 @@
+//! Asking a provider for text of a fixed shape.
+
+use kisa_contracts::{AiModelSelection, AiProvider, AiSettings, Reply, UserError};
+use serde::Deserialize;
+use serde::de::DeserializeOwned;
+
+use crate::providers::Providers;
+
+/// An answer, and the JSON schema a provider is held to. Codex refuses an object schema that
+/// does not forbid additional properties. The schemas say no more than the types do, since
+/// providers support only parts of JSON Schema; stricter rules are applied to the answer here.
+///
+/// An answer is text for the user, so none has `Debug`.
+pub(crate) trait Answer: DeserializeOwned {
+    const SCHEMA: &'static str;
+}
+
+#[derive(Deserialize)]
+pub(crate) struct ReplyAnswer {
+    pub body: String,
+}
+
+impl Answer for ReplyAnswer {
+    const SCHEMA: &'static str = r#"{"type":"object","properties":{"body":{"type":"string"}},"required":["body"],"additionalProperties":false}"#;
+}
+
+#[derive(Deserialize)]
+pub(crate) struct CleanupAnswer {
+    pub body: String,
+    pub subject: String,
+}
+
+impl Answer for CleanupAnswer {
+    const SCHEMA: &'static str = r#"{"type":"object","properties":{"body":{"type":"string"},"subject":{"type":"string"}},"required":["body","subject"],"additionalProperties":false}"#;
+}
+
+#[derive(Deserialize)]
+pub(crate) struct CategorizationAnswer {
+    #[serde(rename = "labelIds")]
+    pub label_ids: Vec<String>,
+}
+
+impl Answer for CategorizationAnswer {
+    const SCHEMA: &'static str = r#"{"type":"object","properties":{"labelIds":{"type":"array","items":{"type":"string"}}},"required":["labelIds"],"additionalProperties":false}"#;
+}
+
+/// One request as the providers see it.
+pub(crate) struct Prompt<'a> {
+    pub model: &'a str,
+    pub reasoning: Option<&'a str>,
+    /// Fixed text of Kisa's.
+    pub system: &'a str,
+    /// Holds mail.
+    pub user: &'a str,
+}
+
+pub(crate) async fn generate<A: Answer>(
+    providers: &Providers,
+    selection: &AiModelSelection,
+    system: &str,
+    user: &str,
+) -> Reply<A> {
+    let prompt = Prompt {
+        model: &selection.model,
+        reasoning: selection.reasoning.as_deref(),
+        system,
+        user,
+    };
+
+    match selection.provider {
+        AiProvider::Codex => providers.generate_with_codex(&prompt).await,
+        AiProvider::Claude => providers.generate_with_claude(&prompt).await,
+        AiProvider::Opencode => providers.generate_with_opencode(&prompt).await,
+    }
+}
+
+/// Reads an answer. What is wrong with one is not told, since that would quote it.
+pub(crate) fn parse_answer<A: Answer>(provider: AiProvider, json: &str) -> Reply<A> {
+    serde_json::from_str(json).map_err(|_| {
+        UserError::new(format!(
+            "{} returned an invalid response",
+            provider.as_str()
+        ))
+    })
+}
+
+/// The model a request names, or else the one chosen in Settings.
+pub(crate) fn choose_model(
+    settings: &AiSettings,
+    requested: Option<AiModelSelection>,
+) -> Reply<AiModelSelection> {
+    if let Some(requested) = requested {
+        return Ok(requested);
+    }
+
+    let models = &settings.provider_models;
+    let reasoning = &settings.provider_reasoning;
+    let chosen = settings.active_provider.and_then(|provider| {
+        let (model, reasoning) = match provider {
+            AiProvider::Codex => (Some(&models.codex), &reasoning.codex),
+            AiProvider::Claude => (Some(&models.claude), &reasoning.claude),
+            AiProvider::Opencode => (models.opencode.as_ref(), &reasoning.opencode),
+        };
+
+        Some(AiModelSelection {
+            model: model?.clone(),
+            provider,
+            reasoning: reasoning.clone(),
+        })
+    });
+
+    chosen.ok_or_else(|| "Choose an AI model before using AI features".into())
+}

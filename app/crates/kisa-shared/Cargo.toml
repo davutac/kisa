@@ -1,0 +1,21 @@
+[package]
+name = "kisa-shared"
+description = "Pure helpers shared by the engine and the UI: signatures, template variables, colours, presets, dates."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+kisa-contracts.workspace = true
+kisa-text.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+jiff.workspace = true
+url.workspace = true
+thiserror.workspace = true
+getrandom.workspace = true
+uuid.workspace = true

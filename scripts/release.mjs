@@ -7,19 +7,17 @@ import { stdin as input, stdout as output } from "node:process";
 import { createInterface } from "node:readline/promises";
 import { parseArgs } from "node:util";
 
-const APP_PACKAGE_PATH = path.join(
-  import.meta.dirname,
-  "..",
-  "apps",
-  "desktop",
-  "package.json"
-);
+const APP_PATH = path.join(import.meta.dirname, "..", "app");
+const MANIFEST_PATH = path.join(APP_PATH, "Cargo.toml");
 
-// bun.lock records each workspace package's version, so a release changes it
-// along with the manifest.
-const LOCKFILE_PATH = path.join(import.meta.dirname, "..", "bun.lock");
+// Cargo.lock records the version of every crate in the workspace, so a release
+// changes it along with the manifest.
+const LOCKFILE_PATH = path.join(APP_PATH, "Cargo.lock");
 
 const VERSION_PATTERN = /^\d+\.\d+\.\d+$/u;
+
+// The first `version` of the manifest is the workspace's, which every crate has.
+const MANIFEST_VERSION_PATTERN = /^version = "(?<version>[^"]+)"$/mu;
 const BUMP_TYPES = new Set(["major", "minor", "patch"]);
 
 const USAGE =
@@ -42,13 +40,21 @@ const run = (command, args, options = {}) => {
   }
 
   return execFileSync(command, args, {
+    cwd: options.cwd,
     encoding: "utf-8",
     stdio: options.inherit === true ? "inherit" : "pipe",
   });
 };
 
-const readAppPackage = () =>
-  JSON.parse(readFileSync(APP_PACKAGE_PATH, "utf-8"));
+const readManifest = () => readFileSync(MANIFEST_PATH, "utf-8");
+
+const readAppVersion = () => {
+  const match = MANIFEST_VERSION_PATTERN.exec(readManifest());
+
+  return match === null
+    ? fail(`${MANIFEST_PATH} has no version.`)
+    : match.groups.version;
+};
 
 const parseVersion = (version) => {
   const normalizedVersion = String(version);
@@ -135,10 +141,14 @@ const assertTagAvailable = (tagName) => {
   }
 };
 
-const writeAppPackageVersion = (nextVersion) => {
-  const appPackage = readAppPackage();
-  appPackage.version = nextVersion;
-  writeFileSync(APP_PACKAGE_PATH, `${JSON.stringify(appPackage, null, 2)}\n`);
+const writeAppVersion = (nextVersion) => {
+  writeFileSync(
+    MANIFEST_PATH,
+    readManifest().replace(
+      MANIFEST_VERSION_PATTERN,
+      `version = "${nextVersion}"`
+    )
+  );
 };
 
 const promptForRelease = async () => {
@@ -187,7 +197,7 @@ const isDryRun = values["dry-run"] === true;
 const shouldPush = values["no-push"] !== true;
 const shouldCheck = values["skip-check"] !== true;
 
-const currentVersion = readAppPackage().version;
+const currentVersion = readAppVersion();
 
 writeLine(`Current version: ${currentVersion}`);
 
@@ -210,13 +220,14 @@ writeLine(`Releasing ${tagName}`);
 
 if (isDryRun) {
   writeLine(
-    `Would update ${APP_PACKAGE_PATH} from ${currentVersion} to ${nextVersion}.`
+    `Would update ${MANIFEST_PATH} from ${currentVersion} to ${nextVersion}.`
   );
 } else {
-  writeAppPackageVersion(nextVersion);
+  writeAppVersion(nextVersion);
 }
 
-run("bun", ["install", "--lockfile-only"], {
+run("cargo", ["update", "--workspace"], {
+  cwd: APP_PATH,
   dryRun: isDryRun,
   inherit: true,
 });
@@ -225,7 +236,7 @@ if (shouldCheck) {
   run("bun", ["run", "check"], { dryRun: isDryRun, inherit: true });
 }
 
-run("git", ["add", APP_PACKAGE_PATH, LOCKFILE_PATH], { dryRun: isDryRun });
+run("git", ["add", MANIFEST_PATH, LOCKFILE_PATH], { dryRun: isDryRun });
 
 run("git", ["commit", "-m", `Release ${tagName}`], {
   dryRun: isDryRun,

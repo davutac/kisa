@@ -1,0 +1,188 @@
+//! Writing help through the command-line tools the user has installed.
+
+use crate::mail::{MAX_SUBJECT_LENGTH, ThreadKey};
+use crate::validation::{Validity, at_most, at_most_if_given, not_empty, not_empty_if_given};
+
+pub const MAX_AI_INSTRUCTIONS_LENGTH: usize = 10_000;
+pub const MAX_AI_OPERATION_INSTRUCTIONS_LENGTH: usize = 4_000;
+pub const MAX_AI_DRAFT_BODY_LENGTH: usize = 200_000;
+
+named_enum! {
+    /// In the order lists show them.
+    pub enum AiProvider {
+        Codex = "codex",
+        Claude = "claude",
+        Opencode = "opencode",
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub struct AiModelSelection {
+    pub model: String,
+    pub provider: AiProvider,
+    pub reasoning: Option<String>,
+}
+
+impl AiModelSelection {
+    pub fn validate(&self) -> Validity {
+        not_empty(&self.model)?;
+        not_empty_if_given(self.reasoning.as_deref())
+    }
+}
+
+/// The model chosen for each provider. OpenCode has no default of its own.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct AiProviderModels {
+    pub claude: String,
+    pub codex: String,
+    pub opencode: Option<String>,
+}
+
+impl Default for AiProviderModels {
+    fn default() -> Self {
+        Self {
+            claude: "claude-sonnet-5".into(),
+            codex: "gpt-5.6-luna".into(),
+            opencode: None,
+        }
+    }
+}
+
+/// The reasoning effort chosen for each provider; `None` leaves it to the provider.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct AiProviderReasoning {
+    pub claude: Option<String>,
+    pub codex: Option<String>,
+    pub opencode: Option<String>,
+}
+
+impl Default for AiProviderReasoning {
+    fn default() -> Self {
+        Self {
+            claude: None,
+            codex: Some("low".into()),
+            opencode: None,
+        }
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct AiReasoningOption {
+    pub description: Option<String>,
+    pub id: String,
+    pub is_default: bool,
+    pub label: Option<String>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct AiModel {
+    pub id: String,
+    pub is_default: bool,
+    pub name: String,
+    pub option_label: Option<String>,
+    pub reasoning_options: Vec<AiReasoningOption>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum AiAuthentication {
+    Authenticated,
+    Unauthenticated,
+    Unknown,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct AiProviderStatus {
+    pub auth_email: Option<String>,
+    pub auth_label: Option<String>,
+    pub authentication: AiAuthentication,
+    pub error: Option<String>,
+    pub installed: bool,
+    pub message: Option<String>,
+    pub models: Vec<AiModel>,
+    pub provider: AiProvider,
+    pub version: Option<String>,
+}
+
+/// The defaults have blank instructions; the texts a blank one stands for are in `kisa-shared`.
+#[derive(Clone, Default, PartialEq, Eq)]
+pub struct AiSettings {
+    pub active_provider: Option<AiProvider>,
+    pub cleanup_user_instructions: String,
+    pub provider_models: AiProviderModels,
+    pub provider_reasoning: AiProviderReasoning,
+    pub reply_user_instructions: String,
+}
+
+redacted_debug!(AiSettings {
+    active_provider,
+    provider_models,
+    provider_reasoning
+});
+
+impl AiSettings {
+    pub fn validate(&self) -> Validity {
+        at_most(&self.cleanup_user_instructions, MAX_AI_INSTRUCTIONS_LENGTH)?;
+        at_most(&self.reply_user_instructions, MAX_AI_INSTRUCTIONS_LENGTH)?;
+        not_empty(&self.provider_models.claude)?;
+        not_empty(&self.provider_models.codex)?;
+        not_empty_if_given(self.provider_models.opencode.as_deref())?;
+        not_empty_if_given(self.provider_reasoning.claude.as_deref())?;
+        not_empty_if_given(self.provider_reasoning.codex.as_deref())?;
+        not_empty_if_given(self.provider_reasoning.opencode.as_deref())
+    }
+}
+
+#[derive(Clone, PartialEq, Eq)]
+pub struct AiReplyRequest {
+    pub key: ThreadKey,
+    pub instructions: Option<String>,
+    /// `None` uses the settings' choice.
+    pub model: Option<AiModelSelection>,
+}
+
+redacted_debug!(AiReplyRequest { key, model });
+
+impl AiReplyRequest {
+    pub fn validate(&self) -> Validity {
+        validate_operation(self.instructions.as_deref(), self.model.as_ref())
+    }
+}
+
+#[derive(Clone, PartialEq, Eq)]
+pub struct AiCleanupRequest {
+    pub body: String,
+    pub instructions: Option<String>,
+    /// `None` uses the settings' choice.
+    pub model: Option<AiModelSelection>,
+    pub subject: String,
+}
+
+redacted_debug!(AiCleanupRequest { model });
+
+impl AiCleanupRequest {
+    pub fn validate(&self) -> Validity {
+        at_most(&self.body, MAX_AI_DRAFT_BODY_LENGTH)?;
+        at_most(&self.subject, MAX_SUBJECT_LENGTH)?;
+        validate_operation(self.instructions.as_deref(), self.model.as_ref())
+    }
+}
+
+#[derive(Clone, PartialEq, Eq)]
+pub struct AiCleanedDraft {
+    pub body: String,
+    pub subject: String,
+}
+
+redacted_debug!(AiCleanedDraft {});
+
+impl AiCleanedDraft {
+    /// What a provider answers is checked like a request.
+    pub fn validate(&self) -> Validity {
+        at_most(&self.subject, MAX_SUBJECT_LENGTH)
+    }
+}
+
+fn validate_operation(instructions: Option<&str>, model: Option<&AiModelSelection>) -> Validity {
+    at_most_if_given(instructions, MAX_AI_OPERATION_INSTRUCTIONS_LENGTH)?;
+    model.map_or(Ok(()), AiModelSelection::validate)
+}

@@ -1,0 +1,52 @@
+[package]
+name = "kisa-webview"
+description = "Hosts message documents in the system's own web view. Holds all its calls and nearly all AppKit calls."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+kisa-message-view.workspace = true
+rune.workspace = true
+raw-window-handle.workspace = true
+
+[target.'cfg(target_os = "linux")'.dependencies]
+serde_json.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+png = "0.18"
+serde_json.workspace = true
+webview2-com = "0.39.1"
+windows = { workspace = true, features = [
+    "Win32_Foundation",
+    "Win32_Graphics_DirectComposition",
+    "Win32_Graphics_Gdi",
+    "Win32_System_Com",
+    "Win32_System_LibraryLoader",
+    "Win32_System_Threading",
+    "Win32_UI_Input_KeyboardAndMouse",
+    "Win32_UI_Shell",
+    "Win32_UI_WindowsAndMessaging",
+] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2.workspace = true
+objc2-foundation.workspace = true
+objc2-app-kit.workspace = true
+objc2-core-foundation = "0.3"
+objc2-core-graphics = "0.3"
+objc2-web-kit = "0.3"
+block2 = "0.6"
+
+[dev-dependencies]
+kisa-html.workspace = true
+tempfile.workspace = true
+serde_json.workspace = true
+
+[target.'cfg(windows)'.dev-dependencies]
+windows = { workspace = true, features = [
+    "Win32_System_DataExchange",
+    "Win32_System_Memory",
+    "Win32_UI_HiDpi",
+] }

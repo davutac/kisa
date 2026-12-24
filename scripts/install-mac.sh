@@ -6,13 +6,11 @@
 #   scripts/install-mac.sh --notarize   also require Apple notarization
 #
 # Signing uses the Developer ID Application certificate in the login keychain.
-# Notarization runs whenever electron-builder finds Apple credentials in the
-# environment: APPLE_KEYCHAIN_PROFILE (a `xcrun notarytool store-credentials`
-# profile), or APPLE_ID + APPLE_APP_SPECIFIC_PASSWORD + APPLE_TEAM_ID, or
-# APPLE_API_KEY + APPLE_API_KEY_ID + APPLE_API_ISSUER.
+# Notarization uses the credentials in APPLE_NOTARY_PROFILE, a profile made with
+# `xcrun notarytool store-credentials`.
 #
-# Only the app bundle is replaced. Mail data lives in Kisa's userData folder and
-# is never touched.
+# Only the app bundle is replaced. Mail data lives in ~/Library/Application
+# Support and is never touched.
 
 set -eu
 
@@ -33,7 +31,7 @@ for argument in "$@"; do
   case "$argument" in
     --notarize) REQUIRE_NOTARIZATION=1 ;;
     -h | --help)
-      sed -n '3,15p' "$0" | sed 's/^# \{0,1\}//'
+      sed -n '3,13p' "$0" | sed 's/^# \{0,1\}//'
       exit 0
       ;;
     *) fail "unknown option: $argument (try --help)" ;;
@@ -42,15 +40,7 @@ done
 
 [ "$(uname -s)" = "Darwin" ] || fail "this script can only run on macOS."
 
-case "$(uname -m)" in
-  arm64) BUILD_DIRECTORY="mac-arm64" ;;
-  x86_64) BUILD_DIRECTORY="mac" ;;
-  *) fail "unsupported Mac architecture: $(uname -m)." ;;
-esac
-
-DESKTOP_DIRECTORY="$REPOSITORY_ROOT/apps/desktop"
-BUILD_OUTPUT="$DESKTOP_DIRECTORY/dist/$BUILD_DIRECTORY"
-BUILT_APP="$BUILD_OUTPUT/Kisa.app"
+BUILT_APP="$REPOSITORY_ROOT/app/target/bundle/Kisa.app"
 
 # --- Preflight: fail before a multi-minute build, not after it. -------------
 
@@ -61,7 +51,7 @@ if [ -z "$DEVELOPER_ID_IDENTITIES" ]; then
 See docs/releasing/macos-signing.md for how to create one."
 fi
 
-# electron-builder passes codesign the certificate's name, not its hash, so two
+# codesign is given the certificate's name, not its hash, so two
 # valid certificates with the same name make every signature ambiguous.
 DUPLICATE_IDENTITY_NAMES=$(printf '%s\n' "$DEVELOPER_ID_IDENTITIES" |
   /usr/bin/sed 's/^[^"]*"\(.*\)"$/\1/' | /usr/bin/sort | /usr/bin/uniq -d)
@@ -73,37 +63,19 @@ Remove the one you no longer use (Keychain Access, or
 $DEVELOPER_ID_IDENTITIES"
 fi
 
-has_notarization_credentials() {
-  [ -n "${APPLE_KEYCHAIN_PROFILE:-}" ] && return 0
-  [ -n "${APPLE_ID:-}" ] && [ -n "${APPLE_APP_SPECIFIC_PASSWORD:-}" ] &&
-    [ -n "${APPLE_TEAM_ID:-}" ] && return 0
-  [ -n "${APPLE_API_KEY:-}" ] && [ -n "${APPLE_API_KEY_ID:-}" ] &&
-    [ -n "${APPLE_API_ISSUER:-}" ] && return 0
-  return 1
-}
-
-if has_notarization_credentials; then
-  printf 'Notarization credentials found; the build will be notarized.\n'
-elif [ "$REQUIRE_NOTARIZATION" -eq 1 ]; then
-  fail "--notarize needs APPLE_KEYCHAIN_PROFILE, or APPLE_ID +
-APPLE_APP_SPECIFIC_PASSWORD + APPLE_TEAM_ID, or APPLE_API_KEY +
-APPLE_API_KEY_ID + APPLE_API_ISSUER."
-else
-  printf 'No notarization credentials; the build will be signed but not notarized.\n'
+if [ "$REQUIRE_NOTARIZATION" -eq 1 ] && [ -z "${APPLE_NOTARY_PROFILE:-}" ]; then
+  fail "--notarize needs APPLE_NOTARY_PROFILE."
 fi
 
 # --- Build ------------------------------------------------------------------
 
 # A stale bundle from an earlier build must never be mistaken for this one.
-/bin/rm -rf "$BUILD_OUTPUT"
+/bin/rm -rf "$BUILT_APP"
 
-cd "$REPOSITORY_ROOT"
-printf 'Building Kisa...\n'
-bun run build
-# electron-builder runs outside turbo so packaging and signing always happen
-# fresh: turbo's cache key ignores the keychain and APPLE_* credentials.
-printf 'Packaging and signing Kisa...\n'
-bun run --cwd "$DESKTOP_DIRECTORY" build:mac --publish never
+printf 'Building and signing Kisa...\n'
+set --
+[ "$REQUIRE_NOTARIZATION" -eq 0 ] || set -- --notarize
+APPLE_SIGN_IDENTITY="Developer ID Application" "$REPOSITORY_ROOT/app/scripts/package.sh" "$@"
 
 [ -d "$BUILT_APP" ] || fail "expected app bundle at $BUILT_APP."
 
@@ -138,7 +110,7 @@ if is_notarized "$BUILT_APP"; then
   NOTARIZED=1
   printf 'Notarization ticket is stapled and Gatekeeper accepts the app.\n'
 elif [ "$REQUIRE_NOTARIZATION" -eq 1 ]; then
-  fail "the build is not notarized; check the electron-builder output above."
+  fail "the build is not notarized; check the output above."
 fi
 
 # --- Quit a running Kisa ----------------------------------------------------

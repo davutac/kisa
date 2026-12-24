@@ -247,9 +247,9 @@ The recorder and stored preferences share `bindingsProblem` in `keymap.ts`. Effe
 
 On development startup, the renderer checks the registry for invalid bindings and collisions. The mail tests exercise bulk actions through IPC, including the selection limit, account isolation and partial failures. Check key handling, focus and visual hints manually in demo mode.
 
-Run the desktop checks with:
+Run the checks with:
 
 ```sh
-bun run --cwd apps/desktop test
-bun run --cwd apps/desktop typecheck
+bun run check
+bun run test
 ```

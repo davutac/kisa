@@ -1,56 +1,168 @@
 name: CI
 
+# Checks the app. A push to a branch is checked on Linux only, which is the quickest. `main` is
+# checked on all three systems, and so is any branch from the Actions page or with
+# `gh workflow run ci.yml --ref <branch>`: do that before merging what differs between systems.
+# With `-f only_messages=true` it does no more than check how messages are shown.
+# With `-f windows_package=true` it only packages the app for Windows, to try it there.
+# A release runs the tests on all three as well, without the cache.
 on:
   push:
+    paths:
+      - app/**
+      - .gitmodules
+      - .github/workflows/ci.yml
+    # Without this, a release's tag would start these checks too.
     branches:
       - "**"
   pull_request:
-    branches:
-      - "**"
+    paths:
+      - app/**
+      - .gitmodules
+      - .github/workflows/ci.yml
+  workflow_dispatch:
+    inputs:
+      only_messages:
+        description: Only check how messages are shown, on Linux and Windows
+        type: boolean
+        default: false
+      windows_package:
+        description: Only package the app for Windows, without updates and Microsoft sign-in
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
+# A new push to a branch ends the run before it. Every commit on `main` gets its own answer.
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ (github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch') && github.run_id || github.ref }}
   cancel-in-progress: true
 
+# Debug data and what speeds up the next build are of no use here, and the Linux machine has little
+# room for them.
+env:
+  CARGO_INCREMENTAL: 0
+  CARGO_PROFILE_DEV_DEBUG: 0
+
 jobs:
-  test-and-build:
-    name: Test and build (${{ matrix.name }})
-    runs-on: ${{ matrix.os }}
+  app:
+    name: ${{ matrix.system.name }}
+    # The push already checked a pull request from this repository. Only one from a fork is new.
+    if: ${{ !inputs.windows_package && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository) }}
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - name: macOS
-            os: macos-latest
-          - name: Windows
-            os: windows-latest
-          - name: Linux
-            os: ubuntu-latest
+        system: ${{ fromJSON(inputs.only_messages && '[{"name":"Linux","runner":"ubuntu-22.04"},{"name":"Windows","runner":"windows-2025"}]' || (github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch') && '[{"name":"Linux","runner":"ubuntu-22.04"},{"name":"macOS","runner":"macos-latest"},{"name":"Windows","runner":"windows-2025"}]' || '[{"name":"Linux","runner":"ubuntu-22.04"}]') }}
+    runs-on: ${{ matrix.system.runner }}
+    defaults:
+      run:
+        working-directory: app
 
     steps:
       - name: Checkout
         uses: actions/checkout@v6
+        with:
+          submodules: true
 
-      # Bun installs dependencies and runs scripts, at the version pinned in
-      # `packageManager`. The tools those scripts start still run on Node.js.
+      - name: Install what the build needs
+        if: runner.os == 'Linux'
+        run: scripts/linux-packages.sh
+
+      - name: Install Rust
+        run: rustup toolchain install
+
+      # Keeps other people's packages built, not Kisa's own. Branches read what `main` saved. Only a
+      # run started by hand saves for its branch, so that branches do not push `main`'s copy out.
+      - name: Restore built packages
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: app
+          key: ${{ matrix.system.name }}
+          cache-on-failure: true
+          save-if: ${{ github.ref == 'refs/heads/main' || (github.event_name == 'workflow_dispatch' && !inputs.only_messages) }}
+
+      - name: Check formatting
+        if: runner.os == 'Linux' && !inputs.only_messages
+        run: cargo fmt --all --check
+
+      - name: Check code quality
+        id: quality
+        if: ${{ !inputs.only_messages }}
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
+
+      - name: Run tests
+        if: ${{ !inputs.only_messages }}
+        timeout-minutes: 45
+        run: cargo test --workspace --locked --no-fail-fast
+
+      # Nothing else shows that a system's web view keeps a hostile message in. Built for the whole
+      # workspace, as the tests are: for one package, Cargo would build what they share once more.
+      - name: Build the checks of how messages are shown
+        id: messages
+        if: ${{ !cancelled() && steps.quality.outcome != 'failure' && runner.os != 'macOS' }}
+        run: cargo build --workspace --locked --bin kisa-message-view --example message_checks
+
+      - name: Check how messages are shown on Linux
+        if: ${{ !cancelled() && steps.messages.outcome == 'success' && runner.os == 'Linux' }}
+        timeout-minutes: 10
+        run: xvfb-run --auto-servernum --server-args "-screen 0 1280x800x24" target/debug/examples/message_checks pictures
+
+      # As on Ubuntu 24.04, which lets no program make the sandbox WebKit wants.
+      - name: Check the same without WebKit's sandbox
+        if: ${{ !cancelled() && steps.messages.outcome == 'success' && runner.os == 'Linux' }}
+        timeout-minutes: 10
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/forbidden"
+          ln -sf /bin/false "$RUNNER_TEMP/forbidden/bwrap"
+          export PATH="$RUNNER_TEMP/forbidden:$PATH"
+          xvfb-run --auto-servernum --server-args "-screen 0 1280x800x24" target/debug/examples/message_checks pictures | tee "$RUNNER_TEMP/fenced.log"
+          grep --quiet "kept in by Some(Fence)" "$RUNNER_TEMP/fenced.log"
+
+      - name: Check how messages are shown on Windows
+        if: ${{ !cancelled() && steps.messages.outcome == 'success' && runner.os == 'Windows' }}
+        timeout-minutes: 10
+        run: target\debug\examples\message_checks.exe pictures
+
+      # Of made-up messages only.
+      - name: Keep the pictures of failed checks
+        if: ${{ failure() && steps.messages.outcome == 'success' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: messages-${{ matrix.system.name }}
+          path: app/pictures
+          if-no-files-found: ignore
+          retention-days: 7
+
+  # Not a release: it looks for no updates, and without the client ID it cannot sign in to Microsoft.
+  windows-package:
+    name: Package for Windows
+    if: ${{ inputs.windows_package }}
+    runs-on: windows-2025
+    defaults:
+      run:
+        shell: bash
+        working-directory: app
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          submodules: true
+
       - name: Set up Bun
         uses: oven-sh/setup-bun@v2
         with:
           bun-version-file: package.json
 
-      - name: Set up Node.js
-        uses: actions/setup-node@v6
+      - name: Build
+        run: scripts/package.sh
+
+      - name: Keep what was built
+        uses: actions/upload-artifact@v7
         with:
-          node-version: 24
-
-      - name: Install dependencies
-        run: bun install --frozen-lockfile
-
-      - name: Check code quality
-        run: bun run check
-
-      - name: Run tests
-        run: bun run test
+          name: windows-package
+          path: app/target/bundle/Kisa*.*
+          if-no-files-found: error
+          retention-days: 7

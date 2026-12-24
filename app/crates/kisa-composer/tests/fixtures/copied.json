@@ -1,0 +1,42 @@
+[
+ {
+  "input": "<p>a⟦b</p><p>c⟧d</p>",
+  "text": "b\n\nc"
+ },
+ {
+  "input": "<p>⟦a⟧</p>",
+  "text": "a"
+ },
+ {
+  "input": "<ul><li><p>a⟦b</p></li><li><p>c⟧d</p></li></ul>",
+  "text": "b\n\n\n\nc"
+ },
+ {
+  "input": "<p>x⟦</p><ul><li><p>a</p><ul><li><p>b⟧</p></li></ul></li></ul>",
+  "text": "\n\n\n\n\n\na\n\n\n\n\n\nb"
+ },
+ {
+  "input": "<p>a⟦<br>⟧b</p>",
+  "text": "\n"
+ },
+ {
+  "input": "<p>⟦x<span class=\"template-variable\" data-template-variable=\"date\">{{date}}</span><img alt=\"a.png\" src=\"cid:1\">⟧</p>",
+  "text": "x{{date}}[Image: a.png]"
+ },
+ {
+  "input": "<blockquote><p>⟦a</p><p>b⟧</p></blockquote><p>c</p>",
+  "text": "a\n\nb"
+ },
+ {
+  "input": "<p>⟦a</p><hr><p>b⟧</p>",
+  "text": "a\n\n\n\nb"
+ },
+ {
+  "input": "<pre><code>a⟦b\nc⟧d</code></pre>",
+  "text": "b\nc"
+ },
+ {
+  "input": "<p>⟦a</p><p></p><p>⟧b</p>",
+  "text": "a\n\n\n\n"
+ }
+]

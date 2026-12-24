@@ -1,0 +1,17 @@
+# How `rune bundle` packages the app; see README.md. `scripts/package.sh` adds what differs on
+# Windows and Linux. The name, the identifier, the executable's name
+# and the signature are those of the Electron app, which this one replaces: its updater installs no
+# other, and macOS lets no other at the keys that app left in the keychain.
+[bundle]
+package = "kisa-app"
+bin = "Kisa"
+name = "Kisa"
+id = "com.kisa.app"
+publisher = "Kisa"
+icon = "packaging/icon.icns"
+category = "public.app-category.productivity"
+min_macos = "13.0"
+resources = ["target/packaging/LICENSES.txt:LICENSES.txt"]
+formats = ["app"]
+sign = false
+notarize = false

@@ -1,0 +1,3092 @@
+[
+ {
+  "initial": 1774614600000,
+  "now": 1774612800000,
+  "presets": [
+   {
+    "label": "Tomorrow morning at 08:00",
+    "scheduledAt": 1774681200000
+   },
+   {
+    "label": "Tomorrow afternoon at 13:00",
+    "scheduledAt": 1774699200000
+   },
+   {
+    "label": "next Monday at 08:00",
+    "scheduledAt": 1774850400000
+   }
+  ],
+  "resolved": [
+   {
+    "day": [
+     2026,
+     3,
+     27
+    ],
+    "result": {
+     "error": "Choose a time in the future",
+     "ok": false
+    },
+    "time": "00:00"
+   },
+   {
+    "day": [
+     2026,
+     3,
+     27
+    ],
+    "result": {
+     "error": "Choose a time in the future",
+     "ok": false
+    },
+    "time": "00:30"
+   },
+   {
+    "day": [
+     2026,
+     3,
+     27
+    ],
+    "result": {
+     "error": "Choose a time in the future",
+     "ok": false
+    },
+    "time": "01:45"
+   },
+   {
+    "day": [
+     2026,
+     3,
+     27
+    ],
+    "result": {
+     "error": "Choose a time in the future",
+     "ok": false
+    },
+    "time": "02:00"
+   },
+   {
+    "day": [
+     2026,
+     3,
+     27
+    ],
+    "result": {
+     "error": "Choose a time in the future",
+     "ok": false
+    },
+    "time": "02:30"
+   },
+   {
+    "day": [
+     2026,
+     3,
+     27
+    ],
+    "result": {
+     "error": "Choose a time in the future",
+     "ok": false
+    },
+    "time": "03:00"
+   },
+   {
+    "day": [
+     2026,
+     3,
+     27
+    ],
+    "result": {
+     "error": "Choose a time in the future",
+     "ok": false
+    },
+    "time": "12:00"
+   },
+   {
+    "day": [
+     2026,
+     3,
+     27
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1774652340000
+    },
+    "time": "23:59"
+   },
+   {
+    "day": [
+     2026,
+     3,
+     28
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1774652400000
+    },
+    "time": "00:00"
+   },
+   {
+    "day": [
+     2026,
+     3,
+     28
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1774654200000
+    },
+    "time": "00:30"
+   },
+   {
+    "day": [
+     2026,
+     3,
+     28
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1774658700000
+    },
+    "time": "01:45"
+   },
+   {
+    "day": [
+     2026,
+     3,
+     28
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1774659600000
+    },
+    "time": "02:00"
+   },
+   {
+    "day": [
+     2026,
+     3,
+     28
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1774661400000
+    },
+    "time": "02:30"
+   },
+   {
+    "day": [
+     2026,
+     3,
+     28
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1774663200000
+    },
+    "time": "03:00"
+   },
+   {
+    "day": [
+     2026,
+     3,
+     28
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1774695600000
+    },
+    "time": "12:00"
+   },
+   {
+    "day": [
+     2026,
+     3,
+     28
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1774738740000
+    },
+    "time": "23:59"
+   },
+   {
+    "day": [
+     2026,
+     3,
+     29
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1774738800000
+    },
+    "time": "00:00"
+   },
+   {
+    "day": [
+     2026,
+     3,
+     29
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1774740600000
+    },
+    "time": "00:30"
+   },
+   {
+    "day": [
+     2026,
+     3,
+     29
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1774745100000
+    },
+    "time": "01:45"
+   },
+   {
+    "day": [
+     2026,
+     3,
+     29
+    ],
+    "result": {
+     "error": "That time does not exist in your current timezone",
+     "ok": false
+    },
+    "time": "02:00"
+   },
+   {
+    "day": [
+     2026,
+     3,
+     29
+    ],
+    "result": {
+     "error": "That time does not exist in your current timezone",
+     "ok": false
+    },
+    "time": "02:30"
+   },
+   {
+    "day": [
+     2026,
+     3,
+     29
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1774746000000
+    },
+    "time": "03:00"
+   },
+   {
+    "day": [
+     2026,
+     3,
+     29
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1774778400000
+    },
+    "time": "12:00"
+   },
+   {
+    "day": [
+     2026,
+     3,
+     29
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1774821540000
+    },
+    "time": "23:59"
+   }
+  ],
+  "timeZone": "Europe/Berlin"
+ },
+ {
+  "initial": 1774742400000,
+  "now": 1774739400000,
+  "presets": [
+   {
+    "label": "Tomorrow morning at 08:00",
+    "scheduledAt": 1774850400000
+   },
+   {
+    "label": "Tomorrow afternoon at 13:00",
+    "scheduledAt": 1774868400000
+   },
+   {
+    "label": "next Monday at 08:00",
+    "scheduledAt": 1774850400000
+   }
+  ],
+  "resolved": [
+   {
+    "day": [
+     2026,
+     3,
+     29
+    ],
+    "result": {
+     "error": "Choose a time in the future",
+     "ok": false
+    },
+    "time": "00:00"
+   },
+   {
+    "day": [
+     2026,
+     3,
+     29
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1774740600000
+    },
+    "time": "00:30"
+   },
+   {
+    "day": [
+     2026,
+     3,
+     29
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1774745100000
+    },
+    "time": "01:45"
+   },
+   {
+    "day": [
+     2026,
+     3,
+     29
+    ],
+    "result": {
+     "error": "That time does not exist in your current timezone",
+     "ok": false
+    },
+    "time": "02:00"
+   },
+   {
+    "day": [
+     2026,
+     3,
+     29
+    ],
+    "result": {
+     "error": "That time does not exist in your current timezone",
+     "ok": false
+    },
+    "time": "02:30"
+   },
+   {
+    "day": [
+     2026,
+     3,
+     29
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1774746000000
+    },
+    "time": "03:00"
+   },
+   {
+    "day": [
+     2026,
+     3,
+     29
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1774778400000
+    },
+    "time": "12:00"
+   },
+   {
+    "day": [
+     2026,
+     3,
+     29
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1774821540000
+    },
+    "time": "23:59"
+   },
+   {
+    "day": [
+     2026,
+     3,
+     30
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1774821600000
+    },
+    "time": "00:00"
+   },
+   {
+    "day": [
+     2026,
+     3,
+     30
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1774823400000
+    },
+    "time": "00:30"
+   },
+   {
+    "day": [
+     2026,
+     3,
+     30
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1774827900000
+    },
+    "time": "01:45"
+   },
+   {
+    "day": [
+     2026,
+     3,
+     30
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1774828800000
+    },
+    "time": "02:00"
+   },
+   {
+    "day": [
+     2026,
+     3,
+     30
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1774830600000
+    },
+    "time": "02:30"
+   },
+   {
+    "day": [
+     2026,
+     3,
+     30
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1774832400000
+    },
+    "time": "03:00"
+   },
+   {
+    "day": [
+     2026,
+     3,
+     30
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1774864800000
+    },
+    "time": "12:00"
+   },
+   {
+    "day": [
+     2026,
+     3,
+     30
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1774907940000
+    },
+    "time": "23:59"
+   },
+   {
+    "day": [
+     2026,
+     3,
+     31
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1774908000000
+    },
+    "time": "00:00"
+   },
+   {
+    "day": [
+     2026,
+     3,
+     31
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1774909800000
+    },
+    "time": "00:30"
+   },
+   {
+    "day": [
+     2026,
+     3,
+     31
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1774914300000
+    },
+    "time": "01:45"
+   },
+   {
+    "day": [
+     2026,
+     3,
+     31
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1774915200000
+    },
+    "time": "02:00"
+   },
+   {
+    "day": [
+     2026,
+     3,
+     31
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1774917000000
+    },
+    "time": "02:30"
+   },
+   {
+    "day": [
+     2026,
+     3,
+     31
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1774918800000
+    },
+    "time": "03:00"
+   },
+   {
+    "day": [
+     2026,
+     3,
+     31
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1774951200000
+    },
+    "time": "12:00"
+   },
+   {
+    "day": [
+     2026,
+     3,
+     31
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1774994340000
+    },
+    "time": "23:59"
+   }
+  ],
+  "timeZone": "Europe/Berlin"
+ },
+ {
+  "initial": 1792884600000,
+  "now": 1792881630000,
+  "presets": [
+   {
+    "label": "Tomorrow morning at 08:00",
+    "scheduledAt": 1792998000000
+   },
+   {
+    "label": "Tomorrow afternoon at 13:00",
+    "scheduledAt": 1793016000000
+   },
+   {
+    "label": "next Monday at 08:00",
+    "scheduledAt": 1792998000000
+   }
+  ],
+  "resolved": [
+   {
+    "day": [
+     2026,
+     10,
+     25
+    ],
+    "result": {
+     "error": "Choose a time in the future",
+     "ok": false
+    },
+    "time": "00:00"
+   },
+   {
+    "day": [
+     2026,
+     10,
+     25
+    ],
+    "result": {
+     "error": "Choose a time in the future",
+     "ok": false
+    },
+    "time": "00:30"
+   },
+   {
+    "day": [
+     2026,
+     10,
+     25
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1792885500000
+    },
+    "time": "01:45"
+   },
+   {
+    "day": [
+     2026,
+     10,
+     25
+    ],
+    "result": {
+     "error": "That time occurs twice in your current timezone; choose another time",
+     "ok": false
+    },
+    "time": "02:00"
+   },
+   {
+    "day": [
+     2026,
+     10,
+     25
+    ],
+    "result": {
+     "error": "That time occurs twice in your current timezone; choose another time",
+     "ok": false
+    },
+    "time": "02:30"
+   },
+   {
+    "day": [
+     2026,
+     10,
+     25
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1792893600000
+    },
+    "time": "03:00"
+   },
+   {
+    "day": [
+     2026,
+     10,
+     25
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1792926000000
+    },
+    "time": "12:00"
+   },
+   {
+    "day": [
+     2026,
+     10,
+     25
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1792969140000
+    },
+    "time": "23:59"
+   },
+   {
+    "day": [
+     2026,
+     10,
+     26
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1792969200000
+    },
+    "time": "00:00"
+   },
+   {
+    "day": [
+     2026,
+     10,
+     26
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1792971000000
+    },
+    "time": "00:30"
+   },
+   {
+    "day": [
+     2026,
+     10,
+     26
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1792975500000
+    },
+    "time": "01:45"
+   },
+   {
+    "day": [
+     2026,
+     10,
+     26
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1792976400000
+    },
+    "time": "02:00"
+   },
+   {
+    "day": [
+     2026,
+     10,
+     26
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1792978200000
+    },
+    "time": "02:30"
+   },
+   {
+    "day": [
+     2026,
+     10,
+     26
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1792980000000
+    },
+    "time": "03:00"
+   },
+   {
+    "day": [
+     2026,
+     10,
+     26
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1793012400000
+    },
+    "time": "12:00"
+   },
+   {
+    "day": [
+     2026,
+     10,
+     26
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1793055540000
+    },
+    "time": "23:59"
+   },
+   {
+    "day": [
+     2026,
+     10,
+     27
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1793055600000
+    },
+    "time": "00:00"
+   },
+   {
+    "day": [
+     2026,
+     10,
+     27
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1793057400000
+    },
+    "time": "00:30"
+   },
+   {
+    "day": [
+     2026,
+     10,
+     27
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1793061900000
+    },
+    "time": "01:45"
+   },
+   {
+    "day": [
+     2026,
+     10,
+     27
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1793062800000
+    },
+    "time": "02:00"
+   },
+   {
+    "day": [
+     2026,
+     10,
+     27
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1793064600000
+    },
+    "time": "02:30"
+   },
+   {
+    "day": [
+     2026,
+     10,
+     27
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1793066400000
+    },
+    "time": "03:00"
+   },
+   {
+    "day": [
+     2026,
+     10,
+     27
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1793098800000
+    },
+    "time": "12:00"
+   },
+   {
+    "day": [
+     2026,
+     10,
+     27
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1793141940000
+    },
+    "time": "23:59"
+   }
+  ],
+  "timeZone": "Europe/Berlin"
+ },
+ {
+  "initial": 1792893600000,
+  "now": 1792887600000,
+  "presets": [
+   {
+    "label": "Tomorrow morning at 08:00",
+    "scheduledAt": 1792998000000
+   },
+   {
+    "label": "Tomorrow afternoon at 13:00",
+    "scheduledAt": 1793016000000
+   },
+   {
+    "label": "next Monday at 08:00",
+    "scheduledAt": 1792998000000
+   }
+  ],
+  "resolved": [
+   {
+    "day": [
+     2026,
+     10,
+     25
+    ],
+    "result": {
+     "error": "Choose a time in the future",
+     "ok": false
+    },
+    "time": "00:00"
+   },
+   {
+    "day": [
+     2026,
+     10,
+     25
+    ],
+    "result": {
+     "error": "Choose a time in the future",
+     "ok": false
+    },
+    "time": "00:30"
+   },
+   {
+    "day": [
+     2026,
+     10,
+     25
+    ],
+    "result": {
+     "error": "Choose a time in the future",
+     "ok": false
+    },
+    "time": "01:45"
+   },
+   {
+    "day": [
+     2026,
+     10,
+     25
+    ],
+    "result": {
+     "error": "That time occurs twice in your current timezone; choose another time",
+     "ok": false
+    },
+    "time": "02:00"
+   },
+   {
+    "day": [
+     2026,
+     10,
+     25
+    ],
+    "result": {
+     "error": "That time occurs twice in your current timezone; choose another time",
+     "ok": false
+    },
+    "time": "02:30"
+   },
+   {
+    "day": [
+     2026,
+     10,
+     25
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1792893600000
+    },
+    "time": "03:00"
+   },
+   {
+    "day": [
+     2026,
+     10,
+     25
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1792926000000
+    },
+    "time": "12:00"
+   },
+   {
+    "day": [
+     2026,
+     10,
+     25
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1792969140000
+    },
+    "time": "23:59"
+   },
+   {
+    "day": [
+     2026,
+     10,
+     26
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1792969200000
+    },
+    "time": "00:00"
+   },
+   {
+    "day": [
+     2026,
+     10,
+     26
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1792971000000
+    },
+    "time": "00:30"
+   },
+   {
+    "day": [
+     2026,
+     10,
+     26
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1792975500000
+    },
+    "time": "01:45"
+   },
+   {
+    "day": [
+     2026,
+     10,
+     26
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1792976400000
+    },
+    "time": "02:00"
+   },
+   {
+    "day": [
+     2026,
+     10,
+     26
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1792978200000
+    },
+    "time": "02:30"
+   },
+   {
+    "day": [
+     2026,
+     10,
+     26
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1792980000000
+    },
+    "time": "03:00"
+   },
+   {
+    "day": [
+     2026,
+     10,
+     26
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1793012400000
+    },
+    "time": "12:00"
+   },
+   {
+    "day": [
+     2026,
+     10,
+     26
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1793055540000
+    },
+    "time": "23:59"
+   },
+   {
+    "day": [
+     2026,
+     10,
+     27
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1793055600000
+    },
+    "time": "00:00"
+   },
+   {
+    "day": [
+     2026,
+     10,
+     27
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1793057400000
+    },
+    "time": "00:30"
+   },
+   {
+    "day": [
+     2026,
+     10,
+     27
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1793061900000
+    },
+    "time": "01:45"
+   },
+   {
+    "day": [
+     2026,
+     10,
+     27
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1793062800000
+    },
+    "time": "02:00"
+   },
+   {
+    "day": [
+     2026,
+     10,
+     27
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1793064600000
+    },
+    "time": "02:30"
+   },
+   {
+    "day": [
+     2026,
+     10,
+     27
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1793066400000
+    },
+    "time": "03:00"
+   },
+   {
+    "day": [
+     2026,
+     10,
+     27
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1793098800000
+    },
+    "time": "12:00"
+   },
+   {
+    "day": [
+     2026,
+     10,
+     27
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1793141940000
+    },
+    "time": "23:59"
+   }
+  ],
+  "timeZone": "Europe/Berlin"
+ },
+ {
+  "initial": 1793511000000,
+  "now": 1793507460000,
+  "presets": [
+   {
+    "label": "Tomorrow morning at 08:00",
+    "scheduledAt": 1793624400000
+   },
+   {
+    "label": "Tomorrow afternoon at 13:00",
+    "scheduledAt": 1793642400000
+   },
+   {
+    "label": "next Monday at 08:00",
+    "scheduledAt": 1793624400000
+   }
+  ],
+  "resolved": [
+   {
+    "day": [
+     2026,
+     11,
+     1
+    ],
+    "result": {
+     "error": "Choose a time in the future",
+     "ok": false
+    },
+    "time": "00:00"
+   },
+   {
+    "day": [
+     2026,
+     11,
+     1
+    ],
+    "result": {
+     "error": "Choose a time in the future",
+     "ok": false
+    },
+    "time": "00:30"
+   },
+   {
+    "day": [
+     2026,
+     11,
+     1
+    ],
+    "result": {
+     "error": "That time occurs twice in your current timezone; choose another time",
+     "ok": false
+    },
+    "time": "01:45"
+   },
+   {
+    "day": [
+     2026,
+     11,
+     1
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1793516400000
+    },
+    "time": "02:00"
+   },
+   {
+    "day": [
+     2026,
+     11,
+     1
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1793518200000
+    },
+    "time": "02:30"
+   },
+   {
+    "day": [
+     2026,
+     11,
+     1
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1793520000000
+    },
+    "time": "03:00"
+   },
+   {
+    "day": [
+     2026,
+     11,
+     1
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1793552400000
+    },
+    "time": "12:00"
+   },
+   {
+    "day": [
+     2026,
+     11,
+     1
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1793595540000
+    },
+    "time": "23:59"
+   },
+   {
+    "day": [
+     2026,
+     11,
+     2
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1793595600000
+    },
+    "time": "00:00"
+   },
+   {
+    "day": [
+     2026,
+     11,
+     2
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1793597400000
+    },
+    "time": "00:30"
+   },
+   {
+    "day": [
+     2026,
+     11,
+     2
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1793601900000
+    },
+    "time": "01:45"
+   },
+   {
+    "day": [
+     2026,
+     11,
+     2
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1793602800000
+    },
+    "time": "02:00"
+   },
+   {
+    "day": [
+     2026,
+     11,
+     2
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1793604600000
+    },
+    "time": "02:30"
+   },
+   {
+    "day": [
+     2026,
+     11,
+     2
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1793606400000
+    },
+    "time": "03:00"
+   },
+   {
+    "day": [
+     2026,
+     11,
+     2
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1793638800000
+    },
+    "time": "12:00"
+   },
+   {
+    "day": [
+     2026,
+     11,
+     2
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1793681940000
+    },
+    "time": "23:59"
+   },
+   {
+    "day": [
+     2026,
+     11,
+     3
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1793682000000
+    },
+    "time": "00:00"
+   },
+   {
+    "day": [
+     2026,
+     11,
+     3
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1793683800000
+    },
+    "time": "00:30"
+   },
+   {
+    "day": [
+     2026,
+     11,
+     3
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1793688300000
+    },
+    "time": "01:45"
+   },
+   {
+    "day": [
+     2026,
+     11,
+     3
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1793689200000
+    },
+    "time": "02:00"
+   },
+   {
+    "day": [
+     2026,
+     11,
+     3
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1793691000000
+    },
+    "time": "02:30"
+   },
+   {
+    "day": [
+     2026,
+     11,
+     3
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1793692800000
+    },
+    "time": "03:00"
+   },
+   {
+    "day": [
+     2026,
+     11,
+     3
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1793725200000
+    },
+    "time": "12:00"
+   },
+   {
+    "day": [
+     2026,
+     11,
+     3
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1793768340000
+    },
+    "time": "23:59"
+   }
+  ],
+  "timeZone": "America/New_York"
+ },
+ {
+  "initial": 1798763400000,
+  "now": 1798761599000,
+  "presets": [
+   {
+    "label": "Tomorrow morning at 08:00",
+    "scheduledAt": 1798808400000
+   },
+   {
+    "label": "Tomorrow afternoon at 13:00",
+    "scheduledAt": 1798826400000
+   },
+   {
+    "label": "next Monday at 08:00",
+    "scheduledAt": 1799067600000
+   }
+  ],
+  "resolved": [
+   {
+    "day": [
+     2026,
+     12,
+     31
+    ],
+    "result": {
+     "error": "Choose a time in the future",
+     "ok": false
+    },
+    "time": "00:00"
+   },
+   {
+    "day": [
+     2026,
+     12,
+     31
+    ],
+    "result": {
+     "error": "Choose a time in the future",
+     "ok": false
+    },
+    "time": "00:30"
+   },
+   {
+    "day": [
+     2026,
+     12,
+     31
+    ],
+    "result": {
+     "error": "Choose a time in the future",
+     "ok": false
+    },
+    "time": "01:45"
+   },
+   {
+    "day": [
+     2026,
+     12,
+     31
+    ],
+    "result": {
+     "error": "Choose a time in the future",
+     "ok": false
+    },
+    "time": "02:00"
+   },
+   {
+    "day": [
+     2026,
+     12,
+     31
+    ],
+    "result": {
+     "error": "Choose a time in the future",
+     "ok": false
+    },
+    "time": "02:30"
+   },
+   {
+    "day": [
+     2026,
+     12,
+     31
+    ],
+    "result": {
+     "error": "Choose a time in the future",
+     "ok": false
+    },
+    "time": "03:00"
+   },
+   {
+    "day": [
+     2026,
+     12,
+     31
+    ],
+    "result": {
+     "error": "Choose a time in the future",
+     "ok": false
+    },
+    "time": "12:00"
+   },
+   {
+    "day": [
+     2026,
+     12,
+     31
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1798779540000
+    },
+    "time": "23:59"
+   },
+   {
+    "day": [
+     2027,
+     1,
+     1
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1798779600000
+    },
+    "time": "00:00"
+   },
+   {
+    "day": [
+     2027,
+     1,
+     1
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1798781400000
+    },
+    "time": "00:30"
+   },
+   {
+    "day": [
+     2027,
+     1,
+     1
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1798785900000
+    },
+    "time": "01:45"
+   },
+   {
+    "day": [
+     2027,
+     1,
+     1
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1798786800000
+    },
+    "time": "02:00"
+   },
+   {
+    "day": [
+     2027,
+     1,
+     1
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1798788600000
+    },
+    "time": "02:30"
+   },
+   {
+    "day": [
+     2027,
+     1,
+     1
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1798790400000
+    },
+    "time": "03:00"
+   },
+   {
+    "day": [
+     2027,
+     1,
+     1
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1798822800000
+    },
+    "time": "12:00"
+   },
+   {
+    "day": [
+     2027,
+     1,
+     1
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1798865940000
+    },
+    "time": "23:59"
+   },
+   {
+    "day": [
+     2027,
+     1,
+     2
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1798866000000
+    },
+    "time": "00:00"
+   },
+   {
+    "day": [
+     2027,
+     1,
+     2
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1798867800000
+    },
+    "time": "00:30"
+   },
+   {
+    "day": [
+     2027,
+     1,
+     2
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1798872300000
+    },
+    "time": "01:45"
+   },
+   {
+    "day": [
+     2027,
+     1,
+     2
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1798873200000
+    },
+    "time": "02:00"
+   },
+   {
+    "day": [
+     2027,
+     1,
+     2
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1798875000000
+    },
+    "time": "02:30"
+   },
+   {
+    "day": [
+     2027,
+     1,
+     2
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1798876800000
+    },
+    "time": "03:00"
+   },
+   {
+    "day": [
+     2027,
+     1,
+     2
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1798909200000
+    },
+    "time": "12:00"
+   },
+   {
+    "day": [
+     2027,
+     1,
+     2
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1798952340000
+    },
+    "time": "23:59"
+   }
+  ],
+  "timeZone": "America/New_York"
+ },
+ {
+  "initial": 1775313000000,
+  "now": 1775311200000,
+  "presets": [
+   {
+    "label": "Tomorrow morning at 08:00",
+    "scheduledAt": 1775424600000
+   },
+   {
+    "label": "Tomorrow afternoon at 13:00",
+    "scheduledAt": 1775442600000
+   },
+   {
+    "label": "next Monday at 08:00",
+    "scheduledAt": 1775424600000
+   }
+  ],
+  "resolved": [
+   {
+    "day": [
+     2026,
+     4,
+     5
+    ],
+    "result": {
+     "error": "Choose a time in the future",
+     "ok": false
+    },
+    "time": "00:00"
+   },
+   {
+    "day": [
+     2026,
+     4,
+     5
+    ],
+    "result": {
+     "error": "Choose a time in the future",
+     "ok": false
+    },
+    "time": "00:30"
+   },
+   {
+    "day": [
+     2026,
+     4,
+     5
+    ],
+    "result": {
+     "error": "That time occurs twice in your current timezone; choose another time",
+     "ok": false
+    },
+    "time": "01:45"
+   },
+   {
+    "day": [
+     2026,
+     4,
+     5
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1775316600000
+    },
+    "time": "02:00"
+   },
+   {
+    "day": [
+     2026,
+     4,
+     5
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1775318400000
+    },
+    "time": "02:30"
+   },
+   {
+    "day": [
+     2026,
+     4,
+     5
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1775320200000
+    },
+    "time": "03:00"
+   },
+   {
+    "day": [
+     2026,
+     4,
+     5
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1775352600000
+    },
+    "time": "12:00"
+   },
+   {
+    "day": [
+     2026,
+     4,
+     5
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1775395740000
+    },
+    "time": "23:59"
+   },
+   {
+    "day": [
+     2026,
+     4,
+     6
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1775395800000
+    },
+    "time": "00:00"
+   },
+   {
+    "day": [
+     2026,
+     4,
+     6
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1775397600000
+    },
+    "time": "00:30"
+   },
+   {
+    "day": [
+     2026,
+     4,
+     6
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1775402100000
+    },
+    "time": "01:45"
+   },
+   {
+    "day": [
+     2026,
+     4,
+     6
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1775403000000
+    },
+    "time": "02:00"
+   },
+   {
+    "day": [
+     2026,
+     4,
+     6
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1775404800000
+    },
+    "time": "02:30"
+   },
+   {
+    "day": [
+     2026,
+     4,
+     6
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1775406600000
+    },
+    "time": "03:00"
+   },
+   {
+    "day": [
+     2026,
+     4,
+     6
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1775439000000
+    },
+    "time": "12:00"
+   },
+   {
+    "day": [
+     2026,
+     4,
+     6
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1775482140000
+    },
+    "time": "23:59"
+   },
+   {
+    "day": [
+     2026,
+     4,
+     7
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1775482200000
+    },
+    "time": "00:00"
+   },
+   {
+    "day": [
+     2026,
+     4,
+     7
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1775484000000
+    },
+    "time": "00:30"
+   },
+   {
+    "day": [
+     2026,
+     4,
+     7
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1775488500000
+    },
+    "time": "01:45"
+   },
+   {
+    "day": [
+     2026,
+     4,
+     7
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1775489400000
+    },
+    "time": "02:00"
+   },
+   {
+    "day": [
+     2026,
+     4,
+     7
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1775491200000
+    },
+    "time": "02:30"
+   },
+   {
+    "day": [
+     2026,
+     4,
+     7
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1775493000000
+    },
+    "time": "03:00"
+   },
+   {
+    "day": [
+     2026,
+     4,
+     7
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1775525400000
+    },
+    "time": "12:00"
+   },
+   {
+    "day": [
+     2026,
+     4,
+     7
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1775568540000
+    },
+    "time": "23:59"
+   }
+  ],
+  "timeZone": "Australia/Lord_Howe"
+ },
+ {
+  "initial": 1772947800000,
+  "now": 1772945100000,
+  "presets": [
+   {
+    "label": "Tomorrow morning at 08:00",
+    "scheduledAt": 1772971200000
+   },
+   {
+    "label": "Tomorrow afternoon at 13:00",
+    "scheduledAt": 1772989200000
+   },
+   {
+    "label": "next Monday at 08:00",
+    "scheduledAt": 1773057600000
+   }
+  ],
+  "resolved": [
+   {
+    "day": [
+     2026,
+     3,
+     7
+    ],
+    "result": {
+     "error": "Choose a time in the future",
+     "ok": false
+    },
+    "time": "00:00"
+   },
+   {
+    "day": [
+     2026,
+     3,
+     7
+    ],
+    "result": {
+     "error": "Choose a time in the future",
+     "ok": false
+    },
+    "time": "00:30"
+   },
+   {
+    "day": [
+     2026,
+     3,
+     7
+    ],
+    "result": {
+     "error": "Choose a time in the future",
+     "ok": false
+    },
+    "time": "01:45"
+   },
+   {
+    "day": [
+     2026,
+     3,
+     7
+    ],
+    "result": {
+     "error": "Choose a time in the future",
+     "ok": false
+    },
+    "time": "02:00"
+   },
+   {
+    "day": [
+     2026,
+     3,
+     7
+    ],
+    "result": {
+     "error": "Choose a time in the future",
+     "ok": false
+    },
+    "time": "02:30"
+   },
+   {
+    "day": [
+     2026,
+     3,
+     7
+    ],
+    "result": {
+     "error": "Choose a time in the future",
+     "ok": false
+    },
+    "time": "03:00"
+   },
+   {
+    "day": [
+     2026,
+     3,
+     7
+    ],
+    "result": {
+     "error": "Choose a time in the future",
+     "ok": false
+    },
+    "time": "12:00"
+   },
+   {
+    "day": [
+     2026,
+     3,
+     7
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1772945940000
+    },
+    "time": "23:59"
+   },
+   {
+    "day": [
+     2026,
+     3,
+     8
+    ],
+    "result": {
+     "error": "That time does not exist in your current timezone",
+     "ok": false
+    },
+    "time": "00:00"
+   },
+   {
+    "day": [
+     2026,
+     3,
+     8
+    ],
+    "result": {
+     "error": "That time does not exist in your current timezone",
+     "ok": false
+    },
+    "time": "00:30"
+   },
+   {
+    "day": [
+     2026,
+     3,
+     8
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1772948700000
+    },
+    "time": "01:45"
+   },
+   {
+    "day": [
+     2026,
+     3,
+     8
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1772949600000
+    },
+    "time": "02:00"
+   },
+   {
+    "day": [
+     2026,
+     3,
+     8
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1772951400000
+    },
+    "time": "02:30"
+   },
+   {
+    "day": [
+     2026,
+     3,
+     8
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1772953200000
+    },
+    "time": "03:00"
+   },
+   {
+    "day": [
+     2026,
+     3,
+     8
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1772985600000
+    },
+    "time": "12:00"
+   },
+   {
+    "day": [
+     2026,
+     3,
+     8
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1773028740000
+    },
+    "time": "23:59"
+   },
+   {
+    "day": [
+     2026,
+     3,
+     9
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1773028800000
+    },
+    "time": "00:00"
+   },
+   {
+    "day": [
+     2026,
+     3,
+     9
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1773030600000
+    },
+    "time": "00:30"
+   },
+   {
+    "day": [
+     2026,
+     3,
+     9
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1773035100000
+    },
+    "time": "01:45"
+   },
+   {
+    "day": [
+     2026,
+     3,
+     9
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1773036000000
+    },
+    "time": "02:00"
+   },
+   {
+    "day": [
+     2026,
+     3,
+     9
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1773037800000
+    },
+    "time": "02:30"
+   },
+   {
+    "day": [
+     2026,
+     3,
+     9
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1773039600000
+    },
+    "time": "03:00"
+   },
+   {
+    "day": [
+     2026,
+     3,
+     9
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1773072000000
+    },
+    "time": "12:00"
+   },
+   {
+    "day": [
+     2026,
+     3,
+     9
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1773115140000
+    },
+    "time": "23:59"
+   }
+  ],
+  "timeZone": "America/Havana"
+ },
+ {
+  "initial": 1781523900000,
+  "now": 1781522099000,
+  "presets": [
+   {
+    "label": "Tomorrow morning at 08:00",
+    "scheduledAt": 1781550900000
+   },
+   {
+    "label": "Tomorrow afternoon at 13:00",
+    "scheduledAt": 1781568900000
+   },
+   {
+    "label": "next Monday at 08:00",
+    "scheduledAt": 1782069300000
+   }
+  ],
+  "resolved": [
+   {
+    "day": [
+     2026,
+     6,
+     15
+    ],
+    "result": {
+     "error": "Choose a time in the future",
+     "ok": false
+    },
+    "time": "00:00"
+   },
+   {
+    "day": [
+     2026,
+     6,
+     15
+    ],
+    "result": {
+     "error": "Choose a time in the future",
+     "ok": false
+    },
+    "time": "00:30"
+   },
+   {
+    "day": [
+     2026,
+     6,
+     15
+    ],
+    "result": {
+     "error": "Choose a time in the future",
+     "ok": false
+    },
+    "time": "01:45"
+   },
+   {
+    "day": [
+     2026,
+     6,
+     15
+    ],
+    "result": {
+     "error": "Choose a time in the future",
+     "ok": false
+    },
+    "time": "02:00"
+   },
+   {
+    "day": [
+     2026,
+     6,
+     15
+    ],
+    "result": {
+     "error": "Choose a time in the future",
+     "ok": false
+    },
+    "time": "02:30"
+   },
+   {
+    "day": [
+     2026,
+     6,
+     15
+    ],
+    "result": {
+     "error": "Choose a time in the future",
+     "ok": false
+    },
+    "time": "03:00"
+   },
+   {
+    "day": [
+     2026,
+     6,
+     15
+    ],
+    "result": {
+     "error": "Choose a time in the future",
+     "ok": false
+    },
+    "time": "12:00"
+   },
+   {
+    "day": [
+     2026,
+     6,
+     15
+    ],
+    "result": {
+     "error": "Choose a time in the future",
+     "ok": false
+    },
+    "time": "23:59"
+   },
+   {
+    "day": [
+     2026,
+     6,
+     16
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1781522100000
+    },
+    "time": "00:00"
+   },
+   {
+    "day": [
+     2026,
+     6,
+     16
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1781523900000
+    },
+    "time": "00:30"
+   },
+   {
+    "day": [
+     2026,
+     6,
+     16
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1781528400000
+    },
+    "time": "01:45"
+   },
+   {
+    "day": [
+     2026,
+     6,
+     16
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1781529300000
+    },
+    "time": "02:00"
+   },
+   {
+    "day": [
+     2026,
+     6,
+     16
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1781531100000
+    },
+    "time": "02:30"
+   },
+   {
+    "day": [
+     2026,
+     6,
+     16
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1781532900000
+    },
+    "time": "03:00"
+   },
+   {
+    "day": [
+     2026,
+     6,
+     16
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1781565300000
+    },
+    "time": "12:00"
+   },
+   {
+    "day": [
+     2026,
+     6,
+     16
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1781608440000
+    },
+    "time": "23:59"
+   },
+   {
+    "day": [
+     2026,
+     6,
+     17
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1781608500000
+    },
+    "time": "00:00"
+   },
+   {
+    "day": [
+     2026,
+     6,
+     17
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1781610300000
+    },
+    "time": "00:30"
+   },
+   {
+    "day": [
+     2026,
+     6,
+     17
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1781614800000
+    },
+    "time": "01:45"
+   },
+   {
+    "day": [
+     2026,
+     6,
+     17
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1781615700000
+    },
+    "time": "02:00"
+   },
+   {
+    "day": [
+     2026,
+     6,
+     17
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1781617500000
+    },
+    "time": "02:30"
+   },
+   {
+    "day": [
+     2026,
+     6,
+     17
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1781619300000
+    },
+    "time": "03:00"
+   },
+   {
+    "day": [
+     2026,
+     6,
+     17
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1781651700000
+    },
+    "time": "12:00"
+   },
+   {
+    "day": [
+     2026,
+     6,
+     17
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1781694840000
+    },
+    "time": "23:59"
+   }
+  ],
+  "timeZone": "Pacific/Chatham"
+ },
+ {
+  "initial": 1835346600000,
+  "now": 1835344800000,
+  "presets": [
+   {
+    "label": "Tomorrow morning at 08:00",
+    "scheduledAt": 1835424000000
+   },
+   {
+    "label": "Tomorrow afternoon at 13:00",
+    "scheduledAt": 1835442000000
+   },
+   {
+    "label": "next Monday at 08:00",
+    "scheduledAt": 1835942400000
+   }
+  ],
+  "resolved": [
+   {
+    "day": [
+     2028,
+     2,
+     28
+    ],
+    "result": {
+     "error": "Choose a time in the future",
+     "ok": false
+    },
+    "time": "00:00"
+   },
+   {
+    "day": [
+     2028,
+     2,
+     28
+    ],
+    "result": {
+     "error": "Choose a time in the future",
+     "ok": false
+    },
+    "time": "00:30"
+   },
+   {
+    "day": [
+     2028,
+     2,
+     28
+    ],
+    "result": {
+     "error": "Choose a time in the future",
+     "ok": false
+    },
+    "time": "01:45"
+   },
+   {
+    "day": [
+     2028,
+     2,
+     28
+    ],
+    "result": {
+     "error": "Choose a time in the future",
+     "ok": false
+    },
+    "time": "02:00"
+   },
+   {
+    "day": [
+     2028,
+     2,
+     28
+    ],
+    "result": {
+     "error": "Choose a time in the future",
+     "ok": false
+    },
+    "time": "02:30"
+   },
+   {
+    "day": [
+     2028,
+     2,
+     28
+    ],
+    "result": {
+     "error": "Choose a time in the future",
+     "ok": false
+    },
+    "time": "03:00"
+   },
+   {
+    "day": [
+     2028,
+     2,
+     28
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1835352000000
+    },
+    "time": "12:00"
+   },
+   {
+    "day": [
+     2028,
+     2,
+     28
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1835395140000
+    },
+    "time": "23:59"
+   },
+   {
+    "day": [
+     2028,
+     2,
+     29
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1835395200000
+    },
+    "time": "00:00"
+   },
+   {
+    "day": [
+     2028,
+     2,
+     29
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1835397000000
+    },
+    "time": "00:30"
+   },
+   {
+    "day": [
+     2028,
+     2,
+     29
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1835401500000
+    },
+    "time": "01:45"
+   },
+   {
+    "day": [
+     2028,
+     2,
+     29
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1835402400000
+    },
+    "time": "02:00"
+   },
+   {
+    "day": [
+     2028,
+     2,
+     29
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1835404200000
+    },
+    "time": "02:30"
+   },
+   {
+    "day": [
+     2028,
+     2,
+     29
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1835406000000
+    },
+    "time": "03:00"
+   },
+   {
+    "day": [
+     2028,
+     2,
+     29
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1835438400000
+    },
+    "time": "12:00"
+   },
+   {
+    "day": [
+     2028,
+     2,
+     29
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1835481540000
+    },
+    "time": "23:59"
+   },
+   {
+    "day": [
+     2028,
+     3,
+     1
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1835481600000
+    },
+    "time": "00:00"
+   },
+   {
+    "day": [
+     2028,
+     3,
+     1
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1835483400000
+    },
+    "time": "00:30"
+   },
+   {
+    "day": [
+     2028,
+     3,
+     1
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1835487900000
+    },
+    "time": "01:45"
+   },
+   {
+    "day": [
+     2028,
+     3,
+     1
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1835488800000
+    },
+    "time": "02:00"
+   },
+   {
+    "day": [
+     2028,
+     3,
+     1
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1835490600000
+    },
+    "time": "02:30"
+   },
+   {
+    "day": [
+     2028,
+     3,
+     1
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1835492400000
+    },
+    "time": "03:00"
+   },
+   {
+    "day": [
+     2028,
+     3,
+     1
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1835524800000
+    },
+    "time": "12:00"
+   },
+   {
+    "day": [
+     2028,
+     3,
+     1
+    ],
+    "result": {
+     "ok": true,
+     "scheduledAt": 1835567940000
+    },
+    "time": "23:59"
+   }
+  ],
+  "timeZone": "UTC"
+ }
+]
