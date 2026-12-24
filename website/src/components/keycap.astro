@@ -1,0 +1,129 @@
+---
+/**
+ * The keyboard and pointer both press the key. The browser keeps its shortcuts.
+ */
+import KeyText from "@/components/key-text.astro";
+
+interface Props {
+  /** What a Mac prints on it. */
+  label: string;
+  size?: "default" | "lg";
+}
+
+const { label, size = "default" } = Astro.props;
+---
+
+<kbd class:list={["keycap", size === "lg" && "keycap-lg"]} data-keycap={label}><KeyText text={label} /></kbd>
+
+<script>
+  import { isKeySoundOn, pressKey, releaseKey, setKeySound, silenceKeys } from "@/lib/key-sound";
+
+  const isMac = document.documentElement.dataset.keyNames !== "words";
+
+  // Keycaps are known by their Mac symbol, also where they show a word.
+  const symbols = new Map([
+    [isMac ? "Meta" : "Control", "⌘"],
+    ["Enter", "↵"],
+    ["Shift", "⇧"],
+  ]);
+
+  const TAP_MS = 120;
+
+  const caps = [...document.querySelectorAll<HTMLElement>("[data-keycap]")];
+  const toggle = document.querySelector<HTMLButtonElement>("[data-key-sound]");
+
+  const visible = (label: string) => caps.some((cap) => {
+    if (cap.dataset.keycap !== label) {
+      return false;
+    }
+
+    const { bottom, left, right, top } = cap.getBoundingClientRect();
+    return bottom > 0 && top < innerHeight && right > 0 && left < innerWidth;
+  });
+
+  /**
+   * The keycap for each key held down. They are told apart by where they
+   * are on the keyboard, because letting go of Shift first turns a ? into
+   * another character before its key comes up.
+   */
+  const held = new Map<string, { label: string }>();
+
+  const show = () => {
+    const labels = new Set([...held.values()].map(({ label }) => label));
+
+    for (const cap of caps) {
+      cap.toggleAttribute("data-pressed", labels.has(cap.dataset.keycap ?? ""));
+    }
+  };
+
+  const letGo = (code: string) => {
+    const key = held.get(code);
+    if (key) {
+      releaseKey(code, visible(key.label));
+      held.delete(code);
+      show();
+    }
+  };
+
+  toggle?.setAttribute("aria-checked", String(isKeySoundOn()));
+  toggle?.addEventListener("click", () => {
+    const on = !isKeySoundOn();
+    setKeySound(on);
+    toggle.setAttribute("aria-checked", String(on));
+    if (on) {
+      void pressKey("J");
+    }
+  });
+
+  window.addEventListener("keydown", ({ code, key, metaKey, repeat, target }) => {
+    if (repeat || (target === toggle && key === "Enter")) {
+      return;
+    }
+
+    const symbol = symbols.get(key);
+    const label = symbol ?? key.toUpperCase();
+    const press = { label };
+    if (visible(label)) {
+      void pressKey(label, code);
+    }
+    held.set(code, press);
+    show();
+
+    // macOS never says that a key pressed together with Command came up.
+    if (isMac && metaKey && symbol !== "⌘" && symbol !== "⇧") {
+      window.setTimeout(() => {
+        if (held.get(code) === press) {
+          letGo(code);
+        }
+      }, TAP_MS);
+    }
+  });
+
+  window.addEventListener("keyup", ({ code }) => letGo(code));
+
+  for (const cap of caps) {
+    cap.addEventListener("pointerdown", ({ button, pointerId }) => {
+      if (button === 0 && cap.dataset.keycap) {
+        void pressKey(cap.dataset.keycap, pointerId);
+      }
+    });
+  }
+
+  // A drag can end over a different key or outside the keyboard.
+  window.addEventListener("pointerup", ({ button, pointerId }) => {
+    releaseKey(pointerId, button === 0);
+  });
+  window.addEventListener("pointercancel", ({ pointerId }) => {
+    releaseKey(pointerId, false);
+  });
+
+  // Keys that come up while another window has the keyboard are not reported here.
+  window.addEventListener("blur", () => {
+    silenceKeys();
+    held.clear();
+    show();
+  });
+
+  // Safari on iOS gives `:active` only to pages that listen for touches.
+  document.addEventListener("touchstart", () => {}, { passive: true });
+</script>

@@ -1,0 +1,28 @@
+---
+/**
+ * Text that may name keys, in the visitor's own names for them. Both are in
+ * the page, and `data-key-names` on <html>, set in base-layout.astro before
+ * the first paint, hides one from everyone, screen readers included.
+ */
+import { inWords } from "@/lib/key-names";
+
+interface Props {
+  text: string;
+}
+
+const { text } = Astro.props;
+const words = inWords(text);
+---
+
+{words === text ? text : <><span class="key-symbols">{text}</span><span class="key-words">{words}</span></>}
+
+<script>
+  import { inWords } from "@/lib/key-names";
+
+  // Tooltips are attributes, so CSS cannot choose between two of them.
+  if (document.documentElement.dataset.keyNames === "words") {
+    for (const element of document.querySelectorAll<HTMLElement>("[title]")) {
+      element.title = inWords(element.title);
+    }
+  }
+</script>

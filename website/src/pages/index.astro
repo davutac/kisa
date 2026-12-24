@@ -1,24 +1,21 @@
 ---
 import {
-  ArchiveRestoreIcon,
   ArrowLeftIcon,
   ArrowRightIcon,
   BoldIcon,
-  CheckIcon,
   ChevronRightIcon,
   CodeIcon,
-  DatabaseIcon,
   DownloadIcon,
   EyeIcon,
   FileCodeIcon,
   FilesIcon,
   HouseIcon,
   ItalicIcon,
-  KeyboardIcon,
   LinkIcon,
   ListFilterIcon,
   ListIcon,
   ListOrderedIcon,
+  MailIcon,
   MessageSquarePlusIcon,
   MessagesSquareIcon,
   MinusIcon,
@@ -27,12 +24,10 @@ import {
   PaperclipIcon,
   PlusIcon,
   QuoteIcon,
-  Redo2Icon,
   SearchIcon,
   SendIcon,
   SettingsIcon,
   ShieldAlertIcon,
-  ShieldCheckIcon,
   SparklesIcon,
   SquarePenIcon,
   StarIcon,
@@ -41,11 +36,15 @@ import {
   TagsIcon,
   Trash2Icon,
   UnderlineIcon,
-  Undo2Icon,
+  Volume2Icon,
+  VolumeXIcon,
   XIcon,
 } from "lucide-react";
 
+import FloatingProviders from "@/components/floating-providers.astro";
 import GithubMark from "@/components/github-mark.astro";
+import KeyText from "@/components/key-text.astro";
+import Keycap from "@/components/keycap.astro";
 import ThemeToggle from "@/components/theme-toggle";
 import { buttonVariants } from "@/components/ui/button";
 import XMark from "@/components/x-mark.astro";
@@ -54,43 +53,106 @@ import { cn } from "@/lib/utils";
 
 const repositoryUrl = "https://github.com/davutac/kisa";
 
-const features = [
+// GitHub sends these to the newest release, so a release needs no change here.
+const latestDownload = `${repositoryUrl}/releases/latest/download`;
+
+const downloads = [
+  {
+    file: "Kisa-mac-arm64.dmg",
+    format: "Disk image",
+    name: "macOS",
+    requirement: "macOS 13 or later, Apple silicon",
+  },
+  {
+    file: "Kisa-windows-setup.exe",
+    format: "Installer",
+    name: "Windows",
+    requirement: "Windows 10 or later, x64, with WebView2",
+  },
+  {
+    file: "Kisa-linux-x86_64.AppImage",
+    format: "AppImage",
+    name: "Linux",
+    requirement: "x64, with glibc 2.35 or later and WebKitGTK 4.1",
+  },
+];
+
+const providers = [
+  { logo: "/providers/gmail.svg", name: "Gmail" },
+  { invert: true, logo: "/providers/apple.svg", name: "iCloud" },
+  { logo: "/providers/outlook.svg", name: "Outlook" },
+];
+
+// Keys are the app's defaults: app/crates/kisa-ui/src/hotkeys/commands.rs.
+const replyKeys = [
+  { action: "Move to Maya's email", keys: ["J"] },
+  { action: "Open it", keys: ["L"] },
+  { action: "Reply", keys: ["R"] },
+  { action: "Send", keys: ["⌘", "↵"] },
+  { action: "Take it back", keys: ["Z"] },
+];
+
+const otherKeys = [
+  { action: "Search", key: "/" },
+  { action: "New email", key: "C" },
+  { action: "Archive", key: "E" },
+  { action: "Star", key: "S" },
+  { action: "Unread only", key: "U" },
+  { action: "All shortcuts", key: "?" },
+];
+
+const aiTools = [
+  { class: "size-5 dark:invert", logo: "/codex-mark.svg", name: "Codex" },
+  { class: "size-5", logo: "/claude-mark.svg", name: "Claude Code" },
+  { class: "h-5 w-3.5 dark:invert", logo: "/opencode-mark.svg", name: "OpenCode" },
+];
+
+// Each feature opens with what you press or see: its keys, or a sample.
+const features: { description: string; keys?: string[]; sample?: string; title: string }[] = [
   {
     description:
-      "Create replies from thread context or clean up a draft with Codex, Claude Code, or OpenCode.",
-    icon: SparklesIcon,
-    title: "AI writing, your choice",
+      "You have 10 seconds to take back a message. Set the delay to as long as 30 seconds or turn it off in Settings. Quitting Kisa sends the message immediately.",
+    keys: ["⌘", "Z"],
+    title: "Undo send",
   },
   {
     description:
-      "Save the sender, recipients, subject, and body together. Type / in a new email to insert it with variables resolved.",
-    icon: FilesIcon,
-    title: "Reusable templates",
+      "Type / in a new email to choose a template. It can fill in the recipients, subject, and message. Use {{date}} for today's date.",
+    keys: ["/"],
+    title: "Templates",
   },
   {
     description:
-      "Clear new mail without losing track. Stash a message and Kisa brings it back when you choose.",
-    icon: ArchiveRestoreIcon,
-    title: "Stash until later",
+      "Set a draft aside and start another email. Press ⌘ ⇧ P in a new email to pick up where you left off.",
+    keys: ["⌘", "S"],
+    title: "Stash",
   },
   {
     description:
-      "Your cache and full-text search index live in an encrypted database on your device.",
-    icon: DatabaseIcon,
-    title: "Local by design",
+      "Write it tonight and schedule it for tomorrow morning. Kisa needs to be running and online to send on time. If it's closed, it tries when you reopen it.",
+    keys: ["⌘", "⇧", "↵"],
+    title: "Schedule send",
   },
   {
     description:
-      "Move through mail, search, switch accounts, and take action without reaching for the mouse.",
-    icon: KeyboardIcon,
-    title: "Made for momentum",
+      "Type from:maya to find Maya's mail. While older messages download, you can already search by sender and subject.",
+    sample: "from:maya",
+    title: "Search filters",
   },
   {
     description:
-      "Credentials stay outside the renderer. Message HTML is isolated and remote images wait for you.",
-    icon: ShieldCheckIcon,
-    title: "Private by default",
+      "Copy a one-time code straight from your inbox. Kisa marks the email as read when you copy the code.",
+    sample: "Copy code",
+    title: "Sign-in codes",
   },
+];
+
+const privacyFacts = [
+  { detail: "Encrypted in a database on your computer.", term: "Mail and search" },
+  { detail: "Encrypted with a key from your system's credential store.", term: "Sign-ins" },
+  { detail: "Blocked until you allow them.", term: "Remote images" },
+  { detail: "Receives mail only when you ask or enable automatic categorization.", term: "Your AI provider" },
+  { detail: "Deletes the account's mail and sign-in from your computer.", term: "Disconnecting" },
 ];
 
 const inlineComposerTools = [
@@ -108,11 +170,6 @@ const blockComposerTools = [
   { icon: QuoteIcon, label: "Quote" },
   { icon: FileCodeIcon, label: "Code block" },
   { icon: MinusIcon, label: "Horizontal rule" },
-];
-
-const historyComposerTools = [
-  { icon: Undo2Icon, label: "Undo" },
-  { icon: Redo2Icon, label: "Redo" },
 ];
 
 // The hero preview mirrors the desktop app's main window: the sidebar beside
@@ -163,21 +220,21 @@ const threadDays: { day: string; threads: PreviewThread[] }[] = [
     threads: [
       {
         attachments: [
-          { filename: "design-notes.pdf", kind: "preview", type: "PDF" },
-          { filename: "handoff.zip", kind: "download", type: "ZIP" },
+          { filename: "poster-a3.pdf", kind: "preview", type: "PDF" },
+          { filename: "poster-a4.pdf", kind: "preview", type: "PDF" },
         ],
         email: "maya@example.com",
         labels: ["Design", "Work"],
         messageCount: 3,
-        preview: "The calm direction feels right. One thought…",
+        preview: "Can we print both A3 and A4 posters for Friday?",
         sender: "Maya Chen",
-        subject: "Design review",
+        subject: "Posters for Friday",
         time: "10:42",
         unread: true,
       },
       {
         email: "alex@example.com",
-        preview: "Saturday morning works perfectly for us.",
+        preview: "Saturday morning works. Should we bring the tent?",
         sender: "Alex Morgan",
         subject: "Weekend plans",
         time: "09:18",
@@ -188,6 +245,15 @@ const threadDays: { day: string; threads: PreviewThread[] }[] = [
   {
     day: "Yesterday",
     threads: [
+      {
+        email: "orders@example.net",
+        labels: ["Work"],
+        preview: "We can print A3 and A4. Send the files by Wednesday for Friday pickup.",
+        sender: "Corner Print",
+        subject: "Poster prices",
+        time: "Yesterday",
+        unread: false,
+      },
       {
         email: "notifications@linear.app",
         labels: ["Updates"],
@@ -211,7 +277,7 @@ const threadDays: { day: string; threads: PreviewThread[] }[] = [
         ],
         email: "nora@example.com",
         labels: ["Personal", "Photos"],
-        preview: "Finally sorted these. Thought you'd like them.",
+        preview: "I finally sorted these. The last one is my favorite.",
         sender: "Nora Patel",
         starred: true,
         subject: "Photos from Berlin",
@@ -223,14 +289,6 @@ const threadDays: { day: string; threads: PreviewThread[] }[] = [
   {
     day: "Friday",
     threads: [
-      {
-        email: "hello@raycast.com",
-        preview: "A calmer command bar and a few small refinements.",
-        sender: "Raycast",
-        subject: "What's new this week",
-        time: "Fri",
-        unread: false,
-      },
       {
         attachments: [{ filename: "invoice-october.pdf", kind: "preview", type: "PDF" }],
         email: "sam@example.com",
@@ -258,8 +316,8 @@ const sidebarCount =
 ---
 
 <BaseLayout
-  description="Kisa is a local-first desktop email client with AI writing through your existing Codex, Claude Code, or OpenCode setup."
-  title="Kisa"
+  description="Kisa puts Gmail, iCloud, Outlook, and other IMAP accounts in one desktop inbox, with search that works offline. Free and open source for macOS, Windows, and Linux."
+  title="Kisa | One desktop inbox for all your email"
 >
   <div class="page-shell relative overflow-x-clip">
     <header class="sticky inset-x-0 top-0 z-50" data-sticky-header>
@@ -277,14 +335,20 @@ const sidebarCount =
         </a>
 
         <nav class="flex items-center gap-1" aria-label="Primary navigation">
-          <a class="hidden rounded-md px-3 py-2 text-sm text-muted-foreground transition-colors hover:text-foreground sm:block" href="#features">
-            Features
+          <a class="hidden rounded-md px-3 py-2 text-sm text-muted-foreground transition-colors hover:text-foreground md:block" href="#keyboard">
+            Keyboard
           </a>
           <a class="hidden rounded-md px-3 py-2 text-sm text-muted-foreground transition-colors hover:text-foreground sm:block" href="#ai">
             AI writing
           </a>
+          <a class="hidden rounded-md px-3 py-2 text-sm text-muted-foreground transition-colors hover:text-foreground sm:block" href="#features">
+            Features
+          </a>
           <a class="hidden rounded-md px-3 py-2 text-sm text-muted-foreground transition-colors hover:text-foreground sm:block" href="/privacy/">
             Privacy
+          </a>
+          <a class="rounded-md px-2 py-2 text-sm text-muted-foreground transition-colors hover:text-foreground sm:px-3" href="#download">
+            Download
           </a>
           <a
             class="inline-flex size-10 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
@@ -295,47 +359,82 @@ const sidebarCount =
           >
             <GithubMark />
           </a>
+          <button
+            aria-checked="true"
+            aria-label="Key sounds"
+            class={cn(buttonVariants({ size: "icon", variant: "ghost" }), "group rounded-full")}
+            data-key-sound
+            role="switch"
+            title="Key sounds"
+            type="button"
+          >
+            <Volume2Icon aria-hidden="true" className="hidden group-aria-checked:block" />
+            <VolumeXIcon aria-hidden="true" className="group-aria-checked:hidden" />
+          </button>
+          <script is:inline>
+            // Before the first paint, so that a muted page never shows the other icon.
+            // The switch itself works in components/keycap.astro.
+            try {
+              if (localStorage.getItem("kisa-key-sound") === "off") {
+                document.querySelector("[data-key-sound]").setAttribute("aria-checked", "false");
+              }
+            } catch {}
+          </script>
           <ThemeToggle client:load />
         </nav>
       </div>
     </header>
 
     <main class="relative z-10" id="top">
-      <section class="mx-auto flex max-w-4xl flex-col items-center px-5 pb-16 pt-22 text-center sm:px-8 sm:pb-24 sm:pt-30">
-        <h1 class="reveal max-w-3xl text-balance text-5xl font-semibold tracking-[-0.055em] sm:text-7xl sm:leading-[0.98]">
-          Email, without the noise.
-        </h1>
+      <section class="relative">
+        <FloatingProviders />
+        <div class="mx-auto flex max-w-4xl flex-col items-center px-5 pb-16 pt-22 text-center sm:px-8 sm:pb-24 sm:pt-30">
+          <div class="flex flex-col items-center" data-float-around>
+            <h1 class="reveal max-w-3xl text-balance text-5xl font-semibold tracking-[-0.055em] sm:text-7xl sm:leading-[0.98]">
+              Close your email tabs.
+            </h1>
 
-        <p class="reveal reveal-delay mt-6 max-w-2xl text-pretty text-base leading-7 text-muted-foreground sm:text-lg sm:leading-8">
-          Read, search, write, and organize mail in one calm desktop app. When you want help writing, Kisa works with the AI tools already installed and signed in on your computer.
-        </p>
+            <p class="reveal reveal-delay mt-6 max-w-2xl text-pretty text-base leading-7 text-muted-foreground sm:text-lg sm:leading-8">
+              Kisa brings all your accounts into one desktop inbox. Search them together, even when you're offline.
+            </p>
 
-        <div class="reveal reveal-delay mt-8 flex flex-col items-center gap-3 sm:flex-row">
-          <a
-            class={cn(buttonVariants({ size: "lg" }), "group min-w-42")}
-            href={repositoryUrl}
-            rel="noreferrer"
-            target="_blank"
-          >
-            <GithubMark tone="inverse" />
-            Follow on GitHub
-            <ArrowRightIcon className="transition-transform group-hover:translate-x-0.5" />
-          </a>
-          <a class={cn(buttonVariants({ size: "lg", variant: "outline" }), "min-w-42")} href="#features">
-            See why Kisa
-          </a>
+            <div class="reveal reveal-delay mt-8 flex flex-col items-center gap-3 sm:flex-row">
+              <a
+                class={cn(buttonVariants({ size: "lg" }), "min-w-42")}
+                href="#download"
+              >
+                <DownloadIcon />
+                Download Kisa
+              </a>
+              <a class={cn(buttonVariants({ size: "lg", variant: "outline" }), "min-w-42")} href="#keyboard">
+                See the shortcuts
+              </a>
+            </div>
+
+            {/* From lg on, the floating tiles show the logos. */}
+            <ul aria-label="Supported accounts" class="reveal reveal-delay mt-9 flex flex-wrap items-center justify-center gap-x-6 gap-y-3 text-sm">
+              {providers.map(({ invert, logo, name }) => (
+                <li class="flex items-center gap-2">
+                  <img alt="" class:list={["size-4 object-contain lg:hidden", invert && "dark:invert"]} height="16" src={logo} width="16" />
+                  {name}
+                </li>
+              ))}
+              <li class="flex items-center gap-2">
+                <MailIcon className="size-4 text-muted-foreground lg:hidden" />
+                Other IMAP accounts
+              </li>
+            </ul>
+            <p class="reveal reveal-delay mt-4 text-pretty text-xs leading-5 text-muted-foreground">
+              Free and open source for macOS, Windows, and Linux.
+            </p>
+          </div>
         </div>
-
-        <p class="reveal reveal-delay mt-5 flex items-center gap-2 text-xs text-muted-foreground">
-          <CheckIcon className="size-3.5" />
-          Works with Gmail, iCloud, and Outlook · Open source
-        </p>
       </section>
 
       <section class="mx-auto max-w-6xl px-3 pb-24 sm:px-8 sm:pb-32" aria-label="Kisa desktop app preview">
         <div class="app-shadow overflow-hidden rounded-2xl border bg-background ring-1 ring-foreground/5">
-          <div class="app-preview flex h-140 select-none sm:h-160">
-            <div class="hidden w-60 shrink-0 flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground md:flex">
+          <div class="app-preview flex bg-background h-140 select-none sm:h-160">
+            <div class="hidden w-66 shrink-0 flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground md:flex">
               <div class="relative flex h-10.5 shrink-0 items-center gap-1 pe-2 ps-20">
                 <div class="absolute start-4.5 flex gap-2" aria-hidden="true">
                   <span class="size-3 rounded-full bg-foreground/15"></span>
@@ -346,7 +445,7 @@ const sidebarCount =
                   <PanelLeftCloseIcon className="size-4 stroke-[1.8]" />
                 </span>
                 <span class="shrink-0 px-1 text-[13px] font-semibold whitespace-nowrap">Kisa</span>
-                <span class="flex items-center">
+                <span class="ms-auto flex items-center">
                   <span class:list={[previewIconButton, "size-7"]} title="Go back">
                     <ArrowLeftIcon className="size-4 stroke-[1.8]" />
                   </span>
@@ -464,11 +563,12 @@ const sidebarCount =
                     <SquarePenIcon className="size-4 stroke-[1.8]" />
                   </span>
                 </div>
-                <ol class="flex min-w-0 flex-1 items-center gap-1.5 text-[13px] text-muted-foreground md:ps-4">
-                  <li class="min-w-0 truncate">{previewAccount}</li>
-                  <li class="shrink-0" aria-hidden="true">
-                    <ChevronRightIcon className="size-3.5" />
+                <ol class="flex min-w-0 flex-1 items-center gap-2 text-sm text-muted-foreground md:ps-4">
+                  <li class="flex min-w-0 items-center gap-2">
+                    <img alt="" class="size-4 shrink-0 object-contain" height="16" src="/providers/gmail.svg" width="16" />
+                    <span class="min-w-0 truncate">{previewAccount}</span>
                   </li>
+                  <li class="shrink-0" aria-hidden="true">/</li>
                   <li class="shrink-0 font-medium text-foreground">Inbox</li>
                 </ol>
               </div>
@@ -476,37 +576,26 @@ const sidebarCount =
               <div class="app-preview-list min-h-0 flex-1 overflow-hidden">
                 {threadDays.map(({ day, threads }) => (
                   <div>
-                    <div class="-mt-px flex h-8 items-center border-y border-border/60 bg-[color-mix(in_oklab,var(--muted)_40%,var(--background))] px-4 text-xs font-medium text-muted-foreground">
+                    <div class="flex h-8 items-center border-b px-4 text-xs font-medium text-muted-foreground">
                       {day}
                     </div>
                     <ol>
                       {threads.map((thread) => (
-                        <li class="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-4 border-b border-border/60 px-4 py-3">
+                        <li class="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-4 border-b px-4 py-3">
                           <div class="flex min-w-0 flex-col gap-1">
-                            <div class="flex min-w-0 flex-wrap items-center gap-2">
-                              <span class="flex max-w-full min-w-0 items-center gap-1.5 text-xs leading-snug font-medium">
-                                <span class:list={["min-w-0 truncate", thread.unread ? "font-semibold text-foreground" : "font-normal text-foreground/80"]}>
+                            <div class="flex min-w-0 items-center gap-2">
+                              {thread.unread ? <span class="size-2 shrink-0 rounded-full bg-(--unread)" title="Unread"></span> : null}
+                              <span class="flex min-w-0 items-center gap-1.5 text-[13px] leading-snug">
+                                <span class:list={["shrink-0", thread.unread ? "font-semibold" : "font-medium text-foreground/85"]}>
                                   {thread.sender}
                                 </span>
                                 <span class="min-w-0 truncate text-muted-foreground">{thread.email}</span>
                               </span>
                               {thread.starred ? (
-                                <span class="inline-flex shrink-0 text-muted-foreground" title="Starred">
+                                <span class="inline-flex shrink-0 text-(--mail-star)" title="Starred">
                                   <StarIcon className="size-3.5 fill-current stroke-[1.8]" />
                                 </span>
                               ) : null}
-                              {thread.labels?.map((label) => {
-                                const color = labelColors.get(label);
-
-                                return (
-                                  <span
-                                    class="inline-flex h-4 max-w-28 shrink-0 items-center rounded-full bg-muted px-1.5 text-[10px] font-medium text-muted-foreground"
-                                    style={color === undefined ? undefined : { backgroundColor: color.background, color: color.text }}
-                                  >
-                                    <span class="min-w-0 truncate">{label}</span>
-                                  </span>
-                                );
-                              })}
                             </div>
                             <div class="flex min-w-0 items-center gap-1.5">
                               <p class:list={["min-w-0 truncate text-sm leading-snug", thread.unread ? "font-semibold text-foreground" : "text-foreground/80"]}>
@@ -518,18 +607,30 @@ const sidebarCount =
                                   {thread.messageCount}
                                 </span>
                               )}
+                              {thread.labels?.map((label) => {
+                                const color = labelColors.get(label);
+
+                                return (
+                                  <span
+                                    class="inline-flex h-5 max-w-28 shrink-0 items-center rounded-full bg-muted px-2 text-xs font-medium text-muted-foreground"
+                                    style={color === undefined ? undefined : { backgroundColor: color.background, color: color.text }}
+                                  >
+                                    <span class="min-w-0 truncate">{label}</span>
+                                  </span>
+                                );
+                              })}
                             </div>
-                            <p class="truncate text-sm text-muted-foreground">{thread.preview}</p>
+                            <p class="truncate text-[13px] text-muted-foreground">{thread.preview}</p>
                             {thread.attachments === undefined ? null : (
                               <div class="flex flex-wrap items-center gap-1.5 pt-1">
                                 {thread.attachments.slice(0, 3).map((attachment) => {
                                   const AttachmentIcon = attachment.kind === "preview" ? EyeIcon : DownloadIcon;
 
                                   return (
-                                    <span class="flex h-6 max-w-56 items-center gap-1 rounded-md bg-muted pe-2 ps-1.5 text-xs font-medium text-muted-foreground">
-                                      <AttachmentIcon className="size-2.5 shrink-0" />
+                                    <span class="flex h-6 max-w-56 items-center gap-1.5 rounded-lg border bg-card px-2 text-xs font-medium text-foreground/80">
+                                      <AttachmentIcon className="size-3 shrink-0" />
                                       <span class="min-w-0 truncate">{attachment.filename}</span>
-                                      <span class="shrink-0 border-s border-border/80 ps-2 text-[0.625rem] font-semibold tracking-wide text-foreground/50">
+                                      <span class="shrink-0 border-s ps-1.5 text-[0.625rem] font-semibold tracking-wide text-muted-foreground">
                                         {attachment.type}
                                       </span>
                                     </span>
@@ -544,7 +645,6 @@ const sidebarCount =
                             )}
                           </div>
                           <div class="flex items-center gap-1.5 pt-0.5">
-                            {thread.unread ? <span class="size-1.5 shrink-0 rounded-full bg-primary" aria-hidden="true"></span> : null}
                             <time class:list={["shrink-0 whitespace-nowrap text-xs tabular-nums", thread.unread ? "font-medium text-foreground" : "text-muted-foreground"]}>
                               {thread.time}
                             </time>
@@ -560,57 +660,96 @@ const sidebarCount =
         </div>
       </section>
 
-      <section class="border-y bg-card/70" id="ai">
+      <section class="mx-auto max-w-6xl scroll-mt-22 px-5 pb-24 sm:px-8 sm:pb-32" id="keyboard">
+        <div class="grid gap-5 lg:grid-cols-2 lg:items-end lg:gap-14">
+          <h2 class="max-w-lg text-balance text-3xl font-semibold tracking-[-0.035em] sm:text-5xl">
+            Answer Maya without the mouse.
+          </h2>
+          <p class="max-w-xl text-pretty text-base leading-7 text-muted-foreground">
+            Use J and K to move through your inbox. Press ? to see every shortcut and change the ones you don't like.
+          </p>
+        </div>
+
+        <ol class="mt-12 grid overflow-hidden rounded-2xl border bg-border gap-px sm:mt-14 md:grid-cols-5">
+          {replyKeys.map(({ action, keys }) => (
+            <li class="flex items-center gap-5 bg-background px-5 py-4 md:flex-col md:gap-6 md:px-2 md:pb-7 md:pt-10">
+              <span class="flex w-30 shrink-0 gap-1.5 md:w-auto lg:gap-2">
+                {keys.map((key) => <Keycap label={key} size="lg" />)}
+              </span>
+              <span class="text-sm font-medium md:text-center">{action}</span>
+            </li>
+          ))}
+        </ol>
+
+        <ul aria-label="More shortcuts" class="mt-7 flex flex-wrap gap-x-7 gap-y-4 text-sm text-muted-foreground">
+          {otherKeys.map(({ action, key }) => (
+            <li class="flex items-center gap-2.5">
+              <Keycap label={key} />
+              {action}
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section class="scroll-mt-18 border-y bg-card/70" id="ai">
         <div class="mx-auto grid max-w-6xl items-center gap-14 px-5 py-20 sm:px-8 sm:py-24 lg:grid-cols-[0.85fr_1.15fr]">
           <div class="min-w-0">
-            <h2 class="max-w-lg text-balance text-3xl font-semibold tracking-[-0.035em] sm:text-4xl">
-              Write the reply. Keep your voice.
+            <h2 class="max-w-lg text-balance text-3xl font-semibold tracking-[-0.035em] sm:text-5xl">
+              Your coding agent can write email, too.
             </h2>
             <p class="mt-5 max-w-xl text-pretty text-base leading-7 text-muted-foreground">
-              Create a reply from the conversation or clean up a draft in place. Kisa uses your existing Codex, Claude Code, or OpenCode setup without copying provider credentials into the app.
+              Choose a model from a tool you're already signed in to. Give it a short note and it drafts a reply using the conversation.
+            </p>
+            <p class="mt-4 max-w-xl text-pretty text-base leading-7 text-muted-foreground">
+              Already wrote a draft? Use Clean to edit it. You can switch back to your original before you send.
             </p>
 
-            <ul class="mt-8 flex flex-wrap gap-x-5 gap-y-3 text-sm text-muted-foreground">
-              <li class="flex items-center gap-2">
-                <CheckIcon className="size-3.5 text-foreground" />
-                Reply from context
-              </li>
-              <li class="flex items-center gap-2">
-                <CheckIcon className="size-3.5 text-foreground" />
-                Clean up a draft
-              </li>
-              <li class="flex items-center gap-2">
-                <CheckIcon className="size-3.5 text-foreground" />
-                Choose your model
-              </li>
+            <ul aria-label="Supported AI tools" class="mt-8 flex flex-wrap gap-2">
+              {aiTools.map(({ class: size, logo, name }) => (
+                <li class="flex h-10 items-center gap-2.5 rounded-lg border bg-background px-3 text-sm font-medium">
+                  <img alt="" class:list={["object-contain", size]} height="20" src={logo} width="20" />
+                  {name}
+                </li>
+              ))}
             </ul>
+            <a class="mt-6 inline-block text-sm font-medium underline decoration-border underline-offset-4 transition-colors hover:decoration-foreground" href="/privacy/#ai">
+              What your AI provider receives
+            </a>
           </div>
 
-          <div class="relative mt-7 min-w-0 lg:mt-0">
-            <ul aria-label="Supported AI providers" class="absolute -top-7 right-6 z-20 flex items-center gap-2">
-              <li class="grid size-14 place-items-center rounded-xl bg-secondary shadow-lg" title="Codex">
-                <img alt="" class="size-7 dark:invert" height="28" src="/codex-mark.svg" width="28" />
-                <span class="sr-only">Codex</span>
-              </li>
-              <li class="grid size-14 place-items-center rounded-xl bg-secondary shadow-lg" title="Claude Code">
-                <img alt="" class="size-7" height="28" src="/claude-mark.svg" width="28" />
-                <span class="sr-only">Claude Code</span>
-              </li>
-              <li class="grid size-14 place-items-center rounded-xl bg-secondary shadow-lg" title="OpenCode">
-                <img alt="" class="h-7 w-5 dark:invert" height="28" src="/opencode-mark.svg" width="20" />
-                <span class="sr-only">OpenCode</span>
-              </li>
-            </ul>
+          <ol class="flex min-w-0 flex-col gap-6" aria-label="Example of an AI reply">
+            <li class="min-w-0">
+              <p class="mb-2 text-xs font-medium text-muted-foreground">Maya asks</p>
+              <div class="app-preview rounded-xl border bg-card px-4 py-3">
+                <div class="flex items-center justify-between gap-4 text-[13px]">
+                  <span class="font-semibold">Maya Chen</span>
+                  <span class="text-xs tabular-nums text-muted-foreground">10:42</span>
+                </div>
+                <p class="mt-1.5 text-sm leading-relaxed">Can we print both A3 and A4 posters for Friday?</p>
+              </div>
+            </li>
 
-            <div class="app-shadow overflow-hidden rounded-2xl border bg-background ring-1 ring-foreground/5" aria-label="Example Kisa AI reply composer">
-              <div class="flex flex-col gap-px bg-background">
-              <div class="flex min-w-0 items-center gap-1.5 bg-card px-4 py-2 text-xs text-muted-foreground max-sm:pe-54">
+            <li class="min-w-0">
+              <p class="mb-2 text-xs font-medium text-muted-foreground">You type</p>
+              <div class="app-preview w-full max-w-80 rounded-xl border bg-card p-3 shadow-lg">
+                <p class="text-sm font-medium">Create reply</p>
+                <p class="mt-1 text-xs leading-5 text-muted-foreground">Tell Kisa what the reply should say, or leave this blank to use the conversation context.</p>
+                <p class="mt-3 min-h-16 rounded-lg border border-foreground/20 bg-background px-3 py-2 text-sm leading-relaxed">Yes to both. Ask how many.</p>
+                <span class="mt-3 flex h-7 items-center justify-center rounded-lg bg-primary text-xs font-medium text-primary-foreground">Create</span>
+              </div>
+            </li>
+
+            <li class="min-w-0">
+            <p class="mb-2 text-xs font-medium text-muted-foreground">Kisa drafts</p>
+            <div class="app-preview app-shadow overflow-hidden rounded-2xl border bg-card ring-1 ring-foreground/5">
+              <div class="flex flex-col divide-y">
+              <div class="flex min-w-0 items-center gap-1.5 px-4 py-2.5 text-xs text-muted-foreground">
                 <span class="truncate">Replying to Maya Chen</span>
                 <span aria-hidden="true">·</span>
                 <span class="shrink-0 tabular-nums">10:42</span>
               </div>
 
-              <div class="flex min-h-9 items-center bg-card px-4">
+              <div class="flex min-h-10 items-center px-4">
                 <span class="w-10 shrink-0 text-xs font-medium text-muted-foreground">To</span>
                 <span class="inline-flex h-6 min-w-0 items-center gap-1 rounded-full bg-secondary px-2.5 pe-1.5 text-xs font-medium">
                   <span class="truncate">maya@example.com</span>
@@ -623,13 +762,13 @@ const sidebarCount =
                 <span class="ms-1 rounded-sm px-1 text-[0.625rem] font-medium text-muted-foreground">Bcc</span>
               </div>
 
-              <div class="flex min-h-48 flex-col gap-px bg-background">
-                <div class="min-h-36 flex-1 bg-card px-4 py-2 text-sm leading-relaxed sm:min-h-44">
-                  <p>Thanks, Maya. The calmer direction feels right.</p>
-                  <p class="mt-3">Let’s keep the hierarchy as it is and soften the secondary actions before handoff. I’ll send an updated pass tomorrow morning.</p>
+              <div class="flex flex-col divide-y">
+                <div class="min-h-28 flex-1 px-4 py-2.5 text-sm leading-relaxed">
+                  <p>Hi Maya,</p>
+                  <p class="mt-3">Yes, we can print both A3 and A4 posters for Friday. How many of each do you need?</p>
                 </div>
 
-                <div class="flex items-center gap-2 bg-card px-2 py-1" aria-label="Formatting toolbar">
+                <div class="flex items-center gap-2 px-2 py-1" aria-label="Formatting toolbar">
                   <div class="flex min-w-0 flex-1 items-center gap-0.5 overflow-hidden">
                     {inlineComposerTools.map(({ icon: Icon, label }) => (
                       <span class="grid size-7 shrink-0 place-items-center rounded-md text-muted-foreground" title={label}>
@@ -642,19 +781,13 @@ const sidebarCount =
                         <Icon className="size-3.5" />
                       </span>
                     ))}
-                    <span aria-hidden="true" class="mx-1 h-4 w-px shrink-0 bg-border"></span>
-                    {historyComposerTools.map(({ icon: Icon, label }) => (
-                      <span class="grid size-7 shrink-0 place-items-center rounded-md text-muted-foreground" title={label}>
-                        <Icon className="size-3.5" />
-                      </span>
-                    ))}
                   </div>
 
                   <div class="ms-auto flex shrink-0 items-center gap-1">
-                    <div class="ai-action-surface relative isolate overflow-hidden rounded-md">
+                    <div class="ai-action-surface relative isolate overflow-hidden rounded-lg">
                       <span aria-hidden="true" class="ai-action-gradient pointer-events-none absolute left-1/2 top-1/2 aspect-square w-[200%]"></span>
-                      <div class="relative z-10 flex gap-px overflow-hidden rounded-[calc(var(--radius-md)-1px)] bg-background">
-                        <span class="flex h-7 items-center gap-1 bg-card px-2 text-xs font-medium text-muted-foreground opacity-50">
+                      <div class="relative z-10 flex gap-px overflow-hidden rounded-[calc(var(--radius-lg)-1px)] bg-border">
+                        <span class="flex h-7 items-center gap-1 bg-card px-2 text-xs font-medium">
                           <MessageSquarePlusIcon className="size-3.5" />
                           Create reply
                         </span>
@@ -671,89 +804,101 @@ const sidebarCount =
                 </div>
               </div>
 
-                <div class="flex h-12 items-stretch gap-px bg-background">
-                  <span class="grid size-12 shrink-0 place-items-center bg-secondary" title="Discard draft">
+                <div class="flex h-12 items-center justify-between px-2">
+                  <span class="grid size-8 shrink-0 place-items-center text-muted-foreground" title="Discard draft">
                     <Trash2Icon className="size-4" />
                   </span>
-                  <span class="flex min-w-0 flex-1 items-center justify-center gap-1 bg-primary px-4 text-sm font-medium text-primary-foreground">
+                  <span class="flex h-8 items-center gap-1.5 rounded-full bg-primary ps-3 pe-2 text-sm font-medium text-primary-foreground">
                     <SendIcon className="size-4" />
                     Send
-                    <span class="ms-2 inline-flex items-center gap-0.5" aria-hidden="true">
-                      <kbd class="inline-flex h-5 min-w-5 items-center justify-center rounded-lg bg-primary-foreground/15 px-1 font-sans text-[0.625rem] font-medium text-primary-foreground/70">⌘</kbd>
-                      <kbd class="inline-flex h-5 min-w-5 items-center justify-center rounded-lg bg-primary-foreground/15 px-1 font-sans text-[0.625rem] font-medium text-primary-foreground/70">↵</kbd>
+                    <span class="ms-1 inline-flex items-center gap-0.5" aria-hidden="true">
+                      <kbd class="inline-flex h-5 min-w-5 items-center justify-center rounded-lg bg-primary-foreground/15 px-1 font-sans text-[0.625rem] font-medium text-primary-foreground/70"><KeyText text="⌘" /></kbd>
+                      <kbd class="inline-flex h-5 min-w-5 items-center justify-center rounded-lg bg-primary-foreground/15 px-1 font-sans text-[0.625rem] font-medium text-primary-foreground/70"><KeyText text="↵" /></kbd>
                     </span>
                   </span>
                 </div>
               </div>
             </div>
-          </div>
+            </li>
+          </ol>
         </div>
       </section>
 
-      <section id="features">
+      <section class="scroll-mt-18" id="features">
         <div class="mx-auto max-w-6xl px-5 py-24 sm:px-8 sm:py-32">
-          <div class="max-w-xl">
-            <h2 class="text-balance text-3xl font-semibold tracking-[-0.035em] sm:text-5xl">Everything you need. Less of everything else.</h2>
-          </div>
+          <h2 class="max-w-2xl text-balance text-3xl font-semibold tracking-[-0.035em] sm:text-5xl">Forgot the attachment? Press Z.</h2>
 
           <div class="mt-14 grid gap-px overflow-hidden rounded-2xl border bg-border sm:grid-cols-2 lg:grid-cols-3">
-            {features.map(({ icon: Icon, title, description }) => (
+            {features.map(({ description, keys, sample, title }) => (
               <article class="bg-background p-7 sm:p-8">
-                <div class="grid size-9 place-items-center rounded-lg border bg-card shadow-xs">
-                  <Icon className="size-4" />
+                <div class="flex h-9 items-center gap-1.5">
+                  {keys?.map((key) => <Keycap label={key} />)}
+                  {sample === undefined ? null : (
+                    <span class="inline-flex h-7 items-center rounded-lg border bg-card px-2.5 text-[13px] font-medium tabular-nums">{sample}</span>
+                  )}
                 </div>
-                <h3 class="mt-8 text-sm font-semibold">{title}</h3>
-                <p class="mt-2 text-sm leading-6 text-muted-foreground">{description}</p>
+                <h3 class="mt-6 text-base font-semibold">{title}</h3>
+                <p class="mt-2 text-pretty text-sm leading-6 text-muted-foreground"><KeyText text={description} /></p>
               </article>
             ))}
           </div>
         </div>
       </section>
 
-      <section class="mx-auto grid max-w-6xl items-center gap-14 px-5 py-24 sm:px-8 sm:py-32 lg:grid-cols-2" id="privacy">
+      <section class="mx-auto grid max-w-6xl items-center gap-12 px-5 pb-24 sm:px-8 sm:pb-32 lg:grid-cols-2 lg:gap-14" id="privacy">
         <div>
-          <h2 class="max-w-lg text-balance text-3xl font-semibold tracking-[-0.035em] sm:text-5xl">Local by default. Explicit when AI needs context.</h2>
+          <h2 class="max-w-lg text-balance text-3xl font-semibold tracking-[-0.035em] sm:text-5xl">Kisa doesn't host your mail.</h2>
           <p class="mt-5 max-w-xl text-pretty text-base leading-7 text-muted-foreground">
-            Kisa has no remote mailbox backend. Mail data and search indexes stay on your device. AI writing sends only the draft or bounded cached thread context when you invoke it, directly to the provider you selected and under its data terms.
+            Kisa connects directly to your mail provider. AI is optional. If you use it, your chosen provider processes your draft or recent messages under its own terms.
           </p>
+          <a class="mt-6 inline-block text-sm font-medium underline decoration-border underline-offset-4 transition-colors hover:decoration-foreground" href="/privacy/">
+            Read the privacy policy
+          </a>
         </div>
 
-        <div class="rounded-2xl border bg-card p-3 shadow-sm">
-          <div class="rounded-xl border bg-background p-5 sm:p-7">
-            <div class="flex items-center gap-3 border-b pb-5">
-              <span class="grid size-9 place-items-center rounded-lg bg-foreground text-background">
-                <ShieldCheckIcon className="size-4" />
-              </span>
-              <div>
-                <p class="text-sm font-semibold">Narrow by design</p>
-                <p class="text-xs text-muted-foreground">Only the capability each surface needs</p>
-              </div>
+        <dl class="divide-y border-y text-sm leading-6">
+          {privacyFacts.map(({ detail, term }) => (
+            <div class="grid gap-x-6 py-4 sm:grid-cols-[9rem_1fr]">
+              <dt class="font-semibold">{term}</dt>
+              <dd class="text-muted-foreground">{detail}</dd>
             </div>
-            <ul class="mt-5 space-y-4 text-sm">
-              <li class="flex gap-3"><CheckIcon className="mt-0.5 size-4 shrink-0" /><span>Encrypted local database and credentials</span></li>
-              <li class="flex gap-3"><CheckIcon className="mt-0.5 size-4 shrink-0" /><span>Sandboxed message content with remote images blocked</span></li>
-              <li class="flex gap-3"><CheckIcon className="mt-0.5 size-4 shrink-0" /><span>AI receives content only for actions you start</span></li>
-              <li class="flex gap-3"><CheckIcon className="mt-0.5 size-4 shrink-0" /><span>Typed, account-scoped boundaries across the app</span></li>
-            </ul>
-          </div>
-        </div>
+          ))}
+        </dl>
       </section>
 
-      <section class="mx-auto max-w-6xl px-5 pb-24 sm:px-8 sm:pb-32">
+      <section class="mx-auto max-w-6xl scroll-mt-22 px-5 pb-24 sm:px-8 sm:pb-32" id="download">
         <div class="relative overflow-hidden rounded-3xl border bg-primary px-6 py-16 text-center text-primary-foreground sm:px-12 sm:py-22">
-          <div class="relative z-10 mx-auto max-w-2xl">
-            <p class="text-xs font-medium uppercase tracking-[0.18em] opacity-60">Built in the open</p>
-            <h2 class="mt-4 text-balance text-3xl font-semibold tracking-[-0.04em] sm:text-5xl">A calmer place for your mail.</h2>
-            <p class="mx-auto mt-5 max-w-xl text-pretty text-sm leading-6 opacity-65 sm:text-base">Kisa is under active development. Follow the repository to watch it take shape and be there for the first public builds.</p>
-            <a
-              class={cn(buttonVariants({ size: "lg" }), "mt-8 bg-background text-foreground hover:bg-background/85")}
-              href={repositoryUrl}
-              rel="noreferrer"
-              target="_blank"
-            >
-              <GithubMark />
-              Follow Kisa on GitHub
-            </a>
+          <div class="relative z-10 mx-auto max-w-4xl">
+            <h2 class="text-balance text-3xl font-semibold tracking-[-0.04em] sm:text-5xl">Download Kisa</h2>
+            <p class="mx-auto mt-5 max-w-xl text-pretty text-sm leading-6 opacity-65 sm:text-base">Kisa is free and open source. The app checks for updates and lets you choose when to install them.</p>
+            <ul class="mt-10 grid gap-3 text-start md:grid-cols-3">
+              {downloads.map(({ file, format, name, requirement }) => (
+                <li>
+                  <a
+                    class="flex h-full items-start justify-between gap-4 rounded-xl bg-background p-5 text-foreground outline-none transition-colors hover:bg-background/90 focus-visible:ring-2 focus-visible:ring-ring"
+                    href={`${latestDownload}/${file}`}
+                  >
+                    <span class="min-w-0">
+                      <span class="block text-base font-semibold"><span class="sr-only">Download for </span>{name}</span>
+                      <span class="mt-1 block text-xs leading-5 text-muted-foreground">{format}</span>
+                      <span class="block text-xs leading-5 text-muted-foreground">{requirement}</span>
+                    </span>
+                    <DownloadIcon className="mt-1 size-4 shrink-0" />
+                  </a>
+                </li>
+              ))}
+            </ul>
+            <p class="mx-auto mt-6 max-w-2xl text-pretty text-xs leading-5 opacity-65">
+              Gmail and iCloud connect with an app password, and Outlook signs in through your browser. Some Google accounts can't create app passwords, so{" "}
+              <a class="underline underline-offset-4" href={`${repositoryUrl}#add-an-account`} rel="noreferrer" target="_blank">check yours first</a>.
+            </p>
+            <p class="mx-auto mt-3 max-w-2xl text-pretty text-xs leading-5 opacity-65">
+              The Windows installer isn't signed yet, so Windows asks before it runs.{" "}
+              <a class="underline underline-offset-4" href={`${repositoryUrl}#download`} rel="noreferrer" target="_blank">Installation help</a>{" "}
+              and{" "}
+              <a class="underline underline-offset-4" href={`${repositoryUrl}/releases/latest`} rel="noreferrer" target="_blank">release notes</a>{" "}
+              are on GitHub.
+            </p>
           </div>
         </div>
       </section>
@@ -764,7 +909,7 @@ const sidebarCount =
         <div class="flex w-full flex-col items-center justify-between gap-4 sm:flex-row">
           <div class="flex items-center gap-2">
             <img alt="" class="size-5 rounded-md" height="20" src="/icon.png" width="20" />
-            <span>Kisa · Local-first email for desktop</span>
+            <span>Kisa, email for your desktop</span>
           </div>
           <div class="flex items-center gap-2">
             <a

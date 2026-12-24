@@ -1,0 +1,314 @@
+---
+/**
+ * The app's login screen toy: the providers Kisa signs in to, drifting around
+ * the hero's text and bouncing off it, each other and the edges. A click boops
+ * a tile away from the pointer; a press grabs one to drag or flick it.
+ *
+ * As in the app, this is for the pointer only and hidden from assistive
+ * technology, because the text beside it names the providers. Narrow windows
+ * leave the tiles out, and reduced motion holds them still.
+ *
+ * It fills its positioned parent and floats around the `[data-float-around]`
+ * in there. The app's version is app/crates/kisa-ui/src/startup/tiles.rs.
+ */
+import { AtSignIcon } from "lucide-react";
+
+const providers = [
+  { logo: "/providers/gmail.svg" },
+  { invert: true, logo: "/providers/apple.svg" },
+  { logo: "/providers/outlook.svg" },
+  { logo: null },
+];
+---
+
+<div
+  aria-hidden="true"
+  class="group/field pointer-events-none absolute inset-0 mx-auto max-w-360 select-none max-lg:hidden"
+  data-floating-providers
+>
+  {providers.map(({ invert, logo }) => (
+    <div
+      class="group/tile absolute left-0 top-0 size-16 touch-none opacity-0 transition-opacity duration-400 ease-in-out will-change-transform group-data-placed/field:opacity-100 motion-safe:pointer-events-auto motion-safe:cursor-grab motion-safe:data-held:cursor-grabbing motion-reduce:transition-none"
+      data-tile
+    >
+      <div class="grid size-full place-items-center rounded-3xl bg-background shadow-md ring-1 ring-border/60 transition-[scale] duration-150 ease-in-out group-hover/tile:scale-105 group-data-held/tile:scale-110 dark:bg-card motion-reduce:transition-none">
+        <div data-tile-logo>
+          {logo === null ? (
+            <AtSignIcon className="size-8 text-muted-foreground" />
+          ) : (
+            <img alt="" class:list={["size-8 object-contain", invert && "dark:invert"]} draggable="false" height="32" src={logo} width="32" />
+          )}
+        </div>
+      </div>
+    </div>
+  ))}
+</div>
+
+<script>
+  import {
+    boopBody,
+    holdBody,
+    releaseBody,
+    scatterBodies,
+    stepBodies,
+  } from "@/lib/provider-tile-physics";
+  import type { Body, Point, Rect } from "@/lib/provider-tile-physics";
+
+  /** Half the 64px tile, to turn a body's centre into the tile's corner. */
+  const TILE_HALF = 32;
+
+  // Tiles keep a little clear of the hero's edges and of its text.
+  const FIELD_INSET_X = 16;
+  const FIELD_INSET_Y = 8;
+  const BLOCK_MARGIN = 12;
+
+  // After a long frame (a hidden tab, a busy main thread) the tiles step as
+  // though only a short one passed, so they never tunnel through each other.
+  const MAX_STEP_SECONDS = 1 / 30;
+  const SQUISH_MS = 450;
+
+  // A press that travels less than this is a boop, not a drag.
+  const DRAG_THRESHOLD = 4;
+
+  // A flick's speed is the pointer's over its last stretch of movement; a
+  // pointer held still that long before letting go drops the tile instead.
+  const FLICK_WINDOW_MS = 80;
+
+  interface Sample extends Point {
+    readonly time: number;
+  }
+
+  /** The pointer holding a tile, from press to release. */
+  interface Grab {
+    readonly body: Body;
+    readonly pointerId: number;
+    /** From the pointer to the tile's centre, kept as the pointer moves. */
+    readonly offset: Point;
+    readonly start: Point;
+    dragged: boolean;
+    samples: Sample[];
+  }
+
+  /** The pointer's speed over its last stretch of movement, in px a second. */
+  const flickVelocity = (samples: readonly Sample[], now: number): Point => {
+    const recent = samples.filter(
+      (sample) => now - sample.time <= FLICK_WINDOW_MS
+    );
+    const first = recent.at(0);
+    const last = recent.at(-1);
+
+    if (!first || !last || last.time === first.time) {
+      return { x: 0, y: 0 };
+    }
+
+    const seconds = (last.time - first.time) / 1000;
+
+    return {
+      x: (last.x - first.x) / seconds,
+      y: (last.y - first.y) / seconds,
+    };
+  };
+
+  /** Beside the text, one for each tile, so that none of the sides is empty. */
+  const startingAreas = (field: Rect, block: Rect): Rect[] => {
+    const middle = (field.top + field.bottom) / 2;
+    const left = { left: field.left, right: block.left };
+    const right = { left: block.right, right: field.right };
+    const upper = { top: field.top, bottom: middle };
+    const lower = { top: middle, bottom: field.bottom };
+
+    return [
+      { ...left, ...upper },
+      { ...right, ...upper },
+      { ...left, ...lower },
+      { ...right, ...lower },
+    ];
+  };
+
+  const float = (layer: HTMLElement, around: HTMLElement) => {
+    const tiles = [...layer.querySelectorAll<HTMLElement>("[data-tile]")];
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+    let bodies: Body[] = [];
+    let grab: Grab | null = null;
+    let field: Rect | null = null;
+    let block: Rect | null = null;
+    let onScreen = false;
+    let frame = 0;
+    let stepped: number | null = null;
+
+    const draw = () => {
+      for (const [index, { angle, x, y }] of bodies.entries()) {
+        const tile = tiles[index];
+
+        if (tile) {
+          tile.style.transform = `translate(${x - TILE_HALF}px, ${y - TILE_HALF}px) rotate(${angle}deg)`;
+        }
+      }
+    };
+
+    const step = (now: number) => {
+      frame = window.requestAnimationFrame(step);
+
+      if (field && block) {
+        const seconds = (now - (stepped ?? now)) / 1000;
+        stepBodies(bodies, field, block, Math.min(seconds, MAX_STEP_SECONDS));
+        draw();
+      }
+
+      stepped = now;
+    };
+
+    /** Runs only while there is something to see. */
+    const schedule = () => {
+      const runs = onScreen && field !== null && !reducedMotion.matches;
+
+      if (runs && frame === 0) {
+        stepped = null;
+        frame = window.requestAnimationFrame(step);
+      } else if (!runs && frame !== 0) {
+        window.cancelAnimationFrame(frame);
+        frame = 0;
+      }
+    };
+
+    /** Everything is measured from the layer's corner, so scrolling is no matter. */
+    const measure = () => {
+      const outer = layer.getBoundingClientRect();
+      const inner = around.getBoundingClientRect();
+
+      // Hidden in a narrow window: nothing to place or move until it widens.
+      if (outer.width === 0) {
+        field = null;
+        schedule();
+
+        return;
+      }
+
+      field = {
+        left: FIELD_INSET_X,
+        top: FIELD_INSET_Y,
+        right: outer.width - FIELD_INSET_X,
+        bottom: outer.height - FIELD_INSET_Y,
+      };
+      block = {
+        left: inner.left - outer.left - BLOCK_MARGIN,
+        top: inner.top - outer.top - BLOCK_MARGIN,
+        right: inner.right - outer.left + BLOCK_MARGIN,
+        bottom: inner.bottom - outer.top + BLOCK_MARGIN,
+      };
+
+      // Tiles that are held still cannot be pushed out of the text's new place.
+      if (bodies.length === 0 || reducedMotion.matches) {
+        bodies = scatterBodies(startingAreas(field, block), block);
+        draw();
+        layer.dataset.placed = "";
+      }
+
+      schedule();
+    };
+
+    const pointOf = (event: PointerEvent): Point => {
+      const box = layer.getBoundingClientRect();
+
+      return { x: event.clientX - box.left, y: event.clientY - box.top };
+    };
+
+    const press = (event: PointerEvent, tile: HTMLElement, body?: Body) => {
+      if (!body || grab || event.button !== 0 || reducedMotion.matches) {
+        return;
+      }
+
+      const point = pointOf(event);
+      tile.setPointerCapture(event.pointerId);
+      tile.dataset.held = "";
+      grab = {
+        body,
+        pointerId: event.pointerId,
+        offset: { x: body.x - point.x, y: body.y - point.y },
+        start: point,
+        dragged: false,
+        samples: [{ ...point, time: event.timeStamp }],
+      };
+      holdBody(body, body, { x: 0, y: 0 });
+    };
+
+    const move = (event: PointerEvent) => {
+      if (grab?.pointerId !== event.pointerId) {
+        return;
+      }
+
+      const point = pointOf(event);
+      grab.dragged ||=
+        Math.hypot(point.x - grab.start.x, point.y - grab.start.y) >
+        DRAG_THRESHOLD;
+      grab.samples = [
+        ...grab.samples.filter(
+          (sample) => event.timeStamp - sample.time <= FLICK_WINDOW_MS
+        ),
+        { ...point, time: event.timeStamp },
+      ];
+      holdBody(
+        grab.body,
+        { x: point.x + grab.offset.x, y: point.y + grab.offset.y },
+        flickVelocity(grab.samples, event.timeStamp)
+      );
+    };
+
+    /** A drag flicks the tile, a press that never moved boops it, and a cancelled one drops it. */
+    const release = (event: PointerEvent, tile: HTMLElement, cancelled: boolean) => {
+      if (grab?.pointerId !== event.pointerId) {
+        return;
+      }
+
+      const { body, dragged, samples } = grab;
+      grab = null;
+      delete tile.dataset.held;
+
+      if (dragged) {
+        releaseBody(body, flickVelocity(samples, event.timeStamp));
+
+        return;
+      }
+
+      releaseBody(body, { x: 0, y: 0 });
+
+      if (!cancelled) {
+        boopBody(body, pointOf(event));
+        // On the logo's own element, so it never fights the tile's place and tilt.
+        tile.querySelector("[data-tile-logo]")?.animate(
+          {
+            easing: "ease-in-out",
+            rotate: ["0deg", "-14deg", "10deg", "0deg"],
+            scale: [1, 0.8, 1.12, 1],
+          },
+          SQUISH_MS
+        );
+      }
+    };
+
+    for (const [index, tile] of tiles.entries()) {
+      tile.addEventListener("pointerdown", (event) => press(event, tile, bodies[index]));
+      tile.addEventListener("pointermove", move);
+      tile.addEventListener("pointerup", (event) => release(event, tile, false));
+      tile.addEventListener("lostpointercapture", (event) => release(event, tile, true));
+    }
+
+    const resizes = new ResizeObserver(measure);
+    resizes.observe(layer);
+    resizes.observe(around);
+    reducedMotion.addEventListener("change", measure);
+
+    new IntersectionObserver(([entry]) => {
+      onScreen = entry?.isIntersecting ?? false;
+      schedule();
+    }).observe(layer);
+  };
+
+  const layer = document.querySelector<HTMLElement>("[data-floating-providers]");
+  const around = layer?.parentElement?.querySelector<HTMLElement>("[data-float-around]");
+
+  if (layer && around) {
+    float(layer, around);
+  }
+</script>

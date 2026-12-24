@@ -52,6 +52,12 @@ const websiteStructuredData = {
       <script is:inline type="application/ld+json" set:html={JSON.stringify(websiteStructuredData)} />
     ) : null}
     <script is:inline>
+      // Which names keys go by: see components/key-text.astro.
+      if (!/mac|iphone|ipad|ipod/i.test(navigator.platform)) {
+        document.documentElement.dataset.keyNames = "words";
+      }
+    </script>
+    <script is:inline>
       (() => {
         const storedTheme = localStorage.getItem("kisa-theme");
         const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
