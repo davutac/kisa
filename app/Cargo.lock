@@ -1659,7 +1659,7 @@ dependencies = [
 
 [[package]]
 name = "kisa-accounts"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "base64",
  "getrandom 0.3.4",
@@ -1689,7 +1689,7 @@ dependencies = [
 
 [[package]]
 name = "kisa-ai"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "base64",
  "futures",
@@ -1712,7 +1712,7 @@ dependencies = [
 
 [[package]]
 name = "kisa-app"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "kisa-accounts",
  "kisa-contracts",
@@ -1745,7 +1745,7 @@ dependencies = [
 
 [[package]]
 name = "kisa-composer"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "html5ever",
  "markup5ever_rcdom",
@@ -1758,7 +1758,7 @@ dependencies = [
 
 [[package]]
 name = "kisa-contracts"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "serde",
  "serde_json",
@@ -1768,7 +1768,7 @@ dependencies = [
 
 [[package]]
 name = "kisa-db"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "base64",
  "cc",
@@ -1788,7 +1788,7 @@ dependencies = [
 
 [[package]]
 name = "kisa-demo"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "jiff",
  "kisa-contracts",
@@ -1804,7 +1804,7 @@ dependencies = [
 
 [[package]]
 name = "kisa-electron"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "getrandom 0.3.4",
  "kisa-db",
@@ -1820,7 +1820,7 @@ dependencies = [
 
 [[package]]
 name = "kisa-engine"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "futures",
  "kisa-contracts",
@@ -1842,7 +1842,7 @@ dependencies = [
 
 [[package]]
 name = "kisa-fake"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "base64",
  "image",
@@ -1858,7 +1858,7 @@ dependencies = [
 
 [[package]]
 name = "kisa-files"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "dunce",
  "libc",
@@ -1868,7 +1868,7 @@ dependencies = [
 
 [[package]]
 name = "kisa-html"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "base64",
  "html5ever",
@@ -1879,7 +1879,7 @@ dependencies = [
 
 [[package]]
 name = "kisa-imap"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "async-compression",
  "base64",
@@ -1902,7 +1902,7 @@ dependencies = [
 
 [[package]]
 name = "kisa-import"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "base64",
  "jiff",
@@ -1923,7 +1923,7 @@ dependencies = [
 
 [[package]]
 name = "kisa-kit"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "rune",
  "rune-headless",
@@ -1931,7 +1931,7 @@ dependencies = [
 
 [[package]]
 name = "kisa-mail"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "encoding_rs",
  "futures",
@@ -1950,7 +1950,7 @@ dependencies = [
 
 [[package]]
 name = "kisa-message-view"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "cairo-rs",
  "gdk",
@@ -1968,7 +1968,7 @@ dependencies = [
 
 [[package]]
 name = "kisa-net"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "hickory-resolver",
  "kisa-contracts",
@@ -1986,7 +1986,7 @@ dependencies = [
 
 [[package]]
 name = "kisa-secrets"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "aes",
  "aes-gcm",
@@ -2011,7 +2011,7 @@ dependencies = [
 
 [[package]]
 name = "kisa-send"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "base64",
  "futures",
@@ -2041,7 +2041,7 @@ dependencies = [
 
 [[package]]
 name = "kisa-services"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "base64",
  "futures",
@@ -2077,7 +2077,7 @@ dependencies = [
 
 [[package]]
 name = "kisa-settings"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "image",
  "kisa-contracts",
@@ -2097,7 +2097,7 @@ dependencies = [
 
 [[package]]
 name = "kisa-shared"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "getrandom 0.3.4",
  "jiff",
@@ -2112,7 +2112,7 @@ dependencies = [
 
 [[package]]
 name = "kisa-smtp"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "base64",
  "kisa-contracts",
@@ -2126,7 +2126,7 @@ dependencies = [
 
 [[package]]
 name = "kisa-store"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "flate2",
  "futures",
@@ -2148,7 +2148,7 @@ dependencies = [
 
 [[package]]
 name = "kisa-text"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "html5ever",
  "icu_collator",
@@ -2160,7 +2160,7 @@ dependencies = [
 
 [[package]]
 name = "kisa-ui"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "base64",
  "jiff",
@@ -2184,7 +2184,7 @@ dependencies = [
 
 [[package]]
 name = "kisa-updates"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "futures",
  "kisa-contracts",
@@ -2196,7 +2196,7 @@ dependencies = [
 
 [[package]]
 name = "kisa-webview"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "block2",
  "kisa-html",
@@ -2218,7 +2218,7 @@ dependencies = [
 
 [[package]]
 name = "kisa-windows"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "windows",
  "zeroize",
