@@ -1,6 +1,6 @@
 //! Labels the user starred, above the accounts, and the star that puts them there.
 
-use super::row::{Art, Row, Trailing, label_color, with_unread};
+use super::row::{Art, GAP, HEIGHT, Row, Trailing, label_color, with_unread};
 use super::tip::{self, Tip};
 use crate::data::label_rows;
 use crate::data::labels::label_key;
@@ -9,11 +9,18 @@ use crate::prefs::FavoriteLabel;
 use crate::ui::Ui;
 use kisa_contracts::MailboxPlace;
 use kisa_kit::Look;
+use kisa_kit::glide::{glide_row, glide_stack};
 use kisa_kit::icons::{self, lucide::STAR, lucide::STAR_FILLED, lucide::TAG};
+use kisa_kit::island::still;
 use kisa_kit::motion::{press_scale, secs};
 use kisa_kit::paint::radius;
 use kisa_kit::theme::pct;
-use rune::{Color, El, Side, Tx, col, el, memo, row};
+use rune::{Color, El, Side, Transition, Tx, col, el, memo, row};
+
+/// Between the favorites and what is under them.
+pub const AFTER: f32 = 16.0;
+/// The room around the rows for their focus rings, which the place cuts off with them.
+const RING: f32 = 2.0;
 
 /// The row whose star shows, by its key.
 #[derive(Default)]
@@ -55,8 +62,10 @@ pub fn hold_place(ui: &Ui) -> bool {
         .any(|favorite| nav::is_current(ui, &target(favorite)))
 }
 
-/// Nothing until there is one. A favorite whose label its account no longer has is left out.
-pub fn favorites(ui: &Ui, look: Look, layer: &mut Vec<El>) -> Option<El> {
+/// The place of the favorites, as high as they are with the room after them. A new one makes its
+/// room, and the others close up behind one that goes. A favorite whose label its account no longer
+/// has is left out.
+pub fn favorites(ui: &Ui, look: Look, layer: &mut Vec<El>) -> El {
     let shown: Vec<&FavoriteLabel> = ui
         .prefs
         .favorite_labels()
@@ -65,13 +74,10 @@ pub fn favorites(ui: &Ui, look: Look, layer: &mut Vec<El>) -> Option<El> {
             !label_rows::is_missing(&ui.data.labels, &favorite.label, account)
         })
         .collect();
-    if shown.is_empty() {
-        return None;
-    }
-
     let rows: Vec<El> = shown
         .iter()
-        .map(|favorite| {
+        .zip(0u16..)
+        .map(|(favorite, at)| {
             let (account_id, label) = (&favorite.account_id, &favorite.label);
             let place = label_key(label);
             // The same label starred in two accounts would read alike.
@@ -90,18 +96,35 @@ pub fn favorites(ui: &Ui, look: Look, layer: &mut Vec<El>) -> Option<El> {
             }
             let row = row.trailing(Trailing::Unread(unread));
             show_tips(ui, look, layer, &key, favorite, &row);
-            starred_row(ui, look, &key, favorite, row, to)
+            // On the sidebar's ground, so that nothing shows through a row that moves over another.
+            let item = starred_row(ui, look, &key, favorite, row, to).fill(look.theme.sidebar);
+            let top = f32::from(at) * (HEIGHT + GAP);
+            glide_row(look, format!("{key}-place"), top, HEIGHT, item)
         })
         .collect();
-    Some(
-        col()
-            .key("favorites")
-            .role("list")
-            .label("Favorites")
-            .items_stretch()
-            .gap(2.0)
-            .children(rows),
-    )
+    let count = f32::from(u16::try_from(rows.len()).unwrap_or(u16::MAX));
+    let height = count * (HEIGHT + GAP);
+    let mut list = glide_stack("favorites", height);
+    if !rows.is_empty() {
+        list = list.role("list").label("Favorites");
+    }
+    let after = if rows.is_empty() { 0.0 } else { AFTER - GAP };
+    col()
+        .key("favorites-place")
+        .items_stretch()
+        .mx(-RING)
+        .mt(-RING)
+        .px(RING)
+        .pt(RING)
+        .clip_x()
+        .clip_y()
+        .animated_changes()
+        .transition(Transition::none())
+        .animated_height(
+            RING + height + after,
+            look.motion.motion_tween(secs::ROW_GLIDE),
+        )
+        .child(still(list.children(rows)))
 }
 
 /// The icon of a label's row, in the label's colour.

@@ -6,7 +6,7 @@ use super::list::{HEADING, Row};
 use super::quick_actions::QuickActions;
 use super::scroll::LIST;
 use super::selection::{self, SLOP};
-use super::sender::{Sender, provider};
+use super::sender::{Sender, dot_room, provider};
 use super::{attachments, copy_code, row_key};
 use crate::clock;
 use crate::data::label_names::{SENT, STARRED, has};
@@ -41,6 +41,8 @@ struct Standing {
     shows_actions: bool,
     /// How far it is drawn back from its buttons.
     room: Width,
+    /// The room of its unread dot.
+    dot: Width,
 }
 
 /// `Receipt in jo@example.com`: tells one row's controls from another's, also across accounts.
@@ -108,6 +110,7 @@ pub(super) fn view(ui: &Ui, look: Look, item: &Row, index: usize, shared: &Share
         is_active,
         shows_actions,
         room: state.rooms.move_to(&id, room),
+        dot: state.dots.move_to(&id, dot_room(thread)),
     };
 
     let account = shared.shows_account.then(|| provider(ui, &key.account_id));
@@ -115,7 +118,7 @@ pub(super) fn view(ui: &Ui, look: Look, item: &Row, index: usize, shared: &Share
         (look.stamp(), &shared.clock, shared.omitted, account),
         (thread, index, item.top.to_bits(), item.height.to_bits()),
         (item.opens_day, is_selected, is_checked, is_active),
-        (shows_actions, standing.room.number()),
+        (shows_actions, standing.room.number(), standing.dot.number()),
         labels::version(ui, thread),
         (
             attachments::opening(ui, key),
@@ -150,6 +153,7 @@ fn content(
         is_active,
         shows_actions,
         room,
+        dot,
     } = standing;
 
     let name = control_name(thread, shared.shows_account);
@@ -159,6 +163,7 @@ fn content(
         key,
         top: top + PADDING,
         name: &name,
+        dot: &dot,
         is_checked,
         is_revealed: is_active || is_checked,
         shows_account: shared.shows_account,

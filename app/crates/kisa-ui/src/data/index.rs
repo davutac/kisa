@@ -158,6 +158,15 @@ pub(crate) fn progress_changed(ui: &mut Ui, progress: Vec<IndexProgress>, tx: &m
     let index = &mut ui.data.index;
     index.has_progress_event = true;
     let is_same = index.progress == progress;
+    let status = |of: &IndexProgress| (of.account_id.clone(), of.status);
+    if !index
+        .progress
+        .iter()
+        .map(status)
+        .eq(progress.iter().map(status))
+    {
+        tx.animated();
+    }
     let remaining = index.remaining.clone();
     index.set(progress, now);
     if is_same && index.remaining == remaining {
@@ -170,6 +179,9 @@ pub(crate) fn sync_changed(ui: &mut Ui, syncing: Vec<AccountId>, tx: &mut Tx) {
     index.has_sync_event = true;
     if index.syncing == syncing {
         tx.live_only();
+    } else {
+        // The accounts' icons fade into one another.
+        tx.animated();
     }
     index.syncing = syncing;
 }

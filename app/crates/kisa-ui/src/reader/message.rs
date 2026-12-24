@@ -11,6 +11,7 @@ use crate::hotkeys::{self, Command};
 use crate::ui::Ui;
 use crate::windows::{TITLEBAR_HEIGHT, WindowId};
 use kisa_contracts::{MessageId, ThreadMessage};
+use kisa_kit::collapse::unfold;
 use kisa_kit::icons::lucide::CHEVRON_DOWN;
 use kisa_kit::island::{shown, still};
 use kisa_kit::motion::{TW, secs};
@@ -68,7 +69,7 @@ pub fn message(ui: &Ui, win: WindowId, look: Look, message: &ThreadMessage, is_l
         .clip_x()
         .clip_y()
         .child(header(ui, win, look, message, is_expanded, radii))
-        .child(fold(is_expanded, slide, panel))
+        .child(fold("fold", is_expanded, slide, panel))
         .children(round)
 }
 
@@ -91,12 +92,12 @@ fn bar(ui: &Ui, win: WindowId, look: Look, message: &ThreadMessage) -> Option<El
     Some(shown(line, is_selected, curve))
 }
 
-/// The place under a header, which slides open and shut. It is there with nothing in it too, or it
-/// would have nothing to open from. What is in it stays whole and is cut off: a web view can only be
-/// moved and cut, not faded.
-fn fold(is_open: bool, slide: Anim, panel: Option<El>) -> El {
+/// The place under a header, or of a quote, which slides open and shut. It is there with nothing in
+/// it too, or it would have nothing to open from. What is in it stays whole and is cut off: a web
+/// view can only be moved and cut, not faded.
+pub(super) fn fold(key: impl Into<String>, is_open: bool, slide: Anim, panel: Option<El>) -> El {
     let place = col()
-        .key("fold")
+        .key(key.into())
         .w_full()
         .items_stretch()
         .animated_changes()
@@ -211,6 +212,7 @@ fn panel(ui: &Ui, win: WindowId, look: Look, message: &ThreadMessage) -> El {
         && !bodies::allows_images(ui, win, message, Part::Own);
     let id = message.id.clone();
     let of = BodyId::new(&message.id, Part::Own);
+    let notice = has_blocked_images.then(|| images_notice(win, look, message));
     // The notice belongs to the body, so it shares its card.
     let card = col()
         .key("card")
@@ -218,7 +220,7 @@ fn panel(ui: &Ui, win: WindowId, look: Look, message: &ThreadMessage) -> El {
         .min_w(0.0)
         .items_stretch()
         .fill(look.theme.card)
-        .children(has_blocked_images.then(|| images_notice(win, look, message)))
+        .child(unfold(look, "images-place", notice))
         .child(body(ui, win, look, message, &of, is_selected))
         .children(quotes(ui, win, look, message));
     col()

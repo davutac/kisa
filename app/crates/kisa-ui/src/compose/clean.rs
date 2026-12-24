@@ -164,6 +164,7 @@ pub(crate) fn clean(ui: &mut Ui, message: Message) {
                     let versions = &mut letter.clean.versions;
                     versions.retain(|version| version.id != id || !version.is_loading);
                     letter.clean.reset_if_only_original();
+                    tx.animated();
                     ui.show_error(message.win(), error.message(), tx);
                     return;
                 }

@@ -5,6 +5,8 @@
 //! back in, or they would fade and spring on Rune's defaults. The two calls
 //! cannot share one element: `instant_changes` wins over `animated_changes`.
 
+use crate::look::Look;
+use crate::motion::Mode;
 use rune::{Anim, El, Transition};
 
 /// What stands inside something that moves: it changes at once, and comes with
@@ -54,4 +56,16 @@ pub fn entrance(shell: El, insertion: Transition, anim: Anim, content: El) -> El
             .transition_motion(anim, Anim::INSTANT),
         content,
     )
+}
+
+/// An [`entrance`] that travels to its place from `from` and fades in, or only fades in when the
+/// system asks for reduced motion.
+pub fn ease_in(look: Look, shell: El, from: (f32, f32), secs: f32, content: El) -> El {
+    let fade = Transition::opacity();
+    let insertion = if look.motion.mode == Mode::Full {
+        Transition::offset(from.0, from.1).combined(fade)
+    } else {
+        fade
+    };
+    entrance(shell, insertion, look.motion.css_transition(secs), content)
 }

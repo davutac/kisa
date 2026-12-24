@@ -5,8 +5,10 @@ use crate::data::label_names::{SENT, STARRED, has};
 use crate::rows::parts::SLIDE;
 use crate::ui::Ui;
 use kisa_contracts::{AccountId, AccountProvider, ThreadKey, ThreadSummary};
+use kisa_kit::collapse::Width;
 use kisa_kit::icons::{self, lucide::CHECK, lucide::SEND, lucide::STAR_FILLED, lucide::USER_ROUND};
-use kisa_kit::island::{island, still};
+use kisa_kit::island::{island, shown, still};
+use kisa_kit::motion::{TW, secs};
 use kisa_kit::theme::pct;
 use kisa_kit::{Look, font};
 use kisa_text::address::to_displayed_mailbox;
@@ -15,6 +17,7 @@ use rune::{Anim, Easing, El, Span, TextStyle, Tx, el, icon, rich, row, text};
 const HEIGHT: f32 = 20.0;
 const CHECKBOX: f32 = 16.0;
 const GAP: f32 = 8.0;
+const DOT: f32 = 8.0;
 
 pub(super) struct Sender<'a> {
     pub thread: &'a ThreadSummary,
@@ -23,6 +26,8 @@ pub(super) struct Sender<'a> {
     pub top: f32,
     /// The row for a screen reader, without what is done to it.
     pub name: &'a str,
+    /// The room of the unread dot, which closes when the conversation is read.
+    pub dot: &'a Width,
     pub is_checked: bool,
     pub is_revealed: bool,
     pub shows_account: bool,
@@ -47,10 +52,8 @@ impl Sender<'_> {
             .gap(GAP)
             .shrink()
             .min_w(0.0)
-            .child(self.checkbox(look, curve));
-        if thread.is_unread {
-            who = who.child(unread_dot(look));
-        }
+            .child(self.checkbox(look, curve))
+            .child(self.dot(look));
         who = who.child(names(look, &thread.from, title));
         let is_marked = |label: &str| has(&thread.labels, label) && self.omitted != Some(label);
         if is_marked(STARRED) {
@@ -106,6 +109,22 @@ impl Sender<'_> {
             .child(date.ml(room))
     }
 
+    /// The unread dot with the gap before it. It fades as its room closes, and cannot reach the name.
+    fn dot(&self, look: Look) -> El {
+        let is_unread = self.thread.is_unread;
+        let dot = unread_dot(look).pin(Some(GAP), Some(0.0), None, None);
+        let fades = look.motion.css_transition(secs::DEFAULT);
+        let place = el()
+            .key("unread")
+            .h(DOT)
+            .ml(-GAP)
+            .clip_x()
+            .animated_changes()
+            .child(shown(dot, is_unread, fades));
+        self.dot
+            .size(place, look.motion.css_safe(secs::DEFAULT, TW))
+    }
+
     fn checkbox(&self, look: Look, curve: Anim) -> El {
         let theme = look.theme;
         let mut face = row()
@@ -142,7 +161,7 @@ impl Sender<'_> {
                 let y = top + event.y;
                 selection::drag(ui, &dragged, y, true, event, tx);
             });
-        kisa_kit::island::shown(
+        shown(
             el().key("check").child(still(control)),
             self.is_revealed,
             curve,
@@ -174,9 +193,14 @@ fn names(look: Look, from: &str, font: TextStyle) -> El {
         .min_w(0.0)
 }
 
+/// How wide the place of a row's unread dot is now.
+pub(super) fn dot_room(thread: &ThreadSummary) -> f32 {
+    if thread.is_unread { GAP + DOT } else { 0.0 }
+}
+
 pub(crate) fn unread_dot(look: Look) -> El {
-    el().size(8.0, 8.0)
-        .radius(4.0)
+    el().size(DOT, DOT)
+        .radius(DOT / 2.0)
         .fill(look.theme.unread)
         .a11y_hidden()
 }

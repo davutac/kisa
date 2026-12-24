@@ -71,6 +71,10 @@ pub struct State {
     hovered: Option<ThreadKey>,
     /// How far the rows on screen are drawn back from their actions.
     rooms: Widths,
+    /// The room of the unread dots of those rows.
+    dots: Widths,
+    /// The last row of this list went while it was on screen.
+    is_emptied: bool,
     painting: Option<selection::Painting>,
     neighbors: Option<Neighbors>,
     label_menu: MenuState,
@@ -169,6 +173,7 @@ pub(crate) fn start_over(ui: &mut Ui, tx: &mut Tx) {
     state.neighbors = None;
     state.label_menu.close();
     state.generation += 1;
+    state.is_emptied = false;
     state.list = list::List::default();
     state.scroll.jump(LIST, 0.0, tx);
     refresh(ui, tx);
@@ -193,6 +198,7 @@ fn replace(ui: &mut Ui, list: list::List, tx: &mut Tx) {
     selection::follow(ui, &before, tx);
     note_neighbors(ui);
     let state = &mut ui.main_mut().mailbox;
+    state.is_emptied = state.list.is_empty() && (state.is_emptied || !before.is_empty());
     state.scroll.hold(LIST, &before, &state.list, tx);
     scroll::read_on(ui);
 }

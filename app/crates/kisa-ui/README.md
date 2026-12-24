@@ -72,6 +72,9 @@ let post = ui.poster(win);        // for callbacks of others, such as a web view
 **Motion.** Rune animates only commits made by input. An answer or event that
 adds, removes or moves something on screen calls `tx.animated()`; a page load, a
 new mailbox or a restored setting does not. Which is which follows the source.
+Something small that appears, goes or swaps fades, and what stands beside it
+glides instead of jumping. What people do all day stays still: switching
+mailboxes, search results, J and K.
 
 ## Events
 

@@ -15,6 +15,7 @@
 //! part of a document by this crate: `kisa_html` writes every document.
 
 use super::address;
+use super::conversation::FOLDED;
 use crate::ui::Ui;
 use crate::windows::WindowId;
 use kisa_contracts::{MailThread, MessageBody, MessageId, ThreadMessage};
@@ -223,6 +224,11 @@ pub struct Bodies {
     quotes: HashMap<MessageId, usize>,
     /// The message unfolded under the reply area that forwards it.
     forwarded: Option<MessageId>,
+    /// Quotes and the forwarded message that were folded away, and are still on screen until they
+    /// have slid shut. With the change that did it.
+    closing: HashMap<BodyId, u64>,
+    /// When each of those was last unfolded.
+    opened_at: HashMap<BodyId, Instant>,
     /// The view that has the keyboard.
     focused: Option<u64>,
     /// How wide a message is. Zero before the first layout.
@@ -346,6 +352,22 @@ impl Bodies {
         self.quotes.get(id).copied()
     }
 
+    /// Whether anything is to be seen of a quote or the forwarded message.
+    pub fn is_unfolded(&self, id: &BodyId) -> bool {
+        let is_open = match id.part {
+            Part::Own => false,
+            Part::Quote(at) => self.open_quote(&id.message) == Some(at),
+            Part::Forwarded => self.is_forwarded_open(&id.message),
+        };
+        is_open || self.closing.contains_key(id)
+    }
+
+    /// Whether a quote or the forwarded message is still sliding open.
+    pub fn is_opening(&self, id: &BodyId) -> bool {
+        let opened_at = self.opened_at.get(id);
+        opened_at.is_some_and(|at| at.elapsed() < FOLDED)
+    }
+
     fn keep(&mut self, id: &BodyId) -> &mut Kept {
         self.kept.entry(id.clone()).or_default()
     }
@@ -428,11 +450,17 @@ fn on_screen(ui: &Ui, win: WindowId) -> Vec<(&ThreadMessage, BodyId)> {
         let id = &message.id;
         if reader.conversation.is_unfolded(id) {
             shown.push((message, BodyId::new(id, Part::Own)));
-            let quote = reader.bodies.open_quote(id);
-            shown.extend(quote.map(|at| (message, BodyId::new(id, Part::Quote(at)))));
+            let quotes = reader
+                .bodies
+                .parts(id)
+                .map_or(0, |parts| parts.quotes().len());
+            let quotes = (0..quotes).map(|at| BodyId::new(id, Part::Quote(at)));
+            let quotes = quotes.filter(|quote| reader.bodies.is_unfolded(quote));
+            shown.extend(quotes.map(|quote| (message, quote)));
         }
-        if reader.bodies.is_forwarded_open(id) {
-            shown.push((message, BodyId::new(id, Part::Forwarded)));
+        let forwarded = BodyId::new(id, Part::Forwarded);
+        if reader.bodies.is_unfolded(&forwarded) {
+            shown.push((message, forwarded));
         }
     }
     shown
@@ -840,18 +868,52 @@ pub fn show_images(ui: &mut Ui, win: WindowId, id: &MessageId, tx: &mut Tx) {
 
 pub fn toggle_quote(ui: &mut Ui, win: WindowId, id: &MessageId, quote: usize, tx: &mut Tx) {
     let bodies = &mut ui.reader_mut(win).bodies;
-    if bodies.quotes.get(id) == Some(&quote) {
-        bodies.quotes.remove(id);
-    } else {
+    let shut = bodies.quotes.remove(id);
+    let opened = (shut != Some(quote)).then_some(quote);
+    if let Some(quote) = opened {
         bodies.quotes.insert(id.clone(), quote);
     }
-    sync(ui, win, tx);
+    let body = |at| BodyId::new(id, Part::Quote(at));
+    fold(ui, win, shut.map(body), opened.map(body), tx);
 }
 
 pub fn toggle_forwarded(ui: &mut Ui, win: WindowId, id: &MessageId, tx: &mut Tx) {
     let bodies = &mut ui.reader_mut(win).bodies;
-    bodies.forwarded = (!bodies.is_forwarded_open(id)).then(|| id.clone());
+    let shut = bodies.forwarded.take();
+    let opened = (shut.as_ref() != Some(id)).then(|| id.clone());
+    bodies.forwarded.clone_from(&opened);
+    let body = |id: MessageId| BodyId::new(&id, Part::Forwarded);
+    fold(ui, win, shut.map(body), opened.map(body), tx);
+}
+
+/// To be called after a quote or the forwarded message was folded away or unfolded. The web view of
+/// what was folded away stays until that has slid shut.
+fn fold(ui: &mut Ui, win: WindowId, shut: Option<BodyId>, opened: Option<BodyId>, tx: &mut Tx) {
+    let change = next_number();
+    let reader = ui.reader_mut(win);
+    let opening = reader.opening;
+    let bodies = &mut reader.bodies;
+    if let Some(id) = opened {
+        bodies.closing.remove(&id);
+        bodies.opened_at.insert(id, Instant::now());
+    }
+    let is_closing = shut.is_some();
+    bodies.closing.extend(shut.map(|id| (id, change)));
     sync(ui, win, tx);
+    if !is_closing {
+        return;
+    }
+    ui.after(win, FOLDED, move |ui, tx| {
+        let reader = ui.reader_mut(win);
+        let closing = &mut reader.bodies.closing;
+        let before = closing.len();
+        closing.retain(|_, of| *of != change);
+        if reader.opening == opening && closing.len() < before {
+            sync(ui, win, tx);
+        } else {
+            tx.live_only();
+        }
+    });
 }
 
 pub fn toggle_colors(ui: &mut Ui, win: WindowId, id: &BodyId, tx: &mut Tx) {

@@ -1,11 +1,11 @@
 //! What both steps share: the surface, its title strip, the heading, the part
 //! that scrolls and the row of buttons.
 
-use kisa_kit::island::{entrance, still};
-use kisa_kit::motion::{Mode, secs};
+use kisa_kit::island::{ease_in, still};
+use kisa_kit::motion::secs;
 use kisa_kit::ui::scroll_area::{BarLook, ScrollBar, scroll_area};
 use kisa_kit::{Look, font};
-use rune::{El, ScrollSpec, Transition, col, el, row, text};
+use rune::{El, ScrollSpec, col, el, row, text};
 
 /// The app's title bar height, on every platform.
 const TITLEBAR: f32 = 42.0;
@@ -125,19 +125,7 @@ impl Step<'_> {
     }
 }
 
-/// `starting:` on a side, 150 ms: it travels and fades, or only fades when the
-/// system asks for reduced motion.
+/// `starting:` on a side, 150 ms.
 pub(super) fn easing_in(look: Look, shell: El, from: (f32, f32), content: El) -> El {
-    let fade = Transition::opacity();
-    let insertion = if look.motion.mode == Mode::Full {
-        Transition::offset(from.0, from.1).combined(fade)
-    } else {
-        fade
-    };
-    entrance(
-        shell,
-        insertion,
-        look.motion.css_transition(secs::DEFAULT),
-        content,
-    )
+    ease_in(look, shell, from, secs::DEFAULT, content)
 }

@@ -3,10 +3,13 @@
 
 use super::bodies::{self, BodyId, Part};
 use super::body_view::body;
+use super::conversation::FOLD;
+use super::message::fold;
 use crate::ui::Ui;
 use crate::windows::WindowId;
 use kisa_contracts::MessageId;
 use kisa_kit::icons::lucide::ELLIPSIS;
+use kisa_kit::motion::TW;
 use kisa_kit::ui::button::{Button, Variant};
 use kisa_kit::{Look, font};
 use rune::{El, Tx, col, el, row, text};
@@ -39,10 +42,11 @@ pub fn forwarded_message(ui: &Ui, win: WindowId, look: Look, id: &MessageId) -> 
     let group = col()
         .w_full()
         .items_stretch()
-        .gap(1.0)
         .child(row().w_full().px(16.0).py(8.0).fill(card).child(button));
-    if !is_open {
-        return group;
+    let slide = look.motion.css_safe(FOLD.as_secs_f32(), TW);
+    let part = BodyId::new(id, Part::Forwarded);
+    if !reader.bodies.is_unfolded(&part) {
+        return group.child(fold(FOLDED, false, slide, None));
     }
 
     let ink = look.theme.foreground;
@@ -85,19 +89,20 @@ pub fn forwarded_message(ui: &Ui, win: WindowId, look: Look, id: &MessageId) -> 
         .child(line("Subject:", &message.subject))
         .child(line("To:", message.to.as_deref().unwrap_or_default()))
         .children(message.cc.as_deref().map(|cc| line("Cc:", cc)));
-    let part = BodyId::new(id, Part::Forwarded);
-    group.child(
-        col()
-            .key("forwarded-message")
-            .role("region")
-            .label("Forwarded message")
-            .w_full()
-            .items_stretch()
-            .gap(1.0)
-            .child(details)
-            .child(body(ui, win, look, message, &part, false)),
-    )
+    let shown = col()
+        .key("forwarded-message")
+        .role("region")
+        .label("Forwarded message")
+        .w_full()
+        .items_stretch()
+        .gap(1.0)
+        .pt(1.0)
+        .child(details)
+        .child(body(ui, win, look, message, &part, false));
+    group.child(fold(FOLDED, is_open, slide, Some(shown)))
 }
 
+/// The key of the place the message slides open in.
+const FOLDED: &str = "forwarded-fold";
 /// How wide "Subject:" is at this size, rounded up.
 const LABELS: f32 = 56.0;

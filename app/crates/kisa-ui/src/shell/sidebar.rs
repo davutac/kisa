@@ -4,7 +4,7 @@
 //! and its rows keep their width while it closes.
 
 use super::accounts::accounts;
-use super::favorites::favorites;
+use super::favorites::{self, favorites};
 use super::footer::footer;
 use super::row::{Art, Row, Trailing};
 use super::search_row::search_row;
@@ -115,10 +115,14 @@ fn navigation(ui: &Ui, look: Look, cx: &mut Cx<Ui>, layer: &mut Vec<El>) -> El {
         .pt(4.0)
         .px(8.0)
         .pb(8.0)
-        .gap(16.0)
-        .children(favorites(ui, look, layer))
-        .children(scheduled(ui, look, layer))
-        .child(accounts(ui, look, cx, layer));
+        .child(favorites(ui, look, layer))
+        .child(
+            col()
+                .items_stretch()
+                .gap(favorites::AFTER)
+                .children(scheduled(ui, look, layer))
+                .child(accounts(ui, look, cx, layer)),
+        );
     let list = scroll_fade_y(
         look,
         list,

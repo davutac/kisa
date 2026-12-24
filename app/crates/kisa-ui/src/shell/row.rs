@@ -7,7 +7,7 @@ use crate::windows::MAIN;
 use kisa_contracts::LabelColor;
 use kisa_kit::collapse::collapsible_height;
 use kisa_kit::icons::{self, lucide::CHEVRON_RIGHT};
-use kisa_kit::island::entrance;
+use kisa_kit::island::{entrance, fade};
 use kisa_kit::motion::{TW, press_scale, secs};
 use kisa_kit::paint::radius;
 use kisa_kit::theme::pct;
@@ -21,6 +21,8 @@ pub const HEIGHT: f32 = 32.0;
 pub const GAP: f32 = 2.0;
 /// Between a row's edge, which is one point of clear border, and its icon.
 pub const INSET: f32 = 8.0;
+/// Between what stands in a row.
+const BESIDE: f32 = 10.0;
 /// The icons of rows below an account stand this far in.
 pub const NESTED: f32 = 28.0;
 /// A row's tooltip clears the sidebar's edge and its resize handle.
@@ -64,9 +66,13 @@ pub enum Trailing {
 impl Trailing {
     /// Keyed, or the chevron would hand its turn to a badge that goes away beside it.
     fn view(self, look: Look) -> Option<El> {
+        let fades = |key: &str, badge: El| {
+            let curve = look.motion.css_transition(secs::DEFAULT);
+            fade(row().key(key.to_owned()), curve, badge)
+        };
         match self {
-            Self::Unread(count) => Some(unread_badge(look, count)?.key("unread")),
-            Self::Attention(count) => Some(attention_badge(look.theme, count)?.key("attention")),
+            Self::Unread(count) => Some(fades("unread", unread_badge(look, count)?)),
+            Self::Attention(count) => Some(fades("attention", attention_badge(look.theme, count)?)),
             Self::Chevron(is_expanded) => Some(chevron(look, is_expanded).key("chevron")),
             Self::Account(name) => Some(
                 text(name)
@@ -280,7 +286,20 @@ impl Row {
             )],
             None => {
                 let parts = self.trailing.into_iter();
-                parts.filter_map(|part| part.view(look)).collect()
+                let parts: Vec<El> = parts.filter_map(|part| part.view(look)).collect();
+                // It stays without any, or the last badge would go at once. Then it takes back the
+                // gap before it.
+                let back = if parts.is_empty() { -BESIDE } else { 0.0 };
+                vec![
+                    row()
+                        .key("trailing")
+                        .items_center()
+                        .gap(BESIDE)
+                        .ml(back)
+                        // A badge that is there with the row, or again after its keys, does not fade.
+                        .mount_whole()
+                        .children(parts),
+                ]
             }
         };
 
@@ -288,7 +307,7 @@ impl Row {
             .grow(1.0)
             .min_w(0.0)
             .items_center()
-            .gap(10.0)
+            .gap(BESIDE)
             .child(art)
             .child(label)
             .children(trailing);

@@ -9,6 +9,7 @@ use crate::ui::Ui;
 use kisa_contracts::{Mailbox, MailboxPlace};
 use kisa_kit::Look;
 use kisa_kit::glide::glide_stack;
+use kisa_kit::island::ease_in;
 use kisa_kit::ui::scroll_area::{BarLook, scroll_area};
 use rune::{Cx, El, Key, Mods, ScrollSpec, Tx, col, el};
 use std::collections::HashSet;
@@ -16,6 +17,11 @@ use std::collections::HashSet;
 /// The room under the last row, and with the selection's bar over it.
 const BELOW: f32 = 16.0;
 pub(super) const BELOW_BAR: f32 = 80.0;
+
+const EDGE: Option<f32> = Some(0.0);
+/// How the words of an emptied list come: from this far below, in this many seconds.
+const RISE: f32 = 4.0;
+const EMPTIED: f32 = 0.2;
 
 /// What stands around the rows.
 pub(crate) struct Shows {
@@ -64,9 +70,22 @@ pub(crate) fn list_view(ui: &Ui, look: Look, layer: &mut Vec<El>, shows: Shows) 
         .grow(1.0)
         .min_h(0.0);
     let state = &ui.main().mailbox;
-    if state.list.is_empty() {
+    let is_empty = state.list.is_empty();
+    if is_empty && !state.is_emptied {
         return region.child(shows.placeholder.view(ui, look));
     }
+    // After the last row the list stays, so that the row can leave. What stands there now comes in
+    // over it.
+    let instead = is_empty.then(|| {
+        let shell = el().key("emptied").pin(EDGE, EDGE, EDGE, EDGE);
+        let words = shows.placeholder.view(ui, look);
+        ease_in(look, shell, (0.0, RISE), EMPTIED, words)
+    });
+    let trailing = if is_empty {
+        Trailing::None
+    } else {
+        shows.trailing
+    };
 
     let shared = Shared {
         omitted: shows.omitted.as_deref(),
@@ -77,7 +96,7 @@ pub(crate) fn list_view(ui: &Ui, look: Look, layer: &mut Vec<El>, shows: Shows) 
         .w_full()
         .pb(room_below(ui))
         .child(rows(ui, look, &shared))
-        .children(shows.trailing.view(ui, look));
+        .children(trailing.view(ui, look));
     let [top, bottom] = scroll::fades(&state.scroll, &state.list);
     let mut scroller = col()
         .key(LIST)
@@ -110,6 +129,7 @@ pub(crate) fn list_view(ui: &Ui, look: Look, layer: &mut Vec<El>, shows: Shows) 
     let area = scroll_area(look, LIST, &state.scroll.bar, BarLook::Overlay, scroller);
     region
         .child(area.w_full().grow(1.0))
+        .children(instead)
         .children(pinned(ui, look))
         .children(bar::view(ui, look, layer))
 }
@@ -135,6 +155,7 @@ fn rows(ui: &Ui, look: Look, shared: &Shared<'_>) -> El {
         .map(|at| row_key(&list.rows()[*at].key))
         .collect();
     state.rooms.keep(|id| ids.contains(id));
+    state.dots.keep(|id| ids.contains(id));
     let rows = shown
         .into_iter()
         .map(|at| row::view(ui, look, &list.rows()[at], at, shared));

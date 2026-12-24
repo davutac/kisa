@@ -196,6 +196,8 @@ pub(crate) fn attach(ui: &mut Ui, message: Message, paths: Vec<PathBuf>, goal: G
             } else {
                 letter.files.all.append(&mut added);
             }
+            // They come from an answer, and slide in all the same.
+            tx.animated();
             changed(ui, message, tx);
         },
     );

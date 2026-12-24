@@ -54,6 +54,10 @@ island(
   built again before that, as an `on_mount` in the same change makes it. The
   element then stays at its old size. Keep a `collapse::Widths` in the state
   where that can happen.
+- **What is there only at times opens its room.** `collapse::unfold` is the
+  place of a row, a strip or a notice that comes and goes: the room opens and
+  closes while the content fades. The place is always built, with or without
+  content. A web view cannot fade; the reader's `message::fold` only cuts it.
 - **Hover and press need no shell.** `hover_fill(c).hover_motion(a, b)` works
   anywhere. Without `hover_motion` a hover is instant.
 - **A fill that follows state is instant**, in a shell or not, because the root

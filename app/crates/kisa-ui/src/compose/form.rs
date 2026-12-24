@@ -7,6 +7,7 @@ use super::letter::{Message, Place, letter, letter_mut};
 use super::{clean_strip, drop, fields, files, signature, toolbar, tray};
 use crate::hotkeys::{self, Command};
 use crate::ui::Ui;
+use kisa_kit::collapse::unfold;
 use kisa_kit::icons::lucide::PAPERCLIP;
 use kisa_kit::paint::radius;
 use kisa_kit::ui::button::Button;
@@ -86,12 +87,18 @@ pub(crate) fn message(
     let text = editor::message(ui, look, cx, message, words, layer);
     let end = vec![ai, attach(ui, look, message)];
     let tools = toolbar::view(ui, look, cx, message.into(), end, layer);
-    let parts = [
-        signature::block(ui, look, message),
-        tray::tray(ui, look, message),
-        clean_strip::strip(ui, look, message),
+    let place = Place::from(message);
+    let come_and_go = [
+        ("files-place", tray::tray(ui, look, message)),
+        ("history-place", clean_strip::strip(ui, look, message)),
     ];
-    editor::stack(look, text, parts.into_iter().flatten().collect(), tools)
+    let come_and_go = come_and_go.map(|(key, part)| {
+        let part = part.map(|part| editor::under(look, part));
+        unfold(look, place.key(key), part)
+    });
+    let signature = signature::block(ui, look, message).map(|part| editor::under(look, part));
+    let parts = signature.into_iter().chain(come_and_go).collect();
+    editor::stack(look, text, parts, tools)
 }
 
 fn attach(ui: &Ui, look: Look, message: Message) -> El {

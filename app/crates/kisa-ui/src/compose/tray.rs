@@ -17,8 +17,8 @@ use rune::{El, ScrollSpec, Transition, Tx, col, el, row, text};
 /// `max-h-26`: three lines and a little of the next one.
 const HIGHEST: f32 = 104.0;
 
-/// `None` while there are no files. It comes with the first and goes with the last, so those two do
-/// not animate.
+/// `None` while there are no files. It comes with the first and goes with the last, whole: its place in
+/// the form is what opens and closes then.
 pub(super) fn tray(ui: &Ui, look: Look, message: Message) -> Option<El> {
     let place = Place::from(message);
     let files = &letter(ui, place)?.files;

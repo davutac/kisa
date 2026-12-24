@@ -148,6 +148,9 @@ fn read_scope(ui: &mut Ui, scope: Scope) {
             }
             if entry.counts == before {
                 tx.live_only();
+            } else {
+                // A count that comes or goes fades.
+                tx.animated();
             }
             if entry.read.is_stale {
                 ui.after(MAIN, BURST_GAP, move |ui, tx| {
@@ -180,7 +183,9 @@ fn read_labels(ui: &mut Ui) {
         MAIN,
         |service, done| service.unread_labels(accounts, done),
         |ui, reply, tx| {
-            if !reply.is_ok_and(|counts| set_labels(ui, counts)) {
+            if reply.is_ok_and(|counts| set_labels(ui, counts)) {
+                tx.animated();
+            } else {
                 tx.live_only();
             }
             let read = &mut ui.data.unread.labels_read;

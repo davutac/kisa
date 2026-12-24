@@ -1,7 +1,9 @@
 //! Boxes that open and close by size, moving what is beside them.
 
-use crate::island::still;
-use rune::{Anim, El, Live, col, el, row};
+use crate::island::{fade, still};
+use crate::look::Look;
+use crate::motion::{TW, secs};
+use rune::{Anim, El, Live, Transition, col, el, row};
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 
@@ -13,6 +15,30 @@ pub fn collapsible_height(open: bool, anim: Anim, content: El) -> El {
     let shell = col().w_full().animated_changes();
     let shell = shell.animated_height_auto(open, anim).child(still(content));
     if open { shell } else { shell.inert() }
+}
+
+/// The place of something that is there only at times: a row of a form, a notice. Its room opens and
+/// closes while what is in it fades. The place itself has to be there always, or it would have
+/// nothing to open from, and nothing may stand between it and its neighbours that shows without it.
+///
+/// Not for a web view, which cannot fade.
+pub fn unfold(look: Look, key: impl Into<String>, content: Option<El>) -> El {
+    let is_open = content.is_some();
+    let content = content.map(|content| {
+        let shell = col().key("unfolded").w_full().items_stretch();
+        fade(shell, look.motion.css_transition(secs::DEFAULT), content)
+    });
+    let place = col()
+        .key(key.into())
+        .w_full()
+        .items_stretch()
+        .animated_changes()
+        // What is there from the start comes with the place.
+        .mount_whole()
+        .transition(Transition::none())
+        .animated_height_auto(is_open, look.motion.css_safe(secs::DEFAULT, TW))
+        .children(content);
+    if is_open { place } else { place.inert() }
 }
 
 /// Width 0 to `width`, with the content kept at `width` and pushed out to the
@@ -83,7 +109,8 @@ impl Width {
         self.number
     }
 
-    fn size(&self, shell: El, anim: Anim) -> El {
+    /// `shell` as wide as this.
+    pub fn size(&self, shell: El, anim: Anim) -> El {
         shell.live_width(self.live.smooth_with(anim))
     }
 

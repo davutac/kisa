@@ -74,16 +74,20 @@ pub(super) fn message(
     )
 }
 
-/// The parts under one another with lines between them. The text takes what is left.
+/// The text over its `parts` and the tools. The text takes what is left. Each part brings the line
+/// [`under`] it.
 pub(super) fn stack(look: Look, text: El, parts: Vec<El>, tools: El) -> El {
-    let line = look.theme.border;
-    let under = move |part: El| part.border_sides([0.0, 0.0, 1.0, 0.0], line);
     col()
         .items_stretch()
         .grow(1.0)
-        .child(under(text.grow(1.0)))
-        .children(parts.into_iter().map(under))
+        .child(under(look, text.grow(1.0)))
+        .children(parts)
         .child(tools)
+}
+
+/// A part of the [`stack`] with the line that ends it.
+pub(super) fn under(look: Look, part: El) -> El {
+    part.border_sides([0.0, 0.0, 1.0, 0.0], look.theme.border)
 }
 
 fn text(

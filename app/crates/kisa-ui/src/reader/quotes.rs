@@ -4,6 +4,7 @@
 use super::address;
 use super::bodies::{self, BodyId, Part};
 use super::body_view::body;
+use super::conversation::FOLD;
 use super::message;
 use crate::ui::Ui;
 use crate::windows::WindowId;
@@ -11,7 +12,7 @@ use kisa_contracts::ThreadMessage;
 use kisa_html::QuotedMessage;
 use kisa_kit::icons::lucide::{ARROW_UP, TEXT_QUOTE};
 use kisa_kit::island::shown;
-use kisa_kit::motion::secs;
+use kisa_kit::motion::{TW, secs};
 use kisa_kit::paint::{corners_over, radius};
 use kisa_kit::scroll_fade::{FadeSize, scroll_fade_x};
 use kisa_kit::theme::pct;
@@ -90,9 +91,15 @@ pub fn quotes(ui: &Ui, win: WindowId, look: Look, message: &ThreadMessage) -> Op
                 .or_default()
         },
     );
-    let panel = open.and_then(|at| {
-        let quote = quotes.get(at)?;
-        Some(panel(ui, win, look, message, at, quote, matched(at)))
+    // Each has a place of its own, so that one slides shut while another slides open.
+    let slide = look.motion.css_safe(FOLD.as_secs_f32(), TW);
+    let panels = quotes.iter().enumerate().map(|(at, quote)| {
+        let id = BodyId::new(&message.id, Part::Quote(at));
+        let panel = reader.bodies.is_unfolded(&id).then(|| {
+            let panel = panel(ui, win, look, message, at, quote, matched(at));
+            col().w_full().items_stretch().pt(8.0).child(panel)
+        });
+        message::fold(format!("quote-fold-{at}"), open == Some(at), slide, panel)
     });
     Some(
         col()
@@ -100,12 +107,11 @@ pub fn quotes(ui: &Ui, win: WindowId, look: Look, message: &ThreadMessage) -> Op
             .w_full()
             .min_w(0.0)
             .items_stretch()
-            .gap(8.0)
             .px(16.0)
             .pt(4.0)
             .pb(16.0)
             .child(scroller)
-            .children(panel),
+            .children(panels),
     )
 }
 

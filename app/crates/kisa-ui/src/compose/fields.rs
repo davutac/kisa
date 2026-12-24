@@ -7,6 +7,7 @@ use crate::hotkeys::{self, Command};
 use crate::shell::tip::Tip;
 use crate::ui::Ui;
 use kisa_contracts::SenderSuggestion;
+use kisa_kit::collapse::unfold;
 use kisa_kit::icons::{
     self,
     lucide::{ARROW_RIGHT, CIRCLE_ALERT, X},
@@ -33,6 +34,7 @@ pub(crate) fn recipients(ui: &Ui, look: Look, place: Place, layer: &mut Vec<El>)
     for field in Field::ALL {
         let own = people::recipients(letter, field);
         if field != Field::To && !own.is_visible() {
+            fields = fields.child(unfold(look, row_key(place, field), None));
             continue;
         }
         let mut actions = Vec::new();
@@ -42,18 +44,19 @@ pub(crate) fn recipients(ui: &Ui, look: Look, place: Place, layer: &mut Vec<El>)
                 actions.push(show(ui, look, place, other, is_visible, is_disabled));
             }
         }
-        fields = fields.child(line(
-            ui,
-            look,
-            place,
-            field,
-            own,
-            is_disabled,
-            actions,
-            layer,
-        ));
+        let line = line(ui, look, place, field, own, is_disabled, actions, layer);
+        fields = fields.child(if field == Field::To {
+            line
+        } else {
+            unfold(look, row_key(place, field), Some(line))
+        });
     }
     fields
+}
+
+/// The place Cc or Bcc slides open in.
+fn row_key(place: Place, field: Field) -> String {
+    format!("{}-row", field.key(place))
 }
 
 /// The button that shows Cc or Bcc and goes there, or hides it while it is empty.

@@ -14,6 +14,8 @@ use kisa_kit::icons::{
     self,
     lucide::{CIRCLE_ALERT, GRIP_VERTICAL, HOUSE, SEND, SHIELD_ALERT, STAR, TRASH_2, USER_ROUND},
 };
+use kisa_kit::island::fade;
+use kisa_kit::motion::secs;
 use kisa_kit::paint::radius;
 use kisa_kit::spinner::spinner;
 use kisa_kit::ui::progress::progress_ring;
@@ -131,18 +133,34 @@ fn status<'a>(ui: &'a Ui, account_id: &AccountId) -> Status<'a> {
 #[expect(clippy::cast_possible_truncation, reason = "a share from 0 to 1")]
 fn status_icon(look: Look, account: &Account, status: &Status<'_>) -> El {
     let theme = look.theme;
-    match status {
-        Status::Syncing => spinner(look, 16.0).color(theme.sidebar_foreground),
-        Status::NeedsSignIn => icons::stroke(&CIRCLE_ALERT, 16.0, 2.0).color(theme.destructive),
-        Status::Indexing(progress) => progress_ring(
-            look,
-            "Indexing progress",
-            index_ratio(progress).map(|share| share as f32),
-            16.0,
-            theme.primary,
+    let (key, art) = match status {
+        Status::Syncing => (
+            "syncing",
+            spinner(look, 16.0).color(theme.sidebar_foreground),
         ),
-        Status::Idle => provider_icon(look, account.provider, theme.sidebar_foreground),
-    }
+        Status::NeedsSignIn => (
+            "needs-sign-in",
+            icons::stroke(&CIRCLE_ALERT, 16.0, 2.0).color(theme.destructive),
+        ),
+        Status::Indexing(progress) => {
+            let share = index_ratio(progress).map(|share| share as f32);
+            let ring = progress_ring(look, "Indexing progress", share, 16.0, theme.primary);
+            ("indexing", ring)
+        }
+        Status::Idle => (
+            "idle",
+            provider_icon(look, account.provider, theme.sidebar_foreground),
+        ),
+    };
+    // One fades into the other. Mail is checked often, and a switch would catch the eye each time.
+    let shell = el()
+        .key(key)
+        .pin(Some(0.0), Some(0.0), None, None)
+        .size(16.0, 16.0);
+    let curve = look.motion.css_transition(secs::DEFAULT);
+    el().size(16.0, 16.0)
+        .mount_whole()
+        .child(fade(shell, curve, art))
 }
 
 /// The logo of the service an account is on, or a person for any other server.

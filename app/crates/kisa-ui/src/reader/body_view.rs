@@ -38,7 +38,7 @@ pub fn body(
     let shown = bodies.body(id);
     let is_loading = bodies.is_loading(id);
     let near = bodies.is_near(id);
-    let is_opening = reader.conversation.is_opening(&message.id);
+    let is_opening = reader.conversation.is_opening(&message.id) || bodies.is_opening(id);
     let (place, is_moving) = bodies.place(id, room(ui, win, id), is_opening);
     let waits_in = place.get();
     let content = match bodies.parts(&message.id) {
