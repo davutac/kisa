@@ -83,7 +83,7 @@ impl QuickActions {
         height: f32,
         shows_keys: bool,
     ) -> El {
-        let width = self.width();
+        let counts: Vec<usize> = self.0.iter().map(Vec::len).collect();
         let columns = self.0.into_iter().map(|items| {
             let each = height / items.len() as f32;
             let buttons = items
@@ -92,7 +92,7 @@ impl QuickActions {
             col().w(COLUMN).h(height).children(buttons)
         });
         let panel = row().h(height).fill(look.theme.card).children(columns);
-        parts::actions(look, width, height, panel)
+        parts::actions(look, height, &counts, panel)
     }
 }
 

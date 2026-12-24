@@ -30,17 +30,28 @@ pub(crate) fn divider(look: Look) -> El {
     el().w(1.0).fill(pct(look.theme.border, 0.6)).inert()
 }
 
-/// The buttons at the end of a row, which `Widths::uncover` puts under it.
-pub(crate) fn actions(look: Look, width: f32, height: f32, panel: El) -> El {
+/// The buttons at the end of a row, which `Widths::uncover` puts under it. `columns` is how many
+/// stand in each column, from left to right: a line goes between any two, and before the first.
+pub(crate) fn actions(look: Look, height: f32, columns: &[usize], panel: El) -> El {
     let shell = el()
         .key("actions")
         .pin(None, Some(0.0), Some(0.0), None)
-        .size(width, height);
+        .size(COLUMN * columns.len() as f32, height);
     // Over the shade of a button under the pointer.
-    let line = divider(look)
-        .pin(Some(0.0), None, None, Some(0.0))
-        .h(height);
-    let panel = panel.child(line);
+    let lines = columns.iter().enumerate().flat_map(|(column, &buttons)| {
+        let left = COLUMN * column as f32;
+        let beside = divider(look)
+            .pin(Some(left), Some(0.0), None, None)
+            .h(height);
+        let each = height / buttons as f32;
+        let between = (1..buttons).map(move |button| {
+            divider(look)
+                .pin(Some(left), Some((each * button as f32).round()), None, None)
+                .size(COLUMN, 1.0)
+        });
+        std::iter::once(beside).chain(between)
+    });
+    let panel = panel.children(lines);
     fade(shell, look.motion.motion_tween(FADE).delay(DELAY), panel)
 }
 

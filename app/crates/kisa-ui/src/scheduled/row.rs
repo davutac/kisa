@@ -336,5 +336,5 @@ fn buttons(
             &TRASH_2,
             Command::ScheduledDiscard,
         ));
-    parts::actions(look, COLUMN, height, panel)
+    parts::actions(look, height, &[2], panel)
 }
