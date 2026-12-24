@@ -449,6 +449,7 @@ fn scrolling(
     look: Look,
     key: &str,
     scroll: &Scroll,
+    fade: FadeSize,
     lens: impl Fn(&mut Editor) -> &mut Scroll + 'static,
     content: El,
 ) -> El {
@@ -459,7 +460,7 @@ fn scrolling(
         look,
         content.key(key.to_owned()).scroll(ScrollSpec::default()),
         scroll.fades,
-        [FadeSize::Auto; 2],
+        [fade; 2],
         move |ui: &mut Ui| &mut lens(editor(ui)).fades,
     );
     scroll_area(look, key, &scroll.bar, BarLook::Plain, list)

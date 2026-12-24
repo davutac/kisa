@@ -13,6 +13,7 @@ use kisa_contracts::{
 use kisa_kit::icons::lucide::{CHEVRON_DOWN, PIPETTE, ROTATE_CCW};
 use kisa_kit::icons::stroke;
 use kisa_kit::paint::radius;
+use kisa_kit::scroll_fade::FadeSize;
 use kisa_kit::theme::pct;
 use kisa_kit::ui::button::{Button, Variant};
 use kisa_kit::ui::color_picker::{color_panel, swatch};
@@ -87,6 +88,7 @@ pub(super) fn form(ui: &Ui, look: Look, account: &Account, layer: &mut Vec<El>) 
         look,
         "signature-form",
         &editor.form_scroll,
+        FadeSize::Auto,
         |editor| &mut editor.form_scroll,
         form,
     )

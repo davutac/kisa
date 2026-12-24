@@ -10,6 +10,7 @@ use kisa_kit::icons::stroke;
 use kisa_kit::island::shown;
 use kisa_kit::motion::secs;
 use kisa_kit::paint::radius;
+use kisa_kit::scroll_fade::FadeSize;
 use kisa_kit::theme::pct;
 use kisa_kit::ui::switch::Switch;
 use kisa_kit::{Look, font};
@@ -176,6 +177,8 @@ pub(super) fn pane(look: Look, zoom: f32, editor: &Editor) -> El {
                 look,
                 "signature-preview",
                 &editor.preview_scroll,
+                // A fade reaches the sheet but not the web view on it.
+                FadeSize::Points(0.0),
                 |editor| &mut editor.preview_scroll,
                 content,
             )
@@ -200,7 +203,6 @@ fn sheet(look: Look, zoom: f32, preview: &Preview) -> El {
         Some(view) if !preview.is_empty => row()
             .key("signature-sheet")
             .items_stretch()
-            .grow(1.0)
             // It lays out what is in it in a row, so the sheet is its one child.
             .scroll_x()
             .child(
