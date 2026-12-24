@@ -138,7 +138,7 @@ beside the one in use. After Kisa has quit in its usual way, the two change plac
   older bundle's `Contents/MacOS/Kisa --demo` with `KISA_UPDATE_FEED=http://127.0.0.1:8765/latest.json`.
 
 `bun run release` at the repository's root sets the version, commits and tags it. The tag `v<version>`
-makes `.github/workflows/release.yml` test and build it on each system, sign and notarize it for
+makes `.github/workflows/release.yml` build it on each system, sign and notarize it for
 macOS, and publish it once all are there, with the secrets in
 [`docs/releasing/macos-signing.md`](../docs/releasing/macos-signing.md).
 

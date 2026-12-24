@@ -5,7 +5,7 @@ name: CI
 # `gh workflow run ci.yml --ref <branch>`: do that before merging what differs between systems.
 # With `-f only_messages=true` it does no more than check how messages are shown.
 # With `-f windows_package=true` it only packages the app for Windows, to try it there.
-# A release runs the tests on all three as well, without the cache.
+# A release only builds: what it is made of was checked here.
 on:
   push:
     paths:

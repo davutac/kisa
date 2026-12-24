@@ -52,9 +52,6 @@ jobs:
         with:
           bun-version-file: package.json
 
-      - name: Run tests
-        run: cargo test --workspace --locked
-
       - name: Import the signing certificate
         env:
           CERTIFICATE: ${{ secrets.APPLE_CSC_LINK }}
@@ -122,9 +119,6 @@ jobs:
         with:
           bun-version-file: package.json
 
-      - name: Run tests
-        run: cargo test --workspace --locked
-
       # There is no certificate for Windows: SmartScreen will warn about the setup file.
       - name: Build
         env:
@@ -166,9 +160,6 @@ jobs:
 
       - name: Install what the build needs
         run: scripts/linux-packages.sh
-
-      - name: Run tests
-        run: cargo test --workspace --locked
 
       - name: Fetch what makes AppImages
         run: |
