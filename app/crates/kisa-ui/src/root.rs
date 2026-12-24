@@ -219,6 +219,9 @@ pub(crate) fn on_visibility(ui: &mut Ui, is_visible: bool, tx: &mut Tx) {
     windows::visibility_changed(ui, win, is_visible);
     if !is_visible {
         hotkeys::forget_hold(ui, win);
+        if win == MAIN {
+            reader::ahead::forget(ui);
+        }
     }
 }
 

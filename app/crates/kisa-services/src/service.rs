@@ -444,6 +444,14 @@ impl KisaService for Kisa {
         });
     }
 
+    fn peek_thread(&self, key: ThreadKey, done: Done<Option<MailThread>>) {
+        const FAILED: &str = fallback::LOAD_THREAD;
+
+        self.ask(FAILED, done, |kisa| async move {
+            told(kisa.running().engine.peek_thread(key).await, FAILED)
+        });
+    }
+
     fn search_mail(&self, request: SearchRequest, done: Done<SearchResults>) {
         const FAILED: &str = fallback::SEARCH_MAIL;
 

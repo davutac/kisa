@@ -58,6 +58,7 @@ fn handle(ui: &mut Ui, event: KisaEvent, tx: &mut Tx) {
         KisaEvent::ThreadListUpdated { changes } => {
             // The first sync sends these by the hundred, and most are of mail that is not on screen.
             unread::threads_changed(ui, &changes);
+            reader::ahead::threads_changed(ui, &changes);
             let mut is_seen = mailbox::threads_changed(ui, &changes, tx);
             is_seen |= search::threads_changed(ui, &changes, tx);
             for win in ui.reading() {

@@ -147,6 +147,9 @@ fn scrolled(ui: &Ui, win: WindowId, look: Look, cx: &mut Cx<Ui>, page: El) -> El
         let area = scroll_area(look, SCROLLER, &reader.bar, BarLook::Plain, scroller);
         return page.child(area.w_full().grow(1.0).shrink().min_h(0.0));
     }
+    if win == MAIN {
+        ui.main().ahead.lane.set(LANE);
+    }
     let follow = reader.classic_bar.clone();
     let scroller = scroller
         .grow(1.0)

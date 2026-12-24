@@ -153,3 +153,55 @@ fn a_change_reaches_the_open_conversation_only_from_its_own_account() {
             .all(|call| call.method != Method::LoadThread)
     );
 }
+
+/// As when the pointer stays on its row for a while.
+fn rest_on(ui: &mut Ui, key: &ThreadKey, tx: &mut Tx) {
+    ahead::expect(ui, Some(key), ahead::DWELL);
+    ui.run_jobs(MAIN, 0.0, tx);
+    ui.run_jobs(MAIN, 1.0, tx);
+}
+
+/// Resting on a row is not opening it: the server is told nothing, and neither is the sender, whose
+/// images would load by themselves once it is opened.
+#[test]
+fn a_conversation_made_ready_ahead_stays_unread_and_loads_no_images() {
+    let (mut ui, fake) = started(Scenario::Reference);
+    let tx = &mut Tx::default();
+    let key = find_thread(&ui, "Rebrand");
+    fake.clear_calls();
+
+    rest_on(&mut ui, &key, tx);
+    let asked: Vec<_> = fake.calls().iter().map(|call| call.method).collect();
+    assert_eq!(asked, [Method::PeekThread]);
+    assert!(ui.reader(MAIN).is_none());
+
+    trust(&ui, &key.account_id);
+    ui.settle(tx);
+    let opening = ui.main().ahead.opening_of(&key).expect("it is ready");
+    ahead::within(&mut ui, MAIN, opening, tx, |ui, _| {
+        let message = with_picture(ui);
+        assert!(!allows_images(ui, MAIN, &message, Part::Own));
+    });
+
+    open(&mut ui, key, tx);
+    let message = with_picture(&mut ui);
+    assert!(allows_images(&ui, MAIN, &message, Part::Own));
+}
+
+#[test]
+fn what_was_made_ready_goes_with_a_change_and_with_the_accounts() {
+    let (mut ui, _fake) = started(Scenario::Reference);
+    let tx = &mut Tx::default();
+    let key = find_thread(&ui, "Rebrand");
+    let is_ready = |ui: &Ui| ui.main().ahead.opening_of(&key).is_some();
+
+    rest_on(&mut ui, &key, tx);
+    assert!(is_ready(&ui));
+    ahead::threads_changed(&mut ui, &[ThreadListChange::Remove(key.clone())]);
+    assert!(!is_ready(&ui));
+
+    rest_on(&mut ui, &key, tx);
+    assert!(is_ready(&ui));
+    crate::data::accounts::set(&mut ui, Vec::new(), tx);
+    assert!(!is_ready(&ui));
+}

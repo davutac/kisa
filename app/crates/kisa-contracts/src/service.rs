@@ -89,6 +89,9 @@ pub trait KisaService: Send + Sync + 'static {
 
     fn list_cached_thread_page(&self, request: ThreadPageRequest, done: Done<ThreadPage>);
     fn load_thread(&self, request: ThreadLoadRequest, done: Done<MailThread>);
+    /// What the cache holds of a conversation the user has not opened yet, but may be about to. It
+    /// contacts nobody and marks nothing as read. `None` when opening it would download its text.
+    fn peek_thread(&self, key: ThreadKey, done: Done<Option<MailThread>>);
     fn search_mail(&self, request: SearchRequest, done: Done<SearchResults>);
     fn list_senders(&self, request: SenderSuggestionRequest, done: Done<Vec<SenderSuggestion>>);
     fn unread_counts(&self, account_ids: Vec<AccountId>, done: Done<UnreadCounts>);

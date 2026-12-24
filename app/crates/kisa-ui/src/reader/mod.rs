@@ -20,6 +20,7 @@
 //! each message while something covers the window.
 
 pub(crate) mod address;
+pub(crate) mod ahead;
 pub(crate) mod attachments;
 mod bodies;
 mod body_view;
@@ -62,6 +63,8 @@ use std::rc::Rc;
 
 pub struct State {
     key: ThreadKey,
+    /// Nobody has opened it yet. See [`ahead`].
+    is_ahead: bool,
     /// `None` until it is loaded.
     pub(crate) thread: Option<MailThread>,
     /// What the list it was opened from knows of it, until then.
@@ -90,6 +93,7 @@ impl State {
     pub(crate) fn new(key: ThreadKey) -> Self {
         Self {
             key,
+            is_ahead: false,
             thread: None,
             glimpse: None,
             reply: reply::State::default(),
@@ -157,9 +161,10 @@ pub(crate) fn open(ui: &mut Ui, key: ThreadKey, tx: &mut Tx) {
     if ui.main().reader.is_some() {
         closing(ui, MAIN, tx);
     }
-    let mut state = State::new(key);
+    let state = ahead::take(ui, &key);
+    let mut state = state.unwrap_or_else(|| Box::new(State::new(key)));
     state.glimpse = mailbox::listed(ui, &state.key);
-    ui.main_mut().reader = Some(Box::new(state));
+    ui.main_mut().reader = Some(state);
     opened(ui, MAIN, tx);
 }
 

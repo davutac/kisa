@@ -23,6 +23,15 @@ use crate::worker::SyncSource;
 
 const BRAND_CONCURRENCY: usize = 3;
 
+/// Which of the senders' logos a conversation gets.
+#[derive(Clone, Copy, PartialEq)]
+enum Logos {
+    /// Those kept from before.
+    Kept,
+    /// Also those of trusted senders that have to be fetched.
+    LookedUp,
+}
+
 impl Engine {
     /// A conversation from the cache, after downloading any text the background has not reached.
     /// Offline, what is cached is given. Opening an unread conversation marks it read.
@@ -39,6 +48,48 @@ impl Engine {
         .await
     }
 
+    /// A conversation the user may be about to open, if the cache holds its text. Nothing may come of
+    /// it, so no server hears of it, neither the account's nor the sender's, and it stays unread.
+    pub async fn peek_thread(&self, key: ThreadKey) -> Result<Option<MailThread>, EngineError> {
+        self.run_account_work(&key.account_id.clone(), |engine| async move {
+            let found = read_conversation(engine.db(), &key).await?;
+            let Some(conversation) = found.filter(|found| !found.missing_bodies) else {
+                return Ok(None);
+            };
+            let account = engine.require_account(&key.account_id).await?;
+
+            engine
+                .show_from_cache(&account, conversation, Logos::Kept)
+                .await
+                .map(Some)
+        })
+        .await
+    }
+
+    /// What is shown of a conversation before its server is asked for anything.
+    async fn show_from_cache(
+        &self,
+        account: &MailAccount,
+        conversation: Conversation,
+        logos: Logos,
+    ) -> Result<MailThread, EngineError> {
+        let Conversation {
+            mut thread,
+            sources,
+            is_unread,
+            ..
+        } = conversation;
+
+        self.add_sender_brands(&account.account_id, &sources, &mut thread.messages, logos)
+            .await;
+        let missing_images = self
+            .show_inline_images(account, &sources, &mut thread.messages, false)
+            .await?;
+        thread.awaits_server = is_unread || missing_images > 0;
+
+        Ok(thread)
+    }
+
     async fn open_thread(
         &self,
         key: &ThreadKey,
@@ -49,28 +100,34 @@ impl Engine {
             .ok_or(EngineError::ConversationGone)?;
         let account = self.require_account(&key.account_id).await?;
 
-        let Conversation {
-            mut thread,
-            sources,
-            is_unread,
-            ..
-        } = if conversation.missing_bodies {
+        let conversation = if conversation.missing_bodies {
             self.with_missing_bodies(&account, conversation).await?
         } else {
             conversation
         };
 
-        self.add_sender_brands(&account.account_id, &sources, &mut thread.messages)
-            .await;
-        let missing_images = self
-            .show_inline_images(&account, &sources, &mut thread.messages, !cached_only)
-            .await?;
-
         if cached_only {
-            thread.awaits_server = is_unread || missing_images > 0;
-
-            return Ok(thread);
+            return self
+                .show_from_cache(&account, conversation, Logos::LookedUp)
+                .await;
         }
+
+        let Conversation {
+            mut thread,
+            sources,
+            is_unread,
+            ..
+        } = conversation;
+
+        self.add_sender_brands(
+            &account.account_id,
+            &sources,
+            &mut thread.messages,
+            Logos::LookedUp,
+        )
+        .await;
+        self.show_inline_images(&account, &sources, &mut thread.messages, true)
+            .await?;
 
         if is_unread && self.mark_read(&account, &key.thread_id).await.is_err() {
             tracing::warn!("Could not mark a conversation read");
@@ -193,6 +250,7 @@ impl Engine {
         account_id: &AccountId,
         sources: &[MessageSource],
         messages: &mut [ThreadMessage],
+        logos: Logos,
     ) {
         let trusted = load_trusted_image_senders(self.db(), account_id).await.ok();
         let lookups: Vec<_> = sources
@@ -200,7 +258,8 @@ impl Engine {
             .zip(messages.iter())
             .map(|(source, message)| {
                 self.0.options.brands.find(BrandQuery {
-                    allow_discovery: can_apply_sender_trust(message)
+                    allow_discovery: logos == Logos::LookedUp
+                        && can_apply_sender_trust(message)
                         && trusted
                             .as_ref()
                             .is_some_and(|trusted| trusted.contains(&source.from_address)),

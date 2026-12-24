@@ -70,6 +70,8 @@ pub struct Main {
     pub search: search::State,
     /// The conversation open over the mailbox.
     pub reader: Option<Box<reader::State>>,
+    /// Those that may be opened next.
+    pub ahead: reader::ahead::Ahead,
     pub compose: compose::State,
     pub scheduled: scheduled::State,
     pub templates: templates::State,

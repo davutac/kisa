@@ -109,6 +109,54 @@ async fn offline_it_shows_what_is_kept_and_stays_unread() {
     assert!(html(&kept).contains("data:image/png"));
 }
 
+/// The user has only come near it, and may never open it.
+#[tokio::test(start_paused = true)]
+async fn peeked_at_it_stays_unread_and_no_server_hears_of_it() {
+    let world = world_with_logo().await;
+    let me = account("me@example.com");
+    let sender = TrustedImageSender {
+        account_id: me.clone(),
+        sender_email: "ann@example.org".to_owned(),
+    };
+    let trusted = world.engine.trust_image_sender(&sender).await;
+    trusted.expect("it is saved");
+    let server = world.server(&me);
+    server.record_commands();
+
+    let peeked = world.engine.peek_thread(key(&me, "950")).await;
+
+    let peeked = peeked.expect("it is read").expect("its text is cached");
+    assert!(peeked.awaits_server);
+    assert!(html(&peeked).contains("src=\"cid:logo@example\""));
+    assert!(world.inbox(&me).await[0].is_unread);
+    assert!(server.commands().is_empty());
+    let asked = world.app.brands.asked.lock().expect("no panic");
+    assert!(asked.iter().all(|(_, may_contact)| !may_contact));
+}
+
+#[tokio::test(start_paused = true)]
+async fn peeked_at_before_its_text_is_there_it_downloads_nothing() {
+    let me = account("me@example.com");
+    let world = World::synced([gmail(&me)]).await;
+    let server = world.server(&me);
+    Mail::new("1").deliver_to_gmail(server, INBOX);
+    // The background gets as far as the text, and no further.
+    let mut background = server.hold_commands(
+        |command| matches!(command, Command::Fetch { fields, .. } if !fields.sections.is_empty()),
+    );
+    world
+        .engine
+        .request_sync(None, kisa_engine::SyncSource::Automatic);
+    background.reached_by(1).await;
+    server.record_commands();
+
+    let peeked = world.engine.peek_thread(key(&me, "1")).await;
+
+    assert!(peeked.expect("it is read").is_none());
+    assert!(server.commands().is_empty());
+    background.release();
+}
+
 /// A conversation opened before the background has its text does not wait for the background.
 #[tokio::test(start_paused = true)]
 async fn it_downloads_its_text_ahead_of_background_work_on_another_connection() {

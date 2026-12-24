@@ -19,6 +19,7 @@ const HELD: f64 = 0.15;
 pub(crate) struct Scroll {
     pub offset: f32,
     pub viewport: f32,
+    pub width: f32,
     most: f32,
     pub bar: ScrollBar,
     /// The list is not on screen, and what it reports as it comes back is not a wish.
@@ -63,7 +64,7 @@ impl Scroll {
         }
         let before = seen(self);
         self.offset = at.offset[1];
-        self.viewport = at.viewport[1];
+        [self.width, self.viewport] = at.viewport;
         self.most = at.max[1];
         if before == seen(self) {
             tx.live_only();

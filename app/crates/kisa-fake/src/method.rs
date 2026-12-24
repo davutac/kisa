@@ -20,6 +20,7 @@ named_enum! {
         OpenAccountSignIn = "open_account_sign_in",
         ListCachedThreadPage = "list_cached_thread_page",
         LoadThread = "load_thread",
+        PeekThread = "peek_thread",
         SearchMail = "search_mail",
         ListSenders = "list_senders",
         UnreadCounts = "unread_counts",

@@ -15,6 +15,7 @@
 //! part of a document by this crate: `kisa_html` writes every document.
 
 use super::address;
+use super::ahead::within;
 use super::conversation::FOLDED;
 use crate::ui::Ui;
 use crate::windows::WindowId;
@@ -167,6 +168,8 @@ pub struct Body {
     is_ready: bool,
     /// When its first document was on screen. What stood in its place goes then.
     drawn_at: Option<Instant>,
+    /// It could be read before the conversation was opened, so nothing ever stood in its place.
+    was_ready: bool,
     /// It is to be copied once it can be read.
     copy_when_ready: bool,
     pub picture: Option<Snapshot>,
@@ -177,6 +180,11 @@ pub struct Body {
 impl Body {
     pub fn view(&self) -> &MessageView {
         &self.view
+    }
+
+    /// Whether there is nothing of it to see yet.
+    fn is_loading(&self) -> bool {
+        self.drawn_at.is_none() && !self.was_ready
     }
 
     fn plan(&self) -> Option<kisa_html::SurfacePlan> {
@@ -269,10 +277,9 @@ impl Bodies {
     pub fn is_loading(&self, id: &BodyId) -> bool {
         match self.parts(&id.message) {
             None => true,
-            Some(parts) if parts.is_html(id.part) && !self.has_failed(id) => self
-                .views
-                .get(id)
-                .is_none_or(|body| body.drawn_at.is_none()),
+            Some(parts) if parts.is_html(id.part) && !self.has_failed(id) => {
+                self.views.get(id).is_none_or(Body::is_loading)
+            }
             Some(_) => false,
         }
     }
@@ -368,6 +375,21 @@ impl Bodies {
         opened_at.is_some_and(|at| at.elapsed() < FOLDED)
     }
 
+    /// The conversation is likely to be opened, with this message open in it. What a view would find out
+    /// is foretold.
+    pub fn expect(&mut self, latest: &MessageId, width: f32, scheme: ColorScheme) {
+        self.width = width;
+        self.scheme.set(Some(scheme));
+        self.near.insert(BodyId::new(latest, Part::Own), true);
+    }
+
+    /// The conversation that was expected is opened.
+    pub fn shown(&mut self) {
+        for body in self.views.values_mut() {
+            body.was_ready = body.is_ready;
+        }
+    }
+
     fn keep(&mut self, id: &BodyId) -> &mut Kept {
         self.kept.entry(id.clone()).or_default()
     }
@@ -411,6 +433,10 @@ pub fn allows_images(ui: &Ui, win: WindowId, message: &ThreadMessage, part: Part
         return false;
     }
     ui.reader(win).is_some_and(|reader| {
+        // A sender is not to be told of a message that nobody has opened.
+        if reader.is_ahead {
+            return false;
+        }
         let sender = address::parse(&message.from).email;
         let trusted = &ui.data.trusted_senders;
         reader.bodies.shown_images.contains(&message.id)
@@ -607,7 +633,9 @@ fn read_expanded(ui: &mut Ui, win: WindowId) {
         let started = rune::task::spawn_background("read-message", move || {
             let parts = Parts::read(source, folds_quotes);
             post(Box::new(move |ui, tx| {
-                was_read(ui, win, opening, id, parts, tx);
+                within(ui, win, opening, tx, |ui, tx| {
+                    was_read(ui, win, id, parts, tx)
+                });
             }));
         });
         // Without a thread to spare the body stays empty until the conversation is opened again.
@@ -616,17 +644,9 @@ fn read_expanded(ui: &mut Ui, win: WindowId) {
     }
 }
 
-fn was_read(
-    ui: &mut Ui,
-    win: WindowId,
-    opening: u64,
-    id: MessageId,
-    mut parts: Parts,
-    tx: &mut Tx,
-) {
+fn was_read(ui: &mut Ui, win: WindowId, id: MessageId, mut parts: Parts, tx: &mut Tx) {
     let reader = ui.reader_mut(win);
-    let thread = reader.thread.as_ref().filter(|_| reader.opening == opening);
-    let Some(thread) = thread else {
+    let Some(thread) = &reader.thread else {
         return;
     };
     let at = thread.messages.iter().position(|message| message.id == id);
@@ -644,7 +664,9 @@ fn was_read(
 fn load(ui: &mut Ui, win: WindowId, id: BodyId, dress: Dress, tx: &mut Tx) {
     let post = ui.poster(win);
     let zoom = ui.prefs.zoom();
-    let bodies = &mut ui.reader_mut(win).bodies;
+    let reader = ui.reader_mut(win);
+    let opening = reader.opening;
+    let bodies = &mut reader.bodies;
     let html = bodies
         .parts
         .get(&id.message)
@@ -661,7 +683,9 @@ fn load(ui: &mut Ui, win: WindowId, id: BodyId, dress: Dress, tx: &mut Tx) {
         let view = MessageView::new(width, move |event| {
             let id = of.clone();
             events(Box::new(move |ui, tx| {
-                received(ui, win, &id, number, event, tx);
+                within(ui, win, opening, tx, |ui, tx| {
+                    received(ui, win, &id, number, event, tx);
+                });
             }));
         });
         Body {
@@ -674,6 +698,7 @@ fn load(ui: &mut Ui, win: WindowId, id: BodyId, dress: Dress, tx: &mut Tx) {
             surface: None,
             is_ready: false,
             drawn_at: None,
+            was_ready: false,
             copy_when_ready: false,
             picture: None,
             rests_since: None,
@@ -711,7 +736,9 @@ fn load(ui: &mut Ui, win: WindowId, id: BodyId, dress: Dress, tx: &mut Tx) {
     let started = rune::task::spawn_background("write-message", move || {
         let (colors, document) = write();
         post(Box::new(move |ui, tx| {
-            written(ui, win, &id, (number, loads), colors, document, tx);
+            within(ui, win, opening, tx, |ui, tx| {
+                written(ui, win, &id, (number, loads), colors, document, tx);
+            });
         }));
     });
     // As in `read_expanded`.
@@ -753,7 +780,9 @@ fn to_web_document(document: MessageDocument) -> Document {
 
 /// What a web view reported.
 fn received(ui: &mut Ui, win: WindowId, id: &BodyId, number: u64, event: Event, tx: &mut Tx) {
-    let bodies = &mut ui.reader_mut(win).bodies;
+    let reader = ui.reader_mut(win);
+    let (opening, is_ahead) = (reader.opening, reader.is_ahead);
+    let bodies = &mut reader.bodies;
     let body = bodies.views.get_mut(id);
     let Some(body) = body.filter(|body| body.number == number) else {
         return;
@@ -762,9 +791,14 @@ fn received(ui: &mut Ui, win: WindowId, id: &BodyId, number: u64, event: Event, 
         Event::Ready => {
             body.is_ready = true;
             let copies = std::mem::take(&mut body.copy_when_ready);
-            if body.drawn_at.is_none() {
+            // One that is not on screen has nothing to say about that.
+            if body.is_loading() && !is_ahead {
                 let of = id.clone();
-                ui.after(win, DRAWING, move |ui, tx| drawn(ui, win, &of, number, tx));
+                ui.after(win, DRAWING, move |ui, tx| {
+                    within(ui, win, opening, tx, |ui, tx| {
+                        drawn(ui, win, &of, number, tx)
+                    });
+                });
             }
             if copies {
                 copy(ui, win, id, tx);
@@ -806,7 +840,7 @@ fn received(ui: &mut Ui, win: WindowId, id: &BodyId, number: u64, event: Event, 
 /// The message is on screen, under what stands in its place until now.
 fn drawn(ui: &mut Ui, win: WindowId, id: &BodyId, number: u64, tx: &mut Tx) {
     let body = ui.reader_mut(win).bodies.views.get_mut(id);
-    match body.filter(|body| body.number == number && body.drawn_at.is_none()) {
+    match body.filter(|body| body.number == number && body.is_loading()) {
         Some(body) => {
             body.drawn_at = Some(Instant::now());
             // What stood in its place fades, though nobody pressed anything.
@@ -833,6 +867,8 @@ fn focus_changed(ui: &mut Ui, win: WindowId, number: u64, has_focus: bool) {
         *focused = Some(number);
     } else if *focused == Some(number) {
         *focused = None;
+    } else {
+        return;
     }
     let is_any = focused.is_some();
     ui.window_mut(win).hotkeys.message_focused = is_any;

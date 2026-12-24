@@ -352,6 +352,26 @@ in (`message::fold`). One that was collapsed is off `is_expanded` at once but st
 a message with the keyboard opens it without sliding, because the page jumps there
 and has to be long enough for that.
 
+## Before a conversation is opened
+
+Most openings show no skeleton at all, because `reader::ahead` has the conversation
+ready. Tell it with `ahead::expect(ui, key, after)` which one the user seems about to
+open: the row the pointer rests on, the one the keyboard moved to, and after "next
+conversation" the one after that. When that still holds 60 ms later, it reads the
+conversation from the cache and lays out the message that will be open in a web view
+nobody sees. `reader::open` then takes it over and loads it as always, which is what
+marks it read.
+
+- Nobody may learn of a conversation that is only expected. It is read with
+  `peek_thread`, which contacts no server and marks nothing as read, and
+  `bodies::allows_images` refuses it every image from the network, a trusted
+  sender's too. Those load once it is opened.
+- Two are kept at most. They go when the engine changes them, with any change of the
+  accounts, and when the window is hidden.
+- What arrives late for a conversation, from a web view, a timer or another thread,
+  goes through `ahead::within`, because the conversation may be expected, open, or
+  gone by then.
+
 ## Scenes
 
 A scene is a name and a function that brings a fresh `Ui` into a state, named

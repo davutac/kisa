@@ -253,6 +253,13 @@ impl KisaService for FakeKisaService {
         });
     }
 
+    fn peek_thread(&self, key: ThreadKey, done: Done<Option<MailThread>>) {
+        let named = format!("{key:?}");
+        self.ask(Method::PeekThread, named, done, move |world| {
+            world.peek_thread(&key)
+        });
+    }
+
     fn search_mail(&self, request: SearchRequest, done: Done<SearchResults>) {
         let named = format!("{request:?}");
         self.ask(Method::SearchMail, named, done, move |world| {

@@ -83,30 +83,34 @@ fn show(ui: &mut Ui, win: WindowId, opening: u64, reply: Reply<MailThread>, tx: 
         tx.animated();
     }
     match reply {
-        Ok(thread) => {
-            let ids: Vec<_> = thread.messages.iter().map(|m| m.id.clone()).collect();
-            reader.loading.error = None;
-            reader.conversation.reconcile(&ids);
-            reader.bodies.thread_changed(&thread);
-            let brands: Vec<_> = thread
-                .messages
-                .iter()
-                .filter_map(|m| Some((m.id.clone(), m.sender_brand.clone()?)))
-                .collect();
-            reader.thread = Some(thread);
-            let pictures = brands
-                .into_iter()
-                .filter_map(|(id, brand)| Some((id, logo(&ui.images, &brand)?)))
-                .collect();
-            ui.reader_mut(win).pictures = pictures;
-            bodies::sync(ui, win, tx);
-        }
+        Ok(thread) => put(ui, win, thread, tx),
         // A failed second read keeps what is on screen.
         Err(error) if reader.thread.is_none() => {
             reader.loading.error = Some(error.message().to_owned());
         }
         Err(_) => {}
     }
+}
+
+/// Puts what was read into the conversation of this window.
+pub(super) fn put(ui: &mut Ui, win: WindowId, thread: MailThread, tx: &mut Tx) {
+    let reader = ui.reader_mut(win);
+    let ids: Vec<_> = thread.messages.iter().map(|m| m.id.clone()).collect();
+    reader.loading.error = None;
+    reader.conversation.reconcile(&ids);
+    reader.bodies.thread_changed(&thread);
+    let brands: Vec<_> = thread
+        .messages
+        .iter()
+        .filter_map(|m| Some((m.id.clone(), m.sender_brand.clone()?)))
+        .collect();
+    reader.thread = Some(thread);
+    let pictures = brands
+        .into_iter()
+        .filter_map(|(id, brand)| Some((id, logo(&ui.images, &brand)?)))
+        .collect();
+    ui.reader_mut(win).pictures = pictures;
+    bodies::sync(ui, win, tx);
 }
 
 /// What the engine said about the open conversation, if anything: the last word counts.

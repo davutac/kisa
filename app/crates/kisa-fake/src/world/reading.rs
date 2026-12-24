@@ -84,6 +84,15 @@ impl FakeWorld {
         Ok(thread)
     }
 
+    /// The conversation for somebody who has not opened it.
+    pub fn peek_thread(&self, key: &ThreadKey) -> Reply<Option<MailThread>> {
+        self.require_account(&key.account_id)?;
+
+        Ok(self
+            .conversation(key)
+            .map(|found| found.thread(found.is_unread())))
+    }
+
     pub fn unread_counts(&self, accounts: &[AccountId]) -> UnreadCounts {
         let mut counts = UnreadCounts::default();
 

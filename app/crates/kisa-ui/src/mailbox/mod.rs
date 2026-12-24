@@ -37,6 +37,7 @@ mod tests;
 mod view;
 
 use crate::nav::Direction;
+use crate::reader::ahead;
 use crate::rows::scroll::Scroll;
 use crate::ui::Ui;
 use crate::windows::MAIN;
@@ -90,6 +91,13 @@ struct Neighbors {
     from: ThreadKey,
     next: Option<ThreadKey>,
     previous: Option<ThreadKey>,
+}
+
+impl State {
+    /// How wide the list is, as last laid out.
+    pub(crate) fn width(&self) -> f32 {
+        self.scroll.width
+    }
 }
 
 /// The column the list and an open conversation stand in, as `shell` keys it.
@@ -301,6 +309,9 @@ pub fn move_conversation(ui: &mut Ui, direction: Direction, tx: &mut Tx) {
         state.scroll.center(LIST, row, tx);
     }
     open(ui, key, Where::Inline, tx);
+    // Whoever goes on once is likely to go on.
+    let next = neighbor(ui, direction).cloned();
+    ahead::expect(ui, next.as_ref(), ahead::AFTERWARDS);
 }
 
 /// Gives the keyboard back to the selected row, or to the row that took the place of one that left.

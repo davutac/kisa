@@ -8,7 +8,7 @@ use kisa_webview::content_rules;
 use kisa_webview::{Area, Document, Event, Failure, Images, MessageView, Script, ScriptValue};
 use rune::AppHandle;
 
-use crate::driver::{Driver, LOG, PADDING, State, TITLE, message, shown};
+use crate::driver::{Driver, LOG, PADDING, State, TITLE, message, message_view, shown};
 use crate::native::{self, Mods, window};
 use crate::servers::{Contacts, IMAGE_KINDS, hostile_markup};
 
@@ -53,6 +53,7 @@ pub fn run(handle: AppHandle<State>, plain_rules: PathBuf, pictures: Option<Path
     drawing(&driver, "after the pictures");
     #[cfg(not(target_os = "macos"))]
     strips(&mut driver, pictures);
+    ahead(&mut driver);
     overtaken(&mut driver);
     crash(&mut driver);
     teardown(&mut driver);
@@ -1470,6 +1471,52 @@ fn sheet(driver: &mut Driver, folder: Option<PathBuf>) {
         }
     });
     driver.check("and leaves again", ended == Ok(Ok(())) && gone, &ended);
+}
+
+/// The message of a conversation that is likely to be opened is made before that, and only then comes
+/// to the window.
+fn ahead(driver: &mut Driver) {
+    let start = LOG.len();
+    let body = r#"<div style="height: 400px; background: rgb(255, 0, 0)">ahead</div>"#;
+    let document = message(body, Images::Blocked);
+    driver.main(move |state, _| {
+        let view = message_view();
+        view.load(document);
+        state.early = Some(view);
+    });
+    let is_ready = LOG.wait(start, |event| (*event == Event::Ready).then_some(()));
+    let height = LOG.wait(start, |event| match event {
+        Event::HeightChanged { height, .. } => Some(*height),
+        _ => None,
+    });
+    driver.check(
+        "a message is ready before it is on screen",
+        is_ready.is_some() && height == Some(401.0),
+        LOG.since(start),
+    );
+
+    driver.main(move |state, _| {
+        state.view = state.early.take();
+        state.height = 401.0;
+    });
+    let is_drawn = LOG.wait(start, |event| (*event == Event::Drawn).then_some(()));
+    driver.check(
+        "a message that was ready is drawn once it is on screen",
+        is_drawn.is_some(),
+        LOG.since(start),
+    );
+    #[cfg(windows)]
+    {
+        let (x, y) = inside(driver, 300.0, 50.0);
+        let is_red = |[red, green, blue]: [u8; 3]| red > 200 && green < 60 && blue < 60;
+        eventually(|| is_red(driver.main(move |_, _| native::colour(x, y))));
+        let colour = driver.main(move |_, _| native::colour(x, y));
+        driver.check(
+            "a message that was ready is to be seen",
+            is_red(colour),
+            colour,
+        );
+    }
 }
 
 /// A load that is overtaken before WebKit has asked about it, as when the colours of a message

@@ -9,6 +9,7 @@ use super::scroll::LIST;
 use super::view::BELOW_BAR;
 use super::{Where, open};
 use crate::nav::Direction;
+use crate::reader::ahead;
 use crate::ui::Ui;
 use crate::windows::MAIN;
 use kisa_contracts::{MAX_BULK_THREADS, ThreadKey, ThreadSummary};
@@ -106,6 +107,15 @@ pub(super) fn step(ui: &mut Ui, direction: Direction, tx: &mut Tx) {
     let row = &state.list.rows()[at];
     state.selected = Some(row.key.clone());
     state.scroll.step_to(LIST, row, tx);
+    let selected = state.selected.clone();
+    ahead::expect(ui, selected.as_ref(), ahead::DWELL);
+}
+
+/// A row the pointer rests on may be opened next, unless a click would only tick it.
+pub(super) fn expect_hovered(ui: &mut Ui) {
+    let state = &ui.main().mailbox;
+    let hovered = state.hovered.clone().filter(|_| state.checked.is_empty());
+    ahead::expect(ui, hovered.as_ref(), ahead::DWELL);
 }
 
 pub(super) fn select_all(ui: &mut Ui, tx: &mut Tx) {

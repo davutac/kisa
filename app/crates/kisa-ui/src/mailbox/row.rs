@@ -204,6 +204,7 @@ fn content(
         })
         .on_hover_change(move |ui: &mut Ui, inside, tx: &mut Tx| {
             rows::hover(&mut ui.main_mut().mailbox.hovered, &hovered, inside, tx);
+            selection::expect_hovered(ui);
         });
     let mut sheet = row().items_start().fill(theme.background).child(tint(
         look,
