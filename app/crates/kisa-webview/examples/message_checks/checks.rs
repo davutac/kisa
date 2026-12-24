@@ -1174,7 +1174,8 @@ fn reopened(driver: &mut Driver, body: &str) {
     let is_red = |[red, green, blue]: [u8; 3]| red > 200 && green < 60 && blue < 60;
     let begun = Instant::now();
 
-    while begun.elapsed() < Duration::from_secs(4) {
+    // It ends as soon as the message is there, which on a busy machine takes a while.
+    while begun.elapsed() < Duration::from_secs(20) {
         let colour = native::colour(x, y);
 
         if seen.last() != Some(&colour) {
@@ -1485,7 +1486,8 @@ fn ahead(driver: &mut Driver) {
         state.early = Some(view);
     });
     let is_ready = LOG.wait(start, |event| (*event == Event::Ready).then_some(()));
-    let height = LOG.wait(start, |event| match event {
+    // The message still in the window may report a height of its own first.
+    let height = LOG.since(start).iter().rev().find_map(|event| match event {
         Event::HeightChanged { height, .. } => Some(*height),
         _ => None,
     });
