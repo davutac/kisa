@@ -151,6 +151,9 @@ macOS, and publish it once all are there, with the secrets in
   On Windows it reads `latest.yml` and runs `Kisa-windows-setup.exe` with the words its own installer
   took. `released/windows.rs` understands those, installs into the old app's folder, and removes what
   that installer left in the registry.
+- **After 0.3.1, offer the Electron app that version for good**, as it updates itself to the newest:
+  release its three `.yml` files again with every version, with `../v0.3.1/` before the files' names,
+  instead of writing new ones. Then delete what is marked "Delete after 0.3.1".
 
 ## The crates
 

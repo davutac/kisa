@@ -26,7 +26,10 @@ fi
 bun scripts/licences.ts
 
 case "$(uname -s)" in
-Darwin) ;;
+Darwin)
+  # Delete after 0.3.1: see the README.
+  export PATH="$PWD/packaging/electron:$PATH"
+  ;;
 Linux)
   # Elsewhere line numbers stay outside the program. Here they would make it five times as large.
   export CARGO_PROFILE_RELEASE_STRIP=debuginfo

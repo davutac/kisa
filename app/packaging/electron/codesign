@@ -1,0 +1,19 @@
+#!/bin/sh
+#
+# Delete after 0.3.1: see the README.
+#
+# The Electron app's updater opens the new app with a program it expects inside it, `ShipIt`. Rune's
+# packager cannot add it, so this runs in the place of `codesign`, adds it, and then signs the app.
+
+for app in "$@"; do :; done
+
+if [ -d "$app/Contents/MacOS" ]; then
+  framework="$app/Contents/Frameworks/Squirrel.framework"
+  mkdir -p "$framework/Resources"
+  printf '#!/bin/sh\nexec /usr/bin/open "$2"\n' > "$framework/Resources/ShipIt"
+  chmod +x "$framework/Resources/ShipIt"
+  # macOS signs no framework without a file of its name.
+  cp -p "$framework/Resources/ShipIt" "$framework/Squirrel"
+fi
+
+exec /usr/bin/codesign "$@"
