@@ -260,8 +260,6 @@ impl Notifications {
     }
 
     fn open_scheduled(&self, key: ScheduledKey, kind: OutcomeKind) {
-        self.0.parts.shell.focus_main_window();
-
         let open = (key, kind);
         let is_ready = {
             let mut state = self.state();
@@ -273,6 +271,9 @@ impl Notifications {
 
             is_ready
         };
+
+        // Only now: the window may say it is ready as soon as it is in front.
+        self.0.parts.shell.focus_main_window();
 
         if is_ready {
             self.tell_window(open.0, open.1, OutcomeIntent::Open);
