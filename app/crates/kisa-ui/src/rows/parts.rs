@@ -25,12 +25,22 @@ pub(crate) fn current_mark(look: Look) -> El {
         .inert()
 }
 
+/// The line between a row's words and the buttons beside them, at either end.
+pub(crate) fn divider(look: Look) -> El {
+    el().w(1.0).fill(pct(look.theme.border, 0.6)).inert()
+}
+
 /// The buttons at the end of a row, which `Widths::uncover` puts under it.
 pub(crate) fn actions(look: Look, width: f32, height: f32, panel: El) -> El {
     let shell = el()
         .key("actions")
         .pin(None, Some(0.0), Some(0.0), None)
         .size(width, height);
+    // Over the shade of a button under the pointer.
+    let line = divider(look)
+        .pin(Some(0.0), None, None, Some(0.0))
+        .h(height);
+    let panel = panel.child(line);
     fade(shell, look.motion.motion_tween(FADE).delay(DELAY), panel)
 }
 

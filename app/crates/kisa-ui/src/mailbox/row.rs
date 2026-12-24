@@ -209,7 +209,7 @@ fn content(
     if thread.has_one_time_code {
         sheet = sheet
             .child(copy_code::button(ui, look, thread, id, &name))
-            .child(el().w(1.0).h_full().ml(-1.0).fill(pct(theme.border, 0.6)));
+            .child(parts::divider(look).h_full().ml(-1.0));
     }
     sheet = sheet.child(words);
     if is_selected {
