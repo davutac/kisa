@@ -118,8 +118,7 @@ impl<'a> Input<'a> {
         self
     }
 
-    /// `components/ui/textarea.tsx`: wraps, at least 64 high, as high as its
-    /// text. Return starts a new line.
+    /// Wrap text and grow from a minimum height of 64 points. Return inserts a newline.
     pub fn area(mut self) -> Self {
         self.area = Some(64.0);
         self

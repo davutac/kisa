@@ -1,4 +1,4 @@
-//! The menu of a text field: Rune's own, with what Electron's has besides.
+//! Editing actions added to Rune's text field menu.
 
 use rune::{
     El, FieldMenuBuildHandler, FieldMenuPickHandler, Key, KeyEvent, Mods, PopupEntry, PopupItem,

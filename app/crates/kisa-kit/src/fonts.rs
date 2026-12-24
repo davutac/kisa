@@ -1,9 +1,8 @@
-//! The Geist files the Electron app ships, as `AppSpec` takes them.
+//! Geist and Geist Mono for Rune's `AppSpec`.
 //!
-//! They are the woff2 subsets of `@fontsource-variable/geist` and
-//! `geist-mono`, unchanged, under the SIL Open Font License (see
-//! `assets/fonts/LICENSE-*.txt`, which must ship with the app). Neither app
-//! has an italic face: both slant the upright one.
+//! The WOFF2 subsets come unchanged from `@fontsource-variable/geist` and
+//! `@fontsource-variable/geist-mono`. Ship their SIL Open Font Licenses in
+//! `assets/fonts/LICENSE-*.txt` with the app. Italics use a slanted upright face.
 
 use rune::{AppSpec, FontSmoothing};
 

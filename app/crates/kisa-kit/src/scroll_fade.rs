@@ -78,8 +78,7 @@ fn follow<S: 'static>(
 
 /// Fades the top and bottom of `scroller`, which already has `.scroll(…)`.
 /// `sizes` are the top's and the bottom's; `Points(0.0)` leaves one out.
-/// With animations off there is no fade, as in the Electron app, where the
-/// fades are scroll-driven animations.
+/// Turning off animations also disables the edge fades.
 pub fn scroll_fade_y<S: 'static>(
     look: Look,
     scroller: El,

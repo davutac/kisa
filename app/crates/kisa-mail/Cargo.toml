@@ -13,7 +13,6 @@ workspace = true
 kisa-contracts.workspace = true
 kisa-text.workspace = true
 serde.workspace = true
-serde_json.workspace = true
 thiserror.workspace = true
 sha2.workspace = true
 encoding_rs.workspace = true
@@ -22,7 +21,8 @@ tokio.workspace = true
 tokio-util.workspace = true
 tracing.workspace = true
 secrecy.workspace = true
-futures.workspace = true
 
 [dev-dependencies]
+serde_json.workspace = true
+futures.workspace = true
 tokio = { workspace = true, features = ["test-util"] }

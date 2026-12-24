@@ -1,47 +1,55 @@
-# Local mail drafts
+# Local drafts and signatures
 
-Kisa stores unfinished compositions in the encrypted local SQLite database. It does not create Gmail-hosted drafts or add draft synchronization to the Gmail boundary.
+Drafts live in the encrypted SQLite database on this device. Kisa does not sync them
+to the provider's Drafts folder.
 
-## Model
+## New mail and Stash
 
-A draft contains its optional account owner, kind, recipients, subject, rich-text body, local attachment references, and creation/update timestamps. New-email drafts may remain unassigned; reply, reply-all, and forward drafts require an account and also retain the Gmail thread and source-message IDs needed to send the composition correctly. An inline image is stored as the same main-owned local attachment reference plus a generated Content-ID; the TipTap body points to it with a `cid:` URL, so draft persistence never embeds a temporary renderer blob URL or the file bytes in HTML.
+New messages have independent IDs and can be stashed before a sender is selected.
+A recipient, subject, body or attachment makes a form worth keeping.
 
-New-email drafts have independent IDs, so an account can keep several stashes. A partial unique index permits only one draft for a given `(account_email, thread_id)` while still permitting different accounts to use the same Gmail thread ID.
+- **Stash** (`Mod+S`) puts the message aside and starts another with the same sender.
+  On an empty form it opens the stash picker if there are saved messages.
+- **Open Stash** (`Mod+Shift+P`) lets you choose a draft. Kisa sets the current message
+  aside first. The opened draft disappears from the picker but remains saved until
+  it is updated, sent or discarded. A crash can still lose edits made since the last save.
+- **Leave** (`Escape` or navigation) saves a nonempty message before moving away.
+  A failed save keeps the form open.
+- **Discard** (`Mod+D`) removes the draft after confirmation when there is content.
+- **Schedule** keeps the draft out of Stash until the schedule is cancelled.
+  See [scheduled mail](scheduled-mail.md) for what happens to its attached files.
 
-Draft content crosses the same renderer → preload → main → database utility-process boundary as other private local mail data. Synchronous SQLite work remains in the utility process. Draft requests and renderer events are schema-validated at IPC.
+[Stash](../../app/crates/kisa-ui/src/compose/stash.rs) handles a failed background save
+without overwriting a new message the user has already started typing.
 
-## Lifecycle
+## Replies and forwards
 
-Clicking Reply, Reply all, or Forward creates the thread draft immediately. The composer saves changes after a short debounce. Navigating back to the conversation restores the saved action, recipients, body, and source message.
+There is one draft per account and conversation. Starting a reply or forward saves
+the action and source message immediately. The [reply session](../../app/crates/kisa-ui/src/reply/session.rs)
+saves edits after 450 ms of inactivity. Closing keeps a draft with text, attachments
+or changed recipients. An untouched set of suggested recipients alone leaves no draft.
 
-Closing a thread discards its draft only when the body is blank and the recipients still match the action's generated defaults. Generated reply recipients therefore do not create a ghost draft. A recipient edit or body content keeps it. The composer trash button always discards it, and a successful send removes it. With Undo send on, sending keeps the draft, out of sight and closed to saves and discards, until the server has the message; main then deletes it, and Undo or a failed send shows it again (see [Undoable actions](undo.md#undo-send)).
+[Recipient selection](../../app/crates/kisa-text/src/reply_recipients.rs) starts from
+the selected message's Reply-To or From address. When that leaves only the sender's own
+account, the reply continues to the original To recipients. Reply all includes the
+other To and Cc addresses, deduplicates them and excludes the account itself and Bcc.
+It is offered when [at least two recipients remain](../research/gmail-reply-all-visibility.md).
 
-New email opens as its own page, the `/compose` route in the main window's content column, with its actions in the content titlebar, and keeps the composition in renderer state without continuously saving it. Leaving it by `Escape` or by any navigation, such as a sidebar row, a shortcut, or Go back, first stores a non-empty draft in the stash and leaves only once that save succeeds, so a failed save leaves the draft on screen; a blank form just closes. `Mod+D` closes it without keeping the draft, confirming first when the form has content, and removes any stored copy with its attachments. Pressing `Mod+S` on a non-empty form, or using the Stash button, stores the current draft, resets the form, and keeps the composer open; on a blank form, `Mod+S` opens the stash picker when saved stashes exist. Any recipient, subject, body, or attachment content enables stashing. A new-email stash may have no owner while its From account remains unselected; popping it preserves that unassigned state. Stash and pop transitions update the composer optimistically while their ordered database operations continue in the background, so persistence does not block further composition. The composer lists other stashes newest-first. Selecting a stash removes it from storage as it enters the composer, and explicitly stashing places it back in the stash. Each row in the stash picker also has a discard button, shown on hover or highlight and reachable with Tab, which deletes that stash, and any attachment copies Kisa owns for it, after confirming; the picker drops the row at once and restores it if the delete fails. A new-email draft is empty only when recipients, subject, body, and attachments are all empty.
+The main window and a separate conversation window receive draft changes. An unchanged
+editor writes nothing on close. A send or discard removes the draft in both windows and
+prevents a pending save from recreating it. [Undo send](undo.md#undo-send) temporarily
+hides the saved draft until the hold ends. Disconnecting an account removes its drafts.
 
-New email initially focuses To whether or not an account is selected. Stashing restores the same semantic composer control after the form resets. The stash picker focuses its search input and returns focus to the composer when it closes; selecting a stash focuses the first incomplete field in To → Subject → Message order. Focus restoration uses registered controls rather than DOM selectors or timing retries.
+## Signatures
 
-Changing the From account changes where the composition is stored the next time it is stashed. Disconnecting an account removes all of its stored drafts along with its credentials, cached mail, settings, and sender trust.
+Each account can have a Card or Freeform signature and a preference for including it
+on replies and forwards. The draft keeps a snapshot separate from the editable body,
+so a signature alone cannot make a blank message sendable. A user can remove or
+restore it on an individual message. Editing the account signature leaves existing
+saved snapshots intact.
 
-New-email drafts may instead be scheduled for local delivery. While scheduled, the same `mail_drafts` row remains authoritative but is excluded from the ordinary stash picker and draft-upsert stream. Canceling a schedule deliberately returns that row to the stash. See [Scheduled new-email delivery](scheduled-mail.md) for the worker, edit-lease, retry, and recovery contract.
-
-## Account signatures
-
-Each connected account may have one local signature stored in `account_settings`, edited in either **Card** (structured) or **Freeform** (TipTap) mode, with an option to copy from another connected account. Structured signatures configure a layout (`split`, `stacked`, or `minimal`), an optional accent color, an optional local image (`circle`, `rounded`, or `logo` in `sm`/`md`/`lg` with an optional click URL), identity fields (name, role, company, company URL), up to 8 reorderable typed items (`link`, `email`, `phone`, `text`), an optional footer note, and whether the signature is added automatically to replies and forwards (`includeOnReplies`).
-
-The signature dialog is a two-pane editor: the form on the leading side, and a live preview with a light and dark sheet on the trailing side, each scrolling on its own. The dialog itself clips nothing, and each scrolling pane pads its own edges, so a focus ring at a pane's edge stays whole. The preview sheet scrolls sideways for a line that cannot wrap, such as a long address, instead of cropping it. Below the `md` width, which the main window's minimum size never reaches, the panes stack with the preview first and scroll together.
-
-Local signature images are validated and processed in main with `sharp` (auto-oriented, EXIF-stripped, SVGs rasterized to PNG, baked to 2x Retina email-ready bytes ≤ 150 KB with circle/rounded alpha masks pre-baked for clients that ignore CSS `border-radius`) and stored encrypted in the account-scoped `signature_images` table alongside their normalized uncropped source. Copying a signature from another account duplicates its image into an independent row owned by the target account. Rows are garbage-collected once referenced by neither `account_settings` nor any active or scheduled draft snapshot, and removed on account disconnect.
-
-Signatures are decoupled from TipTap's editable message body. When a new-message, reply, reply-all, or forward draft is created (respecting `includeOnReplies`), Kisa stores a frozen compiled signature snapshot (`html`, `text`, and optional `imageAssetId`/`imageContentId`) on `mail_drafts` and renders it below the editor in a sandboxed preview with one-click remove and restore. Because the authored body stays separate, empty-draft detection, templates, AI draft cleanup, and From-account switches never parse or corrupt signature markup, and existing stashed or scheduled drafts retain their frozen signature even if account settings change later. At send time (and before the Undo send hold starts), main stitches the signature after the authored body and before any quoted reply or forwarded content in both `text/html` and `text/plain`, and attaches the signature's `cid:` image in `multipart/related`. Pre-upgrade drafts that already baked legacy signature HTML into `body_html` migrate with `signature_snapshot = NULL` so they send once without duplicating.
-
-Dropping JPEG, PNG, GIF, or WebP files inside either mail editor inserts previews at the TipTap drop position and sends the files as MIME inline parts with matching Content-IDs. Inline images are limited to 2 MiB each and 8 MiB per message, matching the incoming-message rendering budget; unsupported or over-budget images use the ordinary attachment path, as do non-image files. Dropping files elsewhere on the new-message dialog also attaches them. Deleting an inline image excludes its local attachment reference from the saved or sent draft while keeping undo available; if TipTap cannot insert an authorized image node, Kisa keeps the file as a normal attachment instead. Temporary blob preview URLs are not persisted, so a restored draft shows a filename placeholder at the same body position until it is sent.
-
-## Attachments
-
-The renderer receives only attachment display metadata and opaque references. Preload resolves paths only from Electron `File` objects produced by an actual file selection, and main opens each selection to record its canonical path and file identity. Draft storage keeps that main-validated record so stashes remain usable after restart; records written by older versions without the authorization marker are not reopened and must be attached again.
-
-Immediately before send, main verifies that each reference belongs to the invoking `WebContents`, reopens the canonical file, checks its identity and aggregate size, and returns a short-lived capability. Send consumes every capability once and reads through the descriptor that was already opened during preparation. The renderer cannot submit a path, reuse a consumed capability, use another window's reference, or swap the selected path to a different file. Kisa never copies attachment bytes into the database. Ordinary stashes continue to reference the selected source, while scheduling copies the verified file into app-owned storage as described in `scheduled-mail.md`; canceling that schedule returns the app-owned reference with the stash until it is sent or discarded.
-
-## Multi-window behavior
-
-Draft upserts and removals are broadcast to renderer windows. The database transaction replaces an older thread draft before publishing the new one, preserving the one-draft-per-conversation invariant across the main and popped-out thread views. When a thread draft is sent or discarded in one window, its removal closes the composer in any other window showing that conversation, and that composer writes nothing more: neither its close nor a save already waiting brings the draft back. Text typed there since its last save is dropped with the draft. A composer writes only what the user changed in it: opening a draft, or closing it unchanged, writes nothing, so a window holding an older copy cannot put it back over a newer one, and once another window has written the draft, an unchanged composer leaves that copy alone even when its own is empty. A collapsed draft takes each newer stored copy, so Continue opens the newest text. Two windows that both edit the same draft still race, and the later write wins. If a conversation's saved draft cannot be loaded, Reply, Reply all and Forward load it again rather than create a new draft, which would replace the one that could not be read.
+[Delivery](../../app/crates/kisa-send/src/signature.rs) puts the signature after the
+authored text and before quoted mail. A signature image is an account-owned asset
+referenced by Content-ID. Kisa keeps images that saved drafts still need when the
+account signature changes. Ordinary [file attachments](attachment-handling.md#outgoing-mail)
+have their own lifetime.

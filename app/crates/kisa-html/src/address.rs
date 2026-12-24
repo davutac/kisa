@@ -1,5 +1,4 @@
-//! The addresses in a header or an attribution, as Kisa reads them
-//! everywhere: `address.ts` in the TypeScript app.
+//! Email address parsing for message headers and quoted reply attributions.
 
 fn is_local_part(byte: u8) -> bool {
     byte.is_ascii_alphanumeric() || b"_.!#$%&'*+/=?^`{|}~-".contains(&byte)

@@ -177,7 +177,7 @@ pub(super) fn button(
     } else {
         button.icon(&SPARKLES)
     };
-    super::conversation_row::tip(
+    crate::shell::tip::conversation_tip(
         ui,
         win,
         look,

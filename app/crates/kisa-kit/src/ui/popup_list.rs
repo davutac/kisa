@@ -1,5 +1,4 @@
-//! The list that menus, selects and suggestions share: its panel and its rows.
-//! Port of `components/ui/popup-styles.ts`.
+//! Panels and rows shared by menus, selects and suggestions.
 
 use crate::font;
 use crate::icons::lucide::CHECK;

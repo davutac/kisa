@@ -1,6 +1,4 @@
-//! Files to preview. The PDFs are written here the way the demo mailbox writes
-//! its own (`main/demo/demo-attachments.ts`), so that the first one is the file
-//! of the reference picture.
+//! In-memory files for the standalone attachment preview.
 
 use kisa_contracts::{AttachmentPreview, PreviewKind};
 use std::fmt::Write;
@@ -15,7 +13,7 @@ fn file(filename: &str, kind: PreviewKind, media_type: &str, bytes: &[u8]) -> At
 }
 
 pub fn picture() -> AttachmentPreview {
-    let bytes = include_bytes!("../../src/startup/icon.png");
+    let bytes = include_bytes!("../../../../packaging/icon.png");
     file("icon.png", PreviewKind::Image, "image/png", bytes)
 }
 

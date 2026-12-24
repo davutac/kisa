@@ -6,7 +6,7 @@ use std::time::{Duration, Instant};
 
 use kisa_html::{ColorScheme, MessageColors, MessageDocument};
 use kisa_webview::{Document, Event, Images, MessageView, Script, ScriptValue};
-use rune::{AppHandle, Color, Cx, El, KeyEvent, ScrollSpec, Tx, WindowHandle, col, el, text};
+use rune::{AppHandle, Color, Cx, El, KeyEvent, ScrollSpec, Tx, col, el, text};
 
 pub const TITLE: &str = "Kisa message checks";
 pub const WIDTH: f32 = 700.0;
@@ -25,10 +25,6 @@ pub struct State {
     /// Keys Rune handed to the app.
     pub keys: Vec<String>,
     pub picture: Option<kisa_webview::Snapshot>,
-    /// This window, and one shown as its sheet.
-    pub window: Option<WindowHandle>,
-    #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
-    pub sheet: Option<WindowHandle>,
 }
 
 pub fn init() -> State {
@@ -42,8 +38,6 @@ pub fn init() -> State {
         zoom: 1.0,
         keys: Vec::new(),
         picture: None,
-        window: None,
-        sheet: None,
     }
 }
 

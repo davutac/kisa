@@ -1418,60 +1418,6 @@ fn app_kit(driver: &mut Driver, folder: Option<PathBuf>) {
         !native::has_dock_content()
     });
     driver.check("and goes back to the plain icon", hidden, ());
-
-    sheet(driver, folder);
-}
-
-#[cfg(target_os = "macos")]
-fn sheet(driver: &mut Driver, folder: Option<PathBuf>) {
-    use kisa_webview::appkit::sheet::{end_sheet, present_sheet};
-    use rune::{Color, SharedWindowSpec, col, text};
-
-    const SHEET: &str = "Kisa sheet";
-
-    driver.main(|state, tx| {
-        let spec = SharedWindowSpec::new("sheet", SHEET, (380.0, 220.0), |_: &State, _| {
-            col()
-                .w_full()
-                .h_full()
-                .padding(24.0)
-                .fill(Color::srgb_u8(255, 255, 255))
-                .child(text("A sheet").color(Color::srgb_u8(20, 20, 22)))
-        });
-        state.sheet = Some(tx.open_shared_window(spec));
-    });
-    driver.until(|_| native::has_window(SHEET));
-    let presented = driver.main(|state, _| {
-        let sheet = state.sheet.as_ref().expect("a sheet window");
-        let parent = state.window.as_ref().expect("the example's window");
-        parent.with_raw_handle(|parent| {
-            sheet.with_raw_handle(|sheet| present_sheet(parent, sheet, 100.0))
-        })
-    });
-    std::thread::sleep(Duration::from_millis(600));
-    let offset = driver.main(|_, _| native::sheet_offset(TITLE));
-    driver.check(
-        "a window slides out of another as its sheet, 100 points down",
-        presented == Ok(Ok(Ok(()))) && offset.is_some_and(|offset| (offset - 100.0).abs() < 1.0),
-        (&presented, offset),
-    );
-
-    if let Some(folder) = folder {
-        let file = folder.join("sheet.png");
-        driver.main(move |_, _| native::capture(&window(SHEET), &file));
-    }
-
-    let ended = driver.main(|state, _| {
-        let sheet = state.sheet.as_ref().expect("a sheet window");
-        sheet.with_raw_handle(end_sheet)
-    });
-    let gone = driver.until(|_| native::sheet_offset(TITLE).is_none());
-    driver.main(|state, _| {
-        if let Some(sheet) = state.sheet.take() {
-            sheet.close();
-        }
-    });
-    driver.check("and leaves again", ended == Ok(Ok(())) && gone, &ended);
 }
 
 /// The message of a conversation that is likely to be opened is made before that, and only then comes

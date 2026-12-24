@@ -1,4 +1,4 @@
-//! Buttons: every variant and size of `components/ui/button.tsx`.
+//! Shared button styles, sizes and interaction states.
 
 use crate::font;
 use crate::icons;

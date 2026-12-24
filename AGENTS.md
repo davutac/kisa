@@ -63,7 +63,7 @@ The common Kisa defect is a change that works in one view or account but leaves 
 
 - `app` - the app, a Cargo workspace. Its `README.md` lists the crates, commands, and what must hold.
 - `website` - the public site, a Bun workspace package built with Astro. Dependency versions live in the catalog of the root `package.json`; `bun.lock` is the only lockfile outside `app`.
-- `docs/architecture` - how Kisa behaves, feature by feature. Its `README.md` says how to read documents that still name the Electron app's parts.
+- `docs/architecture` - how Kisa behaves, feature by feature. Its `README.md` links to the feature guides and the service boundary.
 - `docs/research` - dated research and rationale, not necessarily current product behavior.
 
 ## Commands

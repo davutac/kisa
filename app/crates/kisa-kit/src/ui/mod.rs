@@ -1,5 +1,4 @@
-//! Kisa's components: the look of `components/ui` in the renderer over the
-//! behaviour of `rune_headless`.
+//! Kisa's components: its own look over the behaviour of `rune_headless`.
 //!
 //! A component is a builder that takes the [`Look`](crate::Look) last. What it
 //! has to remember between commits (is it open, which row is lit, the text
