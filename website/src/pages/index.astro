@@ -1,39 +1,21 @@
 ---
 import {
-  ArrowLeftIcon,
-  ArrowRightIcon,
   BoldIcon,
-  ChevronRightIcon,
   CodeIcon,
   DownloadIcon,
-  EyeIcon,
   FileCodeIcon,
-  FilesIcon,
-  HouseIcon,
   ItalicIcon,
   LinkIcon,
-  ListFilterIcon,
   ListIcon,
   ListOrderedIcon,
   MailIcon,
   MessageSquarePlusIcon,
-  MessagesSquareIcon,
   MinusIcon,
-  PanelLeftCloseIcon,
-  PanelLeftOpenIcon,
   PaperclipIcon,
-  PlusIcon,
   QuoteIcon,
-  SearchIcon,
   SendIcon,
-  SettingsIcon,
-  ShieldAlertIcon,
   SparklesIcon,
-  SquarePenIcon,
-  StarIcon,
   StrikethroughIcon,
-  TagIcon,
-  TagsIcon,
   Trash2Icon,
   UnderlineIcon,
   Volume2Icon,
@@ -41,6 +23,7 @@ import {
   XIcon,
 } from "lucide-react";
 
+import AppDemo from "@/components/app-demo";
 import FloatingProviders from "@/components/floating-providers.astro";
 import GithubMark from "@/components/github-mark.astro";
 import KeyText from "@/components/key-text.astro";
@@ -172,147 +155,11 @@ const blockComposerTools = [
   { icon: MinusIcon, label: "Horizontal rule" },
 ];
 
-// The hero preview mirrors the desktop app's main window: the sidebar beside
-// one account's Inbox. Its numbers agree with each other, as they would in the
-// app: the account's unread count is the unread rows listed, and a label's
-// count is the unread rows carrying it.
-const previewAccount = "davut@example.com";
-
-const sidebarAccounts = [
-  { email: previewAccount, expanded: true, provider: "gmail", unread: 2 },
-  { email: "hello@example.org", provider: "apple", unread: 1 },
-  { email: "work@example.net", provider: "outlook", unread: 0 },
+// Only the one for the visitor's theme is loaded, since the other is not displayed.
+const previewPictures = [
+  { class: "dark:hidden", src: "/app-light.webp" },
+  { class: "hidden dark:block dark:md:hidden", src: "/app-dark.webp" },
 ];
-
-const sidebarMailboxes = [
-  { icon: StarIcon, name: "Starred" },
-  { icon: SendIcon, name: "Sent" },
-  { icon: ShieldAlertIcon, name: "Spam" },
-  { icon: Trash2Icon, name: "Trash" },
-];
-
-const mailboxLabels = [
-  { background: "#3c78d8", name: "Design", text: "#ffffff", unread: 1 },
-  { background: "#8e63ce", name: "Personal", text: "#ffffff", unread: 0 },
-  { background: "#a479e2", name: "Photos", text: "#ffffff", unread: 0 },
-  { background: "#eaa041", name: "Updates", text: "#3c1f00", unread: 0 },
-  { background: "#0b8043", name: "Work", text: "#ffffff", unread: 1 },
-];
-
-const labelColors = new Map(mailboxLabels.map((label) => [label.name, label]));
-
-interface PreviewThread {
-  attachments?: { filename: string; kind: "download" | "preview"; type: string }[];
-  email: string;
-  labels?: string[];
-  messageCount?: number;
-  preview: string;
-  sender: string;
-  starred?: boolean;
-  subject: string;
-  time: string;
-  unread: boolean;
-}
-
-const threadDays: { day: string; threads: PreviewThread[] }[] = [
-  {
-    day: "Today",
-    threads: [
-      {
-        attachments: [
-          { filename: "poster-a3.pdf", kind: "preview", type: "PDF" },
-          { filename: "poster-a4.pdf", kind: "preview", type: "PDF" },
-        ],
-        email: "maya@example.com",
-        labels: ["Design", "Work"],
-        messageCount: 3,
-        preview: "Can we print both A3 and A4 posters for Friday?",
-        sender: "Maya Chen",
-        subject: "Posters for Friday",
-        time: "10:42",
-        unread: true,
-      },
-      {
-        email: "alex@example.com",
-        preview: "Saturday morning works. Should we bring the tent?",
-        sender: "Alex Morgan",
-        subject: "Weekend plans",
-        time: "09:18",
-        unread: true,
-      },
-    ],
-  },
-  {
-    day: "Yesterday",
-    threads: [
-      {
-        email: "orders@example.net",
-        labels: ["Work"],
-        preview: "We can print A3 and A4. Send the files by Wednesday for Friday pickup.",
-        sender: "Corner Print",
-        subject: "Poster prices",
-        time: "Yesterday",
-        unread: false,
-      },
-      {
-        email: "notifications@linear.app",
-        labels: ["Updates"],
-        preview: "12 issues completed across 3 projects.",
-        sender: "Linear",
-        subject: "Your weekly digest",
-        time: "Yesterday",
-        unread: false,
-      },
-    ],
-  },
-  {
-    day: "Sunday",
-    threads: [
-      {
-        attachments: [
-          { filename: "berlin-01.jpg", kind: "preview", type: "JPG" },
-          { filename: "berlin-02.jpg", kind: "preview", type: "JPG" },
-          { filename: "berlin-03.jpg", kind: "preview", type: "JPG" },
-          { filename: "weekend-map.pdf", kind: "preview", type: "PDF" },
-        ],
-        email: "nora@example.com",
-        labels: ["Personal", "Photos"],
-        preview: "I finally sorted these. The last one is my favorite.",
-        sender: "Nora Patel",
-        starred: true,
-        subject: "Photos from Berlin",
-        time: "Sun",
-        unread: false,
-      },
-    ],
-  },
-  {
-    day: "Friday",
-    threads: [
-      {
-        attachments: [{ filename: "invoice-october.pdf", kind: "preview", type: "PDF" }],
-        email: "sam@example.com",
-        messageCount: 2,
-        preview: "Attached is the invoice for last month. Thanks again!",
-        sender: "Sam Rivera",
-        subject: "Invoice for October",
-        time: "Fri",
-        unread: false,
-      },
-    ],
-  },
-];
-
-// Shared by the preview's static stand-ins for the app's ghost icon buttons.
-const previewIconButton = "grid shrink-0 place-items-center rounded-md text-muted-foreground";
-
-const sidebarRow =
-  "flex h-8 w-full items-center gap-2.5 rounded-md px-2 text-[13px] text-sidebar-foreground/75";
-
-const sidebarRowCurrent = "bg-sidebar-accent font-medium text-sidebar-accent-foreground";
-
-const sidebarCount =
-  "inline-flex h-4 min-w-4 shrink-0 items-center justify-center rounded-full bg-sidebar-foreground/10 px-1 text-[10px] font-medium tabular-nums text-sidebar-foreground/80";
 ---
 
 <BaseLayout
@@ -432,232 +279,24 @@ const sidebarCount =
       </section>
 
       <section class="mx-auto max-w-6xl px-3 pb-24 sm:px-8 sm:pb-32" aria-label="Kisa desktop app preview">
-        <div class="app-shadow overflow-hidden rounded-2xl border bg-background ring-1 ring-foreground/5">
-          <div class="app-preview flex bg-background h-140 select-none sm:h-160">
-            <div class="hidden w-66 shrink-0 flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground md:flex">
-              <div class="relative flex h-10.5 shrink-0 items-center gap-1 pe-2 ps-20">
-                <div class="absolute start-4.5 flex gap-2" aria-hidden="true">
-                  <span class="size-3 rounded-full bg-foreground/15"></span>
-                  <span class="size-3 rounded-full bg-foreground/15"></span>
-                  <span class="size-3 rounded-full bg-foreground/15"></span>
-                </div>
-                <span class:list={[previewIconButton, "size-7"]} title="Hide sidebar">
-                  <PanelLeftCloseIcon className="size-4 stroke-[1.8]" />
-                </span>
-                <span class="shrink-0 px-1 text-[13px] font-semibold whitespace-nowrap">Kisa</span>
-                <span class="ms-auto flex items-center">
-                  <span class:list={[previewIconButton, "size-7"]} title="Go back">
-                    <ArrowLeftIcon className="size-4 stroke-[1.8]" />
-                  </span>
-                  <span class:list={[previewIconButton, "size-7 opacity-50"]} title="Go forward">
-                    <ArrowRightIcon className="size-4 stroke-[1.8]" />
-                  </span>
-                </span>
-              </div>
-
-              <div class="flex h-8 shrink-0 items-center gap-1 px-2 mt-1 mb-2">
-                <span class="flex h-8 min-w-0 flex-1 items-center gap-2.5 rounded-md px-2 text-[13px] text-muted-foreground" title="Search mail (⌘ K)">
-                  <SearchIcon className="size-4 shrink-0 stroke-[1.8]" />
-                  <span class="min-w-0 flex-1 truncate">Search all mail</span>
-                </span>
-                <span class:list={[previewIconButton, "size-8"]} title="Toggle unread filter (U)">
-                  <ListFilterIcon className="size-4 stroke-[1.8]" />
-                </span>
-                <span class:list={[previewIconButton, "size-8"]} title="New email (⌘ N)">
-                  <SquarePenIcon className="size-4 stroke-[1.8]" />
-                </span>
-              </div>
-
-              <div class="flex min-h-0 flex-1 flex-col overflow-hidden px-2 pb-2">
-                <ul class="flex flex-col gap-0.5">
-                  <li>
-                    <span class={sidebarRow}>
-                      <HouseIcon className="size-4 shrink-0" />
-                      <span class="min-w-0 flex-1 truncate">All accounts</span>
-                    </span>
-                  </li>
-                  {sidebarAccounts.map((account) => (
-                    <li>
-                      <span class:list={[sidebarRow, account.email === previewAccount && sidebarRowCurrent]}>
-                        <img
-                          alt=""
-                          class:list={["size-4 shrink-0 object-contain", account.provider === "apple" && "dark:invert"]}
-                          height="16"
-                          src={`/providers/${account.provider}.svg`}
-                          width="16"
-                        />
-                        <span class="min-w-0 flex-1 truncate">{account.email}</span>
-                        {account.unread > 0 ? <span class={sidebarCount}>{account.unread}</span> : null}
-                        <ChevronRightIcon
-                          className={cn("size-3.5 shrink-0 text-muted-foreground", account.expanded && "rotate-90")}
-                        />
-                      </span>
-                      {account.expanded ? (
-                        <ul class="flex flex-col gap-0.5 py-0.5">
-                          {sidebarMailboxes.map(({ icon: Icon, name }) => (
-                            <li>
-                              <span class:list={[sidebarRow, "ps-7"]}>
-                                <Icon className="size-4 shrink-0" />
-                                <span class="min-w-0 flex-1 truncate">{name}</span>
-                              </span>
-                            </li>
-                          ))}
-                          <li>
-                            <span class:list={[sidebarRow, "ps-7"]}>
-                              <TagsIcon className="size-4 shrink-0" />
-                              <span class="min-w-0 flex-1 truncate">Labels</span>
-                              <ChevronRightIcon className="size-3.5 shrink-0 rotate-90 text-muted-foreground" />
-                            </span>
-                            <ul class="flex flex-col gap-0.5 pt-0.5">
-                              {mailboxLabels.map((label) => (
-                                <li>
-                                  <span class:list={[sidebarRow, "ps-10.5"]}>
-                                    <TagIcon className="size-4 shrink-0" style={{ color: label.background }} />
-                                    <span class="min-w-0 flex-1 truncate">{label.name}</span>
-                                    {label.unread > 0 ? <span class={sidebarCount}>{label.unread}</span> : null}
-                                  </span>
-                                </li>
-                              ))}
-                            </ul>
-                          </li>
-                        </ul>
-                      ) : null}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-
-              <div class="flex shrink-0 items-center gap-1 px-2 pb-2 pt-1">
-                <span class:list={[previewIconButton, "size-8"]} title="Settings (⌘ ,)">
-                  <SettingsIcon className="size-4 stroke-[1.8]" />
-                </span>
-                <span class:list={[previewIconButton, "size-8"]} title="Templates (⌘ ⇧ T)">
-                  <FilesIcon className="size-4 stroke-[1.8]" />
-                </span>
-                <span class:list={[previewIconButton, "ms-auto size-8"]} title="Add account">
-                  <PlusIcon className="size-4 stroke-[1.8]" />
-                </span>
-              </div>
-            </div>
-
-            <div class="flex min-w-0 flex-1 flex-col">
-              {/* Below md the sidebar is hidden, as when it is collapsed in the app:
-                  its toggle, history, and New email move into this titlebar. */}
-              <div class="relative flex h-10.5 shrink-0 items-center gap-2 bg-background pe-2 ps-2 sm:ps-20 md:ps-0">
-                <div class="absolute start-4.5 hidden gap-2 sm:flex md:hidden" aria-hidden="true">
-                  <span class="size-3 rounded-full bg-foreground/15"></span>
-                  <span class="size-3 rounded-full bg-foreground/15"></span>
-                  <span class="size-3 rounded-full bg-foreground/15"></span>
-                </div>
-                <div class="flex shrink-0 items-center gap-1 md:hidden">
-                  <span class:list={[previewIconButton, "size-7"]} title="Show sidebar">
-                    <PanelLeftOpenIcon className="size-4 stroke-[1.8]" />
-                  </span>
-                  <span class:list={[previewIconButton, "size-7"]} title="Go back">
-                    <ArrowLeftIcon className="size-4 stroke-[1.8]" />
-                  </span>
-                  <span class:list={[previewIconButton, "size-7 opacity-50"]} title="Go forward">
-                    <ArrowRightIcon className="size-4 stroke-[1.8]" />
-                  </span>
-                  <span class="grid size-7 shrink-0 place-items-center rounded-md bg-primary text-primary-foreground" title="New email (⌘ N)">
-                    <SquarePenIcon className="size-4 stroke-[1.8]" />
-                  </span>
-                </div>
-                <ol class="flex min-w-0 flex-1 items-center gap-2 text-sm text-muted-foreground md:ps-4">
-                  <li class="flex min-w-0 items-center gap-2">
-                    <img alt="" class="size-4 shrink-0 object-contain" height="16" src="/providers/gmail.svg" width="16" />
-                    <span class="min-w-0 truncate">{previewAccount}</span>
-                  </li>
-                  <li class="shrink-0" aria-hidden="true">/</li>
-                  <li class="shrink-0 font-medium text-foreground">Inbox</li>
-                </ol>
-              </div>
-
-              <div class="app-preview-list min-h-0 flex-1 overflow-hidden">
-                {threadDays.map(({ day, threads }) => (
-                  <div>
-                    <div class="flex h-8 items-center border-b px-4 text-xs font-medium text-muted-foreground">
-                      {day}
-                    </div>
-                    <ol>
-                      {threads.map((thread) => (
-                        <li class="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-4 border-b px-4 py-3">
-                          <div class="flex min-w-0 flex-col gap-1">
-                            <div class="flex min-w-0 items-center gap-2">
-                              {thread.unread ? <span class="size-2 shrink-0 rounded-full bg-(--unread)" title="Unread"></span> : null}
-                              <span class="flex min-w-0 items-center gap-1.5 text-[13px] leading-snug">
-                                <span class:list={["shrink-0", thread.unread ? "font-semibold" : "font-medium text-foreground/85"]}>
-                                  {thread.sender}
-                                </span>
-                                <span class="min-w-0 truncate text-muted-foreground">{thread.email}</span>
-                              </span>
-                              {thread.starred ? (
-                                <span class="inline-flex shrink-0 text-(--mail-star)" title="Starred">
-                                  <StarIcon className="size-3.5 fill-current stroke-[1.8]" />
-                                </span>
-                              ) : null}
-                            </div>
-                            <div class="flex min-w-0 items-center gap-1.5">
-                              <p class:list={["min-w-0 truncate text-sm leading-snug", thread.unread ? "font-semibold text-foreground" : "text-foreground/80"]}>
-                                {thread.subject}
-                              </p>
-                              {thread.messageCount === undefined ? null : (
-                                <span class="inline-flex shrink-0 items-center gap-1 text-xs tabular-nums text-muted-foreground" title={`${thread.messageCount} messages`}>
-                                  <MessagesSquareIcon className="size-3" />
-                                  {thread.messageCount}
-                                </span>
-                              )}
-                              {thread.labels?.map((label) => {
-                                const color = labelColors.get(label);
-
-                                return (
-                                  <span
-                                    class="inline-flex h-5 max-w-28 shrink-0 items-center rounded-full bg-muted px-2 text-xs font-medium text-muted-foreground"
-                                    style={color === undefined ? undefined : { backgroundColor: color.background, color: color.text }}
-                                  >
-                                    <span class="min-w-0 truncate">{label}</span>
-                                  </span>
-                                );
-                              })}
-                            </div>
-                            <p class="truncate text-[13px] text-muted-foreground">{thread.preview}</p>
-                            {thread.attachments === undefined ? null : (
-                              <div class="flex flex-wrap items-center gap-1.5 pt-1">
-                                {thread.attachments.slice(0, 3).map((attachment) => {
-                                  const AttachmentIcon = attachment.kind === "preview" ? EyeIcon : DownloadIcon;
-
-                                  return (
-                                    <span class="flex h-6 max-w-56 items-center gap-1.5 rounded-lg border bg-card px-2 text-xs font-medium text-foreground/80">
-                                      <AttachmentIcon className="size-3 shrink-0" />
-                                      <span class="min-w-0 truncate">{attachment.filename}</span>
-                                      <span class="shrink-0 border-s ps-1.5 text-[0.625rem] font-semibold tracking-wide text-muted-foreground">
-                                        {attachment.type}
-                                      </span>
-                                    </span>
-                                  );
-                                })}
-                                {thread.attachments.length > 3 ? (
-                                  <span class="flex h-5 items-center rounded-full bg-muted px-2 text-[0.625rem] font-medium text-muted-foreground">
-                                    +{thread.attachments.length - 3}
-                                  </span>
-                                ) : null}
-                              </div>
-                            )}
-                          </div>
-                          <div class="flex items-center gap-1.5 pt-0.5">
-                            <time class:list={["shrink-0 whitespace-nowrap text-xs tabular-nums", thread.unread ? "font-medium text-foreground" : "text-muted-foreground"]}>
-                              {thread.time}
-                            </time>
-                          </div>
-                        </li>
-                      ))}
-                    </ol>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
+        <div class="hidden md:block">
+          <AppDemo client:media="(width >= 48rem)" />
+          <p class="mt-5 text-pretty text-center text-sm text-muted-foreground">
+            Try it: open an email, reply, archive. J, K and the other shortcuts work here too.
+          </p>
         </div>
+        {/* The demo needs room for a sidebar. On phones there is a picture
+            of it, with its sidebar hidden, 460 wide and 620 high at twice the size. */}
+        {previewPictures.map(({ class: scheme, src }) => (
+          <img
+            alt="Kisa's inbox: emails from Maya, Alex, a print shop and others, grouped by day"
+            class:list={["app-shadow mx-auto w-full max-w-110 rounded-2xl border ring-1 ring-foreground/5 md:hidden", scheme]}
+            height="1240"
+            loading="lazy"
+            src={src}
+            width="920"
+          />
+        ))}
       </section>
 
       <section class="mx-auto max-w-6xl scroll-mt-22 px-5 pb-24 sm:px-8 sm:pb-32" id="keyboard">

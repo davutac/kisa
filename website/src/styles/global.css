@@ -226,6 +226,17 @@
   mask-image: linear-gradient(to bottom, #000 calc(100% - 2.5rem), transparent);
 }
 
+.demo-toast {
+  animation: demo-toast 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes demo-toast {
+  from {
+    opacity: 0;
+    transform: translateY(1rem);
+  }
+}
+
 /*
  * A key of the keyboard, seen from a little in front: four sloped sides, and
  * the top in ::before. It stands its travel above the page, on its shadow, so
@@ -453,6 +464,7 @@
     scroll-behavior: auto;
   }
 
+  .demo-toast,
   .reveal {
     animation: none;
   }
