@@ -12,3 +12,4 @@ out
 *.tsbuildinfo
 *.log*
 *.p12
+.turbo

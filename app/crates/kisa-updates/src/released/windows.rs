@@ -60,6 +60,10 @@ fn set_up() -> Option<Errand> {
         return None;
     }
 
+    // Delete after 0.3.1: see the README. The Electron app starts this file in the folder that has to
+    // be replaced, and Windows replaces no folder that a program was started in.
+    _ = std::env::set_current_dir(std::env::temp_dir());
+
     let replaced = ElectronInstall::find();
     let mut install = Command::new(&file);
     install.arg(QUIET);
