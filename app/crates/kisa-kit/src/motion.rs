@@ -1,5 +1,7 @@
 //! Animation curves and reduced motion settings.
 //!
+//! Nothing in Kisa springs, overshoots or staggers.
+//!
 //! Reversing a transition takes time proportional to the distance travelled.
 //! An interrupted tween restarts from its current value for the full duration.
 //! Use these helpers because Rune's default tween blends the old and new motion.

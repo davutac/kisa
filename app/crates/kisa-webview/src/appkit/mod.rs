@@ -2,4 +2,3 @@
 
 pub mod color_sampler;
 pub mod dock;
-pub mod sheet;

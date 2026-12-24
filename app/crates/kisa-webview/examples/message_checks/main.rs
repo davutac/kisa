@@ -55,10 +55,8 @@ fn main() {
     kisa_webview::set_main_thread(move |job| main.update(move |_, tx| job(tx)));
     let (send, receive) = std::sync::mpsc::channel();
 
-    app.on_ready(move |window| {
+    app.on_ready(move |_| {
         let handle = handle.clone();
-        let window = window.clone();
-        handle.update(move |state, _| state.window = Some(window));
         let send = send.clone();
         let unprotected = folder.path().join("plain");
         std::fs::create_dir_all(&unprotected).expect("a folder for the plain view's rules");

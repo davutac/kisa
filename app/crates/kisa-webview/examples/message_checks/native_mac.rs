@@ -476,22 +476,6 @@ pub fn has_dock_content() -> bool {
         .is_some()
 }
 
-pub fn has_window(title: &str) -> bool {
-    NSApplication::sharedApplication(mtm())
-        .windows()
-        .iter()
-        .any(|window| window.title().to_string() == title)
-}
-
-/// How far the sheet of the window titled `parent` sits under that window's top edge.
-pub fn sheet_offset(parent: &str) -> Option<f64> {
-    let parent = window(parent);
-    let sheet = parent.attachedSheet()?.frame();
-    let frame = parent.frame();
-
-    Some(frame.origin.y + frame.size.height - sheet.origin.y - sheet.size.height)
-}
-
 /// The class and frame of every view in the window, for a failed check.
 pub fn describe(window: &NSWindow) -> String {
     fn walk(view: &NSView, depth: usize, out: &mut String) {

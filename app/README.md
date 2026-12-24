@@ -186,6 +186,9 @@ macOS, and publish it once all are there, with the secrets in
   system's credential store, bound to their account, except in a mailbox shared with the Electron app. Access tokens live in memory only.
 - **Mail work stays off the interface's thread**, and foreground work goes before background work.
 
+The interface and the engine share one process, with no sandbox between them. The web view's own
+process is the boundary that hostile content meets.
+
 ## Rune
 
 Rune is pinned to one revision in `Cargo.toml`. Look again at these when moving it:

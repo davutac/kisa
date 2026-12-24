@@ -63,7 +63,8 @@ island(
   sets `motion(Spring::NONE)`. To ease one, keep a `Live<Color>` in the state
   and use `.live_fill(live.smooth_with(curve))`. It blends in OKLab.
 
-Take curves from [`look.motion`](src/motion.rs). A transition reverses in
+Nothing in Kisa springs, overshoots or staggers. Take curves from
+[`look.motion`](src/motion.rs), never from Rune. A transition reverses in
 proportion to how far it travelled. A tween restarts from the current value
 and takes its full duration.
 
