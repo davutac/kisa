@@ -31,6 +31,9 @@ pub fn app(scenes: &'static [NamedScene], init: impl FnOnce(Post) -> Parts + 'st
     let app = App::new(fonts::with_fonts(spec))
         .titlebar(windows::titlebar())
         .font_smoothing(fonts::MAIN_SMOOTHING)
+        // macOS leaves buttons out of Tab's way unless the user turns Keyboard navigation on, and
+        // most never do. Every window opened later takes this over.
+        .tab_visits_controls(true)
         .on_key_capture(on_key_capture)
         .on_modifiers(hotkeys::on_mods)
         .on_focus(on_focus)

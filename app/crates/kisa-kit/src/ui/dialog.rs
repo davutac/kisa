@@ -246,10 +246,12 @@ pub fn dialog_description(look: Look, description: impl IntoTextStr) -> El {
         .wrap()
 }
 
-/// Buttons in a row at the trailing edge, none narrower than 64.
+/// Buttons in a row at the trailing edge, none narrower than 64. The arrow keys
+/// move between them, as Tab does.
 pub fn dialog_footer(buttons: impl IntoIterator<Item = El>) -> El {
     row()
         .justify_end()
         .gap(8.0)
+        .directional_focus()
         .children(buttons.into_iter().map(|button| button.min_w(64.0)))
 }

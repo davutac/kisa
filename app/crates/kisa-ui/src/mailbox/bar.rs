@@ -191,8 +191,8 @@ fn float(look: Look, bar: El) -> El {
         .backdrop_blur(24.0)
         // A press beside its buttons is not one on the row beneath.
         .on_drag_any(|_, tx| tx.live_only())
-        .focus_group()
-        .no_focus_follows();
+        // Each button is a Tab stop, and the arrow keys move between them as well.
+        .directional_focus();
     let panel = shadows(hairline(panel, theme.foreground), shadow::LG);
     let motion = look.motion.motion_tween_with(0.2, Easing::EASE_OUT);
     // What leaves has to be the element that moves: one around it would take it away at once.

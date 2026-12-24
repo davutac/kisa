@@ -214,9 +214,17 @@ impl<S: 'static> Confirms<S> {
             .disabled(!self.confirmed())
             .on_press(end(true))
             .build(look);
+        // Return answers at once, so the ring shows which button it presses even
+        // where the pointer opened the question.
+        let start = |button: El| {
+            button
+                .autofocus()
+                .focus_ring(2.0, 0.0, look.theme.ring)
+                .focus_ring_always()
+        };
         match focus {
-            Focus::Cancel => cancel = cancel.autofocus(),
-            Focus::Confirm => confirm = confirm.autofocus(),
+            Focus::Cancel => cancel = start(cancel),
+            Focus::Confirm => confirm = start(confirm),
             Focus::Text => {}
         }
         dialog
