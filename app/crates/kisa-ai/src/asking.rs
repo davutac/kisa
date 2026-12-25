@@ -18,7 +18,7 @@ use crate::host::AiHost;
 use crate::mail_server::MailServer;
 use crate::mailbox::{MailSearch, Mailbox, Progress, Told};
 use crate::prompts::{
-    QUESTION_STEP_SYSTEM, QUESTION_SYSTEM, question_prompt, question_step_prompt,
+    QUESTION_STEP_SYSTEM, QUESTION_SYSTEM, question_prompt, question_reminder, question_step_prompt,
 };
 use crate::providers::Providers;
 use crate::search::to_search;
@@ -53,25 +53,26 @@ pub(crate) async fn answer_question(
     let words = whitespace::trim(&question.question);
     let mailbox = Arc::new(Mailbox::new(host.clone(), &question, progress));
 
-    let answer: QuestionAnswer = match model.provider {
+    let given: QuestionAnswer = match model.provider {
         AiProvider::Codex | AiProvider::Claude => {
-            let server = MailServer::start(mailbox.clone()).await?;
+            let server = MailServer::start(mailbox.clone(), question_reminder(words)).await?;
             let prompt = question_prompt(words, &runtime_context());
             generate_with(providers, &model, Some(&server), QUESTION_SYSTEM, &prompt).await?
         }
         AiProvider::Opencode => carry(providers, &model, &mailbox, words).await?,
     };
 
-    if answer.wants_list {
-        return to_search(&answer.filters).map(AiAnswer::List);
+    if given.wants_list {
+        return to_search(&given.filters).map(AiAnswer::List);
     }
     if !mailbox.was_asked() {
         return Err(DID_NOT_LOOK.into());
     }
-    let QuestionAnswer {
-        answer, sources, ..
-    } = answer;
-    let answer = whitespace::trim(&answer);
+    // It is there if the model noticed that it wrote in another language than it was asked in.
+    let answer = match whitespace::trim(&given.translated_answer) {
+        "" => whitespace::trim(&given.answer),
+        translated => translated,
+    };
     if answer.is_empty() {
         return Err(NO_ANSWER.into());
     }
@@ -80,7 +81,7 @@ pub(crate) async fn answer_question(
         text.push('…');
     }
     Ok(AiAnswer::Text {
-        sources: mailbox.sources(&sources),
+        sources: mailbox.sources(&given.sources),
         text,
     })
 }

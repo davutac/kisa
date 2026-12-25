@@ -52,7 +52,8 @@ pub(crate) struct MailServer {
 }
 
 impl MailServer {
-    pub async fn start(mailbox: Arc<Mailbox>) -> Reply<Self> {
+    /// The model reads `reminder` after each piece of mail.
+    pub async fn start(mailbox: Arc<Mailbox>, reminder: String) -> Reply<Self> {
         let mut secret = [0; 32];
         getrandom::fill(&mut secret).map_err(|_| NOT_STARTED)?;
         let token = URL_SAFE_NO_PAD.encode(secret);
@@ -63,7 +64,11 @@ impl MailServer {
         let address = listener.local_addr().map_err(|_| NOT_STARTED)?;
 
         let stop = CancellationToken::new();
-        let serving = serve(listener, mailbox, format!("Bearer {token}"), stop.clone());
+        let tools = MailTools {
+            mailbox,
+            reminder: reminder.into(),
+        };
+        let serving = serve(listener, tools, format!("Bearer {token}"), stop.clone());
         let stopped = stop.clone();
         tokio::spawn(async move { stopped.run_until_cancelled(serving).await });
 
@@ -78,7 +83,7 @@ impl MailServer {
 /// Dropping the future closes the connections with it.
 async fn serve(
     listener: TcpListener,
-    mailbox: Arc<Mailbox>,
+    tools: MailTools,
     authorization: String,
     stop: CancellationToken,
 ) {
@@ -89,7 +94,7 @@ async fn serve(
         .with_cancellation_token(stop)
         .enforce_origin_validation();
     let tools = TowerToHyperService::new(StreamableHttpService::new(
-        move || Ok(MailTools(mailbox.clone())),
+        move || Ok(tools.clone()),
         LocalSessionManager::default().into(),
         config,
     ));
@@ -128,7 +133,12 @@ async fn serve(
     }
 }
 
-struct MailTools(Arc<Mailbox>);
+#[derive(Clone)]
+struct MailTools {
+    mailbox: Arc<Mailbox>,
+    /// Follows the mail in every result.
+    reminder: Arc<str>,
+}
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -154,19 +164,16 @@ impl ServerHandler for MailTools {
         call: CallToolRequestParams,
         _: RequestContext<RoleServer>,
     ) -> Result<CallToolResponse, ErrorData> {
-        /// After reading mail a model tends to forget which language it was asked in.
-        const LANGUAGE: &str = "End of the mail. Answer in the language of <question>, whatever \
-                                language the mail is in.";
         const WRONG_ARGUMENTS: &str = "The arguments do not fit the tool.";
 
         let given = call.arguments.unwrap_or_default();
         let told = match &*call.name {
             SEARCH => match arguments(given) {
-                Some(search) => self.0.search(&search).await,
+                Some(search) => self.mailbox.search(&search).await,
                 None => Err(WRONG_ARGUMENTS),
             },
             READ => match arguments::<Read>(given) {
-                Some(read) => self.0.read(&read.id).await,
+                Some(read) => self.mailbox.read(&read.id).await,
                 None => Err(WRONG_ARGUMENTS),
             },
             _ => return Err(ErrorData::invalid_params("There is no such tool.", None)),
@@ -174,7 +181,7 @@ impl ServerHandler for MailTools {
         // A refusal is for the model to read, so it is no error of the protocol.
         Ok(match told {
             Ok(json) => {
-                let blocks = [json.as_str(), LANGUAGE].map(ContentBlock::text);
+                let blocks = [json, self.reminder.to_string()].map(ContentBlock::text);
                 CallToolResult::success(blocks.to_vec())
             }
             Err(refusal) => CallToolResult::error(vec![ContentBlock::text(refusal)]),

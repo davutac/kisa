@@ -96,6 +96,10 @@ Mail can contain text that tries to steer the model. It cannot send, change or d
 its answer appears as plain text without links. An answer given without looking at any mail is
 refused, and only conversations that the question found can appear under **Based on**.
 
+The answer is in the language of the question, whatever language the mail is in. Models sometimes slip
+here, so each one also names the language it wrote in, and adds a translation to the same response if it
+is the wrong one. Kisa then shows the translation.
+
 Stopping, closing the search bar, changing what is in it or disconnecting an account ends the question.
 Opening a conversation keeps the answer for the next time the bar opens.
 
