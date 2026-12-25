@@ -89,6 +89,9 @@ How the calls reach Kisa depends on the provider:
   one, for at most 8 steps. OpenCode's own sessions could call tools, but would keep the mail in its
   history.
 
+OpenCode cannot hold a model to the shape of an answer. For every AI feature, Kisa therefore asks once
+more when an answer cannot be read.
+
 Mail can contain text that tries to steer the model. It cannot send, change or delete anything, and
 its answer appears as plain text without links. An answer given without looking at any mail is
 refused, and only conversations that the question found can appear under **Based on**.

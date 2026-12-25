@@ -27,8 +27,9 @@ use crate::writing::runtime_context;
 const NOT_ALLOWED: &str = "Allow AI to read your mail in Settings to ask about it";
 const DID_NOT_LOOK: &str = "The AI model answered without looking at your mail. Try again";
 const NO_ANSWER: &str = "The AI model gave no answer. Try again";
-const EMPTY_LIST: &str = "No email matches these filters, so the list would be empty. Use another word \
-                          that such emails contain, or leave text empty.";
+const EMPTY_LIST: &str = "No email matches these filters, so the list would be empty. Use fewer words, or \
+                          another word that such emails contain. Leave text empty only if another \
+                          filter still says what to list.";
 const STOPPED: &str = "The question was stopped";
 
 /// How often a model that is carried through is asked.

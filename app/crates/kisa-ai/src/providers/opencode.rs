@@ -8,6 +8,7 @@ use serde::Deserialize;
 use serde_json::json;
 use tokio::time::sleep;
 
+use super::opencode_service::Service;
 use super::{GENERATION_TIMEOUT, Providers};
 use crate::generation::{Answer, Prompt, parse_answer};
 
@@ -43,47 +44,57 @@ impl Providers {
                 .timeout(GENERATION_TIMEOUT);
 
         let request = service.authorize(request);
-        let mut waits = 0;
-        let answer = loop {
-            let answer = service
-                .client
-                .send(&request)
-                .await
-                .map_err(|error| match error {
-                    HttpError::TimedOut => "OpenCode AI request timed out",
-                    _ => NOT_GENERATED,
-                })?;
-            if !is_unknown_model(&answer) {
-                break answer;
-            }
-            // The service reads its models only once it is asked for one, and until then it knows
-            // none.
-            if waits == MAX_CATALOG_WAITS {
-                return Err(
-                    "OpenCode does not know this model. Choose another in AI settings".into(),
-                );
-            }
-            waits += 1;
-            sleep(CATALOG_WAIT).await;
-        };
 
-        if answer.status != 200 {
-            return Err(answer
-                .json::<ProviderRequestError>()
-                .filter(|error| error.tag == "ProviderRequestError")
-                .map_or_else(|| NOT_GENERATED.into(), |error| error.describe()));
+        // OpenCode cannot hold a model to the schema, and now and then one writes broken JSON, such
+        // as a quotation mark that is not escaped. Asked again, it rarely does so twice.
+        let text = generate_text(&service, &request).await?;
+        if let Ok(answer) = parse_answer(AiProvider::Opencode, first_json_object(&text)) {
+            return Ok(answer);
         }
-
-        let generated: Generated = answer
-            .json()
-            .ok_or("OpenCode returned an invalid response")?;
-        let text = kisa_text::whitespace::trim(&generated.data.text);
-        if text.is_empty() {
-            return Err("OpenCode returned no answer".into());
-        }
-
-        parse_answer(AiProvider::Opencode, first_json_object(text))
+        let text = generate_text(&service, &request).await?;
+        parse_answer(AiProvider::Opencode, first_json_object(&text))
     }
+}
+
+async fn generate_text(service: &Service, request: &HttpRequest) -> Reply<String> {
+    let mut waits = 0;
+    let answer = loop {
+        let answer = service
+            .client
+            .send(request)
+            .await
+            .map_err(|error| match error {
+                HttpError::TimedOut => "OpenCode AI request timed out",
+                _ => NOT_GENERATED,
+            })?;
+        if !is_unknown_model(&answer) {
+            break answer;
+        }
+        // The service reads its models only once it is asked for one, and until then it knows
+        // none.
+        if waits == MAX_CATALOG_WAITS {
+            return Err("OpenCode does not know this model. Choose another in AI settings".into());
+        }
+        waits += 1;
+        sleep(CATALOG_WAIT).await;
+    };
+
+    if answer.status != 200 {
+        return Err(answer
+            .json::<ProviderRequestError>()
+            .filter(|error| error.tag == "ProviderRequestError")
+            .map_or_else(|| NOT_GENERATED.into(), |error| error.describe()));
+    }
+
+    let generated: Generated = answer
+        .json()
+        .ok_or("OpenCode returned an invalid response")?;
+    let text = kisa_text::whitespace::trim(&generated.data.text);
+    if text.is_empty() {
+        return Err("OpenCode returned no answer".into());
+    }
+
+    Ok(text.to_owned())
 }
 
 fn is_unknown_model(answer: &HttpResponse) -> bool {

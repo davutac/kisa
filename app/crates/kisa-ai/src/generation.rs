@@ -46,9 +46,10 @@ impl Answer for CategorizationAnswer {
     const SCHEMA: &'static str = r#"{"type":"object","properties":{"labelIds":{"type":"array","items":{"type":"string"}}},"required":["labelIds"],"additionalProperties":false}"#;
 }
 
-/// The filters of a list. Blank or `false` for what the question did not ask for.
+/// The filters of a list. Blank or `false` for what the question did not ask for, which a model that
+/// is not held to the schema sometimes leaves out.
 #[derive(Default, Deserialize)]
-#[serde(rename_all = "camelCase")]
+#[serde(default, rename_all = "camelCase")]
 pub(crate) struct ListFilters {
     pub after: String,
     pub before: String,
