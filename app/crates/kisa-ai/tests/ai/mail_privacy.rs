@@ -4,16 +4,17 @@ use std::io;
 use std::sync::{Arc, Mutex};
 
 use kisa_contracts::{
-    AiCleanupRequest, AiProvider, AiReplyRequest, AiSearchRequest, MAX_AI_DRAFT_BODY_LENGTH,
-    MAX_AI_OPERATION_INSTRUCTIONS_LENGTH, MAX_AI_SEARCH_LENGTH, MAX_SUBJECT_LENGTH, fallback,
+    AiCleanupRequest, AiProvider, AiQuestion, AiQuestionId, AiReplyRequest, AiSearchRequest,
+    MAX_AI_DRAFT_BODY_LENGTH, MAX_AI_OPERATION_INSTRUCTIONS_LENGTH, MAX_AI_SEARCH_LENGTH,
+    MAX_SUBJECT_LENGTH, fallback,
 };
 use serde_json::json;
 use tracing_subscriber::filter::LevelFilter;
 
 use crate::support::host::FakeHost;
 use crate::support::opencode::OpenCode;
-use crate::support::toolbox::{CODEX_WRITES, Toolbox};
-use crate::support::{model, service, thread};
+use crate::support::toolbox::{CODEX_WRITES, NEVER_ENDS, Toolbox};
+use crate::support::{ACCOUNT, model, service, summary, thread};
 
 #[derive(Clone, Default)]
 struct Log(Arc<Mutex<Vec<u8>>>);
@@ -279,5 +280,145 @@ async fn a_search_sends_what_was_typed_and_nothing_of_the_mailbox() {
     assert!(sent.contains("the invoice Anna sent"));
     for private in ["me@example.com", "Food", "Lunch", "Be brief"] {
         assert!(!sent.contains(private), "{private:?} is in:\n{sent}");
+    }
+}
+
+/// Calls the tools over the wire as Codex does, with the address and the token it was given, and
+/// writes down what each call is told. `call` takes the token, a tool and its arguments.
+const CODEX_ASKS: &str = r#"
+cat > "$me.stdin"
+url=$(tr '\0' '\n' < "$me.args" | sed -n 's/^mcp_servers.kisa={url="\([^"]*\)".*/\1/p')
+call() {
+  curl -s --noproxy '*' -w ' %{http_code}\n' "$url" \
+    -H "Authorization: Bearer $1" -H 'Content-Type: application/json' \
+    -H 'Accept: application/json, text/event-stream' -H 'MCP-Protocol-Version: 2025-06-18' \
+    -d "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"$2\",\"arguments\":$3}}"
+}
+{
+  call wrong search_mail '{"text":"SECRET WORD"}'
+  call "$KISA_MAILBOX_TOKEN" read_conversation '{"id":"c1"}'
+  call "$KISA_MAILBOX_TOKEN" search_mail '{"text":"lunch","after":"2026-03-01"}'
+  call "$KISA_MAILBOX_TOKEN" read_conversation '{"id":"c1"}'
+  call "$KISA_MAILBOX_TOKEN" read_conversation '{"id":"c2"}'
+  call "$KISA_MAILBOX_TOKEN" trash_conversation '{"id":"c1"}'
+} > "$HOME/calls"
+i=0
+while [ $i -lt 20 ]; do
+  call "$KISA_MAILBOX_TOKEN" read_conversation '{"id":"c1"}' > "$HOME/last"
+  i=$((i + 1))
+done
+while [ "$1" != --output-last-message ]; do shift; done
+cp "$HOME/answer" "$2"
+"#;
+
+fn question() -> AiQuestion {
+    AiQuestion {
+        account_ids: vec![thread("1").account_id],
+        id: AiQuestionId(1),
+        model: None,
+        question: "When is lunch?".into(),
+    }
+}
+
+#[tokio::test]
+async fn a_question_reads_no_mail_until_the_user_agreed() {
+    let toolbox = Toolbox::new();
+    toolbox.install("codex", CODEX_ASKS);
+    let host = FakeHost::new();
+    let service = service(&toolbox, &host);
+
+    let answer = service.answer_question(question(), |_| {}).await;
+    service.stop().await;
+
+    assert!(answer.is_err());
+    assert_eq!(toolbox.read("codex.args"), None);
+    assert!(host.searched.lock().expect("not poisoned").is_empty());
+}
+
+#[tokio::test]
+async fn a_question_reads_only_what_it_found_in_its_own_accounts() {
+    let toolbox = Toolbox::new();
+    toolbox.install("codex", CODEX_ASKS);
+    toolbox.answer(r#"{"questionLanguage":"English","answer":"At noon.","sources":["c1","c9"]}"#);
+    let host = FakeHost::that_may_be_asked();
+    host.found.lock().expect("not poisoned").push(summary("7"));
+    let service = service(&toolbox, &host);
+
+    let answer = service.answer_question(question(), |_| {}).await;
+    service.stop().await;
+    let answer = answer.expect("an answer");
+
+    assert_eq!(answer.text, "At noon.");
+    let sources: Vec<_> = answer.sources.iter().map(|source| source.key()).collect();
+    assert_eq!(sources, [thread("7")]);
+
+    let calls = toolbox.read("calls").expect("it asked");
+    let calls: Vec<&str> = calls.lines().collect();
+    assert_eq!(calls.len(), 6, "{calls:#?}");
+    assert_eq!(calls[0], " 401");
+    assert!(calls[1].contains("No search of this question found"));
+    assert!(calls[2].contains("Lunch") && !calls[2].contains(ACCOUNT));
+    assert!(calls[3].contains("First."));
+    assert!(calls[4].contains("No search of this question found"));
+    assert!(calls[5].contains("There is no such tool"));
+    let last = toolbox.read("last").expect("it asked");
+    assert!(
+        last.contains("limit for this question is reached"),
+        "{last}"
+    );
+
+    let searched = host.searched.lock().expect("not poisoned");
+    assert_eq!(searched.len(), 1);
+    assert_eq!(searched[0].account_ids, [thread("7").account_id]);
+    assert!(searched[0].except_trash && searched[0].received_from.is_some());
+    let read = host.asked_for.lock().expect("not poisoned");
+    assert!(!read.is_empty() && read.iter().all(|key| *key == thread("7")));
+
+    // Every user of the computer can see a command line.
+    let args = toolbox.args("codex").join(" ");
+    let token = toolbox.read("codex.env").expect("it ran");
+    let token = token
+        .lines()
+        .find_map(|line| line.strip_prefix("KISA_MAILBOX_TOKEN="))
+        .expect("a token");
+    assert!(token.len() >= 43 && !args.contains(token));
+    assert!(!args.contains("When is lunch?"));
+}
+
+#[tokio::test]
+async fn an_answer_given_without_looking_is_refused() {
+    let toolbox = Toolbox::new();
+    toolbox.install("codex", CODEX_WRITES);
+    toolbox.answer(r#"{"questionLanguage":"English","answer":"At noon.","sources":[]}"#);
+    let service = service(&toolbox, &FakeHost::that_may_be_asked());
+
+    let answer = service.answer_question(question(), |_| {}).await;
+    service.stop().await;
+
+    assert!(answer.is_err());
+}
+
+/// Its account is disconnected, or the user has enough: the tool must not go on with the mail.
+#[tokio::test]
+async fn a_question_ends_with_its_account_and_when_it_is_stopped() {
+    for by_account in [true, false] {
+        let toolbox = Toolbox::new();
+        toolbox.install("codex", NEVER_ENDS);
+        let (started, ended) = toolbox.watch();
+        let service = service(&toolbox, &FakeHost::that_may_be_asked());
+
+        let stop = async {
+            started.await.expect("it runs");
+            if by_account {
+                service.cancel_account(&thread("1").account_id).await;
+            } else {
+                service.stop_question(AiQuestionId(1));
+            }
+        };
+        let (answer, ()) = tokio::join!(service.answer_question(question(), |_| {}), stop);
+
+        assert_eq!(answer, Err("The question was stopped".into()));
+        ended.await.expect("every process has ended");
+        service.stop().await;
     }
 }

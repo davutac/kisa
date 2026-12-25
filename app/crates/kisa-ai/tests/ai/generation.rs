@@ -47,6 +47,17 @@ fn without_tools(recorded: &Value) -> Value {
     json!(args)
 }
 
+/// The recorded arguments with the one that keeps the user's browser out.
+fn without_browser(recorded: &Value) -> Value {
+    let mut args = recorded.as_array().expect("a list").clone();
+    let safe = args.iter().position(|arg| arg == "--safe-mode");
+    args.insert(
+        safe.expect("Claude Code is in safe mode"),
+        json!("--no-chrome"),
+    );
+    json!(args)
+}
+
 /// Runs one operation with the conversation, instructions and draft of the recording.
 async fn run(toolbox: &Toolbox, operation: &str, recorded: &Value) {
     let provider = AiProvider::parse(text(&recorded["provider"])).expect("a provider");
@@ -174,7 +185,7 @@ async fn every_request_is_the_one_the_typescript_app_makes() {
         let expected = if provider == "codex" {
             without_tools(&recorded["args"])
         } else {
-            recorded["args"].clone()
+            without_browser(&recorded["args"])
         };
         assert_eq!(json!(args), expected, "{operation} {provider}");
 

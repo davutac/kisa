@@ -141,6 +141,19 @@ fn search_query(request: &SearchRequest, now: EpochMs, limit: usize) -> (String,
         );
     }
 
+    if request.except_trash {
+        in_thread.push("t.is_in_trash = 0".to_owned());
+        in_message.push(
+            "EXISTS (
+               SELECT 1 FROM mail_threads message_thread
+               WHERE message_thread.account_id = m.account_id
+                 AND message_thread.thread_id = m.thread_id
+                 AND message_thread.is_in_trash = 0
+             )"
+            .to_owned(),
+        );
+    }
+
     in_message.push(format!("m.account_id {IN_ACCOUNTS}"));
     in_thread.push(format!("t.account_id {IN_ACCOUNTS}"));
 

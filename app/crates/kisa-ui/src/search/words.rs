@@ -3,6 +3,7 @@
 //!
 //! Only the words leave the computer, and only when the user asks for it.
 
+use super::asking;
 use super::bar;
 use super::query::{Query, checked};
 use crate::compose::ai_model;
@@ -11,7 +12,7 @@ use crate::windows::MAIN;
 use kisa_contracts::{AiSearch, AiSearchRequest, MAX_AI_SEARCH_LENGTH, Reply};
 
 /// One word has nothing to read in it that the index would not find.
-const FEWEST_WORDS: usize = 2;
+pub(super) const FEWEST_WORDS: usize = 2;
 
 /// What became of the words in the bar.
 #[derive(Default)]
@@ -79,6 +80,7 @@ pub(super) fn can_read(ui: &Ui) -> bool {
     let words = bar.edit.text.trim();
     super::is_open(ui)
         && !is_settled
+        && asking::shown(&bar.asking).is_none()
         && bar.query().draft().is_none()
         && words.split_whitespace().nth(FEWEST_WORDS - 1).is_some()
         && words.encode_utf16().count() <= MAX_AI_SEARCH_LENGTH

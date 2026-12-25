@@ -11,9 +11,11 @@ use serde_json::{Map, Value, json};
 use tokio::time::timeout;
 
 use super::{
-    GENERATION_TIMEOUT, PROBE_TIMEOUT, Providers, not_installed, parse_version, temporary_folder,
+    GENERATION_TIMEOUT, PROBE_TIMEOUT, Providers, mailbox_variables, not_installed, parse_version,
+    temporary_folder,
 };
 use crate::generation::{Answer, Prompt, parse_answer};
+use crate::mail_server::{READ, SEARCH, SERVER, TOKEN_VARIABLE};
 use crate::process::{Conversation, ToolCommand, ToolError};
 
 const MAX_LINE_BYTES: usize = 1024 * 1024;
@@ -67,6 +69,18 @@ impl Providers {
         {
             args.extend(["--config", setting]);
         }
+        let server = prompt.mailbox.map(|server| {
+            format!(
+                "mcp_servers.{SERVER}={{url={},bearer_token_env_var=\"{TOKEN_VARIABLE}\",\
+                 enabled_tools=[\"{SEARCH}\",\"{READ}\"],default_tools_approval_mode=\"approve\"}}",
+                Value::from(server.url.as_str())
+            )
+        });
+        if let Some(server) = &server {
+            args.extend(["--config", server]);
+        }
+        let direct = self.without_proxy().await;
+        let variables = mailbox_variables(prompt.mailbox, &direct);
         args.extend([
             "--output-schema",
             schema_file.to_str().ok_or(NOT_PREPARED)?,
@@ -78,8 +92,14 @@ impl Providers {
         ]);
         // Codex has no option for a system prompt here.
         let input = format!(
-            "SYSTEM INSTRUCTIONS\n\n{}\n\nWRITING TASK\n\n{}",
-            prompt.system, prompt.user
+            "SYSTEM INSTRUCTIONS\n\n{}\n\n{}\n\n{}",
+            prompt.system,
+            if prompt.mailbox.is_some() {
+                "QUESTION"
+            } else {
+                "WRITING TASK"
+            },
+            prompt.user
         );
 
         let output = self
@@ -87,6 +107,7 @@ impl Providers {
             .run(
                 ToolCommand::new("codex", args, GENERATION_TIMEOUT)
                     .inside(&folder)
+                    .variables(&variables, &[])
                     .input(&input),
             )
             .await

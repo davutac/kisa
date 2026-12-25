@@ -722,6 +722,8 @@ redacted_debug!(SearchFilter { field });
 #[derive(Clone, Default, PartialEq, Eq)]
 pub struct SearchRequest {
     pub account_ids: Vec<AccountId>,
+    /// Leaves out what is in Trash. Spam is always left out unless a filter names it.
+    pub except_trash: bool,
     pub filters: Vec<SearchFilter>,
     /// `None` leaves the limit to the service.
     pub limit: Option<u32>,

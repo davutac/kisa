@@ -6,8 +6,8 @@ use serde::Serialize;
 
 use crate::host::{AiHost, CachedConversation};
 
-const MAX_MESSAGES: usize = 50;
-const MAX_CHARACTERS: usize = 60_000;
+pub(crate) const MAX_MESSAGES: usize = 50;
+pub(crate) const MAX_CHARACTERS: usize = 60_000;
 const MAX_MESSAGE_CHARACTERS: usize = 12_000;
 
 /// The latest messages of a conversation, oldest first. Written into prompts as JSON, never
@@ -23,11 +23,11 @@ pub(crate) struct ThreadContext {
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct ContextMessage {
-    body: String,
-    from: String,
-    sent_at: EpochMs,
-    subject: String,
-    to: Vec<String>,
+    pub body: String,
+    pub from: String,
+    pub sent_at: EpochMs,
+    pub subject: String,
+    pub to: Vec<String>,
 }
 
 /// Reads the cache only.
@@ -39,11 +39,12 @@ pub(crate) async fn load_context(host: &dyn AiHost, key: &ThreadKey) -> Reply<Th
 
     conversation
         .filter(|conversation| !conversation.messages.is_empty())
-        .map(bounded)
+        .map(|conversation| bounded(conversation, MAX_CHARACTERS))
         .ok_or_else(|| "This email conversation is not available in the local cache".into())
 }
 
-fn bounded(conversation: CachedConversation) -> ThreadContext {
+/// Its latest messages, with no more than so many characters of text.
+pub(crate) fn bounded(conversation: CachedConversation, characters: usize) -> ThreadContext {
     let lengths = || {
         conversation
             .messages
@@ -52,10 +53,10 @@ fn bounded(conversation: CachedConversation) -> ThreadContext {
     };
     let omitted_earlier_messages = conversation.message_count > conversation.messages.len()
         || lengths().any(|length| length > MAX_MESSAGE_CHARACTERS)
-        || lengths().sum::<usize>() > MAX_CHARACTERS;
+        || lengths().sum::<usize>() > characters;
 
     let mut messages = Vec::new();
-    let mut remaining = MAX_CHARACTERS;
+    let mut remaining = characters;
 
     for message in conversation.messages.into_iter().take(MAX_MESSAGES) {
         if remaining == 0 {
@@ -116,18 +117,21 @@ mod tests {
     /// These limits are what the user is told leaves the computer.
     #[test]
     fn no_more_mail_is_shown_than_promised() {
-        let context = bounded(conversation(["x".repeat(12_001)]));
+        let context = bounded(conversation(["x".repeat(12_001)]), MAX_CHARACTERS);
         assert_eq!(lengths(&context), [12_000]);
         assert!(context.omitted_earlier_messages);
 
-        let context = bounded(conversation((0..8).map(|_| "x".repeat(11_000))));
+        let context = bounded(
+            conversation((0..8).map(|_| "x".repeat(11_000))),
+            MAX_CHARACTERS,
+        );
         assert_eq!(
             lengths(&context),
             [5_000, 11_000, 11_000, 11_000, 11_000, 11_000]
         );
         assert!(context.omitted_earlier_messages);
 
-        let context = bounded(conversation((0..60).map(|_| "x".into())));
+        let context = bounded(conversation((0..60).map(|_| "x".into())), MAX_CHARACTERS);
         assert_eq!(context.messages.len(), 50);
     }
 }

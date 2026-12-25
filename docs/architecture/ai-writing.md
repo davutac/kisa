@@ -1,4 +1,4 @@
-# AI writing, categorization and search
+# AI writing, categorization, search and questions
 
 Kisa uses the user's installed command-line tools and their existing sign-ins. **The selected
 provider receives mail content.** Search with AI is the exception: it sends only the words typed.
@@ -13,6 +13,7 @@ off and is enabled separately for each account.
 | Clean | Draft subject and body, writing preferences and optional instructions | Revised draft text |
 | Categorize | Conversation, user label IDs and names, and current membership | Up to three existing labels to add |
 | Search with AI | The words in the search bar, the date and the time zone | Search filters and words |
+| Ask your mailbox | The question, the date, the time zone, and the mail the model searches for and reads | A short answer and the conversations it rests on |
 
 Create reply works for Reply and Reply all. Clean also works for forwards and new mail.
 Neither writing action sends the email. Clean keeps the original version. If you edit
@@ -39,10 +40,13 @@ message and 60,000 overall. Recent messages get the budget first.
   provider the user chose and passes that on, so mail never goes to a different service. If
   this cannot be read, or the provider's key is written in `config.toml`, nothing is sent.
 - **Claude Code** reports account and model information during initialization. Generation
-  uses `claude --print` with tools and session persistence disabled.
+  uses `claude --print` with tools and session persistence disabled. For a question about the
+  mailbox it gets Kisa's two tools and no others.
 - **OpenCode** uses the local shared service in version 2.2 or later within 2.x.
   Kisa can start the service and leaves it running. Generation uses the stateless text
-  endpoint with the selected provider, model and optional variant.
+  endpoint with the selected provider, model and optional variant. The service loads its models
+  after the first request that needs them, so Kisa asks again for up to ten seconds while a model
+  is unknown.
 
 ## Searching in plain words
 
@@ -56,6 +60,42 @@ invalid or the range is empty, because dropping a filter would silently search f
 else. The filters then appear in the bar, where you can remove them, and the search runs
 locally. **Back to your words** restores what you typed. Editing the text while waiting
 discards the answer.
+
+## Asking the mailbox
+
+With two or more words in the search bar, **Ask your mailbox** or `Mod+Shift+Enter` has the
+provider look through the mail and answer. The first time, Kisa asks whether AI may read the
+mail. The permission is stored with the AI settings, covers every provider, and can be withdrawn
+under **Settings > AI writing**. The service checks it for each question, not only the interface.
+
+The model gets two tools and can change nothing with them:
+
+- `search_mail` runs the local [search](mail-engine.md#search) and gives up to 10 conversations.
+- `read_conversation` gives the text of one conversation. It fetches missing bodies first.
+
+[`mailbox.rs`](../../app/crates/kisa-ai/src/mailbox.rs) enforces the limits, whatever the model
+asks for. A question covers the accounts on screen, without Spam and Trash. It allows 20 calls,
+60,000 characters of search results and conversations together, and 20,000 for one conversation. The model never sees
+Kisa's own ids. It gets `c1`, `c2` and so on for what a search found, and can read nothing else.
+Messages with one-time codes are not left out. Attachments are not read.
+
+How the calls reach Kisa depends on the provider:
+
+- **Codex and Claude Code** connect to a [local server](../../app/crates/kisa-ai/src/mail_server.rs)
+  that speaks the Model Context Protocol. It listens on `127.0.0.1`, on a port the operating system
+  picks, and ends with the question. Each question has its own random token, handed over in an
+  environment variable because other programs can read a command line. The app keeps the protocol
+  library out of its log, since it could write down mail.
+- **OpenCode** is asked step by step. Each answer names the next searches and reads, or is the final
+  one, for at most 8 steps. OpenCode's own sessions could call tools, but would keep the mail in its
+  history.
+
+Mail can contain text that tries to steer the model. It cannot send, change or delete anything, and
+its answer appears as plain text without links. An answer given without looking at any mail is
+refused, and only conversations that the question found can appear under **Based on**.
+
+Stopping, closing the search bar, editing the text or disconnecting an account ends the question.
+Opening a conversation keeps the answer for the next time the bar opens.
 
 ## Applying labels
 

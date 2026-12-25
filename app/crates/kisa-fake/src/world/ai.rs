@@ -1,9 +1,10 @@
 //! Writing help. Nothing is asked of a model; the answers are fixed.
 
 use kisa_contracts::{
-    AiAuthentication, AiCleanedDraft, AiCleanupRequest, AiModel, AiModelSelection, AiProvider,
-    AiProviderStatus, AiReasoningOption, AiReplyRequest, AiSearch, AiSearchRequest, LabelId, Reply,
-    SearchField, SearchFilter, ThreadKey, UserError,
+    AiAnswer, AiAuthentication, AiCleanedDraft, AiCleanupRequest, AiModel, AiModelSelection,
+    AiProvider, AiProviderStatus, AiQuestion, AiQuestionStep, AiReasoningOption, AiReplyRequest,
+    AiSearch, AiSearchRequest, KisaEvent, LabelId, Reply, SearchField, SearchFilter, SearchRequest,
+    ThreadKey, UserError,
 };
 use kisa_text::whitespace::trim;
 
@@ -11,6 +12,7 @@ use super::FakeWorld;
 
 const NO_MODEL: &str = "Choose an AI model before using AI features";
 const NOT_CACHED: &str = "This email conversation is not available in the local cache";
+const ANSWER: &str = "Jonas asked for two changes: prices on the menu boards one size larger, and the mark lower on the cup sleeves so that a hand does not cover it.";
 const REPLY: &str = "Thank you for your message. That works for me.\n\nI will get back to you with the details tomorrow.";
 
 /// Claude Code's effort levels. The newer models also have the fourth.
@@ -180,6 +182,37 @@ impl FakeWorld {
                 filter(SearchField::After, "2026-01-01"),
             ],
             text: String::new(),
+        })
+    }
+
+    /// Answers from the newest conversation of the one person the sample's questions are about.
+    pub fn ask_mailbox(&mut self, question: &AiQuestion) -> Reply<AiAnswer> {
+        self.require_model(question.model.as_ref())?;
+        if !self.ai_settings.may_read_mailbox {
+            return Err("Allow AI to read your mail in Settings to ask about it".into());
+        }
+        let found = self.search(&SearchRequest {
+            account_ids: question.account_ids.clone(),
+            except_trash: true,
+            filters: vec![SearchFilter {
+                field: SearchField::From,
+                value: "Jonas".to_owned(),
+            }],
+            limit: Some(2),
+            ..SearchRequest::default()
+        })?;
+        self.emit(KisaEvent::AiQuestionProgress {
+            id: question.id,
+            step: AiQuestionStep::Searching,
+        });
+
+        Ok(AiAnswer {
+            text: if found.threads.is_empty() {
+                "I did not find that in your mail.".to_owned()
+            } else {
+                ANSWER.to_owned()
+            },
+            sources: found.threads,
         })
     }
 

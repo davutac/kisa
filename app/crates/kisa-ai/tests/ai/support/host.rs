@@ -7,7 +7,8 @@ use std::sync::{Arc, Mutex};
 use futures::future::{BoxFuture, FutureExt, ready};
 use kisa_ai::{AiHost, CachedConversation, CachedMessage};
 use kisa_contracts::{
-    AccountId, AiProvider, AiSettings, Label, LabelId, LabelKind, Reply, ThreadKey,
+    AccountId, AiProvider, AiSettings, Label, LabelId, LabelKind, Reply, SearchRequest,
+    SearchResults, ThreadKey, ThreadSummary,
 };
 use tokio::sync::Notify;
 
@@ -21,6 +22,9 @@ pub struct FakeHost {
     pub other_account_asked: Notify,
     /// Whose mail was asked for.
     pub asked_for: Mutex<Vec<ThreadKey>>,
+    /// What every search finds.
+    pub found: Mutex<Vec<ThreadSummary>>,
+    pub searched: Mutex<Vec<SearchRequest>>,
     pub thread_labels: Mutex<HashSet<LabelId>>,
     pub added: Mutex<Vec<(ThreadKey, LabelId)>>,
 }
@@ -36,9 +40,19 @@ impl FakeHost {
             automatic_answers: AtomicUsize::new(0),
             other_account_asked: Notify::new(),
             asked_for: Mutex::default(),
+            found: Mutex::default(),
+            searched: Mutex::default(),
             thread_labels: Mutex::new([label_id("INBOX"), label_id("u:Food")].into()),
             added: Mutex::default(),
         })
+    }
+
+    /// As [`new`](Self::new), and the user agreed to questions about their mail.
+    pub fn that_may_be_asked() -> Arc<Self> {
+        let mut host = Self::new();
+        let settings = Arc::get_mut(&mut host).map(|host| &mut host.settings);
+        settings.expect("nobody else has it").may_read_mailbox = true;
+        host
     }
 
     pub fn added_labels(&self) -> Vec<String> {
@@ -108,6 +122,16 @@ impl AiHost for FakeHost {
             ],
         };
         ready(Ok(Some(conversation))).boxed()
+    }
+
+    fn search(&self, request: SearchRequest) -> BoxFuture<'_, Reply<SearchResults>> {
+        let found = self.found.lock().expect("not poisoned").clone();
+        self.searched.lock().expect("not poisoned").push(request);
+        ready(Ok(SearchResults {
+            has_more: false,
+            threads: found,
+        }))
+        .boxed()
     }
 
     fn labels<'a>(&'a self, _: &'a AccountId) -> BoxFuture<'a, Reply<Vec<Label>>> {

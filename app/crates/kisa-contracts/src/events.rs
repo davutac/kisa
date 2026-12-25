@@ -1,6 +1,7 @@
 //! What the service tells the UI without being asked.
 
 use crate::accounts::Account;
+use crate::ai::{AiQuestionId, AiQuestionStep};
 use crate::ids::{AccountId, WindowId};
 use crate::mail::{DraftChange, IndexProgress, ThreadListChange, TrustedImageSender};
 use crate::reply::Reply;
@@ -17,6 +18,11 @@ pub enum KisaEvent {
     AppClosing,
     AccountsChanged(Reply<Vec<Account>>),
     AccountSettingsChanged(Reply<Vec<AccountSettings>>),
+    /// For a question that is over it means nothing.
+    AiQuestionProgress {
+        id: AiQuestionId,
+        step: AiQuestionStep,
+    },
     TemplateChanged(TemplateChange),
     DatabaseImportProgress(ImportProgress),
     /// Sent once per open window, because the attachment references inside are that window's.

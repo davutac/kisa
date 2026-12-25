@@ -273,6 +273,38 @@ async fn a_search_says_when_there_is_more_than_it_gives() {
     assert!(!found.has_more);
 }
 
+/// An AI model that searches must not be given what the user threw away.
+#[tokio::test]
+async fn trash_can_be_left_out_of_words_and_of_filters() {
+    let test = seeded().await;
+    test.add_messages(["starred", "trashed-star"].map(|id| message(ONE, id, id)))
+        .await;
+
+    for (text, filters) in [
+        ("", vec![filter(SearchField::Is, "starred")]),
+        ("", vec![filter(SearchField::From, "example")]),
+        ("subject", Vec::new()),
+    ] {
+        let request = SearchRequest {
+            account_ids: accounts(&[ONE]),
+            filters,
+            text: Some(text.to_owned()),
+            ..SearchRequest::default()
+        };
+        let all = search_threads(&test.db, request.clone(), NOW)
+            .await
+            .unwrap();
+        let kept = SearchRequest {
+            except_trash: true,
+            ..request
+        };
+        let kept = search_threads(&test.db, kept, NOW).await.unwrap();
+
+        assert!(ids(&all.threads).contains(&"trashed-star"));
+        assert_eq!(ids(&kept.threads), ["starred"]);
+    }
+}
+
 #[tokio::test]
 async fn pattern_characters_in_a_filter_match_only_themselves() {
     let test = TestDb::open();

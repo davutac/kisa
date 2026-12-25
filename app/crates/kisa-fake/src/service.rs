@@ -4,21 +4,21 @@
 use std::sync::Arc;
 
 use kisa_contracts::{
-    Account, AccountId, AccountSettings, AccountSettingsUpdate, AiCleanedDraft, AiCleanupRequest,
-    AiProviderStatus, AiReplyRequest, AiSearch, AiSearchRequest, AiSettings, AppInfo, AppSettings,
-    AppTheme, AttachmentCapability, AttachmentRequest, BulkOperation, BulkRequest, BulkResult,
-    CancelOutcome, DisplayName, Done, DoneBare, Draft, DraftAttachment, DraftDiscard, DraftId,
-    DraftInput, EventSink, FileFilter, ImageBytes, ImportFileKind, ImportSessionId, ImportStatus,
-    IndexProgress, KisaService, Label, LabelCatalog, LabelId, LabelUpdate, LoginItemSettings,
-    MailThread, NewLabel, NewMessage, OpenFileDialog, PrepareAttachment, ReferenceId, Reply,
-    SaveFileDialog, SaveOutcome, ScheduleRequest, ScheduledAttention, ScheduledEditAction,
-    ScheduledEditResult, ScheduledEditSession, ScheduledKey, ScheduledPage, ScheduledPageRequest,
-    ScheduledSummary, SearchRequest, SearchResults, SendResult, SenderSuggestion,
-    SenderSuggestionRequest, SignatureAssetId, SignaturePreview, SignatureVariant,
-    StagedSignatureImage, StartupReply, Subscription, Template, TemplateId, TemplateInput,
-    ThreadKey, ThreadLoadRequest, ThreadPage, ThreadPageRequest, ThreadReply, TrustedImageSender,
-    UnreadCounts, UnreadLabels, UpdateStatus, UserFile, WindowId, fallback,
-    validate_attachment_count, validate_scheduled_scope,
+    Account, AccountId, AccountSettings, AccountSettingsUpdate, AiAnswer, AiCleanedDraft,
+    AiCleanupRequest, AiProviderStatus, AiQuestion, AiQuestionId, AiReplyRequest, AiSearch,
+    AiSearchRequest, AiSettings, AppInfo, AppSettings, AppTheme, AttachmentCapability,
+    AttachmentRequest, BulkOperation, BulkRequest, BulkResult, CancelOutcome, DisplayName, Done,
+    DoneBare, Draft, DraftAttachment, DraftDiscard, DraftId, DraftInput, EventSink, FileFilter,
+    ImageBytes, ImportFileKind, ImportSessionId, ImportStatus, IndexProgress, KisaService, Label,
+    LabelCatalog, LabelId, LabelUpdate, LoginItemSettings, MailThread, NewLabel, NewMessage,
+    OpenFileDialog, PrepareAttachment, ReferenceId, Reply, SaveFileDialog, SaveOutcome,
+    ScheduleRequest, ScheduledAttention, ScheduledEditAction, ScheduledEditResult,
+    ScheduledEditSession, ScheduledKey, ScheduledPage, ScheduledPageRequest, ScheduledSummary,
+    SearchRequest, SearchResults, SendResult, SenderSuggestion, SenderSuggestionRequest,
+    SignatureAssetId, SignaturePreview, SignatureVariant, StagedSignatureImage, StartupReply,
+    Subscription, Template, TemplateId, TemplateInput, ThreadKey, ThreadLoadRequest, ThreadPage,
+    ThreadPageRequest, ThreadReply, TrustedImageSender, UnreadCounts, UnreadLabels, UpdateStatus,
+    UserFile, WindowId, fallback, validate_attachment_count, validate_scheduled_scope,
 };
 
 use crate::FakeKisaService;
@@ -955,6 +955,19 @@ impl KisaService for FakeKisaService {
             request.validate().map_err(|_| fallback::READ_SEARCH)?;
             world.read_search(&request)
         });
+    }
+
+    fn ask_mailbox(&self, question: AiQuestion, done: Done<AiAnswer>) {
+        let named = format!("{question:?}");
+        self.ask(Method::AskMailbox, named, done, move |world| {
+            question.validate().map_err(|_| fallback::ASK_MAILBOX)?;
+            world.ask_mailbox(&question)
+        });
+    }
+
+    /// The sample answers at once, so there is nothing to stop.
+    fn stop_question(&self, id: AiQuestionId, done: Done<()>) {
+        self.ask(Method::StopQuestion, format!("{id:?}"), done, |_| Ok(()));
     }
 
     fn categorize_thread(&self, key: ThreadKey, done: Done<Vec<LabelId>>) {

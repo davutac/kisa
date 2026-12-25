@@ -23,6 +23,10 @@ use kisa_ui::ui::Parts;
 use kisa_updates::released::{Release, ReleasedUpdater};
 use kisa_updates::{SimulatedUpdater, UpdateBackend};
 use tracing::Level;
+use tracing_subscriber::filter::{LevelFilter, Targets};
+use tracing_subscriber::layer::SubscriberExt;
+use tracing_subscriber::util::SubscriberInitExt;
+use tracing_subscriber::{Layer, fmt};
 
 use crate::brands::NoBrands;
 use crate::desktop::Desktop;
@@ -261,9 +265,12 @@ fn log_quietly() {
     } else {
         Level::WARN
     };
-    tracing_subscriber::fmt()
-        .with_max_level(level)
-        .with_writer(io::stderr)
+    // The library that carries the questions of AI tools logs what passes through it.
+    let quiet = Targets::new()
+        .with_default(level)
+        .with_target("rmcp", LevelFilter::OFF);
+    tracing_subscriber::registry()
+        .with(fmt::layer().with_writer(io::stderr).with_filter(quiet))
         .init();
     std::panic::set_hook(Box::new(|panic| {
         let place = panic.location().map(ToString::to_string);

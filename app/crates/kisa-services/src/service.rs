@@ -6,21 +6,21 @@ use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
 use futures::FutureExt;
 use futures::future::{BoxFuture, Shared};
 use kisa_contracts::{
-    Account, AccountId, AccountSettings, AccountSettingsUpdate, AiCleanedDraft, AiCleanupRequest,
-    AiProviderStatus, AiReplyRequest, AiSearch, AiSearchRequest, AiSettings, AppInfo, AppSettings,
-    AppTheme, AttachmentCapability, AttachmentRequest, BulkRequest, BulkResult, CancelOutcome,
-    DisplayName, Done, DoneBare, Draft, DraftAttachment, DraftDiscard, DraftId, DraftInput,
-    EventSink, ImageBytes, ImportFileKind, ImportSessionId, ImportStatus, IndexProgress, KisaEvent,
-    KisaService, Label, LabelCatalog, LabelId, LabelUpdate, LoginItemSettings, MailThread,
-    NewLabel, NewMessage, NotificationListener, NotificationPort, PrepareAttachment, ReferenceId,
-    Reply, SaveOutcome, ScheduleRequest, ScheduledAttention, ScheduledEditAction,
-    ScheduledEditResult, ScheduledEditSession, ScheduledKey, ScheduledPage, ScheduledPageRequest,
-    ScheduledSummary, SearchRequest, SearchResults, SendResult, SenderSuggestion,
-    SenderSuggestionRequest, ShellPort, SignatureAssetId, SignaturePreview, SignatureVariant,
-    StagedSignatureImage, StartupReply, Subscription, Template, TemplateId, TemplateInput,
-    ThreadKey, ThreadLoadRequest, ThreadPage, ThreadPageRequest, ThreadReply, TrustedImageSender,
-    UnreadCounts, UnreadLabels, UpdateStatus, UserFile, WindowId, fallback,
-    validate_attachment_count, validate_scheduled_scope,
+    Account, AccountId, AccountSettings, AccountSettingsUpdate, AiAnswer, AiCleanedDraft,
+    AiCleanupRequest, AiProviderStatus, AiQuestion, AiQuestionId, AiReplyRequest, AiSearch,
+    AiSearchRequest, AiSettings, AppInfo, AppSettings, AppTheme, AttachmentCapability,
+    AttachmentRequest, BulkRequest, BulkResult, CancelOutcome, DisplayName, Done, DoneBare, Draft,
+    DraftAttachment, DraftDiscard, DraftId, DraftInput, EventSink, ImageBytes, ImportFileKind,
+    ImportSessionId, ImportStatus, IndexProgress, KisaEvent, KisaService, Label, LabelCatalog,
+    LabelId, LabelUpdate, LoginItemSettings, MailThread, NewLabel, NewMessage,
+    NotificationListener, NotificationPort, PrepareAttachment, ReferenceId, Reply, SaveOutcome,
+    ScheduleRequest, ScheduledAttention, ScheduledEditAction, ScheduledEditResult,
+    ScheduledEditSession, ScheduledKey, ScheduledPage, ScheduledPageRequest, ScheduledSummary,
+    SearchRequest, SearchResults, SendResult, SenderSuggestion, SenderSuggestionRequest, ShellPort,
+    SignatureAssetId, SignaturePreview, SignatureVariant, StagedSignatureImage, StartupReply,
+    Subscription, Template, TemplateId, TemplateInput, ThreadKey, ThreadLoadRequest, ThreadPage,
+    ThreadPageRequest, ThreadReply, TrustedImageSender, UnreadCounts, UnreadLabels, UpdateStatus,
+    UserFile, WindowId, fallback, validate_attachment_count, validate_scheduled_scope,
 };
 use kisa_engine::{EngineError, SyncSource};
 use kisa_import::export_recovery_key;
@@ -1193,6 +1193,21 @@ impl KisaService for Kisa {
     fn read_search(&self, request: AiSearchRequest, done: Done<AiSearch>) {
         self.ask(fallback::READ_SEARCH, done, |kisa| async move {
             kisa.running().ai.read_search(request).await
+        });
+    }
+
+    fn ask_mailbox(&self, question: AiQuestion, done: Done<AiAnswer>) {
+        self.ask(fallback::ASK_MAILBOX, done, |kisa| async move {
+            let (id, events) = (question.id, Arc::clone(&kisa.0.events));
+            let progress = move |step| events.send(KisaEvent::AiQuestionProgress { id, step });
+            kisa.running().ai.answer_question(question, progress).await
+        });
+    }
+
+    fn stop_question(&self, id: AiQuestionId, done: Done<()>) {
+        self.ask(fallback::ASK_MAILBOX, done, move |kisa| async move {
+            kisa.running().ai.stop_question(id);
+            Ok(())
         });
     }
 

@@ -4,11 +4,13 @@
 //! - [`query`]: what a search is for, and how one writes it
 //! - [`run`]: asking the index, for the bar and for the results
 //! - [`words`]: having a model make filters of plain words
+//! - [`asking`]: having a model answer a question from the mail
 //! - [`bar`], [`list`], [`completions`]: the bar
 //!
 //! The bar edits a copy of the query, so the list only changes when it is told to show all results.
 //! Those are drawn by `mailbox`, whose rows, selection and actions they share.
 
+mod asking;
 mod bar;
 mod completions;
 mod list;
@@ -17,6 +19,8 @@ mod run;
 #[cfg(feature = "scenes")]
 pub(crate) mod scenes;
 mod words;
+
+pub(crate) use asking::progressed;
 
 use crate::hotkeys::Command;
 use crate::mailbox::{self, Placeholder, Shows, Trailing, Where};
@@ -45,6 +49,8 @@ pub struct State {
     /// The search whose results the list shows.
     shown: Option<Query>,
     results: Found,
+    /// An answer whose conversation is being read.
+    kept: Option<Rc<asking::Answered>>,
     /// Counts everything that was asked, so that a late answer is known as one.
     turns: u64,
 }
@@ -73,6 +79,7 @@ pub fn open(ui: &mut Ui, _tx: &mut Tx) {
         let query = state.shown.clone().unwrap_or_default();
         state.is_open = true;
         state.bar = bar::Bar::new(query);
+        asking::bring_back(ui);
         bar::update(ui);
     }
 }
@@ -103,6 +110,7 @@ fn clear(ui: &mut Ui, tx: &mut Tx) {
 
 /// Closes the bar and leaves results on screen as they are.
 pub(crate) fn close(ui: &mut Ui) {
+    asking::leave(ui);
     let state = &mut ui.main_mut().search;
     state.is_open = false;
     state.bar = bar::Bar::default();
@@ -123,6 +131,7 @@ fn show_all(ui: &mut Ui, query: Query, tx: &mut Tx) {
 }
 
 fn open_thread(ui: &mut Ui, key: ThreadKey, tx: &mut Tx) {
+    asking::keep(ui);
     close(ui);
     mailbox::open(ui, key, Where::Preferred, tx);
     if ui.main().reader.is_some() {
@@ -149,6 +158,7 @@ fn request(ui: &Ui, query: Query, limit: u32) -> SearchRequest {
         .retain(|filter| !matches!(filter.field, SearchField::After | SearchField::Before));
     SearchRequest {
         account_ids: nav::scope(ui),
+        except_trash: false,
         filters: query.filters,
         limit: Some(limit),
         received_before,
@@ -251,12 +261,13 @@ pub fn results(ui: &Ui, look: Look, _cx: &mut Cx<Ui>, layer: &mut Vec<El>) -> El
     mailbox::list_view(ui, look, layer, shows)
 }
 
-/// `AppSearchMail`, `MailboxClearSearch` and `SearchReadWords`.
+/// `AppSearchMail`, `MailboxClearSearch`, `SearchReadWords` and `SearchAskMailbox`.
 pub(crate) fn enabled(ui: &Ui, command: Command) -> bool {
     match command {
         Command::AppSearchMail => !ui.is_covered(MAIN),
         Command::MailboxClearSearch => shows_results(ui),
         Command::SearchReadWords => words::can_read(ui),
+        Command::SearchAskMailbox => asking::can_ask(ui),
         _ => false,
     }
 }
@@ -266,6 +277,7 @@ pub(crate) fn run(ui: &mut Ui, command: Command, tx: &mut Tx) {
         Command::AppSearchMail => open(ui, tx),
         Command::MailboxClearSearch => clear(ui, tx),
         Command::SearchReadWords => words::read(ui),
+        Command::SearchAskMailbox => asking::ask(ui),
         _ => {}
     }
 }

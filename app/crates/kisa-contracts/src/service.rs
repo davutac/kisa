@@ -4,8 +4,8 @@ use crate::accounts::{
     Account, DisplayName, MicrosoftAccountSetup, PasswordAccountSetup, SetupTarget,
 };
 use crate::ai::{
-    AiCleanedDraft, AiCleanupRequest, AiProviderStatus, AiReplyRequest, AiSearch, AiSearchRequest,
-    AiSettings,
+    AiAnswer, AiCleanedDraft, AiCleanupRequest, AiProviderStatus, AiQuestion, AiQuestionId,
+    AiReplyRequest, AiSearch, AiSearchRequest, AiSettings,
 };
 use crate::app::{AppInfo, AppSettings, AppTheme, LoginItemSettings, StartupReply};
 use crate::events::{EventSink, Subscription};
@@ -290,6 +290,11 @@ pub trait KisaService: Send + Sync + 'static {
     /// Reads what a search in plain words asks for. It searches nothing: that is for the user to see
     /// first.
     fn read_search(&self, request: AiSearchRequest, done: Done<AiSearch>);
+    /// Lets a model search and read the accounts' mail to answer a question. It tells what it does
+    /// with [`AiQuestionProgress`](crate::KisaEvent::AiQuestionProgress).
+    fn ask_mailbox(&self, question: AiQuestion, done: Done<AiAnswer>);
+    /// Ends the question, which is then refused. One that is over is none.
+    fn stop_question(&self, id: AiQuestionId, done: Done<()>);
     /// Answers the labels it applied.
     fn categorize_thread(&self, key: ThreadKey, done: Done<Vec<LabelId>>);
 

@@ -48,6 +48,7 @@ lucide_icon!(LOADER_2, "loader-circle", r#"<path d="M21 12a9 9 0 1 1-6.219-8.56"
 lucide_icon!(LOADER_CIRCLE, "loader-circle", r#"<path d="M21 12a9 9 0 1 1-6.219-8.56"/>"#);
 lucide_icon!(MAIL, "mail", r#"<path d="m22 7-8.991 5.727a2 2 0 0 1-2.009 0L2 7"/><rect x="2" y="4" width="20" height="16" rx="2"/>"#);
 lucide_icon!(MAIL_OPEN, "mail-open", r#"<path d="M21.2 8.4c.5.38.8.97.8 1.6v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V10a2 2 0 0 1 .8-1.6l8-6a2 2 0 0 1 2.4 0z"/><path d="m22 10-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 10"/>"#);
+lucide_icon!(MAIL_SEARCH, "mail-search", r#"<path d="M22 12.5V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v12c0 1.1.9 2 2 2h7.5"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/><path d="M18 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6"/><circle cx="18" cy="18" r="3"/><path d="m22 22-1.5-1.5"/>"#);
 lucide_icon!(MESSAGE_SQUARE_PLUS, "message-square-plus", r#"<path d="M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z"/><path d="M12 8v6"/><path d="M9 11h6"/>"#);
 lucide_icon!(MESSAGES_SQUARE, "messages-square", r#"<path d="M16 10a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 14.286V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/><path d="M20 9a2 2 0 0 1 2 2v10.286a.71.71 0 0 1-1.212.502l-2.202-2.202A2 2 0 0 0 17.172 19H10a2 2 0 0 1-2-2v-1"/>"#);
 lucide_icon!(MINUS, "minus", r#"<path d="M5 12h14"/>"#);
@@ -143,6 +144,7 @@ pub static ALL: &[&Icon] = &[
     &LOADER_CIRCLE,
     &MAIL,
     &MAIL_OPEN,
+    &MAIL_SEARCH,
     &MESSAGE_SQUARE_PLUS,
     &MESSAGES_SQUARE,
     &MINUS,

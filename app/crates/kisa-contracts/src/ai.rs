@@ -1,12 +1,16 @@
 //! Writing help through the command-line tools the user has installed.
 
-use crate::mail::{MAX_SUBJECT_LENGTH, SearchFilter, ThreadKey};
-use crate::validation::{Validity, at_most, at_most_if_given, not_empty, not_empty_if_given};
+use crate::ids::AccountId;
+use crate::mail::{MAX_SUBJECT_LENGTH, SearchFilter, ThreadKey, ThreadSummary};
+use crate::validation::{
+    Validity, at_most, at_most_if_given, not_empty, not_empty_if_given, require,
+};
 
 pub const MAX_AI_INSTRUCTIONS_LENGTH: usize = 10_000;
 pub const MAX_AI_OPERATION_INSTRUCTIONS_LENGTH: usize = 4_000;
 pub const MAX_AI_DRAFT_BODY_LENGTH: usize = 200_000;
 pub const MAX_AI_SEARCH_LENGTH: usize = 500;
+pub const MAX_AI_QUESTION_LENGTH: usize = 1_000;
 
 named_enum! {
     /// In the order lists show them.
@@ -109,6 +113,9 @@ pub struct AiProviderStatus {
 pub struct AiSettings {
     pub active_provider: Option<AiProvider>,
     pub cleanup_user_instructions: String,
+    /// The user agreed that a model searches and reads their mail to answer questions. Without it
+    /// the service refuses them.
+    pub may_read_mailbox: bool,
     pub provider_models: AiProviderModels,
     pub provider_reasoning: AiProviderReasoning,
     pub reply_user_instructions: String,
@@ -116,6 +123,7 @@ pub struct AiSettings {
 
 redacted_debug!(AiSettings {
     active_provider,
+    may_read_mailbox,
     provider_models,
     provider_reasoning
 });
@@ -223,6 +231,67 @@ impl AiSearch {
         at_most(&self.text, MAX_AI_SEARCH_LENGTH)
     }
 }
+
+/// Tells one question from the next, for as long as Kisa runs. Who asks makes it up.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct AiQuestionId(pub u64);
+
+/// A question about the mail of some accounts, which a model answers by searching and reading it.
+#[derive(Clone, PartialEq, Eq)]
+pub struct AiQuestion {
+    /// Whose mail it may look at.
+    pub account_ids: Vec<AccountId>,
+    pub id: AiQuestionId,
+    /// `None` uses the settings' choice.
+    pub model: Option<AiModelSelection>,
+    pub question: String,
+}
+
+redacted_debug!(AiQuestion {
+    account_ids,
+    id,
+    model
+});
+
+impl AiQuestion {
+    pub fn validate(&self) -> Validity {
+        require(!self.account_ids.is_empty())?;
+        not_empty(&self.question)?;
+        at_most(&self.question, MAX_AI_QUESTION_LENGTH)?;
+        self.model
+            .as_ref()
+            .map_or(Ok(()), AiModelSelection::validate)
+    }
+}
+
+/// What the model does for a question now.
+#[derive(Clone, PartialEq, Eq)]
+pub enum AiQuestionStep {
+    Searching,
+    /// It reads a conversation, whose latest message is from this sender.
+    Reading {
+        from: String,
+    },
+}
+
+impl std::fmt::Debug for AiQuestionStep {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(match self {
+            Self::Searching => "Searching",
+            Self::Reading { .. } => "Reading { .. }",
+        })
+    }
+}
+
+#[derive(Clone, PartialEq)]
+pub struct AiAnswer {
+    /// The conversations the model says it rests on, among those it was given.
+    pub sources: Vec<ThreadSummary>,
+    /// Plain text. Mail a stranger wrote may speak through it, so nothing in it is made a link.
+    pub text: String,
+}
+
+redacted_debug!(AiAnswer {});
 
 fn validate_operation(instructions: Option<&str>, model: Option<&AiModelSelection>) -> Validity {
     at_most_if_given(instructions, MAX_AI_OPERATION_INSTRUCTIONS_LENGTH)?;

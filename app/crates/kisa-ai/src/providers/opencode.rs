@@ -1,14 +1,19 @@
 //! OpenCode: its service generates text without a session, tools or a folder to work in.
 
+use std::time::Duration;
+
 use kisa_contracts::{AiProvider, Reply, UserError};
-use kisa_net::{HttpError, HttpRequest};
+use kisa_net::{HttpError, HttpRequest, HttpResponse};
 use serde::Deserialize;
 use serde_json::json;
+use tokio::time::sleep;
 
 use super::{GENERATION_TIMEOUT, Providers};
 use crate::generation::{Answer, Prompt, parse_answer};
 
 const NOT_GENERATED: &str = "OpenCode could not answer";
+const CATALOG_WAIT: Duration = Duration::from_millis(500);
+const MAX_CATALOG_WAITS: usize = 20;
 
 impl Providers {
     pub(crate) async fn generate_with_opencode<A: Answer>(&self, prompt: &Prompt<'_>) -> Reply<A> {
@@ -37,14 +42,30 @@ impl Providers {
                 .map_err(|_| NOT_GENERATED)?
                 .timeout(GENERATION_TIMEOUT);
 
-        let answer = service
-            .client
-            .send(&service.authorize(request))
-            .await
-            .map_err(|error| match error {
-                HttpError::TimedOut => "OpenCode AI request timed out",
-                _ => NOT_GENERATED,
-            })?;
+        let request = service.authorize(request);
+        let mut waits = 0;
+        let answer = loop {
+            let answer = service
+                .client
+                .send(&request)
+                .await
+                .map_err(|error| match error {
+                    HttpError::TimedOut => "OpenCode AI request timed out",
+                    _ => NOT_GENERATED,
+                })?;
+            if !is_unknown_model(&answer) {
+                break answer;
+            }
+            // The service reads its models only once it is asked for one, and until then it knows
+            // none.
+            if waits == MAX_CATALOG_WAITS {
+                return Err(
+                    "OpenCode does not know this model. Choose another in AI settings".into(),
+                );
+            }
+            waits += 1;
+            sleep(CATALOG_WAIT).await;
+        };
 
         if answer.status != 200 {
             return Err(answer
@@ -63,6 +84,19 @@ impl Providers {
 
         parse_answer(AiProvider::Opencode, first_json_object(text))
     }
+}
+
+fn is_unknown_model(answer: &HttpResponse) -> bool {
+    #[derive(Deserialize)]
+    struct Refusal {
+        #[serde(rename = "_tag")]
+        tag: String,
+    }
+
+    answer.status != 200
+        && answer
+            .json::<Refusal>()
+            .is_some_and(|refusal| refusal.tag == "ModelNotFoundError")
 }
 
 #[derive(Deserialize)]

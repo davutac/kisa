@@ -222,6 +222,7 @@ impl FakeWorld {
             .conversations(&request.account_ids)
             .into_iter()
             .filter(|conversation| wants_spam || !conversation.is_in_spam)
+            .filter(|conversation| !request.except_trash || !conversation.is_in_trash)
             .filter(|conversation| is_matching_thread(conversation, filters))
             .filter_map(|conversation| {
                 let summary = conversation.summary();

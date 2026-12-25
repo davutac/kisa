@@ -39,7 +39,7 @@ order. Hold `Mod` alone for 400 ms to reveal available sidebar shortcuts.
 | Mailbox or conversation | `Shift+I`, `Shift+U`, `Shift+N` | Mark read, mark unread, mark as not spam |
 | Mailbox and conversation | `Mod+Enter` | Open in a separate window |
 | Mailbox, search results or Scheduled | `F5` | Reload the local list or retry a failed page |
-| Search bar | `Mod+Enter` | Search with AI, once there are two or more words |
+| Search bar | `Mod+Enter`, `Mod+Shift+Enter` | Search with AI, ask your mailbox, once there are two or more words |
 | Search results | `Mod+Shift+K` | Clear the search and return to the underlying mailbox |
 | Main reader | `Shift+J`, `Shift+K` | Next or previous conversation in list order |
 | Conversation | `J`, `↓` or `N` | Next message |

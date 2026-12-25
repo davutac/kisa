@@ -185,3 +185,19 @@ fn keeps_indexed_mail_on_upgrade_and_cascades_code_offsets_after_reopening() {
         .unwrap();
     assert_eq!(number(&reopened, "SELECT count(*) FROM mail_body_codes"), 0);
 }
+
+/// Reading the mailbox is something the user has to agree to, also one who had chosen a provider. An
+/// older app writes the row without knowing of it.
+#[test]
+fn no_model_may_read_the_mailbox_after_an_upgrade() {
+    let (mut connection, _file) = left_at(just_before("20261225140000_ai_may_read_mailbox"));
+    let write = "INSERT INTO ai_settings (id, active_provider, updated_at) VALUES (1, 'codex', 1)
+                 ON CONFLICT (id) DO UPDATE SET updated_at = 2";
+    connection.execute_batch(write).unwrap();
+
+    apply_migrations(&mut connection).unwrap();
+    connection.execute_batch(write).unwrap();
+
+    let may_read = "SELECT may_read_mailbox FROM ai_settings";
+    assert_eq!(number(&connection, may_read), 0);
+}

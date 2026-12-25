@@ -1,5 +1,6 @@
 //! The search bar: a field for the query over the list of what it offers and finds.
 
+use super::asking::{self, Asking};
 use super::completions::{Completes, Completions, completions, field_name, role};
 use super::list::{self, Action, Item};
 use super::query::{Query, describe_scope};
@@ -25,7 +26,7 @@ use rune::{
 };
 use rune_headless::Dialog;
 
-const FIELD: &str = "search-field";
+pub(super) const FIELD: &str = "search-field";
 const PANEL: &str = "search-panel";
 const WIDTH: f32 = 640.0;
 /// What stays free beside the bar in a narrow window.
@@ -48,6 +49,7 @@ pub(super) struct Bar {
     pub found: Found,
     pub senders: Senders,
     pub reading: Reading,
+    pub asking: Asking,
     pills: EdgeFades,
     pub fades: EdgeFades,
 }
@@ -95,6 +97,7 @@ fn change(ui: &mut Ui, edit: impl FnOnce(&mut Query)) {
     edit(&mut query);
     bar.set(query);
     bar.reading.text_changed(&bar.edit.text);
+    asking::text_changed(ui);
     update(ui);
 }
 
@@ -141,6 +144,8 @@ pub(super) fn act(ui: &mut Ui, action: Action, tx: &mut Tx) {
         }
         Action::ReadWords => hotkeys::run(ui, MAIN, Command::SearchReadWords, tx),
         Action::RestoreWords => words::restore(ui),
+        Action::Ask => hotkeys::run(ui, MAIN, Command::SearchAskMailbox, tx),
+        Action::LeaveQuestion => asking::leave(ui),
         Action::Open(key) => super::open_thread(ui, key, tx),
         Action::Clear => super::clear(ui, tx),
     }
@@ -243,9 +248,10 @@ pub(super) fn view(ui: &Ui, look: Look, cx: &mut Cx<Ui>, layer: &mut Vec<El>) {
         .fill(theme.popover)
         .child(Dialog::focus_shield())
         .child(field(ui, look, bar, lit))
+        .children(asking::view(look, &bar.asking))
         .children(list::hint(look, &sections))
         .child(list::view(ui, look, bar, &query, &sections, lit))
-        .child(foot(ui, look));
+        .child(foot(ui, look, bar));
     let panel = hairline(shadows(panel, &[shade]), theme.foreground);
 
     let height = cx.layout_size(PANEL).map_or(HEIGHT, |[_, height]| height);
@@ -379,7 +385,7 @@ fn pill(look: Look, at: usize, filter: &SearchFilter) -> El {
 
 /// The list's own keys, which no command has, and the scope: the placeholder goes once one types, and
 /// only this line says that a search is limited to unread mail.
-fn foot(ui: &Ui, look: Look) -> El {
+fn foot(ui: &Ui, look: Look, bar: &Bar) -> El {
     let theme = look.theme;
     let said = |words: &str| {
         text(words.to_owned())
@@ -410,7 +416,11 @@ fn foot(ui: &Ui, look: Look) -> El {
             .child(row().items_center().gap(2.0).children(keys))
             .child(said(does))
     };
-    let scope = describe_scope(ui.main().nav.place(), ui.prefs.unread_only());
+    // A question is about all mail of the accounts, whatever place is on screen.
+    let scope = match asking::shown(&bar.asking) {
+        Some(_) => "All mail".to_owned(),
+        None => describe_scope(ui.main().nav.place(), ui.prefs.unread_only()),
+    };
     let keys = row()
         .items_center()
         .gap(16.0)

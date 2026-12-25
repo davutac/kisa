@@ -67,11 +67,16 @@ const GENERAL: [Row; 7] = [
     ),
 ];
 
-const AI: [Row; 3] = [
+const AI: [Row; 4] = [
     (
         Setting::Provider,
         "AI provider",
         "claude codex opencode model reasoning variant cli subscription",
+    ),
+    (
+        Setting::MayReadMailbox,
+        "Answer questions about your mail",
+        "ask mailbox read search consent privacy allow",
     ),
     (
         Setting::ReplyInstructions,

@@ -7,8 +7,11 @@ use crate::nav::{self, INBOX, Target};
 use crate::scenes::Scene;
 use crate::ui::Ui;
 use crate::windows::MAIN;
-use kisa_contracts::{SearchField, SearchFilter, UserError};
-use kisa_fake::{Method, Scenario};
+use kisa_contracts::{
+    AiProvider, AiQuestionId, AiQuestionStep, AiSettings, KisaService, SearchField, SearchFilter,
+    UserError,
+};
+use kisa_fake::{FakeKisaService, Method, Scenario};
 use kisa_kit::ui::input::put_text;
 use rune::Tx;
 
@@ -39,6 +42,29 @@ pub(crate) const SCENES: &[Scene] = &[
             let error =
                 UserError::new("Codex could not answer. Check its login and model settings");
             fake.fail_until_restored(Method::ReadSearch, error);
+        }),
+    Scene::new("search-ask-consent", ask).scenario(Scenario::Populated),
+    Scene::new("search-ask-reading", |ui, tx| {
+        ask(ui, tx);
+        let from = "Jonas Aalto".to_owned();
+        let id = AiQuestionId(ui.main().search.turns);
+        super::progressed(ui, id, AiQuestionStep::Reading { from }, tx);
+    })
+    .scenario(Scenario::Populated)
+    .prepare(|fake| {
+        allow_questions(fake);
+        fake.hold(Method::AskMailbox);
+    }),
+    Scene::new("search-ask-answered", ask)
+        .scenario(Scenario::Populated)
+        .prepare(allow_questions),
+    Scene::new("search-ask-failed", ask)
+        .scenario(Scenario::Populated)
+        .prepare(|fake| {
+            allow_questions(fake);
+            let error =
+                UserError::new("Codex could not answer. Check its login and model settings");
+            fake.fail_until_restored(Method::AskMailbox, error);
         }),
     Scene::new("search-nothing", |ui, tx| typed(ui, "zzzz", tx)),
     Scene::new("search-filters", |ui, tx| {
@@ -75,6 +101,21 @@ fn read_words(ui: &mut Ui, tx: &mut Tx) {
     typed(ui, WORDS, tx);
     ui.settle(tx);
     hotkeys::run(ui, MAIN, Command::SearchReadWords, tx);
+}
+
+fn ask(ui: &mut Ui, tx: &mut Tx) {
+    typed(ui, "what did Jonas want changed?", tx);
+    ui.settle(tx);
+    hotkeys::run(ui, MAIN, Command::SearchAskMailbox, tx);
+}
+
+fn allow_questions(fake: &FakeKisaService) {
+    let settings = AiSettings {
+        active_provider: Some(AiProvider::Claude),
+        may_read_mailbox: true,
+        ..AiSettings::default()
+    };
+    fake.update_ai_settings(settings, Box::new(|_| {}));
 }
 
 /// The captures were taken with one account chosen.

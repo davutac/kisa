@@ -4,6 +4,7 @@
 //! conversations lead with "Show all results", so that Enter fills the mailbox's list however far the
 //! matches have loaded.
 
+use super::asking::{self, Shown};
 use super::bar::{Bar, act, can_search};
 use super::completions::{Completes, Completion, Completions};
 use super::query::{Query, describe_scope};
@@ -17,8 +18,8 @@ use kisa_contracts::{SearchField, ThreadKey, ThreadSummary};
 use kisa_kit::icons::{
     self,
     lucide::{
-        CALENDAR_DAYS, MAIL, MAIL_OPEN, PAPERCLIP, SEARCH, SEND, SPARKLES, TAG, TYPE, UNDO_2,
-        USER_ROUND, X,
+        CALENDAR_DAYS, MAIL, MAIL_OPEN, MAIL_SEARCH, PAPERCLIP, SEARCH, SEND, SPARKLES, TAG, TYPE,
+        UNDO_2, USER_ROUND, X,
     },
 };
 use kisa_kit::island::still;
@@ -35,6 +36,8 @@ use std::rc::Rc;
 pub(super) const LIST: &str = "search-list";
 const SHOW_ALL: &str = "show-all";
 const WORDS: &str = "words";
+const ASK: &str = "ask";
+const LEAVE: &str = "leave-question";
 const CLEAR: &str = "clear";
 /// As high as it gets, and the share of the window it may take.
 const HIGHEST: f32 = 448.0;
@@ -44,8 +47,11 @@ pub(super) enum Section {
     Completions(Completions),
     Conversations {
         words: Option<Offer>,
+        ask: Option<asking::Offer>,
         threads: Vec<Rc<ThreadSummary>>,
     },
+    /// A question in place of everything else.
+    Question(Shown),
     Clear,
 }
 
@@ -56,6 +62,8 @@ pub(super) enum Action {
     ShowAll,
     ReadWords,
     RestoreWords,
+    Ask,
+    LeaveQuestion,
     Open(ThreadKey),
     Clear,
 }
@@ -71,12 +79,23 @@ pub(super) fn row_key(id: &str) -> String {
 }
 
 pub(super) fn sections(ui: &Ui, bar: &Bar, query: &Query) -> Vec<Section> {
+    if let Some(shown) = asking::shown(&bar.asking) {
+        return vec![Section::Question(shown)];
+    }
     let mut sections = vec![Section::Completions(bar.completions(ui, query))];
     if can_search(&query.live()) {
         let threads = mailbox::shown(&ui.data.pending, bar.found.threads()).collect();
         let at = usize::from(query.draft().is_some());
         let words = words::offer(ui, query);
-        sections.insert(at, Section::Conversations { words, threads });
+        let ask = asking::offer(ui);
+        sections.insert(
+            at,
+            Section::Conversations {
+                words,
+                ask,
+                threads,
+            },
+        );
     }
     if shows_results(ui) {
         sections.push(Section::Clear);
@@ -99,13 +118,27 @@ pub(super) fn items(sections: &[Section]) -> Vec<Item> {
                     items.push(item(&completion.id, does));
                 }
             }
-            Section::Conversations { words, threads } => {
+            Section::Conversations {
+                words,
+                ask,
+                threads,
+            } => {
                 items.push(item(SHOW_ALL, Action::ShowAll));
                 items.extend(words.as_ref().map(|offer| item(WORDS, does(offer))));
+                items.extend(ask.as_ref().map(|_| item(ASK, Action::Ask)));
                 for thread in threads {
                     let key = thread.key();
                     items.push(item(&mailbox::row_key(&key), Action::Open(key)));
                 }
+            }
+            Section::Question(shown) => {
+                if let Shown::Answered(answered) = shown {
+                    for source in answered.sources() {
+                        let key = source.key();
+                        items.push(item(&mailbox::row_key(&key), Action::Open(key)));
+                    }
+                }
+                items.push(item(LEAVE, Action::LeaveQuestion));
             }
             Section::Clear => items.push(item(CLEAR, Action::Clear)),
         }
@@ -146,11 +179,16 @@ pub(super) fn view(
             let items = completions.items.iter().map(|item| rows.completion(item));
             Some(group(look, completions.heading, items.collect()))
         }
-        Section::Conversations { words, threads } => Some(group(
+        Section::Conversations {
+            words,
+            ask,
+            threads,
+        } => Some(group(
             look,
             "Conversations",
-            rows.conversations(bar, query, words.as_ref(), threads),
+            rows.conversations(bar, query, (words.as_ref(), ask.as_ref()), threads),
         )),
+        Section::Question(shown) => Some(rows.question(shown)),
         Section::Clear => {
             let label = "Clear search results";
             let words = said(look, label).color(look.theme.foreground);
@@ -229,6 +267,16 @@ fn said(look: Look, words: &str) -> El {
         .truncate()
         .shrink()
         .min_w(0.0)
+}
+
+/// Why a model could not do what the row above offers.
+fn failure(look: Look, error: &str) -> El {
+    row()
+        .px(12.0)
+        .pb(8.0)
+        .pl(40.0)
+        .role("alert")
+        .child(said(look, error))
 }
 
 fn icon_of(field: SearchField) -> &'static Icon {
@@ -330,7 +378,7 @@ impl Rows<'_> {
 
     /// Under "Show all results", so that Enter alone never asks a model.
     fn words(&self, offer: &Offer) -> Vec<El> {
-        let (ui, look) = (self.ui, self.look);
+        let look = self.look;
         let label = Command::SearchReadWords.label();
         let art = self.icon(&SPARKLES, self.is_lit(WORDS));
         let row = |art: El, label: &str, detail: Option<El>| {
@@ -340,22 +388,11 @@ impl Rows<'_> {
                 .child(el().grow(1.0).ml(-12.0))
                 .children(detail)
         };
-        let key = || {
-            let key = hotkeys::hint(ui, Command::SearchReadWords);
-            key.into_iter().next().map(|key| kbd(look, key))
-        };
+        let key = || self.key(Command::SearchReadWords);
         match offer {
             Offer::Read => vec![row(art, label, key())],
             Offer::Reading => vec![row(spinner(look, 16.0), "Reading your words…", None)],
-            Offer::ReadAgain { error } => vec![
-                row(art, label, key()),
-                self::row()
-                    .px(12.0)
-                    .pb(8.0)
-                    .pl(40.0)
-                    .role("alert")
-                    .child(said(look, error)),
-            ],
+            Offer::ReadAgain { error } => vec![row(art, label, key()), failure(look, error)],
             Offer::Restore { typed } => {
                 let art = self.icon(&UNDO_2, self.is_lit(WORDS));
                 let words = said(look, typed);
@@ -364,11 +401,52 @@ impl Rows<'_> {
         }
     }
 
+    fn key(&self, command: Command) -> Option<El> {
+        let key = hotkeys::hint(self.ui, command);
+        key.into_iter().next().map(|key| kbd(self.look, key))
+    }
+
+    fn ask(&self, offer: &asking::Offer) -> Vec<El> {
+        let look = self.look;
+        let label = Command::SearchAskMailbox.label();
+        let row = self
+            .row(ASK, label, Action::Ask)
+            .child(self.icon(&MAIL_SEARCH, self.is_lit(ASK)))
+            .child(said(look, label).color(look.theme.foreground))
+            .child(el().grow(1.0).ml(-12.0))
+            .children(self.key(Command::SearchAskMailbox));
+        match offer {
+            asking::Offer::Ask => vec![row],
+            asking::Offer::AskAgain { error } => vec![row, failure(look, error)],
+        }
+    }
+
+    /// What the answer rests on, and the way back to the search.
+    fn question(&self, shown: &Shown) -> El {
+        let look = self.look;
+        let (art, label, sources) = match shown {
+            Shown::Asked => (&X, "Stop", &[][..]),
+            Shown::Answered(answered) => (&UNDO_2, "Back to search", answered.sources()),
+        };
+        let leave = self
+            .row(LEAVE, label, Action::LeaveQuestion)
+            .child(self.icon(art, self.is_lit(LEAVE)))
+            .child(said(look, label).color(look.theme.foreground));
+        let sources: Vec<El> = sources
+            .iter()
+            .map(|thread| self.conversation(thread))
+            .collect();
+        col()
+            .items_stretch()
+            .children((!sources.is_empty()).then(|| group(look, "Based on", sources)))
+            .child(leave)
+    }
+
     fn conversations(
         &self,
         bar: &Bar,
         query: &Query,
-        words: Option<&Offer>,
+        (words, ask): (Option<&Offer>, Option<&asking::Offer>),
         threads: &[Rc<ThreadSummary>],
     ) -> Vec<El> {
         let (ui, look) = (self.ui, self.look);
@@ -382,6 +460,7 @@ impl Rows<'_> {
                 .child(said(look, &live)),
         ];
         rows.extend(words.into_iter().flat_map(|offer| self.words(offer)));
+        rows.extend(ask.into_iter().flat_map(|offer| self.ask(offer)));
         rows.extend(threads.iter().map(|thread| self.conversation(thread)));
         if threads.is_empty() {
             let words = if bar.found.is_loading() {
