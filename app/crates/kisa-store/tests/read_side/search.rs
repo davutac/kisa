@@ -27,8 +27,8 @@ async fn search(
     let request = SearchRequest {
         account_ids: accounts(scope),
         filters,
-        limit: None,
         text: Some(text.to_owned()),
+        ..SearchRequest::default()
     };
 
     search_threads(&test.db, request, NOW).await.unwrap()
@@ -162,6 +162,65 @@ async fn accounts_with_the_same_ids_find_only_their_own_mail() {
 }
 
 #[tokio::test]
+async fn one_message_has_to_match_the_days_and_everything_else() {
+    let test = TestDb::open();
+    test.add_threads([
+        // Goes on after the days asked for, which its own time does not tell.
+        thread(ONE, "long", &["INBOX"]).at(9 * DAY),
+        thread(ONE, "first-day", &["INBOX"]).at(2 * DAY),
+        thread(ONE, "day-after", &["INBOX"]).at(4 * DAY),
+        thread(ONE, "spam", &["SPAM"]).at(3 * DAY),
+        thread(TWO, "long", &["INBOX"]).at(3 * DAY),
+    ])
+    .await;
+    let received = |account, id: &'static str, thread, address, at| Message {
+        from: (address, None),
+        received_at: at,
+        subject: "Invoice",
+        ..message(account, id, thread)
+    };
+    test.add_messages([
+        received(ONE, "a", "long", "ada@example.com", 3 * DAY),
+        received(ONE, "b", "long", "bob@example.com", 9 * DAY),
+        received(ONE, "c", "first-day", "bob@example.com", 2 * DAY),
+        received(ONE, "d", "day-after", "ada@example.com", 4 * DAY),
+        received(ONE, "e", "spam", "ada@example.com", 3 * DAY),
+        received(TWO, "a", "long", "ada@example.com", 3 * DAY),
+    ])
+    .await;
+    let found = async |text: &str, filters, from, before| {
+        let request = SearchRequest {
+            account_ids: accounts(&[ONE]),
+            filters,
+            received_before: before,
+            received_from: from,
+            text: Some(text.to_owned()),
+            ..SearchRequest::default()
+        };
+        let found = search_threads(&test.db, request, NOW).await.unwrap();
+        let mut found = names(&found.threads);
+        found.sort_unstable();
+        found.join(" ")
+    };
+    let from = |value| vec![filter(SearchField::From, value)];
+    let (start, end) = (Some(2 * DAY), Some(4 * DAY));
+
+    let both = "one@example.com:first-day one@example.com:long";
+    assert_eq!(found("", Vec::new(), start, end).await, both);
+    assert_eq!(found("invoice", Vec::new(), start, end).await, both);
+    // Bob wrote in it too, but on another day.
+    assert_eq!(
+        found("", from("bob"), start, end).await,
+        "one@example.com:first-day"
+    );
+    assert_eq!(
+        found("", from("ada"), end, None).await,
+        "one@example.com:day-after"
+    );
+    assert_eq!(found("", Vec::new(), None, start).await, "");
+}
+
+#[tokio::test]
 async fn words_rank_the_subject_above_the_body_and_the_newer_of_two_alike() {
     let test = TestDb::open();
     let conversations = [
@@ -212,6 +271,38 @@ async fn a_search_says_when_there_is_more_than_it_gives() {
     );
     let found = search_threads(&test.db, request(3), NOW).await.unwrap();
     assert!(!found.has_more);
+}
+
+/// An AI model that searches must not be given what the user threw away.
+#[tokio::test]
+async fn trash_can_be_left_out_of_words_and_of_filters() {
+    let test = seeded().await;
+    test.add_messages(["starred", "trashed-star"].map(|id| message(ONE, id, id)))
+        .await;
+
+    for (text, filters) in [
+        ("", vec![filter(SearchField::Is, "starred")]),
+        ("", vec![filter(SearchField::From, "example")]),
+        ("subject", Vec::new()),
+    ] {
+        let request = SearchRequest {
+            account_ids: accounts(&[ONE]),
+            filters,
+            text: Some(text.to_owned()),
+            ..SearchRequest::default()
+        };
+        let all = search_threads(&test.db, request.clone(), NOW)
+            .await
+            .unwrap();
+        let kept = SearchRequest {
+            except_trash: true,
+            ..request
+        };
+        let kept = search_threads(&test.db, kept, NOW).await.unwrap();
+
+        assert!(ids(&all.threads).contains(&"trashed-star"));
+        assert_eq!(ids(&kept.threads), ["starred"]);
+    }
 }
 
 #[tokio::test]

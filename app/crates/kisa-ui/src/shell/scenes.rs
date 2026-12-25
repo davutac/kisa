@@ -142,7 +142,7 @@ fn open(ui: &mut Ui, place: MailboxPlace, tx: &mut Tx) {
 }
 
 /// One account of each: syncing, indexing, and refused by its server.
-fn account_states(fake: &FakeKisaService) {
+pub(crate) fn account_states(fake: &FakeKisaService) {
     fake.set_syncing(vec![account("maya@fernhill.example")]);
     fake.set_index_progress(progress("maya.lindqvist@gmail.example", 12_840));
     fake.set_index_progress(progress("maya.lindqvist@icloud.example", 2100));

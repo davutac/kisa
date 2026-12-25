@@ -700,6 +700,8 @@ pub struct LabelCount {
 named_enum! {
     /// The operators search turns into pills, spelled the way Gmail spells them.
     pub enum SearchField {
+        After = "after",
+        Before = "before",
         From = "from",
         Has = "has",
         Is = "is",
@@ -720,9 +722,15 @@ redacted_debug!(SearchFilter { field });
 #[derive(Clone, Default, PartialEq, Eq)]
 pub struct SearchRequest {
     pub account_ids: Vec<AccountId>,
+    /// Leaves out what is in Trash. Spam is always left out unless a filter names it.
+    pub except_trash: bool,
     pub filters: Vec<SearchFilter>,
     /// `None` leaves the limit to the service.
     pub limit: Option<u32>,
+    /// Only messages received before this.
+    pub received_before: Option<EpochMs>,
+    /// Only messages received at this time or later.
+    pub received_from: Option<EpochMs>,
     pub text: Option<String>,
 }
 
@@ -733,10 +741,16 @@ redacted_debug!(SearchRequest {
 });
 
 impl SearchRequest {
+    /// A day is asked for with `received_from` and `received_before`: only who asks knows in which
+    /// time zone it is meant.
     pub fn validate(&self) -> Validity {
-        self.filters
-            .iter()
-            .try_for_each(|filter| not_empty(&filter.value))
+        self.filters.iter().try_for_each(|filter| {
+            require(!matches!(
+                filter.field,
+                SearchField::After | SearchField::Before
+            ))?;
+            not_empty(&filter.value)
+        })
     }
 }
 

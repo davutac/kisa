@@ -34,6 +34,7 @@ fn handle(ui: &mut Ui, event: KisaEvent, tx: &mut Tx) {
         KisaEvent::AppClosing => ui.main_mut().gate.is_closing = true,
         KisaEvent::AccountsChanged(reply) => accounts::changed(ui, reply, tx),
         KisaEvent::AccountSettingsChanged(reply) => account_settings::changed(ui, reply),
+        KisaEvent::AiQuestionProgress { id, step } => search::progressed(ui, id, step, tx),
         KisaEvent::TemplateChanged(change) => {
             template_data::changed(ui, change.clone());
             templates::template_changed(ui, &change, tx);

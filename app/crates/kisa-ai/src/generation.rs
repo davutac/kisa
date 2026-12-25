@@ -4,6 +4,8 @@ use kisa_contracts::{AiModelSelection, AiProvider, AiSettings, Reply, UserError}
 use serde::Deserialize;
 use serde::de::DeserializeOwned;
 
+use crate::mail_server::MailServer;
+use crate::mailbox::MailSearch;
 use crate::providers::Providers;
 
 /// An answer, and the JSON schema a provider is held to. Codex refuses an object schema that
@@ -44,13 +46,63 @@ impl Answer for CategorizationAnswer {
     const SCHEMA: &'static str = r#"{"type":"object","properties":{"labelIds":{"type":"array","items":{"type":"string"}}},"required":["labelIds"],"additionalProperties":false}"#;
 }
 
+/// The filters of a list. Blank or `false` for what the question did not ask for, which a model that
+/// is not held to the schema sometimes leaves out.
+#[derive(Default, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub(crate) struct ListFilters {
+    pub after: String,
+    pub before: String,
+    pub from: String,
+    pub has_attachment: bool,
+    pub is_starred: bool,
+    pub subject: String,
+    pub text: String,
+    pub to: String,
+}
+
+/// The model first names the language of the question and repeats it. Without both, one that has just
+/// read mail often answers in another language. Some still do, but notice
+/// it once they name the language of the answer, and then translate it in the same response.
+#[derive(Default, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub(crate) struct QuestionAnswer {
+    /// There if the user wants a list.
+    pub filters: Option<ListFilters>,
+    pub answer: String,
+    pub translated_answer: String,
+    pub sources: Vec<String>,
+}
+
+impl Answer for QuestionAnswer {
+    const SCHEMA: &'static str = r#"{"type":"object","properties":{"questionLanguage":{"type":"string"},"filters":{"anyOf":[{"type":"object","properties":{"after":{"type":"string"},"before":{"type":"string"},"from":{"type":"string"},"hasAttachment":{"type":"boolean"},"isStarred":{"type":"boolean"},"subject":{"type":"string"},"text":{"type":"string"},"to":{"type":"string"}},"required":["after","before","from","hasAttachment","isStarred","subject","text","to"],"additionalProperties":false},{"type":"null"}]},"question":{"type":"string"},"answer":{"type":"string"},"answerLanguage":{"type":"string"},"translatedAnswer":{"type":"string"},"sources":{"type":"array","items":{"type":"string"}}},"required":["questionLanguage","filters","question","answer","answerLanguage","translatedAnswer","sources"],"additionalProperties":false}"#;
+}
+
+/// One step of a model that cannot call the tools itself: what to look for next, or the answer.
+#[derive(Deserialize)]
+pub(crate) struct QuestionStep {
+    #[serde(default)]
+    pub searches: Vec<MailSearch>,
+    #[serde(default)]
+    pub reads: Vec<String>,
+    #[serde(flatten)]
+    pub answer: QuestionAnswer,
+}
+
+impl Answer for QuestionStep {
+    const SCHEMA: &'static str = r#"{"type":"object","properties":{"questionLanguage":{"type":"string"},"searches":{"type":"array","items":{"type":"object","properties":{"text":{"type":"string"},"from":{"type":"string"},"to":{"type":"string"},"after":{"type":"string"},"before":{"type":"string"}},"additionalProperties":false}},"reads":{"type":"array","items":{"type":"string"}},"filters":{"anyOf":[{"type":"object","properties":{"after":{"type":"string"},"before":{"type":"string"},"from":{"type":"string"},"hasAttachment":{"type":"boolean"},"isStarred":{"type":"boolean"},"subject":{"type":"string"},"text":{"type":"string"},"to":{"type":"string"}},"required":["after","before","from","hasAttachment","isStarred","subject","text","to"],"additionalProperties":false},{"type":"null"}]},"question":{"type":"string"},"answer":{"type":"string"},"answerLanguage":{"type":"string"},"translatedAnswer":{"type":"string"},"sources":{"type":"array","items":{"type":"string"}}},"required":["questionLanguage"],"additionalProperties":false}"#;
+}
+
 /// One request as the providers see it.
 pub(crate) struct Prompt<'a> {
     pub model: &'a str,
     pub reasoning: Option<&'a str>,
+    /// Where the model finds the tools to look at mail with, if it may. Only Codex and Claude Code
+    /// can call them.
+    pub mailbox: Option<&'a MailServer>,
     /// Fixed text of Kisa's.
     pub system: &'a str,
-    /// Holds mail.
+    /// Holds mail, or what the user searches or asks for.
     pub user: &'a str,
 }
 
@@ -60,7 +112,18 @@ pub(crate) async fn generate<A: Answer>(
     system: &str,
     user: &str,
 ) -> Reply<A> {
+    generate_with(providers, selection, None, system, user).await
+}
+
+pub(crate) async fn generate_with<A: Answer>(
+    providers: &Providers,
+    selection: &AiModelSelection,
+    mailbox: Option<&MailServer>,
+    system: &str,
+    user: &str,
+) -> Reply<A> {
     let prompt = Prompt {
+        mailbox,
         model: &selection.model,
         reasoning: selection.reasoning.as_deref(),
         system,

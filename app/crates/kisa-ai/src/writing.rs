@@ -73,7 +73,7 @@ fn or_default<'a>(instructions: &'a str, default: &'a str) -> &'a str {
     }
 }
 
-fn runtime_context() -> RuntimeContext {
+pub(crate) fn runtime_context() -> RuntimeContext {
     let now = ZonedDateTime::now();
 
     RuntimeContext {

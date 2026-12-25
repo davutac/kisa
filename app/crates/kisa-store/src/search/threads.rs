@@ -111,6 +111,14 @@ fn search_query(request: &SearchRequest, now: EpochMs, limit: usize) -> (String,
         .iter()
         .filter_map(|filter| message_condition(filter, &mut bindings))
         .collect();
+    for (comparison, bound) in [
+        (">=", request.received_from),
+        ("<", request.received_before),
+    ] {
+        if let Some(at) = bound {
+            in_message.push(format!("m.received_at {comparison} {}", bindings.add(at)));
+        }
+    }
     let mut in_thread: Vec<String> = request
         .filters
         .iter()
@@ -118,19 +126,29 @@ fn search_query(request: &SearchRequest, now: EpochMs, limit: usize) -> (String,
         .collect();
     let matches_messages = words.is_some() || !in_message.is_empty();
 
-    if !searches_spam {
-        in_thread.push("t.is_in_spam = 0".to_owned());
-
-        // Before the scan is capped, or a mailbox full of spam would use up the cap.
-        in_message.push(
+    let left_out: Vec<&str> = [
+        (!searches_spam, "is_in_spam"),
+        (request.except_trash, "is_in_trash"),
+    ]
+    .into_iter()
+    .filter_map(|(is_left_out, place)| is_left_out.then_some(place))
+    .collect();
+    in_thread.extend(left_out.iter().map(|place| format!("t.{place} = 0")));
+    if !left_out.is_empty() {
+        // Before the scan is capped, or a mailbox full of spam would use up the cap. The
+        // plus signs keep SQLite from the indexes of these columns: nearly every conversation is in
+        // them, and it would go through them all for each message.
+        let places: String = left_out
+            .iter()
+            .map(|place| format!(" AND +message_thread.{place} = 0"))
+            .collect();
+        in_message.push(format!(
             "EXISTS (
                SELECT 1 FROM mail_threads message_thread
                WHERE message_thread.account_id = m.account_id
-                 AND message_thread.thread_id = m.thread_id
-                 AND message_thread.is_in_spam = 0
+                 AND message_thread.thread_id = m.thread_id{places}
              )"
-            .to_owned(),
-        );
+        ));
     }
 
     in_message.push(format!("m.account_id {IN_ACCOUNTS}"));
@@ -239,7 +257,12 @@ fn message_condition(filter: &SearchFilter, bindings: &mut Bindings) -> Option<S
             pattern()
         )),
         SearchField::Subject => Some(format!(r"m.subject LIKE {} ESCAPE '\'", pattern())),
-        SearchField::Has | SearchField::Is | SearchField::Label => None,
+        // Days come as the request's own bounds.
+        SearchField::After
+        | SearchField::Before
+        | SearchField::Has
+        | SearchField::Is
+        | SearchField::Label => None,
     }
 }
 
@@ -289,8 +312,8 @@ mod tests {
         let request = SearchRequest {
             account_ids: vec![AccountId::new("one@example.com").expect("an id")],
             filters,
-            limit: None,
             text: Some(text.to_owned()),
+            ..SearchRequest::default()
         };
         let (sql, bindings) = search_query(&request, 0, DEFAULT_LIMIT);
 
@@ -322,6 +345,28 @@ mod tests {
             steps
                 .iter()
                 .any(|step| step.contains("COVERING INDEX mail_messages_from_idx")),
+            "{steps:?}"
+        );
+    }
+
+    #[test]
+    fn leaving_out_trash_looks_up_only_the_conversation_of_a_message() {
+        let request = SearchRequest {
+            account_ids: vec![AccountId::new("one@example.com").expect("an id")],
+            except_trash: true,
+            filters: vec![SearchFilter {
+                field: SearchField::To,
+                value: "example".to_owned(),
+            }],
+            ..SearchRequest::default()
+        };
+        let (sql, bindings) = search_query(&request, 0, DEFAULT_LIMIT);
+        let steps = plan(&database(), &sql, rusqlite::params_from_iter(bindings.0));
+
+        assert!(
+            !steps
+                .iter()
+                .any(|step| step.contains("message_thread") && step.contains("trash_idx")),
             "{steps:?}"
         );
     }

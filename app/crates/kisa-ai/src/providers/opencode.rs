@@ -1,14 +1,20 @@
 //! OpenCode: its service generates text without a session, tools or a folder to work in.
 
+use std::time::Duration;
+
 use kisa_contracts::{AiProvider, Reply, UserError};
-use kisa_net::{HttpError, HttpRequest};
+use kisa_net::{HttpError, HttpRequest, HttpResponse};
 use serde::Deserialize;
 use serde_json::json;
+use tokio::time::sleep;
 
+use super::opencode_service::Service;
 use super::{GENERATION_TIMEOUT, Providers};
 use crate::generation::{Answer, Prompt, parse_answer};
 
-const NOT_GENERATED: &str = "OpenCode could not generate email text";
+const NOT_GENERATED: &str = "OpenCode could not answer";
+const CATALOG_WAIT: Duration = Duration::from_millis(500);
+const MAX_CATALOG_WAITS: usize = 20;
 
 impl Providers {
     pub(crate) async fn generate_with_opencode<A: Answer>(&self, prompt: &Prompt<'_>) -> Reply<A> {
@@ -37,32 +43,71 @@ impl Providers {
                 .map_err(|_| NOT_GENERATED)?
                 .timeout(GENERATION_TIMEOUT);
 
+        let request = service.authorize(request);
+
+        // OpenCode cannot hold a model to the schema, and now and then one writes broken JSON, such
+        // as a quotation mark that is not escaped. Asked again, it rarely does so twice.
+        let text = generate_text(&service, &request).await?;
+        if let Ok(answer) = parse_answer(AiProvider::Opencode, first_json_object(&text)) {
+            return Ok(answer);
+        }
+        let text = generate_text(&service, &request).await?;
+        parse_answer(AiProvider::Opencode, first_json_object(&text))
+    }
+}
+
+async fn generate_text(service: &Service, request: &HttpRequest) -> Reply<String> {
+    let mut waits = 0;
+    let answer = loop {
         let answer = service
             .client
-            .send(&service.authorize(request))
+            .send(request)
             .await
             .map_err(|error| match error {
                 HttpError::TimedOut => "OpenCode AI request timed out",
                 _ => NOT_GENERATED,
             })?;
-
-        if answer.status != 200 {
-            return Err(answer
-                .json::<ProviderRequestError>()
-                .filter(|error| error.tag == "ProviderRequestError")
-                .map_or_else(|| NOT_GENERATED.into(), |error| error.describe()));
+        if !is_unknown_model(&answer) {
+            break answer;
         }
-
-        let generated: Generated = answer
-            .json()
-            .ok_or("OpenCode returned an invalid response")?;
-        let text = kisa_text::whitespace::trim(&generated.data.text);
-        if text.is_empty() {
-            return Err("OpenCode returned no email text".into());
+        // The service reads its models only once it is asked for one, and until then it knows
+        // none.
+        if waits == MAX_CATALOG_WAITS {
+            return Err("OpenCode does not know this model. Choose another in AI settings".into());
         }
+        waits += 1;
+        sleep(CATALOG_WAIT).await;
+    };
 
-        parse_answer(AiProvider::Opencode, first_json_object(text))
+    if answer.status != 200 {
+        return Err(answer
+            .json::<ProviderRequestError>()
+            .filter(|error| error.tag == "ProviderRequestError")
+            .map_or_else(|| NOT_GENERATED.into(), |error| error.describe()));
     }
+
+    let generated: Generated = answer
+        .json()
+        .ok_or("OpenCode returned an invalid response")?;
+    let text = kisa_text::whitespace::trim(&generated.data.text);
+    if text.is_empty() {
+        return Err("OpenCode returned no answer".into());
+    }
+
+    Ok(text.to_owned())
+}
+
+fn is_unknown_model(answer: &HttpResponse) -> bool {
+    #[derive(Deserialize)]
+    struct Refusal {
+        #[serde(rename = "_tag")]
+        tag: String,
+    }
+
+    answer.status != 200
+        && answer
+            .json::<Refusal>()
+            .is_some_and(|refusal| refusal.tag == "ModelNotFoundError")
 }
 
 #[derive(Deserialize)]
@@ -108,7 +153,7 @@ impl ProviderRequestError {
                 format!("{source} rejected the request. Check the model in AI settings")
             }
             "overloaded" => format!("{source} is overloaded. Try again shortly"),
-            _ => format!("{source} could not generate email text"),
+            _ => format!("{source} could not answer"),
         })
     }
 }

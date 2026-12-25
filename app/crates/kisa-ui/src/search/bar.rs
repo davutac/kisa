@@ -1,13 +1,15 @@
 //! The search bar: a field for the query over the list of what it offers and finds.
 
+use super::asking::{self, Asking};
 use super::completions::{Completes, Completions, completions, field_name, role};
 use super::list::{self, Action, Item};
 use super::query::{Query, describe_scope};
 use super::run::{self, Found, Senders, Which};
 use super::{close, request};
-use crate::hotkeys::Command;
+use crate::hotkeys::{self, Command};
 use crate::nav::{self, INBOX, is_same_place, place_name};
 use crate::ui::Ui;
+use crate::windows::MAIN;
 use kisa_contracts::{SearchFilter, SenderSuggestionRequest};
 use kisa_kit::icons::{self, lucide::ARROW_DOWN, lucide::ARROW_UP, lucide::SEARCH, lucide::X};
 use kisa_kit::motion::secs;
@@ -23,7 +25,7 @@ use rune::{
 };
 use rune_headless::Dialog;
 
-const FIELD: &str = "search-field";
+pub(super) const FIELD: &str = "search-field";
 const PANEL: &str = "search-panel";
 const WIDTH: f32 = 640.0;
 /// What stays free beside the bar in a narrow window.
@@ -31,7 +33,7 @@ const MARGIN: f32 = 32.0;
 /// How far down the window it hangs.
 const TOP: f32 = 0.14;
 /// As high as the bar opens. It grows from its middle, which has to be known before it is laid out.
-const HEIGHT: f32 = 317.0;
+const HEIGHT: f32 = 389.0;
 /// Enough to know the one looked for. The mailbox's list holds the rest.
 const MOST_FOUND: u32 = 8;
 /// An account hears from far more than a screenful of people, and the list scrolls.
@@ -45,6 +47,7 @@ pub(super) struct Bar {
     pub lit: Option<String>,
     pub found: Found,
     pub senders: Senders,
+    pub asking: Asking,
     pills: EdgeFades,
     pub fades: EdgeFades,
 }
@@ -65,7 +68,7 @@ impl Bar {
         }
     }
 
-    fn set(&mut self, query: Query) {
+    pub fn set(&mut self, query: Query) {
         self.filters = query.filters;
         if self.edit.text != query.text {
             put_text(&mut self.edit, query.text);
@@ -75,7 +78,9 @@ impl Bar {
     pub fn completions(&self, ui: &Ui, query: &Query) -> Completions {
         let draft = query.draft();
         let senders = self.senders.get();
-        completions(draft.as_ref(), &query.text, senders, &ui.clock.dates())
+        let dates = ui.clock.dates();
+        let today = dates.day(ui.clock.now());
+        completions(draft.as_ref(), &query.text, senders, &dates, today)
     }
 }
 
@@ -89,7 +94,14 @@ fn change(ui: &mut Ui, edit: impl FnOnce(&mut Query)) {
     let mut query = bar.query();
     edit(&mut query);
     bar.set(query);
+    asking::query_changed(ui);
     update(ui);
+}
+
+/// What typing does after each letter.
+#[cfg(feature = "scenes")]
+pub(super) fn take_filters(ui: &mut Ui) {
+    change(ui, Query::take_filters);
 }
 
 /// Searches for what the bar holds now.
@@ -127,6 +139,9 @@ pub(super) fn act(ui: &mut Ui, action: Action, tx: &mut Tx) {
             let query = ui.main().search.bar.query();
             super::show_all(ui, query, tx);
         }
+        Action::Ask => hotkeys::run(ui, MAIN, Command::SearchAskAi, tx),
+        Action::RestoreWords => asking::restore(ui),
+        Action::LeaveQuestion => asking::leave(ui),
         Action::Open(key) => super::open_thread(ui, key, tx),
         Action::Clear => super::clear(ui, tx),
     }
@@ -229,9 +244,10 @@ pub(super) fn view(ui: &Ui, look: Look, cx: &mut Cx<Ui>, layer: &mut Vec<El>) {
         .fill(theme.popover)
         .child(Dialog::focus_shield())
         .child(field(ui, look, bar, lit))
+        .children(asking::view(look, &bar.asking))
         .children(list::hint(look, &sections))
         .child(list::view(ui, look, bar, &query, &sections, lit))
-        .child(foot(ui, look));
+        .child(foot(ui, look, bar));
     let panel = hairline(shadows(panel, &[shade]), theme.foreground);
 
     let height = cx.layout_size(PANEL).map_or(HEIGHT, |[_, height]| height);
@@ -251,7 +267,7 @@ pub(super) fn view(ui: &Ui, look: Look, cx: &mut Cx<Ui>, layer: &mut Vec<El>) {
         .click_outside(true)
         .scrim(dialog_backdrop(look))
         .layer_box(hung)
-        .content(dialog_panel(panel))
+        .content(hotkeys::listen(dialog_panel(panel), MAIN))
         .on_close_tx(|ui: &mut Ui, _: &mut Tx| close(ui))
         .build(layer);
 }
@@ -365,7 +381,7 @@ fn pill(look: Look, at: usize, filter: &SearchFilter) -> El {
 
 /// The list's own keys, which no command has, and the scope: the placeholder goes once one types, and
 /// only this line says that a search is limited to unread mail.
-fn foot(ui: &Ui, look: Look) -> El {
+fn foot(ui: &Ui, look: Look, bar: &Bar) -> El {
     let theme = look.theme;
     let said = |words: &str| {
         text(words.to_owned())
@@ -396,7 +412,11 @@ fn foot(ui: &Ui, look: Look) -> El {
             .child(row().items_center().gap(2.0).children(keys))
             .child(said(does))
     };
-    let scope = describe_scope(ui.main().nav.place(), ui.prefs.unread_only());
+    // A question is about all mail of the accounts, whatever place is on screen.
+    let scope = match asking::shown(&bar.asking) {
+        Some(_) => "All mail".to_owned(),
+        None => describe_scope(ui.main().nav.place(), ui.prefs.unread_only()),
+    };
     let keys = row()
         .items_center()
         .gap(16.0)

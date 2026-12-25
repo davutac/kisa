@@ -30,9 +30,9 @@ pub async fn save_ai_settings(db: &Db, settings: AiSettings) -> Reply<AiSettings
             execute(
                 transaction,
                 "INSERT INTO ai_settings (id, active_provider, claude_model, claude_reasoning,
-                   cleanup_instructions, codex_model, codex_reasoning, opencode_model,
-                   opencode_reasoning, reply_instructions, updated_at)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)
+                   cleanup_instructions, codex_model, codex_reasoning, may_read_mailbox,
+                   opencode_model, opencode_reasoning, reply_instructions, updated_at)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)
                  ON CONFLICT (id) DO UPDATE SET
                    active_provider = excluded.active_provider,
                    claude_model = excluded.claude_model,
@@ -40,6 +40,7 @@ pub async fn save_ai_settings(db: &Db, settings: AiSettings) -> Reply<AiSettings
                    cleanup_instructions = excluded.cleanup_instructions,
                    codex_model = excluded.codex_model,
                    codex_reasoning = excluded.codex_reasoning,
+                   may_read_mailbox = excluded.may_read_mailbox,
                    opencode_model = excluded.opencode_model,
                    opencode_reasoning = excluded.opencode_reasoning,
                    reply_instructions = excluded.reply_instructions,
@@ -52,6 +53,7 @@ pub async fn save_ai_settings(db: &Db, settings: AiSettings) -> Reply<AiSettings
                     settings.cleanup_user_instructions,
                     settings.provider_models.codex,
                     settings.provider_reasoning.codex,
+                    settings.may_read_mailbox,
                     settings.provider_models.opencode,
                     settings.provider_reasoning.opencode,
                     settings.reply_user_instructions,
@@ -71,7 +73,7 @@ fn read(connection: &Connection) -> kisa_db::rusqlite::Result<AiSettings> {
         .prepare_cached(
             "SELECT active_provider, claude_model, claude_reasoning, cleanup_instructions,
                codex_model, codex_reasoning, opencode_model, opencode_reasoning,
-               reply_instructions
+               reply_instructions, may_read_mailbox
              FROM ai_settings WHERE id = ?1",
         )?
         .query_row([ROW_ID], |row| {
@@ -95,6 +97,7 @@ fn read(connection: &Connection) -> kisa_db::rusqlite::Result<AiSettings> {
                     opencode: row.get(7)?,
                 },
                 cleanup_user_instructions: row.get(3)?,
+                may_read_mailbox: row.get(9)?,
                 reply_user_instructions: row.get(8)?,
             })
         })

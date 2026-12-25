@@ -7,7 +7,10 @@ use futures::FutureExt;
 use futures::future::BoxFuture;
 use kisa_accounts::{AccountOwners, AccountSignIns, WorkSuspension};
 use kisa_ai::{AiHost, AiService, CachedConversation, CachedMessage};
-use kisa_contracts::{AccountId, AiSettings, Label, LabelId, Reply, ThreadId, ThreadKey, fallback};
+use kisa_contracts::{
+    AccountId, AiSettings, Label, LabelId, Reply, SearchRequest, SearchResults, ThreadId,
+    ThreadKey, fallback,
+};
 use kisa_db::Db;
 use kisa_engine::{Engine, SuspendedAccount};
 
@@ -100,6 +103,16 @@ impl AiHost for MailForAi {
                     })
                     .collect(),
             }))
+        }
+        .boxed()
+    }
+
+    fn search(&self, request: SearchRequest) -> BoxFuture<'_, Reply<SearchResults>> {
+        async move {
+            self.engine
+                .search(request)
+                .await
+                .map_err(|error| error.to_user_error(fallback::SEARCH_MAIL))
         }
         .boxed()
     }

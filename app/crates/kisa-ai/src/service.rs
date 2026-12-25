@@ -3,10 +3,11 @@
 use std::sync::Arc;
 
 use kisa_contracts::{
-    AccountId, AiCleanedDraft, AiCleanupRequest, AiProviderStatus, AiReplyRequest, LabelId, Reply,
-    ThreadId, ThreadKey, fallback,
+    AccountId, AiAnswer, AiCleanedDraft, AiCleanupRequest, AiProviderStatus, AiQuestion,
+    AiQuestionId, AiQuestionStep, AiReplyRequest, LabelId, Reply, ThreadId, ThreadKey, fallback,
 };
 
+use crate::asking::{Questions, answer_question};
 use crate::categorization::Categorizer;
 use crate::diagnostics::Diagnostics;
 use crate::environment::ToolEnvironment;
@@ -31,6 +32,7 @@ pub struct AiService {
     providers: Arc<Providers>,
     categorizer: Arc<Categorizer>,
     new_conversations: Queue,
+    questions: Questions,
 }
 
 impl AiService {
@@ -64,6 +66,7 @@ impl AiService {
             providers,
             categorizer,
             new_conversations,
+            questions: Questions::default(),
         }
     }
 
@@ -99,6 +102,27 @@ impl AiService {
         self.log_failure("Draft cleanup", reply)
     }
 
+    /// Answers a question from the accounts' mail, or says which mail to list, and tells `progress` what the model looks at. It
+    /// is refused unless the user has agreed to that in Settings.
+    pub async fn answer_question(
+        &self,
+        question: AiQuestion,
+        progress: impl Fn(AiQuestionStep) + Send + Sync + 'static,
+    ) -> Reply<AiAnswer> {
+        question.validate().map_err(|_| fallback::ASK_MAILBOX)?;
+        let running = self.questions.start(&question);
+        let work = answer_question(&self.host, &self.providers, question, Box::new(progress));
+        let reply = self
+            .unless_quitting(fallback::ASK_MAILBOX, running.unless_stopped(work))
+            .await;
+        self.log_failure("Question about the mailbox", reply)
+    }
+
+    /// Ends a question with the tool that answers it.
+    pub fn stop_question(&self, id: AiQuestionId) {
+        self.questions.stop(id);
+    }
+
     /// Adds fitting labels to a conversation and answers which.
     pub async fn categorize_thread(&self, key: ThreadKey) -> Reply<Vec<LabelId>> {
         let work = self.categorizer.categorize(&key);
@@ -115,9 +139,11 @@ impl AiService {
         self.new_conversations.add(account_id, thread_ids);
     }
 
-    /// Drops the account's waiting conversations and ends the running one. Disconnecting waits for
+    /// Drops the account's waiting conversations and ends the running one, and every question about
+    /// its mail. Disconnecting waits for
     /// this before it deletes the account's mail.
     pub async fn cancel_account(&self, account_id: &AccountId) {
+        self.questions.stop_account(account_id);
         self.new_conversations.cancel_account(account_id).await;
     }
 

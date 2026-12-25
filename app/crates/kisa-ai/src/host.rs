@@ -3,7 +3,9 @@
 use std::collections::HashSet;
 
 use futures::future::BoxFuture;
-use kisa_contracts::{AccountId, AiSettings, EpochMs, Label, LabelId, Reply, ThreadKey};
+use kisa_contracts::{
+    AccountId, AiSettings, EpochMs, Label, LabelId, Reply, SearchRequest, SearchResults, ThreadKey,
+};
 
 /// Settings, cached mail, and the one change AI makes to mail: adding a label the user already
 /// has. There is deliberately no way here to send, draft, delete or mark anything.
@@ -21,13 +23,16 @@ pub trait AiHost: Send + Sync + 'static {
         newest: usize,
     ) -> BoxFuture<'a, Reply<Option<CachedConversation>>>;
 
+    /// Searches the local index.
+    fn search(&self, request: SearchRequest) -> BoxFuture<'_, Reply<SearchResults>>;
+
     /// The account's labels as they are now, system labels included.
     fn labels<'a>(&'a self, account_id: &'a AccountId) -> BoxFuture<'a, Reply<Vec<Label>>>;
 
     /// Every label on any message of the conversation.
     fn thread_labels<'a>(&'a self, key: &'a ThreadKey) -> BoxFuture<'a, Reply<HashSet<LabelId>>>;
 
-    /// Caches the bodies a new conversation is still missing. Best effort: what cannot be fetched
+    /// Caches the bodies a conversation is still missing. Best effort: what cannot be fetched
     /// stays missing.
     fn fetch_bodies<'a>(&'a self, key: &'a ThreadKey) -> BoxFuture<'a, ()>;
 

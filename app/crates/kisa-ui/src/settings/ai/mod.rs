@@ -3,7 +3,7 @@
 mod instructions;
 mod view;
 
-use super::rows::{build, quiet};
+use super::rows::{build, quiet, switch};
 use super::target::{Setting, findable, is_lit};
 use super::{is_on_page, state};
 use crate::data;
@@ -19,6 +19,7 @@ use kisa_kit::ui::button::{Button, Size, Variant};
 use kisa_kit::ui::menu::{Entry, Menu, MenuItem, MenuState, MenuWidth, value_button};
 use kisa_kit::ui::radio::{Radio, radio_group};
 use kisa_kit::ui::settings::{SettingsRow, settings_page, settings_rows, settings_section};
+use kisa_kit::ui::switch::Switch;
 use kisa_kit::{Look, font};
 use rune::{Align, El, col, el, row, text};
 use view::{PROVIDERS, name, present};
@@ -119,8 +120,27 @@ pub(super) fn page(ui: &Ui, look: Look, layer: &mut Vec<El>) -> El {
                 ),
         )
     });
+    let may_read = settings.may_read_mailbox;
+    let questions = switch(
+        ui,
+        look,
+        Setting::MayReadMailbox,
+        (
+            "Let AI read your mail",
+            "When you use Ask AI in the search bar, the model searches your mail and reads the \
+             conversations it picks. It cannot change anything.",
+        ),
+        |key| {
+            Switch::new(key, "Let AI read your mail", may_read).on_toggle(quiet(|ui| {
+                change(ui, |settings| {
+                    settings.may_read_mailbox = !settings.may_read_mailbox;
+                });
+            }))
+        },
+    );
     settings_page([
         providers(ui, look, settings, layer),
+        settings_section(look, "Your mailbox", None, settings_rows(look, [questions])),
         settings_section(
             look,
             "Instructions",
@@ -189,8 +209,8 @@ fn providers(ui: &Ui, look: Look, settings: &AiSettings, layer: &mut Vec<El>) ->
                 )
                 .child(
                     text(
-                        "Use an existing CLI subscription for replies, draft cleanup, and \
-                         categorization.",
+                        "Use an existing CLI subscription for replies, draft cleanup, categorization \
+                         and Ask AI in the search bar.",
                     )
                     .font(font::SM)
                     .color(theme.muted_foreground)

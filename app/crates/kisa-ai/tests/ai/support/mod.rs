@@ -5,7 +5,9 @@ pub mod toolbox;
 use std::sync::Arc;
 
 use kisa_ai::AiService;
-use kisa_contracts::{AccountId, AiModelSelection, AiProvider, LabelId, ThreadId, ThreadKey};
+use kisa_contracts::{
+    AccountId, AiModelSelection, AiProvider, LabelId, ThreadId, ThreadKey, ThreadSummary,
+};
 use serde_json::Value;
 
 use host::FakeHost;
@@ -21,6 +23,25 @@ pub fn thread(id: &str) -> ThreadKey {
     ThreadKey {
         account_id: account(ACCOUNT),
         thread_id: ThreadId::new(id).expect("not empty"),
+    }
+}
+
+pub fn summary(id: &str) -> ThreadSummary {
+    let key = thread(id);
+    ThreadSummary {
+        account_id: key.account_id,
+        attachments: Vec::new(),
+        from: "Eve <eve@example.com>".into(),
+        has_attachments: false,
+        has_one_time_code: false,
+        is_unread: true,
+        labels: Vec::new(),
+        latest_at: 2000,
+        message_count: 2,
+        places: Vec::new(),
+        snippet: "At noon?".into(),
+        subject: "Lunch".into(),
+        thread_id: key.thread_id,
     }
 }
 

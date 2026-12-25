@@ -11,10 +11,17 @@ use tempfile::TempDir;
 use tokio::sync::oneshot;
 use tokio::task::JoinHandle;
 
-/// Every script writes what it was started with into the home folder, under its own name.
+/// Every script writes what it was started with into the home folder, under its own name. One that
+/// is asked for its settings, as Codex is before it writes, tells those of the file `settings`.
 const PRELUDE: &str = r#"#!/bin/sh
 PATH=/usr/bin:/bin
 me="$HOME/$(basename "$0")"
+if [ "$1" = app-server ]; then
+  read -r _ && echo '{"id":1,"result":{}}'
+  read -r _ && read -r _
+  printf '{"id":2,"result":{"config":%s}}\n' "$(cat "$HOME/settings" 2>/dev/null || echo '{}')"
+  exit
+fi
 printf '%s\0' "$@" > "$me.args"
 pwd -P > "$me.cwd"
 env > "$me.env"
@@ -67,6 +74,11 @@ impl Toolbox {
 
     pub fn answer(&self, answer: &str) {
         fs::write(self.path("answer"), answer).expect("writes the answer");
+    }
+
+    /// What Codex says its user's settings are. None by default.
+    pub fn settings(&self, settings: &serde_json::Value) {
+        fs::write(self.path("settings"), settings.to_string()).expect("writes the settings");
     }
 
     pub fn path(&self, name: &str) -> PathBuf {

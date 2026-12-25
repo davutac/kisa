@@ -2,6 +2,8 @@
 //! writes with.
 
 use super::query::{Draft, FIELDS, STATES};
+use jiff::ToSpan;
+use jiff::civil::Date;
 use kisa_contracts::{AddressRole, SearchField, SearchFilter, SenderSuggestion};
 use kisa_shared::dates::Dates;
 
@@ -40,6 +42,8 @@ pub(super) fn role(field: SearchField) -> Option<AddressRole> {
 
 pub(super) fn field_name(field: SearchField) -> &'static str {
     match field {
+        SearchField::After => "After",
+        SearchField::Before => "Before",
         SearchField::From => "From",
         SearchField::Has => "Has",
         SearchField::Is => "Is",
@@ -55,11 +59,13 @@ pub(super) fn completions(
     typed: &str,
     senders: &[SenderSuggestion],
     dates: &Dates,
+    today: Date,
 ) -> Completions {
     let Some(draft) = draft else {
         return of_fields(&typed.trim().to_lowercase());
     };
     match draft.field {
+        SearchField::After | SearchField::Before => of_days(draft, today),
         SearchField::From | SearchField::To => of_people(draft, senders, dates),
         SearchField::Has => of_values(draft, &["attachment"]),
         SearchField::Is => of_values(draft, &STATES),
@@ -91,6 +97,7 @@ fn of_fields(word: &str) -> Completions {
 
 fn example(field: SearchField) -> &'static str {
     match field {
+        SearchField::After | SearchField::Before => "2026-03-01",
         SearchField::From | SearchField::To => "person@example.com",
         SearchField::Has => "attachment",
         SearchField::Is => "starred",
@@ -167,6 +174,49 @@ fn of_values(draft: &Draft, values: &[&str]) -> Completions {
     Completions {
         heading: field_name(field),
         empty: Some("No search options match that value."),
+        items,
+    }
+}
+
+/// Days one is likely to mean while nothing is typed, then the day that is.
+fn of_days(draft: &Draft, today: Date) -> Completions {
+    if !draft.value.trim().is_empty() {
+        return Completions {
+            empty: Some("Type a day like 2026-03-01, or only a month or a year."),
+            ..of_text(draft)
+        };
+    }
+    let field = draft.field;
+    let days = if field == SearchField::After {
+        [
+            ("Last 7 days", today.saturating_sub(7.days())),
+            ("Last 30 days", today.saturating_sub(30.days())),
+            ("This year", today.first_of_year()),
+        ]
+    } else {
+        [
+            ("Today", today),
+            ("This month", today.first_of_month()),
+            ("This year", today.first_of_year()),
+        ]
+    };
+    let items = days
+        .into_iter()
+        .map(|(name, day)| Completion {
+            id: format!("day-{name}"),
+            field,
+            label: name.to_owned(),
+            detail: Some(day.to_string()),
+            count: None,
+            does: Completes::Filter(SearchFilter {
+                field,
+                value: day.to_string(),
+            }),
+        })
+        .collect();
+    Completions {
+        heading: field_name(field),
+        empty: None,
         items,
     }
 }

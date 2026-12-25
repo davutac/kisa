@@ -3,11 +3,13 @@
 //!
 //! - [`query`]: what a search is for, and how one writes it
 //! - [`run`]: asking the index, for the bar and for the results
+//! - [`asking`]: having a model find mail or answer from it
 //! - [`bar`], [`list`], [`completions`]: the bar
 //!
 //! The bar edits a copy of the query, so the list only changes when it is told to show all results.
 //! Those are drawn by `mailbox`, whose rows, selection and actions they share.
 
+mod asking;
 mod bar;
 mod completions;
 mod list;
@@ -16,13 +18,15 @@ mod run;
 #[cfg(feature = "scenes")]
 pub(crate) mod scenes;
 
+pub(crate) use asking::progressed;
+
 use crate::hotkeys::Command;
 use crate::mailbox::{self, Placeholder, Shows, Trailing, Where};
 use crate::nav::{self, Page};
 use crate::shell::{self, SEARCH_BUTTON};
 use crate::ui::Ui;
 use crate::windows::MAIN;
-use kisa_contracts::{SearchRequest, ThreadKey, ThreadListChange, ThreadSummary};
+use kisa_contracts::{IndexStatus, SearchRequest, ThreadKey, ThreadListChange, ThreadSummary};
 use kisa_kit::Look;
 use query::Query;
 use run::{Found, Which};
@@ -41,6 +45,8 @@ pub struct State {
     /// The search whose results the list shows.
     shown: Option<Query>,
     results: Found,
+    /// An answer whose conversation is being read.
+    kept: Option<Rc<asking::Answered>>,
     /// Counts everything that was asked, so that a late answer is known as one.
     turns: u64,
 }
@@ -69,6 +75,7 @@ pub fn open(ui: &mut Ui, _tx: &mut Tx) {
         let query = state.shown.clone().unwrap_or_default();
         state.is_open = true;
         state.bar = bar::Bar::new(query);
+        asking::bring_back(ui);
         bar::update(ui);
     }
 }
@@ -99,6 +106,7 @@ fn clear(ui: &mut Ui, tx: &mut Tx) {
 
 /// Closes the bar and leaves results on screen as they are.
 pub(crate) fn close(ui: &mut Ui) {
+    asking::leave(ui);
     let state = &mut ui.main_mut().search;
     state.is_open = false;
     state.bar = bar::Bar::default();
@@ -119,6 +127,7 @@ fn show_all(ui: &mut Ui, query: Query, tx: &mut Tx) {
 }
 
 fn open_thread(ui: &mut Ui, key: ThreadKey, tx: &mut Tx) {
+    asking::keep(ui);
     close(ui);
     mailbox::open(ui, key, Where::Preferred, tx);
     if ui.main().reader.is_some() {
@@ -139,12 +148,40 @@ pub(crate) fn scope_changed(ui: &mut Ui, _tx: &mut Tx) {
 /// What the query asks in the scope on screen.
 fn request(ui: &Ui, query: Query, limit: u32) -> SearchRequest {
     let query = query.within(ui.main().nav.place(), ui.prefs.unread_only());
+    let (received_from, received_before) = query.received(ui.clock.dates().time_zone());
+    let query = query.without_days();
     SearchRequest {
         account_ids: nav::scope(ui),
+        except_trash: false,
         filters: query.filters,
         limit: Some(limit),
+        received_before,
+        received_from,
         text: Some(query.text),
     }
+}
+
+/// Says so when days are asked for that the index has not reached: finding nothing there does not
+/// mean that there is nothing.
+fn not_indexed(ui: &Ui, query: &Query) -> Option<String> {
+    let dates = ui.clock.dates();
+    let (from, before) = query.received(dates.time_zone());
+    if from.is_none() && before.is_none() {
+        return None;
+    }
+    let scope = nav::scope(ui);
+    let reached = ui
+        .data
+        .index
+        .all()
+        .iter()
+        .filter(|of| of.status != IndexStatus::Complete && scope.contains(&of.account_id))
+        .filter_map(|of| of.oldest_indexed_at)
+        .max()?;
+    from.is_none_or(|from| from < reached).then(|| {
+        let month = dates.month(reached);
+        format!("Mail from before {month} may not be indexed yet.")
+    })
 }
 
 /// The engine changed rows: updates the ones found, and searches again. Returns whether that
@@ -184,6 +221,10 @@ pub fn results(ui: &Ui, look: Look, _cx: &mut Cx<Ui>, layer: &mut Vec<El>) -> El
         .shown
         .as_ref()
         .is_some_and(|query| query.live().is_ready());
+    let missing = state
+        .shown
+        .as_ref()
+        .and_then(|query| not_indexed(ui, &query.live()));
     let placeholder = if let Some(error) = found.error() {
         Placeholder::Failed {
             title: "Could not search your mail",
@@ -192,9 +233,10 @@ pub fn results(ui: &Ui, look: Look, _cx: &mut Cx<Ui>, layer: &mut Vec<El>) -> El
     } else if found.is_loading() {
         Placeholder::Loading("Searching your mail…")
     } else if is_ready {
+        let advice = missing.as_deref();
         Placeholder::search(
             "No indexed mail matches",
-            "Try another word or remove a filter.",
+            advice.unwrap_or("Try another word or remove a filter."),
         )
     } else {
         Placeholder::search("Keep typing", "Search starts after two characters.")
@@ -202,7 +244,7 @@ pub fn results(ui: &Ui, look: Look, _cx: &mut Cx<Ui>, layer: &mut Vec<El>) -> El
     let trailing = if found.has_more() {
         Trailing::Note(format!("Showing the top {MOST_RESULTS} matches"))
     } else {
-        Trailing::None
+        missing.map_or(Trailing::None, Trailing::Note)
     };
     let shows = Shows {
         name: "Search results".to_owned(),
@@ -213,11 +255,12 @@ pub fn results(ui: &Ui, look: Look, _cx: &mut Cx<Ui>, layer: &mut Vec<El>) -> El
     mailbox::list_view(ui, look, layer, shows)
 }
 
-/// `AppSearchMail` and `MailboxClearSearch`.
+/// `AppSearchMail`, `MailboxClearSearch` and `SearchAskAi`.
 pub(crate) fn enabled(ui: &Ui, command: Command) -> bool {
     match command {
         Command::AppSearchMail => !ui.is_covered(MAIN),
         Command::MailboxClearSearch => shows_results(ui),
+        Command::SearchAskAi => asking::can_ask(ui),
         _ => false,
     }
 }
@@ -226,6 +269,7 @@ pub(crate) fn run(ui: &mut Ui, command: Command, tx: &mut Tx) {
     match command {
         Command::AppSearchMail => open(ui, tx),
         Command::MailboxClearSearch => clear(ui, tx),
+        Command::SearchAskAi => asking::ask(ui),
         _ => {}
     }
 }

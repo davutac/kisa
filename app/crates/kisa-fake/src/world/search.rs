@@ -3,9 +3,7 @@
 //! The real service asks SQLite FTS5. This computes the same `bm25` score over the few messages
 //! here, so that results come in the order the reference app shows them.
 
-use kisa_contracts::{
-    AccountId, Reply, SearchField, SearchFilter, SearchRequest, SearchResults, ThreadKey,
-};
+use kisa_contracts::{Reply, SearchField, SearchFilter, SearchRequest, SearchResults, ThreadKey};
 use kisa_mail::ids::{SystemLabel, USER_LABEL_PREFIX};
 use unicode_normalization::UnicodeNormalization;
 use unicode_normalization::char::is_combining_mark;
@@ -148,19 +146,29 @@ pub(super) fn contains(value: &str, wanted: &str) -> bool {
 }
 
 /// Filters on messages. One message must match them all, along with the text.
-fn is_matching_message(message: &Message, filters: &[SearchFilter]) -> bool {
-    filters.iter().all(|SearchFilter { field, value }| {
-        let holds = |text: &str| contains(text, value);
+fn is_matching_message(message: &Message, request: &SearchRequest) -> bool {
+    let is_received = request.received_from.is_none_or(|at| message.sent_at >= at)
+        && request
+            .received_before
+            .is_none_or(|at| message.sent_at < at);
 
-        match field {
-            SearchField::From => {
-                holds(&message.from.address) || message.from.name.as_deref().is_some_and(holds)
+    is_received
+        && request.filters.iter().all(|SearchFilter { field, value }| {
+            let holds = |text: &str| contains(text, value);
+
+            match field {
+                SearchField::From => {
+                    holds(&message.from.address) || message.from.name.as_deref().is_some_and(holds)
+                }
+                SearchField::To => message.to.iter().any(|address| holds(address)),
+                SearchField::Subject => holds(&message.subject),
+                SearchField::After
+                | SearchField::Before
+                | SearchField::Has
+                | SearchField::Is
+                | SearchField::Label => true,
             }
-            SearchField::To => message.to.iter().any(|address| holds(address)),
-            SearchField::Subject => holds(&message.subject),
-            SearchField::Has | SearchField::Is | SearchField::Label => true,
-        }
-    })
+        })
 }
 
 /// Filters on conversations. A value that means nothing filters nothing.
@@ -208,12 +216,13 @@ impl FakeWorld {
             filter.field == SearchField::Label && filter.value.eq_ignore_ascii_case("spam")
         });
         let phrases = phrases(request.text.as_deref().unwrap_or_default());
-        let scores = self.matching_messages(&request.account_ids, &phrases, filters);
+        let scores = self.matching_messages(request, &phrases);
 
         let mut found: Vec<_> = self
             .conversations(&request.account_ids)
             .into_iter()
             .filter(|conversation| wants_spam || !conversation.is_in_spam)
+            .filter(|conversation| !request.except_trash || !conversation.is_in_trash)
             .filter(|conversation| is_matching_thread(conversation, filters))
             .filter_map(|conversation| {
                 let summary = conversation.summary();
@@ -251,9 +260,8 @@ impl FakeWorld {
 
     fn matching_messages(
         &self,
-        accounts: &[AccountId],
+        request: &SearchRequest,
         phrases: &[Phrase],
-        filters: &[SearchFilter],
     ) -> Vec<(ThreadKey, f64)> {
         let scored = if phrases.is_empty() {
             self.messages.iter().map(|message| (message, 0.0)).collect()
@@ -264,7 +272,8 @@ impl FakeWorld {
         scored
             .into_iter()
             .filter(|(message, _)| {
-                accounts.contains(&message.account_id) && is_matching_message(message, filters)
+                request.account_ids.contains(&message.account_id)
+                    && is_matching_message(message, request)
             })
             .map(|(message, score)| (message.key(), score))
             .collect()

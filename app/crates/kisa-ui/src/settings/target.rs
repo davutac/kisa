@@ -18,6 +18,7 @@ pub(crate) enum Setting {
     UndoSend,
     Shortcut(Command),
     Provider,
+    MayReadMailbox,
     ReplyInstructions,
     CleanupInstructions,
     ImportDatabase,

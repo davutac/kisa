@@ -55,6 +55,7 @@ pub const MIGRATIONS: &[Migration] = migrations![
     "20261210141251_rich_email_signatures",
     "20261217181056_mail_thread_otp_message",
     "20261217202640_mail_body_codes",
+    "20261225140000_ai_may_read_mailbox",
 ];
 
 #[derive(Debug, thiserror::Error)]

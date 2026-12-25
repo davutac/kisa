@@ -84,6 +84,10 @@ objc2-app-kit = "0.3"
 objc2-foundation = "0.3"
 zeroize = { version = "1.9", features = ["derive"] }
 getrandom = "0.3"
+# Pinned: `kisa-ai` relies on what it checks of a request and on what it writes to the log.
+rmcp = { version = "=3.17.0", default-features = false, features = ["server", "transport-streamable-http-server"] }
+hyper = { version = "1", features = ["server", "http1"] }
+hyper-util = { version = "0.1", features = ["tokio", "service"] }
 jiff = "1"
 serde = { version = "1", features = ["derive", "rc"] }
 # Without exact floats, a stored file time comes back changed one time in nine, and the file it

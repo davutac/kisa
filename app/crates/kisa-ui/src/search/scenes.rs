@@ -2,11 +2,16 @@
 
 use super::query::Query;
 use super::{bar, open, show_all};
+use crate::hotkeys::{self, Command};
 use crate::nav::{self, INBOX, Target};
 use crate::scenes::Scene;
 use crate::ui::Ui;
-use kisa_contracts::{SearchField, SearchFilter, UserError};
-use kisa_fake::Method;
+use crate::windows::MAIN;
+use kisa_contracts::{
+    AiProvider, AiQuestionId, AiQuestionStep, AiSettings, KisaService, SearchField, SearchFilter,
+    UserError,
+};
+use kisa_fake::{FakeKisaService, Method, Scenario};
 use kisa_kit::ui::input::put_text;
 use rune::Tx;
 
@@ -21,6 +26,38 @@ pub(crate) const SCENES: &[Scene] = &[
     }),
     Scene::new("search-text", |ui, tx| typed(ui, "the", tx)),
     Scene::new("search-hint", |ui, tx| typed(ui, "subject:", tx)),
+    Scene::new("search-days", |ui, tx| typed(ui, "after:", tx)),
+    Scene::new("search-day", |ui, tx| {
+        typed(ui, "from:jonas before:2026-3-1 the", tx);
+        bar::take_filters(ui);
+    }),
+    Scene::new("search-ask", |ui, tx| typed(ui, LIST, tx)).scenario(Scenario::Populated),
+    Scene::new("search-ask-listed", |ui, tx| ask_for(ui, LIST, tx))
+        .scenario(Scenario::Populated)
+        .prepare(allow_questions),
+    Scene::new("search-ask-consent", ask).scenario(Scenario::Populated),
+    Scene::new("search-ask-reading", |ui, tx| {
+        ask(ui, tx);
+        let from = "Jonas Aalto".to_owned();
+        let id = AiQuestionId(ui.main().search.turns);
+        super::progressed(ui, id, AiQuestionStep::Reading { from }, tx);
+    })
+    .scenario(Scenario::Populated)
+    .prepare(|fake| {
+        allow_questions(fake);
+        fake.hold(Method::AskMailbox);
+    }),
+    Scene::new("search-ask-answered", ask)
+        .scenario(Scenario::Populated)
+        .prepare(allow_questions),
+    Scene::new("search-ask-failed", ask)
+        .scenario(Scenario::Populated)
+        .prepare(|fake| {
+            allow_questions(fake);
+            let error =
+                UserError::new("Codex could not answer. Check its login and model settings");
+            fake.fail_until_restored(Method::AskMailbox, error);
+        }),
     Scene::new("search-nothing", |ui, tx| typed(ui, "zzzz", tx)),
     Scene::new("search-filters", |ui, tx| {
         show_all(ui, starred_from_jonas(), tx);
@@ -30,6 +67,12 @@ pub(crate) const SCENES: &[Scene] = &[
     Scene::new("search-results-none", |ui, tx| {
         show_all(ui, text("zzzz"), tx)
     }),
+    Scene::new("search-results-not-indexed", |ui, tx| {
+        let mut query = text("before:2020 ");
+        query.take_filters();
+        show_all(ui, query, tx);
+    })
+    .prepare(crate::shell::scenes::account_states),
     Scene::new("search-results-short", |ui, tx| show_all(ui, text("z"), tx)),
     Scene::new("search-results-loading", |ui, tx| {
         show_all(ui, text("the"), tx);
@@ -43,6 +86,27 @@ pub(crate) const SCENES: &[Scene] = &[
         fake.fail_until_restored(Method::SearchMail, error);
     }),
 ];
+
+const LIST: &str = "what Jonas wrote this year";
+
+fn ask(ui: &mut Ui, tx: &mut Tx) {
+    ask_for(ui, "what did Jonas want changed?", tx);
+}
+
+fn ask_for(ui: &mut Ui, words: &str, tx: &mut Tx) {
+    typed(ui, words, tx);
+    ui.settle(tx);
+    hotkeys::run(ui, MAIN, Command::SearchAskAi, tx);
+}
+
+fn allow_questions(fake: &FakeKisaService) {
+    let settings = AiSettings {
+        active_provider: Some(AiProvider::Claude),
+        may_read_mailbox: true,
+        ..AiSettings::default()
+    };
+    fake.update_ai_settings(settings, Box::new(|_| {}));
+}
 
 /// The captures were taken with one account chosen.
 fn one_account(ui: &mut Ui, tx: &mut Tx) {

@@ -9,16 +9,24 @@ use tokio::time::timeout;
 use super::claude_models::{
     ReportedModel, additional_models, known_models, reasoning_args, upgrade_message,
 };
-use super::{GENERATION_TIMEOUT, PROBE_TIMEOUT, Providers, not_installed, temporary_folder};
+use super::{
+    GENERATION_TIMEOUT, PROBE_TIMEOUT, Providers, mailbox_variables, not_installed,
+    temporary_folder,
+};
 use crate::generation::{Answer, Prompt};
+use crate::mail_server::{READ, SEARCH, SERVER, TOKEN_VARIABLE};
 use crate::process::ToolCommand;
+
+/// Without it Claude Code also sends the prompt to a second model, to name a session that nobody keeps,
+/// and ends only once its telemetry is out.
+const QUIET: (&str, &str) = ("CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC", "1");
 
 /// The answer to `initialize` describes every command and agent the user has, on one line.
 const MAX_LINE_BYTES: usize = 8 * 1024 * 1024;
 
 impl Providers {
-    /// Tools are off, MCP servers are none, and `--safe-mode` leaves the user's own hooks and
-    /// instructions out. Only Kisa's fixed text is on the command line; mail is on standard input.
+    /// Claude Code's own tools are off, and so are the user's MCP servers, hooks and instructions.
+    /// Only Kisa's fixed text is on the command line; mail is on standard input.
     pub(crate) async fn generate_with_claude<A: Answer>(&self, prompt: &Prompt<'_>) -> Reply<A> {
         const INVALID: &str = "Claude returned an invalid response";
 
@@ -34,26 +42,50 @@ impl Providers {
             prompt.model,
         ];
         args.extend(reasoning.iter().map(String::as_str));
-        args.extend([
-            "--no-session-persistence",
-            "--safe-mode",
-            "--strict-mcp-config",
-            "--mcp-config",
-            // Claude Code refuses a bare `{}`.
-            r#"{"mcpServers":{}}"#,
-            "--tools",
-            "",
-            "--permission-mode",
-            "plan",
-            "--system-prompt",
-            prompt.system,
-        ]);
+        args.extend(["--no-session-persistence", "--no-chrome"]);
+        let servers = prompt.mailbox.map(|server| mcp_servers(&server.url));
+        let allowed = format!("mcp__{SERVER}__{SEARCH},mcp__{SERVER}__{READ}");
+        match &servers {
+            None => args.extend([
+                "--safe-mode",
+                "--strict-mcp-config",
+                "--mcp-config",
+                // Claude Code refuses a bare `{}`.
+                r#"{"mcpServers":{}}"#,
+                "--tools",
+                "",
+                "--permission-mode",
+                "plan",
+            ]),
+            // Safe mode would leave Kisa's own server out too, so here each kind of customization is
+            // turned off by itself.
+            Some(servers) => args.extend([
+                "--restricted",
+                "--setting-sources",
+                "",
+                "--disable-slash-commands",
+                "--strict-mcp-config",
+                "--mcp-config",
+                servers,
+                "--tools",
+                "",
+                "--allowedTools",
+                &allowed,
+                "--permission-mode",
+                "dontAsk",
+            ]),
+        }
+        args.extend(["--system-prompt", prompt.system]);
+        let direct = self.without_proxy().await;
+        let mut variables = mailbox_variables(prompt.mailbox, &direct);
+        variables.push(QUIET);
 
         let output = self
             .tools
             .run(
                 ToolCommand::new("claude", args, GENERATION_TIMEOUT)
                     .inside(&folder)
+                    .variables(&variables, &[])
                     .input(prompt.user),
             )
             .await
@@ -62,9 +94,11 @@ impl Providers {
         if output.exit_code != 0 {
             self.diagnostics
                 .command_exited("Claude generation", output.exit_code, &output.stderr);
-            return Err(
-                "Claude could not generate email text. Check its login and model settings".into(),
-            );
+            return Err(if output.stderr.contains("unknown option") {
+                "This version of Claude Code is too old. Update Claude Code and try again".into()
+            } else {
+                "Claude could not answer. Check its login and model settings".into()
+            });
         }
 
         let envelope: Envelope<A> = serde_json::from_str(&output.stdout).map_err(|_| INVALID)?;
@@ -159,6 +193,16 @@ impl Providers {
             });
         }
     }
+}
+
+/// Claude Code puts the token in itself, from its variables.
+fn mcp_servers(url: &str) -> String {
+    let server = json!({
+        "type": "http",
+        "url": url,
+        "headers": { "Authorization": format!("Bearer ${{{TOKEN_VARIABLE}}}") },
+    });
+    json!({ "mcpServers": { SERVER: server } }).to_string()
 }
 
 #[derive(Deserialize)]

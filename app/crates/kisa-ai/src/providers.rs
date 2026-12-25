@@ -15,6 +15,7 @@ use regex::Regex;
 use tempfile::TempDir;
 
 use crate::diagnostics::Diagnostics;
+use crate::mail_server::{MailServer, TOKEN_VARIABLE};
 use crate::process::{ToolCommand, ToolError, ToolOutput, Tools};
 
 const GENERATION_TIMEOUT: Duration = Duration::from_secs(180);
@@ -45,6 +46,20 @@ impl Providers {
             .await
             .ok()
             .filter(|output| output.exit_code == 0)
+    }
+
+    /// Whom the tools speak to without the user's proxy: those the user named and this computer, or
+    /// the proxy would get what is meant for the mail server.
+    async fn without_proxy(&self) -> String {
+        let variables = self.tools.variables().await;
+        let named = ["NO_PROXY", "no_proxy"]
+            .into_iter()
+            .find_map(|name| variables.get(name)?.to_str());
+
+        match named {
+            Some(named) => format!("{named},127.0.0.1"),
+            None => "127.0.0.1".into(),
+        }
     }
 
     /// The outer `None` means the tool cannot be run, the inner that its version is unreadable.
@@ -78,6 +93,20 @@ impl Providers {
             }
         }
     }
+}
+
+/// What a tool is started with to reach the server, if there is one.
+fn mailbox_variables<'a>(
+    server: Option<&'a MailServer>,
+    direct: &'a str,
+) -> Vec<(&'a str, &'a str)> {
+    server.map_or_else(Vec::new, |server| {
+        vec![
+            (TOKEN_VARIABLE, server.token.as_str()),
+            ("NO_PROXY", direct),
+            ("no_proxy", direct),
+        ]
+    })
 }
 
 /// An empty folder to run a tool in, readable by the user only and deleted when dropped.

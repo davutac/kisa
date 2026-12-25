@@ -15,6 +15,49 @@ const BODY: &str = r#"{"body":" <p>Yes {x}</p>\n"}"#;
 const CLEANED: &str = r#"{"body":"<p>Clean</p>","subject":" Clean\nBcc: eve@example.com"}"#;
 const LABELS: &str = r#"{"labelIds":[]}"#;
 
+/// What Kisa tells Codex beyond what the TypeScript app did, which let a model that reads mail use
+/// the MCP servers and connected accounts of the user's own Codex.
+const WITHOUT_TOOLS: [&str; 7] = [
+    r#"web_search="disabled""#,
+    "features.shell_tool=false",
+    "features.apps=false",
+    "features.plugins=false",
+    "features.view_image=false",
+    "features.image_generation=false",
+    "features.goals=false",
+];
+
+/// The recorded arguments with those added.
+fn without_tools(recorded: &Value) -> Value {
+    let mut args: Vec<&str> = recorded
+        .as_array()
+        .expect("a list")
+        .iter()
+        .map(text)
+        .collect();
+    let settings = args.iter().position(|arg| *arg == "--output-schema");
+    let at = settings.expect("Codex is given a schema");
+    args.splice(
+        at..at,
+        WITHOUT_TOOLS
+            .into_iter()
+            .flat_map(|setting| ["--config", setting]),
+    );
+    args.insert(1, "--ignore-user-config");
+    json!(args)
+}
+
+/// The recorded arguments with the one that keeps the user's browser out.
+fn without_browser(recorded: &Value) -> Value {
+    let mut args = recorded.as_array().expect("a list").clone();
+    let safe = args.iter().position(|arg| arg == "--safe-mode");
+    args.insert(
+        safe.expect("Claude Code is in safe mode"),
+        json!("--no-chrome"),
+    );
+    json!(args)
+}
+
 /// Runs one operation with the conversation, instructions and draft of the recording.
 async fn run(toolbox: &Toolbox, operation: &str, recorded: &Value) {
     let provider = AiProvider::parse(text(&recorded["provider"])).expect("a provider");
@@ -139,7 +182,12 @@ async fn every_request_is_the_one_the_typescript_app_makes() {
             .map(|arg| arg.replace(folder, "$DIR").replace("/private$DIR", "$DIR"))
             .map(|arg| arg.replace(folder.trim_start_matches("/private"), "$DIR"))
             .collect();
-        assert_eq!(json!(args), recorded["args"], "{operation} {provider}");
+        let expected = if provider == "codex" {
+            without_tools(&recorded["args"])
+        } else {
+            without_browser(&recorded["args"])
+        };
+        assert_eq!(json!(args), expected, "{operation} {provider}");
 
         let stdin = toolbox.read(&format!("{provider}.stdin")).expect("it read");
         assert_eq!(

@@ -4,7 +4,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use kisa_db::rusqlite::Connection;
-use kisa_db::{Db, DbOptions, Lane, apply_migrations};
+use kisa_db::{Db, DbOptions, Lane, MIGRATIONS, apply_migrations_from};
 use serde::Deserialize;
 
 use crate::support::{
@@ -86,6 +86,9 @@ fn describe(connection: &Connection) -> Description {
     Description { migrations, schema }
 }
 
+/// How many migrations the Electron app has. Those that followed are Kisa's own.
+const FROM_NODE: usize = 12;
+
 fn node_description() -> Description {
     serde_json::from_slice(&fs::read(fixtures().join("current.json")).unwrap()).unwrap()
 }
@@ -94,7 +97,7 @@ fn node_description() -> Description {
 fn a_new_database_has_the_schema_and_records_drizzle_writes() {
     let file = test_file();
     let mut connection = open(&file.path);
-    apply_migrations(&mut connection).unwrap();
+    apply_migrations_from(&mut connection, &MIGRATIONS[..FROM_NODE]).unwrap();
 
     assert_eq!(describe(&connection), node_description());
 }
@@ -150,7 +153,7 @@ async fn migrates_what_node_left_and_keeps_its_mail() {
         applied_by_node
     );
     assert_eq!(
-        describe(&migrated).migrations,
+        describe(&migrated).migrations[..FROM_NODE],
         node_description().migrations
     );
     assert_eq!(matches(&migrated, "\"quart\"*"), ["checkpointed"]);
