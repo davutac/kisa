@@ -176,8 +176,10 @@ macOS, and publish it once all are there, with the secrets in
 ## What must hold
 
 - **Never retry an uncertain send automatically.** `kisa-smtp` knows whether the server had agreed to take a message
-  when a connection broke. After that point nothing sends it again without asking. A scheduled message
+  when a connection broke. After that point nothing sends it again without asking. Every message
   is marked as being sent, on the disk itself (`Db::write_durably`), before it is handed over.
+- **What the user did is saved before a server is asked.** Changes to mail and messages to send are on disk first, and
+  leave it only once the server has them or has refused them. Quitting, a crash or a lost connection only puts them off.
 - **A message stays inside its page.** Its scripts are off, and every request is blocked until the user
   allows images, and then all but `https:` images: by a WebKit rule list, and on Windows by a handler
   that answers each request of the page. It navigates nowhere; pressed web links

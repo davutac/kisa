@@ -52,9 +52,9 @@ pub use app::{
 };
 pub use events::{EventSink, KisaEvent, Subscription};
 pub use ids::{
-    AccountId, AttachmentCapability, AttachmentId, ContentId, DraftId, EpochMs, ImportSessionId,
-    LabelId, MessageId, ReferenceId, SignatureAssetId, SignatureStageId, TemplateId, ThreadId,
-    WindowId, WritingStyleId,
+    AccountId, AttachmentId, ContentId, DraftId, EpochMs, ImportSessionId, LabelId, MessageId,
+    ReferenceId, SignatureAssetId, SignatureStageId, TemplateId, ThreadId, WindowId,
+    WritingStyleId,
 };
 pub use mail::{
     AccountCount, AddressRole, AttachmentPreview, AttachmentRequest, AttachmentSummary,
@@ -62,12 +62,12 @@ pub use mail::{
     DraftDiscard, DraftInput, DraftKind, HtmlAndText, ImageBytes, IndexProgress, IndexStatus,
     Label, LabelBackground, LabelCatalog, LabelColor, LabelCount, LabelKind, LabelUpdate,
     MAX_BULK_THREADS, MAX_OUTGOING_ATTACHMENT_BYTES, MAX_OUTGOING_ATTACHMENT_COUNT,
-    MAX_SUBJECT_LENGTH, MailThread, Mailbox, MailboxPlace, MessageBody, NewLabel, NewMessage,
-    PrepareAttachment, PreviewKind, ReplyAction, SaveOutcome, SearchField, SearchFilter,
-    SearchRequest, SearchResults, SendResult, SenderBrand, SenderSuggestion,
-    SenderSuggestionRequest, ThreadCursor, ThreadKey, ThreadListChange, ThreadLoadRequest,
-    ThreadMessage, ThreadPage, ThreadPageRequest, ThreadReply, ThreadSummary, TrustedImageSender,
-    UnreadCounts, UnreadLabels, UserFile, validate_attachment_count,
+    MAX_SUBJECT_LENGTH, MailThread, Mailbox, MailboxPlace, MessageBody, NewLabel, PreviewKind,
+    ReplyAction, SaveOutcome, SearchField, SearchFilter, SearchRequest, SearchResults, SendResult,
+    SenderBrand, SenderSuggestion, SenderSuggestionRequest, ThreadCursor, ThreadKey,
+    ThreadListChange, ThreadLoadRequest, ThreadMessage, ThreadPage, ThreadPageRequest,
+    ThreadSummary, TrustedImageSender, UnreadCounts, UnreadLabels, UserFile, WaitingChange,
+    validate_attachment_count,
 };
 pub use ports::{
     ConfirmDialog, FileFilter, NativeProgress, NotificationActivation, NotificationChoice,

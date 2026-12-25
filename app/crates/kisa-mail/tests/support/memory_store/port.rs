@@ -136,6 +136,26 @@ impl Cache {
         touched
     }
 
+    fn locations(&self, wanted: impl Fn(&ThreadLocation) -> bool) -> Vec<ThreadLocation> {
+        self.copies
+            .values()
+            .filter_map(|copy| {
+                let message = self.messages.get(&copy.location.message_id)?;
+
+                Some(ThreadLocation {
+                    flags: copy.location.flags.clone(),
+                    label_ids: copy.location.label_ids.clone(),
+                    mailbox_path: copy.path.clone(),
+                    message_id: copy.location.message_id.clone(),
+                    thread_id: message.metadata.thread_id.clone(),
+                    uid: copy.location.uid,
+                    uid_validity: copy.uid_validity,
+                })
+            })
+            .filter(wanted)
+            .collect()
+    }
+
     /// Newest first, each with the copy that has the lowest UID.
     fn candidates(&self, wanted: impl Fn(&CachedMessage) -> bool) -> Vec<BodyCandidate> {
         let mut candidates: Vec<BodyCandidate> = self
@@ -556,24 +576,17 @@ impl MailStore for MemoryStore {
         thread_ids: &'a [ThreadId],
     ) -> Answer<'a, Vec<ThreadLocation>> {
         answer(self.with(account_id, |cache| {
-            cache
-                .copies
-                .values()
-                .filter_map(|copy| {
-                    let message = cache.messages.get(&copy.location.message_id)?;
-                    let thread_id = &message.metadata.thread_id;
+            cache.locations(|copy| thread_ids.contains(&copy.thread_id))
+        }))
+    }
 
-                    thread_ids.contains(thread_id).then(|| ThreadLocation {
-                        flags: copy.location.flags.clone(),
-                        label_ids: copy.location.label_ids.clone(),
-                        mailbox_path: copy.path.clone(),
-                        message_id: copy.location.message_id.clone(),
-                        thread_id: thread_id.clone(),
-                        uid: copy.location.uid,
-                        uid_validity: copy.uid_validity,
-                    })
-                })
-                .collect()
+    fn message_locations<'a>(
+        &'a self,
+        account_id: &'a AccountId,
+        message_ids: &'a [MessageId],
+    ) -> Answer<'a, Vec<ThreadLocation>> {
+        answer(self.with(account_id, |cache| {
+            cache.locations(|copy| message_ids.contains(&copy.message_id))
         }))
     }
 

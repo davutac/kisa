@@ -98,6 +98,8 @@ unread Inbox conversations across connected accounts.
 - [Projection writes](../../app/crates/kisa-store/src/projections.rs) update message
   labels and `mail_threads` in the transaction that changes the underlying copies.
   A reader cannot see half of a change.
+- `mail_changes` holds what the user did and the server does not have yet.
+  See [Changes](#changes).
 - `mail_labels` holds the catalog and local colors. `mail_inline_images` and
   `mail_body_codes` are keyed by account and message, with a section for each image.
 
@@ -194,10 +196,53 @@ successful clipboard write.
 
 ## Changes
 
-[Mutations](../../app/crates/kisa-mail/src/mutations.rs) go to the server first.
-The UI shows a pending change while the engine rereads affected copies or refreshes
-both ends of a move. Bulk work groups unique conversations by account in rounds of
-up to 200. [Undo](undo.md) uses the per-conversation results.
+**A change survives a quit, a crash and a lost connection.** Marking read, starring,
+labels, archive, trash, spam and permanent deletion are saved in `mail_changes` before
+the server is asked. One [task per account](../../app/crates/kisa-engine/src/changes.rs)
+carries them out in order. Each is over only once the server has it or has refused it for
+good. The next start goes on with what is left. Quitting waits up to a minute until everything
+asked for is saved, and gives the last changes three seconds more. Creating, renaming and
+deleting labels is not saved this way: the dialog waits for the server.
+
+The UI shows a change as done at once. `MailChangesWaiting` names the changes that no
+window waits for, so the lists also show them after a restart. The cache itself follows
+the server: [mutations](../../app/crates/kisa-mail/src/mutations.rs) go to the server
+first, then reread affected copies or refresh both ends of a move. Unread counts from
+the cache, such as the app badge, change only then. Bulk work groups unique
+conversations by account in rounds of up to 200. The UI asks for each account by itself, so an
+offline one does not keep back what another refused.
+
+- Changes are saved in the order the user made them. Each takes its place in line where the
+  UI calls the service, since requests then run side by side.
+- A change names its messages, so mail that arrives before it is carried out is left alone.
+- `attempts` is raised right before the server is first asked for anything, together with
+  where the messages were (`copies`), how the mailboxes were numbered, which messages were
+  already as asked, and where an earlier move took them from (`found`). A change with an earlier attempt may be partly or fully
+  done. Kisa then rereads the folders it touches, compares them with `copies`, and does what
+  is left, so nothing is filed twice.
+- A change to mail in a mailbox that the server numbered afresh waits until sync has found the
+  mail again. So does one begun before, if a mailbox it may have filed mail in was numbered afresh.
+- Servers pass over a message that another app moved first without a word. When one is missing
+  afterwards, Kisa reads every mailbox once and makes the change where the message is now. If it
+  is in none while a folder is new or not read through, the change waits for sync.
+- After a refusal, Kisa reads the mailboxes touched, since a part may have been done.
+- A change that is done stays for ten minutes, or until the next start, so that Undo knows
+  what it acted on.
+- One that cannot be read, being damaged or from a newer version, is skipped.
+- A lost connection is retried with growing pauses, and at once when the network returns or
+  the user refreshes. Throttling waits as long as the server says. A refused sign-in waits
+  for a new one. Another change ends neither wait. After 20 attempts, the last of which reached
+  the server, or five local faults in a row, the change is given up so that it does not hold up
+  those after it.
+- A change given up or refused disappears from the lists. The window that waits reports it.
+  Otherwise `MailChangeFailed` does, except for marking read by opening (`is_quiet`).
+- [Undo](undo.md) removes a change the server was not asked for. Otherwise it is a change of
+  its own that follows. A change given up stays for as long as one that is done, so that its Undo
+  finds what was done of it. An Undo that finds no change does nothing.
+- Disconnecting an account deletes its changes. Importing a database drops those in it: the app
+  it came from still makes them.
+
+How a change is made on the server:
 
 - On Gmail, label changes update the All Mail copy. On generic servers, adding a
   label copies mail to a folder. Removing the label moves the last live copy to
@@ -230,12 +275,19 @@ recipients include Bcc. The transmitted message omits the Bcc header.
 before the server accepts `DATA` from loss afterward. The latter can mean delivery
 succeeded. **Never automatically resend an unknown outcome.**
 
-A server can accept the message for some recipients and refuse others. Immediate
-delivery reports the refused addresses. Scheduled delivery treats that as sent.
+A reply or forward is written only about the message it names. If that is gone, it needs
+attention: another message of the conversation has other text and files.
+
+Every message is stored before it is sent. One the user sends now is a scheduled message
+that is due when the Undo delay has passed. The same worker delivers both, so they share
+the rules for [retries and recovery](scheduled-mail.md#delivery-and-recovery).
+
+A server can accept the message for some recipients and refuse others. The window that
+sent the message reports the refused addresses. Scheduled delivery treats that as sent.
 Failure to refresh Sent cannot change a confirmed send into a failed one.
 
 Gmail and Outlook file their own sent copies. Outlook can assign a different
 `Message-ID`, so Kisa checks again after 3 and 15 seconds. For iCloud and other
 IMAP accounts, Kisa checks Sent for the ID before appending a missing copy.
-See [Undo send](undo.md#undo-send) for delayed handoff and [scheduled mail](scheduled-mail.md)
-for durable attempts and reconciliation.
+See [Undo send](undo.md#undo-send) for the delay and [scheduled mail](scheduled-mail.md)
+for attempts and reconciliation.

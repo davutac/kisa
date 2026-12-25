@@ -77,6 +77,11 @@ impl SmtpTransport for MemoryServers {
             let server = self.find(&request.account_id)?;
             sign_in(server, Service::Smtp, request.auth).await?;
             let account_id = request.account_id;
+
+            if !(request.permit)().await {
+                return Err(not_sent(account_id, Failure::Dropped));
+            }
+
             let command = Command::Send {
                 envelope: request.envelope.clone(),
                 message: Arc::clone(&request.message),

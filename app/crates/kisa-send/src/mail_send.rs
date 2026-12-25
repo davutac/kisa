@@ -6,7 +6,7 @@ use std::time::Duration;
 use jiff::tz::TimeZone;
 use kisa_contracts::{
     AccountId, AccountProvider, AttentionReason, HtmlAndText, MAX_OUTGOING_ATTACHMENT_BYTES,
-    MessageId, ReplyAction, ThreadKey, ThreadMessage, redacted_debug,
+    MessageId, ReplyAction, ThreadKey, ThreadMessage, fallback, redacted_debug,
 };
 use kisa_db::rusqlite::{OptionalExtension, params};
 use kisa_db::{Db, StoreError};
@@ -17,11 +17,12 @@ use kisa_mail::headers::parse_message_ids;
 use kisa_mail::ids::MailboxRole;
 use kisa_mail::mutations::refresh_mailboxes;
 use kisa_mail::session::{ImapAuth, MailboxSearch};
-use kisa_mail::smtp::{SmtpSendRequest, SmtpTransport};
+use kisa_mail::smtp::{HandOverPermit, SmtpSendRequest, SmtpTransport};
 use kisa_mail::store::{MailAccount, MailStore, ThreadChanges};
 use kisa_mail::{Fut, MailError};
 use kisa_store::message_content::StoredMailAttachment;
 use kisa_store::reads::{Conversation, read_conversation};
+use kisa_store::sql::Id;
 use kisa_text::address::parse_mailbox;
 
 use crate::outgoing_message::{
@@ -29,7 +30,7 @@ use crate::outgoing_message::{
     compose_message, forward_body, forward_subject, is_sendable_address, new_message_id,
     reply_body, reply_subject,
 };
-use crate::scheduled::{DeliveryFailure, ScheduledDelivery, SentLookup};
+use crate::scheduled::{DeliveryFailure, HandOver, NotSent, ScheduledDelivery, SentLookup};
 
 /// When Sent is read again for a provider that files the copy itself a moment after taking the
 /// message, counted from the send.
@@ -41,8 +42,8 @@ pub struct NewMail {
     pub account_id: AccountId,
     pub attachments: Vec<OutgoingAttachment>,
     pub body: HtmlAndText,
-    /// A scheduled message keeps one through every attempt, so that it can be looked for in sent
-    /// mail. `None` gives the message a new one.
+    /// A message keeps one through every attempt, so that it can be looked for in sent mail. `None`
+    /// gives it a new one.
     pub message_id: Option<String>,
     pub recipients: Recipients,
     pub subject: String,
@@ -60,10 +61,19 @@ pub struct ReplyMail {
     /// The message it is about.
     pub message_id: MessageId,
     pub recipients: Recipients,
+    /// See [`NewMail::message_id`].
+    pub rfc_message_id: Option<String>,
     pub thread: ThreadKey,
 }
 
 redacted_debug!(ReplyMail { action, thread });
+
+/// A message that is due.
+#[derive(Clone, Debug)]
+pub enum OutgoingMail {
+    New(NewMail),
+    Reply(ReplyMail),
+}
 
 #[derive(Clone, Default)]
 pub struct Recipients {
@@ -122,10 +132,14 @@ fn parse_all(values: &[String]) -> Result<Vec<OutgoingAddress>, RecipientsError>
         .collect()
 }
 
+/// A message as it goes over the wire, with what signs in for it.
+pub struct WrittenMail {
+    account: MailAccount,
+    auth: ImapAuth,
+    composed: Arc<ComposedMessage>,
+}
+
 /// Hands messages to mail servers and sees that Sent keeps a copy.
-///
-/// Every method answers an error only while the message is certainly not sent, except for
-/// [`MailError::SendUnknown`] and [`EngineError::Unforeseen`].
 #[derive(Clone)]
 pub struct MailSender {
     db: Db,
@@ -170,19 +184,29 @@ impl MailSender {
         }
     }
 
-    /// Answers the recipients the server refused while it took the message for others.
-    pub async fn send_new(&self, mail: NewMail) -> Result<Vec<String>, EngineError> {
+    /// Writes a message out and signs in for it. Whatever goes wrong here, nothing was sent, and it
+    /// does no harm to stop in the middle.
+    pub async fn write(&self, mail: OutgoingMail) -> Result<WrittenMail, EngineError> {
+        let (account, composed) = match mail {
+            OutgoingMail::New(mail) => self.compose_new(mail).await?,
+            OutgoingMail::Reply(mail) => self.compose_reply(mail).await?,
+        };
+        let auth = self.sign_ins.resolve(&account).await?;
+
+        Ok(WrittenMail {
+            account,
+            auth,
+            composed: Arc::new(composed),
+        })
+    }
+
+    async fn compose_new(
+        &self,
+        mail: NewMail,
+    ) -> Result<(MailAccount, ComposedMessage), EngineError> {
         let account = self.engine.require_account(&mail.account_id).await?;
         let from = self.sender_of(&account).await?;
-        let message_id = mail
-            .message_id
-            .as_deref()
-            .and_then(|id| {
-                parse_message_ids(Some(id))
-                    .first()
-                    .map(|id| (*id).to_owned())
-            })
-            .unwrap_or_else(|| new_message_id(&account.email));
+        let message_id = message_id_for(&account, mail.message_id.as_deref());
         let composed = compose_message(&OutgoingMessage {
             attachments: mail.attachments,
             bcc: mail.recipients.bcc,
@@ -197,22 +221,29 @@ impl MailSender {
             to: mail.recipients.to,
         });
 
-        self.deliver(&account, composed).await
+        Ok((account, composed))
     }
 
-    /// See [`send_new`](Self::send_new).
-    pub async fn send_reply(&self, mail: ReplyMail) -> Result<Vec<String>, EngineError> {
+    /// Only ever about the message the user saw. Another of the conversation has another author, other
+    /// text, and in a forward other files.
+    async fn compose_reply(
+        &self,
+        mail: ReplyMail,
+    ) -> Result<(MailAccount, ComposedMessage), EngineError> {
         let account = self.engine.require_account(&mail.thread.account_id).await?;
         let from = self.sender_of(&account).await?;
+        let key = self
+            .thread_of(&account.account_id, &mail.message_id)
+            .await?
+            .ok_or(EngineError::ConversationGone)?;
         let Conversation {
             thread, sources, ..
-        } = self.conversation(&mail.thread).await?;
+        } = self.conversation(&key).await?;
         let (target, source) = thread
             .messages
             .iter()
             .zip(&sources)
             .find(|(message, _)| message.id == mail.message_id)
-            .or_else(|| thread.messages.iter().zip(&sources).next_back())
             .ok_or(EngineError::ConversationGone)?;
         let (in_reply_to, references) = self.threading(&account.account_id, target).await?;
         let is_forward = mail.action == ReplyAction::Forward;
@@ -253,13 +284,13 @@ impl MailSender {
             date: jiff::Timestamp::now(),
             from,
             in_reply_to,
-            message_id: new_message_id(&account.email),
+            message_id: message_id_for(&account, mail.rfc_message_id.as_deref()),
             references,
             subject,
             to: mail.recipients.to,
         });
 
-        self.deliver(&account, composed).await
+        Ok((account, composed))
     }
 
     /// Whether a message with this Message-ID reached the account's sent mail, for one whose
@@ -296,34 +327,42 @@ impl MailSender {
             .await
     }
 
-    /// Sends over SMTP, then sees to the copy in Sent. Once the server has the message nothing can
-    /// make this fail: a missing copy costs less than the user sending twice.
-    async fn deliver(
+    /// Sends over SMTP, then sees to the copy in Sent, and answers the recipients the server refused
+    /// while it took the message for others.
+    ///
+    /// Once the server has the message nothing can make this fail: a missing copy costs less than the
+    /// user sending twice. `permit` is asked right before the server gets it. An error means that it is certainly not sent, except for
+    /// [`MailError::SendUnknown`] and [`EngineError::Unforeseen`].
+    pub async fn hand_over(
         &self,
-        account: &MailAccount,
-        composed: ComposedMessage,
+        written: WrittenMail,
+        permit: HandOverPermit,
     ) -> Result<Vec<String>, EngineError> {
-        let composed = Arc::new(composed);
-        let auth = self.sign_ins.resolve(account).await?;
+        let WrittenMail {
+            account,
+            auth,
+            composed,
+        } = written;
         let is_renewable = matches!(auth, ImapAuth::OAuth { .. });
 
-        match self.hand_over(account, &composed, auth).await {
+        match self.try_once(&account, &composed, auth, &permit).await {
             // An access token can stop working before its time. A refused sign-in means that
             // nothing was handed over, so this cannot send twice.
             Err(EngineError::Mail(MailError::Auth { .. })) if is_renewable => {
-                let renewed = self.sign_ins.resolve(account).await?;
+                let renewed = self.sign_ins.resolve(&account).await?;
 
-                self.hand_over(account, &composed, renewed).await
+                self.try_once(&account, &composed, renewed, &permit).await
             }
             answer => answer,
         }
     }
 
-    async fn hand_over(
+    async fn try_once(
         &self,
         account: &MailAccount,
         composed: &Arc<ComposedMessage>,
         auth: ImapAuth,
+        permit: &HandOverPermit,
     ) -> Result<Vec<String>, EngineError> {
         let (sender, account, composed) = (self.clone(), account.clone(), Arc::clone(composed));
         let account_id = account.account_id.clone();
@@ -332,6 +371,7 @@ impl MailSender {
             auth: auth.clone(),
             envelope: composed.envelope.clone(),
             message: Arc::clone(&composed.transmitted),
+            permit: Arc::clone(permit),
             server: account.smtp.clone(),
         };
 
@@ -433,6 +473,35 @@ impl MailSender {
             .map(|mailbox| mailbox.path))
     }
 
+    /// The conversation a message is in by now: where providers have none of their own, a message that
+    /// joins two makes them one.
+    async fn thread_of(
+        &self,
+        account_id: &AccountId,
+        message_id: &MessageId,
+    ) -> Result<Option<ThreadKey>, StoreError> {
+        let ids = (account_id.clone(), message_id.clone());
+        let thread_id = self
+            .db
+            .read("Could not load the conversation", move |connection| {
+                connection
+                    .prepare_cached(
+                        "SELECT thread_id FROM mail_messages
+                         WHERE account_id = ?1 AND message_id = ?2",
+                    )?
+                    .query_row(params![ids.0.as_str(), ids.1.as_str()], |row| {
+                        row.get(0).map(|Id(thread_id)| thread_id)
+                    })
+                    .optional()
+            })
+            .await?;
+
+        Ok(thread_id.map(|thread_id| ThreadKey {
+            account_id: account_id.clone(),
+            thread_id,
+        }))
+    }
+
     /// The conversation with the text a reply quotes, as far as that can be had: offline, a reply
     /// quotes what is cached.
     async fn conversation(&self, key: &ThreadKey) -> Result<Conversation, EngineError> {
@@ -515,6 +584,13 @@ impl MailSender {
     }
 }
 
+/// The Message-ID a message was given, without angle brackets, or a new one.
+fn message_id_for(account: &MailAccount, given: Option<&str>) -> String {
+    parse_message_ids(given)
+        .first()
+        .map_or_else(|| new_message_id(&account.email), |id| (*id).to_owned())
+}
+
 async fn fetch_all(
     session: &mut AccountSession,
     message_id: &MessageId,
@@ -589,7 +665,7 @@ async fn add_and_read(
     refresh_mailboxes(&mut scope, &[path]).await
 }
 
-/// Scheduled mail's way to the servers.
+/// The worker's way to the servers.
 pub struct ScheduledSender {
     is_online: Box<dyn Fn() -> bool + Send + Sync>,
     sender: MailSender,
@@ -609,12 +685,26 @@ impl ScheduledDelivery for ScheduledSender {
         (self.is_online)()
     }
 
-    fn send(&self, mail: NewMail) -> Fut<'_, Result<(), DeliveryFailure>> {
+    fn write(&self, mail: OutgoingMail) -> Fut<'_, Result<HandOver<'_>, NotSent>> {
         Box::pin(async move {
-            match self.sender.send_new(mail).await {
-                Ok(_) => Ok(()),
-                Err(error) => Err(delivery_failure(&error)),
-            }
+            let written = self.sender.write(mail).await.map_err(|error| NotSent {
+                failure: writing_failure(&error),
+                message: error.to_user_error(fallback::SEND_MESSAGE),
+            })?;
+
+            let hand_over: HandOver<'_> = Box::new(move |permit| {
+                Box::pin(async move {
+                    self.sender
+                        .hand_over(written, permit)
+                        .await
+                        .map_err(|error| NotSent {
+                            failure: delivery_failure(&error),
+                            message: error.to_user_error(fallback::SEND_MESSAGE),
+                        })
+                })
+            });
+
+            Ok(hand_over)
         })
     }
 
@@ -641,7 +731,19 @@ impl ScheduledDelivery for ScheduledSender {
     }
 }
 
-/// What a failed send means for a scheduled message. Whatever does not say for certain that
+/// What it means that a message could not be written out: nothing was handed over, so it can always be
+/// tried again.
+fn writing_failure(error: &EngineError) -> DeliveryFailure {
+    match (error, delivery_failure(error)) {
+        (EngineError::ConversationGone, _) => {
+            DeliveryFailure::Refused(AttentionReason::MessageInvalid)
+        }
+        (_, DeliveryFailure::Unknown) => DeliveryFailure::Deferred { retry_after: None },
+        (_, failure) => failure,
+    }
+}
+
+/// What a failed send means for a message. Whatever does not say for certain that
 /// nothing was sent counts as unknown.
 fn delivery_failure(error: &EngineError) -> DeliveryFailure {
     match error {

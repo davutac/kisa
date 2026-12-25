@@ -11,6 +11,10 @@ use crate::session::ImapAuth;
 
 pub type SmtpServer = MailServer;
 
+/// Asked once the server is ready for the message, right before it is handed over. Whoever sends
+/// stores then that it may have been sent. After `false` it is not handed over.
+pub type HandOverPermit = Arc<dyn Fn() -> Fut<'static, bool> + Send + Sync>;
+
 pub trait SmtpTransport: Send + Sync {
     /// Hands one message to the server.
     ///
@@ -35,6 +39,7 @@ pub struct SmtpSendRequest {
     pub envelope: SmtpEnvelope,
     /// The whole message, headers and body. It has no Bcc header.
     pub message: Arc<[u8]>,
+    pub permit: HandOverPermit,
     pub server: SmtpServer,
 }
 

@@ -47,6 +47,9 @@ pub struct Engine(pub(crate) Arc<Inner>);
 
 pub(crate) struct Inner {
     pub accounts: Mutex<HashMap<AccountId, Arc<AccountState>>>,
+    /// Where the user's changes to mail are saved in the order they were made: see
+    /// [`take_place`](Engine::take_place).
+    pub line: Arc<tokio::sync::Mutex<()>>,
     /// Writes of background work, which let the user's go first.
     pub background_store: SqliteMailStore,
     pub correspondents: Arc<CorrespondentCache>,
@@ -79,6 +82,7 @@ impl Engine {
 
         Self(Arc::new(Inner {
             accounts: Mutex::default(),
+            line: Arc::default(),
             background_store: store.on_lane(Lane::Background),
             correspondents,
             is_running: AtomicBool::new(false),
@@ -155,7 +159,8 @@ impl Engine {
     }
 
     /// Stops every account's work, waits for it, and closes every connection. For quitting: do it
-    /// before the database is closed.
+    /// before the database is closed. Changes to mail that are cut short go on at the next start;
+    /// give them a moment with [`finish_changes`](Self::finish_changes) first.
     pub async fn stop(&self) {
         self.0.is_running.store(false, Ordering::SeqCst);
 
@@ -176,7 +181,10 @@ impl Engine {
     /// An account was connected, or signed in to again.
     pub fn account_connected(&self, account_id: &AccountId) {
         match self.worker(account_id) {
-            Some(worker) => worker.request_sync(SyncSource::AccountConnected),
+            Some(worker) => {
+                worker.request_sync(SyncSource::AccountConnected);
+                self.account_state(account_id).changes.wake();
+            }
             None => self.start_worker(account_id),
         }
     }
@@ -189,6 +197,17 @@ impl Engine {
                 worker.request_sync(source);
             }
         }
+
+        // An automatic one also follows every change that fails, which must not start it again.
+        if source == SyncSource::User {
+            self.retry_changes();
+        }
+    }
+
+    /// The computer can reach the internet again, so what waited for that need not wait longer.
+    pub fn came_online(&self) {
+        self.request_sync(None, SyncSource::Automatic);
+        self.retry_changes();
     }
 
     /// A window gained focus. The server reports on two mailboxes at most, and some servers on
@@ -221,7 +240,7 @@ impl Engine {
             worker.restart_wait();
         }
 
-        self.request_sync(None, SyncSource::Automatic);
+        self.came_online();
     }
 
     /// Runs work on an account's mail in a task of its own, which goes on if the returned future is
@@ -315,9 +334,14 @@ impl Engine {
         // starts because the account is suspended.
         let duties = AccountDuties::new(self.clone(), account_id.clone(), Arc::clone(&worker));
 
-        self.0
-            .supervisor
-            .start(account_id, async move { worker.run(&duties).await });
+        let changes = self.clone().carry_out_changes(account_id.clone());
+
+        self.0.supervisor.start(account_id, async move {
+            tokio::select! {
+                () = worker.run(&duties) => {}
+                () = changes => {}
+            }
+        });
     }
 
     pub(crate) fn worker(&self, account_id: &AccountId) -> Option<Arc<Worker>> {

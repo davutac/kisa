@@ -1,7 +1,6 @@
 //! Sending through the real engine and store, to the demo's mail servers.
 
 mod servers;
-mod undo;
 
 /// The engine's own test harness.
 #[allow(dead_code, reason = "each crate's tests use a part of it")]
@@ -10,30 +9,18 @@ mod support;
 
 use std::sync::{Arc, Mutex};
 
-use kisa_contracts::{AccountId, HtmlAndText, WindowId};
+use kisa_contracts::{AccountId, HtmlAndText};
 use kisa_demo::server::{Command, FOLDER_SERVER_CAPABILITIES, Folder, ServerKind, ServerOptions};
 use kisa_demo::{MemoryServer, placeholder_password};
+use kisa_engine::EngineError;
 use kisa_engine::ports::SignIns;
 use kisa_mail::session::ImapAuth;
+use kisa_mail::smtp::HandOverPermit;
 use kisa_mail::store::{DialectKind, MailAccount};
 use kisa_mail::{Fut, MailError};
-use kisa_send::attachments::{OutgoingAttachments, OwnedAttachments};
-use kisa_send::drafts::{Drafts, OpenWindows};
-use kisa_send::mail_send::{MailSender, NewMail, Recipients};
-use kisa_send::outbox::Outbox;
+use kisa_send::mail_send::{MailSender, NewMail, OutgoingMail, Recipients};
 
 use support::World;
-
-const WINDOW: WindowId = WindowId(1);
-const OTHER_WINDOW: WindowId = WindowId(2);
-
-struct Windows;
-
-impl OpenWindows for Windows {
-    fn ids(&self) -> Vec<WindowId> {
-        vec![WINDOW, OTHER_WINDOW]
-    }
-}
 
 /// Access tokens numbered as they are asked for.
 #[derive(Default)]
@@ -63,8 +50,6 @@ impl SignIns for Tokens {
 }
 
 struct Mailroom {
-    drafts: Arc<Drafts>,
-    outbox: Outbox,
     sender: MailSender,
     tokens: Arc<Tokens>,
     world: World,
@@ -79,17 +64,7 @@ impl Mailroom {
             Arc::new(world.servers.clone()),
             Arc::clone(&tokens) as Arc<dyn SignIns>,
         );
-        let drafts = Arc::new(Drafts::new(
-            world.db.clone(),
-            Arc::new(OutgoingAttachments::default()),
-            Arc::new(OwnedAttachments::new(world.directory.path())),
-            Arc::new(Windows),
-            Arc::clone(&world.app.events) as Arc<_>,
-        ));
-
         Self {
-            outbox: Outbox::new(Arc::clone(&drafts), sender.clone()),
-            drafts,
             sender,
             tokens,
             world,
@@ -102,6 +77,10 @@ impl Mailroom {
         room.server().record_commands();
 
         room
+    }
+
+    async fn send(&self, mail: OutgoingMail) -> Result<Vec<String>, EngineError> {
+        send(&self.sender, mail).await
     }
 
     fn server(&self) -> &MemoryServer {
@@ -139,6 +118,16 @@ impl Mailroom {
             .filter(|cached| cached == path)
             .count()
     }
+}
+
+async fn send(sender: &MailSender, mail: OutgoingMail) -> Result<Vec<String>, EngineError> {
+    let written = sender.write(mail).await?;
+
+    sender.hand_over(written, permit()).await
+}
+
+fn permit() -> HandOverPermit {
+    Arc::new(|| Box::pin(async { true }))
 }
 
 fn text(message: &[u8]) -> String {

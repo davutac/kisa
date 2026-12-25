@@ -158,11 +158,6 @@ text_id!(
     ImportSessionId
 );
 text_id!(
-    /// The right to send one authorized file, once, from one window. Whoever holds it can attach
-    /// the file, so it is never printed.
-    AttachmentCapability
-);
-text_id!(
     /// The `local@domain` an inline image is referred to by, without the `cid:`.
     ContentId,
     where is_content_id
@@ -183,12 +178,6 @@ shown_id!(
     ImportSessionId,
     ContentId,
 );
-
-impl fmt::Debug for AttachmentCapability {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str("AttachmentCapability(..)")
-    }
-}
 
 /// `^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+$`
 fn is_content_id(value: &str) -> bool {

@@ -84,7 +84,6 @@ pub fn conversation_picker(
     layer: &mut Vec<El>,
 ) -> El {
     let account_id = &thread.account_id;
-    let pending = ui.data.pending.label_ids(thread);
     let mut menu = Menu::new(CONVERSATION_MENU).width(MenuWidth::Points(224.0));
     let mut is_empty = true;
     for label in ui.data.labels.of_user(account_id) {
@@ -94,7 +93,6 @@ pub fn conversation_picker(
         menu = menu.item(
             MenuItem::check(row_id(account_id, label), label.name.as_str(), is_applied)
                 .start(tag(look, label))
-                .disabled(pending.contains(&label.id))
                 .on_select(move |ui: &mut Ui, tx| {
                     act(
                         ui,

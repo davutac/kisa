@@ -26,12 +26,11 @@ Kisa checks both the declared and downloaded sizes against a 50,000,000-byte lim
 
 [`kisa-send`](../../app/crates/kisa-send/src/attachments) records the identity of a file
 selected for a message. The composer refers to it by a window-specific reference.
-Preparing a send reopens and checks the file. The resulting single-use capability keeps
-the file open for up to 60 seconds. A message can have up to 100 attachments totaling
+Sending reopens and checks the file. A message can have up to 100 attachments totaling
 25,000,000 bytes.
 
-An ordinary [draft](mail-drafts.md) can still depend on the original file. Scheduling
-[copies the files](scheduled-mail.md#attachments) so delivery can proceed after the originals move.
+An ordinary [draft](mail-drafts.md) can still depend on the original file. Sending and scheduling
+[copy the files](scheduled-mail.md#attachments) so delivery can proceed after the originals move.
 
 Dropping or pasting JPEG, PNG, GIF or WebP files into the text can insert inline images.
 The limits are 2 MiB per image and 8 MiB per message. Other files and images that exceed

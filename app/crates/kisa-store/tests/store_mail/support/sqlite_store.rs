@@ -436,6 +436,7 @@ forward! {
     reset_mailbox(path: &'a str, progress: MailboxProgress) -> Answer<ThreadChanges>;
     save_bodies(bodies: Vec<MessageBodies>) -> Answer<ThreadChanges>;
     thread_body_candidates(thread_id: &'a ThreadId) -> Answer<Vec<BodyCandidate>>;
+    message_locations(message_ids: &'a [MessageId]) -> Answer<Vec<ThreadLocation>>;
     thread_locations(thread_ids: &'a [ThreadId]) -> Answer<Vec<ThreadLocation>>;
     uid_window_start(path: &'a str, below: Uid, count: u32) -> Answer<Option<Uid>>;
 }

@@ -6,18 +6,29 @@
 mod copies;
 mod discard;
 mod folders;
+mod saved;
 mod stores;
 
 use std::collections::HashSet;
 
+use serde::{Deserialize, Serialize};
+
 use crate::errors::MailError;
-use crate::ids::{AccountId, LabelId, MailboxRole, SystemLabel, ThreadId, user_label_path};
+use crate::ids::{
+    AccountId, LabelId, MailboxRole, MessageId, SystemLabel, ThreadId, user_label_path,
+};
 use crate::store::{DialectKind, MailStore, ThreadChanges};
-use crate::sync::{MailboxSync, SyncScope, settle, sync_mailbox, to_imap_mailbox};
+use crate::sync::{
+    MailboxSync, SyncScope, merge_thread_changes, settle, sync_mailbox, to_imap_mailbox,
+};
 use copies::{ActionContext, is_own_copy};
 
-/// What the user asked to do with one or more conversations.
-#[derive(Clone, Debug, PartialEq, Eq)]
+pub use saved::{Applied, Found, KnownCopy, SavedAction, apply_saved_action};
+
+/// What the user asked to do with one or more conversations. It is stored while it waits for the
+/// server, so its serialized form must stay readable.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case", tag = "do")]
 pub enum ThreadAction {
     DeleteForever,
     MoveToInbox,
@@ -27,51 +38,109 @@ pub enum ThreadAction {
     Trash,
 }
 
-/// Applies an action to every cached copy of the given conversations, on the server first, so a
+impl ThreadAction {
+    /// Whether what `self` undoes may lie further back than `done`. Reading, a star or another label
+    /// neither moves mail nor decides what an Undo of something else is about.
+    pub fn sees_past(&self, done: &Self) -> bool {
+        match done {
+            Self::SetRead { .. } => !matches!(self, Self::SetRead { .. }),
+            Self::SetLabel { label_id, .. } => {
+                *label_id != SystemLabel::Inbox
+                    && !matches!(self, Self::SetLabel { label_id: label, .. } if label == label_id)
+            }
+            _ => false,
+        }
+    }
+
+    /// Whether this is what Undo asks for after `done`.
+    pub fn takes_back(&self, done: &Self) -> bool {
+        match (done, self) {
+            (Self::Trash | Self::MoveToSpam, Self::MoveToInbox)
+            | (Self::MoveToInbox, Self::MoveToSpam) => true,
+            (
+                Self::SetLabel { label_id, applied },
+                Self::SetLabel {
+                    label_id: label,
+                    applied: again,
+                },
+            ) => label_id == label && applied != again,
+            (Self::SetRead { read }, Self::SetRead { read: again }) => read != again,
+            _ => false,
+        }
+    }
+}
+
+/// Applies an action to every cached copy of the given messages, on the server first, so a
 /// refused change leaves the cache as the server has it. The cache then takes what the server
 /// holds: a flag or label change reads its copies back, and a move, copy or expunge reads the
 /// mailboxes it touched.
+///
+/// [`apply_saved_action`] is for one that may have been begun before.
 pub async fn apply_thread_action(
     scope: &mut SyncScope<'_>,
-    thread_ids: &[ThreadId],
-    action: ThreadAction,
+    message_ids: &[MessageId],
+    action: &ThreadAction,
 ) -> Result<ThreadChanges, MailError> {
-    let context = ActionContext {
+    let mut context = action_context(scope, message_ids).await?;
+    let mut steps = Vec::new();
+
+    if takes_out_of_folder(scope.dialect, action) {
+        steps.push(refresh_mailboxes(scope, &context.holding()).await?);
+        context = action_context(scope, message_ids).await?;
+    }
+
+    steps.push(apply_in(scope, &context, action).await?);
+
+    Ok(merge_thread_changes(steps))
+}
+
+/// Taking a label off that is a folder. Whether another copy survives decides between deleting and
+/// archiving, so the mailboxes holding the copies are caught up before.
+fn takes_out_of_folder(dialect: DialectKind, action: &ThreadAction) -> bool {
+    matches!(
+        action,
+        ThreadAction::SetLabel { label_id, applied: false }
+            if dialect != DialectKind::Gmail && user_label_path(label_id.as_str()).is_some()
+    )
+}
+
+async fn action_context(
+    scope: &mut SyncScope<'_>,
+    message_ids: &[MessageId],
+) -> Result<ActionContext, MailError> {
+    Ok(ActionContext {
         locations: scope
             .store
-            .thread_locations(&scope.account_id, thread_ids)
+            .message_locations(&scope.account_id, message_ids)
             .await?,
         mailboxes: scope.store.get_mailboxes(&scope.account_id).await?,
-    };
+        origins: scope
+            .store
+            .copy_origins(&scope.account_id, message_ids)
+            .await,
+        before: None,
+    })
+}
 
+async fn apply_in(
+    scope: &mut SyncScope<'_>,
+    context: &ActionContext,
+    action: &ThreadAction,
+) -> Result<ThreadChanges, MailError> {
     if context.locations.is_empty() {
         return Ok(ThreadChanges::default());
     }
 
     match action {
-        ThreadAction::DeleteForever => discard::delete_forever(scope, &context).await,
-        ThreadAction::MoveToInbox => discard::move_to_inbox(scope, &context).await,
-        ThreadAction::MoveToSpam => discard::move_to_spam(scope, &context).await,
+        ThreadAction::DeleteForever => discard::delete_forever(scope, context).await,
+        ThreadAction::MoveToInbox => discard::move_to_inbox(scope, context).await,
+        ThreadAction::MoveToSpam => discard::move_to_spam(scope, context).await,
         ThreadAction::SetLabel { label_id, applied } => {
-            set_label(scope, &context, &label_id, applied).await
+            set_label(scope, context, label_id, *applied).await
         }
-        ThreadAction::SetRead { read } => stores::set_read(scope, &context, read).await,
-        ThreadAction::Trash => discard::trash(scope, &context).await,
+        ThreadAction::SetRead { read } => stores::set_read(scope, context, *read).await,
+        ThreadAction::Trash => discard::trash(scope, context).await,
     }
-}
-
-/// Marks every copy of a conversation's messages read or unread.
-pub async fn set_thread_read(
-    scope: &mut SyncScope<'_>,
-    thread_id: &ThreadId,
-    read: bool,
-) -> Result<ThreadChanges, MailError> {
-    apply_thread_action(
-        scope,
-        std::slice::from_ref(thread_id),
-        ThreadAction::SetRead { read },
-    )
-    .await
 }
 
 async fn set_label(

@@ -10,16 +10,15 @@ use crate::ai::{
 use crate::app::{AppInfo, AppSettings, AppTheme, LoginItemSettings, StartupReply};
 use crate::events::{EventSink, Subscription};
 use crate::ids::{
-    AccountId, AttachmentCapability, DraftId, ImportSessionId, LabelId, ReferenceId,
-    SignatureAssetId, TemplateId, WindowId, WritingStyleId,
+    AccountId, DraftId, ImportSessionId, LabelId, ReferenceId, SignatureAssetId, TemplateId,
+    WindowId, WritingStyleId,
 };
 use crate::mail::{
     AttachmentPreview, AttachmentRequest, BulkRequest, BulkResult, CancelOutcome, Draft,
     DraftAttachment, DraftDiscard, DraftInput, ImageBytes, IndexProgress, Label, LabelCatalog,
-    LabelUpdate, MailThread, NewLabel, NewMessage, PrepareAttachment, SaveOutcome, SearchRequest,
-    SearchResults, SendResult, SenderSuggestion, SenderSuggestionRequest, ThreadKey,
-    ThreadLoadRequest, ThreadPage, ThreadPageRequest, ThreadReply, TrustedImageSender,
-    UnreadCounts, UnreadLabels, UserFile,
+    LabelUpdate, MailThread, NewLabel, SaveOutcome, SearchRequest, SearchResults, SendResult,
+    SenderSuggestion, SenderSuggestionRequest, ThreadKey, ThreadLoadRequest, ThreadPage,
+    ThreadPageRequest, TrustedImageSender, UnreadCounts, UnreadLabels, UserFile,
 };
 use crate::reply::{Done, DoneBare};
 use crate::scheduled::{
@@ -141,13 +140,6 @@ pub trait KisaService: Send + Sync + 'static {
         files: Vec<UserFile>,
         done: Done<Vec<DraftAttachment>>,
     );
-    /// The capabilities to send with, in the order asked. Same limit as authorizing.
-    fn prepare_outgoing_attachments(
-        &self,
-        owner: WindowId,
-        attachments: Vec<PrepareAttachment>,
-        done: Done<Vec<AttachmentCapability>>,
-    );
     fn load_outgoing_inline_image_preview(
         &self,
         owner: WindowId,
@@ -169,11 +161,10 @@ pub trait KisaService: Send + Sync + 'static {
     fn load_thread_draft(&self, owner: WindowId, key: ThreadKey, done: Done<Option<Draft>>);
     fn save_draft(&self, owner: WindowId, input: DraftInput, done: Done<Draft>);
     fn discard_draft(&self, request: DraftDiscard, done: Done<()>);
-    /// With a draft id the message waits out the Undo send delay; the answer comes when it left
-    /// or was taken back.
-    fn send_message(&self, owner: WindowId, message: NewMessage, done: Done<SendResult>);
-    /// See [`send_message`](KisaService::send_message).
-    fn send_thread_message(&self, owner: WindowId, reply: ThreadReply, done: Done<SendResult>);
+    /// Sends a draft, saved before or not. It is stored first and waits out the Undo send delay, so it
+    /// goes out even if the window or the app closes. The answer comes when it left, was taken back,
+    /// or cannot go out for now. It is an error only while the draft is back where it was.
+    fn send_draft(&self, owner: WindowId, draft: DraftInput, done: Done<SendResult>);
     /// Undo for a message still waiting.
     fn cancel_send(
         &self,

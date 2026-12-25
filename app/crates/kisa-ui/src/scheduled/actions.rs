@@ -52,17 +52,22 @@ pub(super) fn open(ui: &mut Ui, key: ScheduledKey, _tx: &mut Tx) {
     );
 }
 
-/// Takes an email off the schedule and puts its draft into the stash.
+/// Takes an email off the schedule and puts its draft into the stash, or back into its conversation.
 pub(super) fn cancel(ui: &mut Ui, key: ScheduledKey) {
     if !can_act_on(ui, &key) {
         return;
     }
+    let row = ui.main().scheduled.list.get(&key);
+    let done = if row.is_some_and(|row| row.item.is_reply) {
+        "Canceled. Your reply is back in its conversation."
+    } else {
+        "Schedule canceled. Draft moved to Stash."
+    };
     let asked = key.clone();
     ui.ask(
         MAIN,
         |service, done| service.cancel_scheduled_mail_to_stash(asked, done),
         move |ui, reply, tx| {
-            let done = "Schedule canceled. Draft moved to Stash.";
             removed(ui, &key, reply, done, tx);
         },
     );
@@ -72,11 +77,17 @@ pub(super) fn ask_to_discard(ui: &mut Ui, key: ScheduledKey) {
     if !can_act_on(ui, &key) {
         return;
     }
-    let question = Question::new("Discard scheduled email?")
-        .description(
-            "This permanently deletes the scheduled email and its draft. This cannot be undone.",
-        )
-        .confirm_label("Discard email")
+    let row = ui.main().scheduled.list.get(&key);
+    let what = if row.is_some_and(|row| row.item.is_reply) {
+        "reply"
+    } else {
+        "email"
+    };
+    let question = Question::new(format!("Discard scheduled {what}?"))
+        .description(format!(
+            "This permanently deletes the scheduled {what} and its draft. This cannot be undone."
+        ))
+        .confirm_label(format!("Discard {what}"))
         .cancel_label("Keep scheduled")
         .destructive()
         .on_answer(move |ui: &mut Ui, yes, _| answered_discard(ui, key, yes));

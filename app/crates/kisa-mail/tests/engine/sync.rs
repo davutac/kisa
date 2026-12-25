@@ -6,7 +6,6 @@ use std::sync::{Arc, Mutex};
 
 use kisa_mail::attachments::fetch_attachment;
 use kisa_mail::ids::Uid;
-use kisa_mail::mutations::set_thread_read;
 use kisa_mail::session::BodyStructureNode;
 use kisa_mail::store::ThreadChanges;
 use kisa_mail::sync::{
@@ -19,7 +18,8 @@ use tokio::sync::OwnedMutexGuard;
 use crate::support::fake_server::{FakeMessage, strings};
 use crate::support::harness::{
     ALL_MAIL, Account, SPAM, TRASH, account_id, ending, generic_message, generic_reply,
-    gmail_message, label_names, message_id, thread_id, with_flags, with_labels, with_text,
+    gmail_message, label_names, message_id, set_thread_read, thread_id, with_flags, with_labels,
+    with_text,
 };
 use crate::support::memory_store::BodyState;
 

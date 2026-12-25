@@ -24,7 +24,7 @@ mod feed;
 mod labels;
 mod list;
 mod placeholder;
-mod plans;
+pub(crate) mod plans;
 mod quick_actions;
 mod row;
 #[cfg(feature = "scenes")]

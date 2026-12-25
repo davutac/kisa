@@ -63,6 +63,9 @@ pub(crate) fn prepare_database(
 
     let transaction = connection.transaction()?;
     hold_scheduled_mail(&transaction, Timestamp::now().as_millisecond())?;
+    // The app this database came from still has these and makes them, or has made them since. Made
+    // here too, they would undo what the user did later.
+    transaction.execute("DELETE FROM mail_changes", [])?;
     drop_unreadable_sign_ins(&transaction, sealer)?;
     transaction.commit()?;
 
@@ -92,7 +95,7 @@ fn hold_scheduled_mail(transaction: &Transaction<'_>, now: i64) -> rusqlite::Res
         "UPDATE scheduled_messages
          SET status = 'attention', attention_reason = 'outcome-unknown', attempt_id = NULL,
            next_attempt_at = NULL, notification_claim_id = NULL, notification_claimed_at = NULL,
-           notified_at = NULL, revision = revision + 1, updated_at = ?1
+           notified_at = NULL, is_on_its_way = false, revision = revision + 1, updated_at = ?1
          WHERE status NOT IN ('attention', 'sent')",
         [now],
     )?;

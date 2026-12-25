@@ -132,10 +132,14 @@ impl Words {
             None => format!("Scheduled for {exact}"),
         };
         let account = &item.key.account_id;
+        // A reply is written in its conversation, so opening it here only says so.
+        let kind = if item.is_reply {
+            "Scheduled reply"
+        } else {
+            "Edit scheduled email"
+        };
         Self {
-            spoken: format!(
-                "Edit scheduled email: {subject}, from {account}, to {recipients}, {delivery}"
-            ),
+            spoken: format!("{kind}: {subject}, from {account}, to {recipients}, {delivery}"),
             date: dates.detailed_mail_date(item.scheduled_at, now),
             exact: format!("{exact} ({})", zone_name(ui)),
             subject,
@@ -318,8 +322,17 @@ fn buttons(
         };
         row().w(COLUMN).h(each).child(button)
     };
-    let cancel = format!("Cancel schedule for {subject} and move it to Stash");
-    let discard = format!("Discard scheduled email: {subject}");
+    let (cancel, discard) = if item.is_reply {
+        (
+            format!("Cancel reply to {subject} and put it back in its conversation"),
+            format!("Discard scheduled reply: {subject}"),
+        )
+    } else {
+        (
+            format!("Cancel schedule for {subject} and move it to Stash"),
+            format!("Discard scheduled email: {subject}"),
+        )
+    };
     let panel = col()
         .w(COLUMN)
         .h(height)

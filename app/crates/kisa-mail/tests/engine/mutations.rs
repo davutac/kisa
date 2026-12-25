@@ -1,16 +1,19 @@
 //! What the user does to conversations, on the server and in the cache.
 
 use kisa_mail::ids::{LabelId, MessageId, SystemLabel, ThreadId, Uid, user_label_id};
-use kisa_mail::mutations::{ThreadAction, apply_thread_action, partition_reportable_threads};
+use kisa_mail::mutations::{
+    Applied, Found, KnownCopy, SavedAction, ThreadAction, apply_saved_action, apply_thread_action,
+    partition_reportable_threads,
+};
 use kisa_mail::session::{FetchFields, UidSelection};
 use kisa_mail::store::ThreadChanges;
 use kisa_mail::sync::skeleton_step;
 
 use crate::support::fake_server::FetchCall;
 use crate::support::harness::{
-    ALL_MAIL, Account, ICLOUD_MAILBOXES, SPAM, TRASH, account_id, ending, generic_message,
-    generic_reply, gmail_message, label_names, message_id, special, thread_id, with_flags,
-    with_labels,
+    ALL_MAIL, Account, ICLOUD_MAILBOXES, SPAM, TRASH, account_id, act_on_threads, ending,
+    generic_message, generic_reply, gmail_message, label_names, message_id, messages_of, special,
+    thread_id, with_flags, with_labels,
 };
 use crate::support::memory_store::BodyState;
 
@@ -238,10 +241,10 @@ async fn marks_several_conversations_read_in_one_action() {
     account.sync_fully().await;
     let threads = [thread_id("650"), thread_id("651")];
 
-    let changes = apply_thread_action(
+    let changes = act_on_threads(
         &mut account.scope(),
         &threads,
-        ThreadAction::SetRead { read: true },
+        &ThreadAction::SetRead { read: true },
     )
     .await
     .expect("the server takes the action");
@@ -661,4 +664,428 @@ async fn sets_apart_a_conversation_of_only_the_users_own_mail_for_report_spam() 
 
     assert_eq!(parted.own_only, [own]);
     assert_eq!(parted.reportable, [received, uncached]);
+}
+
+// ---------------------------------------------------------------- Again, after an unknown end
+
+/// An action whose first attempt found these copies, and did not end well.
+struct Begun {
+    action: ThreadAction,
+    found: Found,
+    known: Vec<KnownCopy>,
+    messages: Vec<MessageId>,
+}
+
+impl Begun {
+    /// Saved, and stopped right before the server is asked.
+    async fn new(account: &mut Account, thread: &ThreadId, action: ThreadAction) -> Self {
+        let threads = std::slice::from_ref(thread);
+        let mut messages = messages_of(&account.scope(), threads)
+            .await
+            .expect("the cache is read");
+        messages.dedup();
+        let known: Vec<KnownCopy> = account
+            .scope()
+            .store
+            .message_locations(&account_id(), &messages)
+            .await
+            .expect("the cache is read")
+            .iter()
+            .map(KnownCopy::from)
+            .collect();
+        let saved = SavedAction {
+            action: &action,
+            found: &Found::default(),
+            known: &known,
+            message_ids: &messages,
+            was_begun: false,
+        };
+        let mut begun = None;
+        let applied = apply_saved_action(&mut account.scope(), saved, |known, found| {
+            begun = Some((known, found));
+
+            async { Ok(false) }
+        })
+        .await
+        .expect("the server lists its mailboxes");
+        assert!(matches!(applied, Applied::TakenBack(_)), "{applied:?}");
+        let (known, found) = begun.expect("the server was about to be asked");
+
+        Self {
+            action,
+            found,
+            known,
+            messages,
+        }
+    }
+
+    /// The server does what the first command asks, and its answer is lost.
+    async fn lose_answer(account: &mut Account, thread: &ThreadId, action: ThreadAction) -> Self {
+        let begun = Self::new(account, thread, action.clone()).await;
+        let mut is_first = true;
+        account
+            .server
+            .lose_answer(move |_, _| std::mem::take(&mut is_first));
+        let lost = account.act(thread, action.clone()).await;
+        assert_eq!(ending(&lost), "connection", "{action:?}");
+        account.server.clear_hooks();
+
+        begun
+    }
+
+    /// The first attempt, and another once a sync has read every mailbox if that one asked for it.
+    async fn until_done(&self, account: &mut Account) {
+        let mut applied = self.attempt(account, false).await;
+        account.sync_fully().await;
+
+        if matches!(applied, Applied::NotFoundYet(_)) {
+            applied = self.attempt(account, false).await;
+        }
+
+        assert!(matches!(applied, Applied::Done(_)), "{applied:?}");
+    }
+
+    async fn again(&self, account: &mut Account) -> Applied {
+        self.attempt(account, true).await
+    }
+
+    async fn attempt(&self, account: &mut Account, was_begun: bool) -> Applied {
+        let saved = SavedAction {
+            action: &self.action,
+            found: &self.found,
+            known: &self.known,
+            message_ids: &self.messages,
+            was_begun,
+        };
+
+        apply_saved_action(&mut account.scope(), saved, |_, _| async { Ok(true) })
+            .await
+            .unwrap_or_else(|error| panic!("{:?}, begun {was_begun}: {error}", self.action))
+    }
+}
+
+/// The server did it, and the connection was lost before it could say so. Doing it again must leave
+/// what doing it once does.
+#[tokio::test]
+async fn an_action_done_again_after_its_answer_was_lost_changes_nothing_more() {
+    let filed = label(user_label_id("Receipts"), true);
+    let taken_out = label(user_label_id("Receipts"), false);
+
+    for (start, action) in [
+        (&["INBOX"][..], filed),
+        (&["INBOX", "Receipts"][..], taken_out.clone()),
+        (&["Receipts"][..], taken_out),
+        (&["INBOX"][..], label(SystemLabel::Inbox, false)),
+        (&["Archive"][..], label(SystemLabel::Inbox, true)),
+        (&["INBOX"][..], label(SystemLabel::Starred, true)),
+        (&["INBOX", "Archive"][..], ThreadAction::Trash),
+        (&["INBOX"][..], ThreadAction::MoveToSpam),
+        (&["Junk"][..], ThreadAction::MoveToInbox),
+        (&["Deleted Messages"][..], ThreadAction::DeleteForever),
+    ] {
+        let (mut once, message, thread) = icloud_message("again", start).await;
+        done(&mut once, &thread, action.clone()).await;
+        let expected = cached_copies(&once, &message);
+
+        let (mut twice, message, thread) = icloud_message("again", start).await;
+        let begun = Begun::lose_answer(&mut twice, &thread, action.clone()).await;
+        begun.again(&mut twice).await;
+
+        assert_eq!(cached_copies(&twice, &message), expected, "{action:?}");
+        twice.pass().await.expect("the pass ends");
+        assert_eq!(cached_copies(&twice, &message), expected, "{action:?}");
+    }
+}
+
+/// An action can wait for days. What arrives in the conversation meanwhile was not acted on.
+#[tokio::test]
+async fn an_action_leaves_mail_that_came_after_it_was_asked_for() {
+    let (mut account, message, thread) = icloud_message("first", &["INBOX"]).await;
+    let messages = messages_of(&account.scope(), std::slice::from_ref(&thread))
+        .await
+        .expect("the cache is read");
+    account
+        .server
+        .deliver("INBOX", generic_reply("later", "first"));
+    account.sync_fully().await;
+    let (later, same_thread) = account.ids("later");
+    assert_eq!(same_thread, thread);
+
+    apply_thread_action(&mut account.scope(), &messages, &ThreadAction::Trash)
+        .await
+        .expect("the server takes the action");
+
+    assert_eq!(account.paths_of(&message), ["Deleted Messages"]);
+    assert_eq!(account.paths_of(&later), ["INBOX"]);
+}
+
+/// Without `MOVE`, a copy is filed in the new place before it is removed from the old one.
+#[tokio::test]
+async fn a_copy_filed_before_the_connection_was_lost_is_not_filed_twice() {
+    for (start, action, to, expected) in [
+        (
+            "INBOX",
+            label(SystemLabel::Inbox, false),
+            "Archive",
+            "Archive",
+        ),
+        (
+            "INBOX",
+            ThreadAction::Trash,
+            "Deleted Messages",
+            "Deleted Messages",
+        ),
+        ("INBOX", ThreadAction::MoveToSpam, "Junk", "Junk"),
+        ("Junk", ThreadAction::MoveToInbox, "INBOX", "INBOX"),
+    ] {
+        let (mut account, message, thread) = icloud_message("first", &[start]).await;
+        let begun = Begun::new(&mut account, &thread, action.clone()).await;
+        let uid = uids_of(&account, &message, start)[0];
+        account.server.copy(start, uid, to);
+
+        begun.again(&mut account).await;
+
+        assert_eq!(account.paths_of(&message), [expected], "{action:?}");
+    }
+}
+
+/// A copy that was in the new place all along is not the one that was being filed.
+#[tokio::test]
+async fn a_copy_that_was_there_before_does_not_count_as_filed() {
+    let (mut account, message, thread) = icloud_message("first", &["INBOX", "Archive"]).await;
+    let begun = Begun::new(&mut account, &thread, label(SystemLabel::Inbox, false)).await;
+
+    begun.again(&mut account).await;
+
+    assert_eq!(account.paths_of(&message), ["Archive", "Archive"]);
+}
+
+#[tokio::test]
+async fn undo_restores_every_copy_that_an_interrupted_action_took_and_does_so_once() {
+    let (mut account, message, thread) = icloud_message("first", &["INBOX", "Receipts"]).await;
+    let begun = Begun::lose_answer(&mut account, &thread, ThreadAction::Trash).await;
+    begun.again(&mut account).await;
+    assert_eq!(
+        account.paths_of(&message),
+        ["Deleted Messages", "Deleted Messages"]
+    );
+
+    // The Undo is interrupted as well.
+    let begun = Begun::lose_answer(&mut account, &thread, ThreadAction::MoveToInbox).await;
+    begun.again(&mut account).await;
+
+    assert_eq!(account.paths_of(&message), ["INBOX", "Receipts"]);
+}
+
+#[tokio::test]
+async fn spam_reported_before_the_answer_was_lost_is_no_refusal_though_own_mail_stays() {
+    let mut account = Account::gmail();
+    let own = with_labels(gmail_message("801", "800"), &["\\Sent"]);
+    account
+        .server
+        .deliver(ALL_MAIL, gmail_message("800", "800"));
+    account.server.deliver(ALL_MAIL, own);
+    account.sync_fully().await;
+    let thread = thread_id("800");
+
+    let begun = Begun::lose_answer(&mut account, &thread, ThreadAction::MoveToSpam).await;
+    begun.again(&mut account).await;
+
+    assert_eq!(account.paths_of(&message_id("800")), [SPAM]);
+    assert_eq!(account.paths_of(&message_id("801")), [ALL_MAIL]);
+}
+
+/// The cache forgets a mailbox that was numbered afresh, and its mail with it, until it is read again.
+#[tokio::test]
+async fn an_action_waits_for_a_mailbox_that_was_numbered_afresh() {
+    for was_begun in [false, true] {
+        let (mut account, message, thread) = icloud_message("first", &["INBOX"]).await;
+        let begun = Begun::new(&mut account, &thread, ThreadAction::Trash).await;
+        let saved = SavedAction {
+            action: &begun.action,
+            found: &begun.found,
+            known: &begun.known,
+            message_ids: &begun.messages,
+            was_begun,
+        };
+        account.server.reset_uid_validity("INBOX");
+        account.pass().await.expect("the pass ends");
+
+        let early = apply_saved_action(&mut account.scope(), saved, |_, _| async {
+            panic!("nothing may be asked of the server yet")
+        })
+        .await;
+        assert!(matches!(early, Ok(Applied::NotFoundYet(_))), "{early:?}");
+
+        account.walk().await.expect("the walk ends");
+        let applied =
+            apply_saved_action(&mut account.scope(), saved, |_, _| async { Ok(true) }).await;
+        assert!(matches!(applied, Ok(Applied::Done(_))), "{applied:?}");
+        assert_eq!(account.paths_of(&message), ["Deleted Messages"]);
+    }
+}
+
+/// Archiving copied the message and was cut short before it took it out of the Inbox. Then the server
+/// numbered one of the two afresh, so the UIDs known from before say nothing.
+#[tokio::test]
+async fn an_action_cut_short_files_nothing_twice_after_a_mailbox_was_numbered_afresh() {
+    for rebuilt in ["INBOX", "Archive"] {
+        let (mut account, message, thread) = icloud_message("first", &["INBOX"]).await;
+        let begun = Begun::new(&mut account, &thread, label(SystemLabel::Inbox, false)).await;
+        let uid = uids_of(&account, &message, "INBOX")[0];
+        account.server.copy("INBOX", uid, "Archive");
+        account.server.reset_uid_validity(rebuilt);
+
+        let early = begun.again(&mut account).await;
+        assert!(matches!(early, Applied::NotFoundYet(_)), "{rebuilt}");
+        account.sync_fully().await;
+        begun.again(&mut account).await;
+
+        assert_eq!(account.paths_of(&message), ["Archive"], "{rebuilt}");
+    }
+}
+
+/// The copy that was in Archive all along is not the one archiving put there.
+#[tokio::test]
+async fn a_copy_from_before_is_not_taken_for_a_filed_one_after_it_was_numbered_afresh() {
+    let (mut account, message, thread) = icloud_message("first", &["INBOX", "Archive"]).await;
+    let begun = Begun::new(&mut account, &thread, label(SystemLabel::Inbox, false)).await;
+    account.server.reset_uid_validity("Archive");
+    account.sync_fully().await;
+
+    begun.again(&mut account).await;
+
+    assert_eq!(account.paths_of(&message), ["Archive", "Archive"]);
+}
+
+/// Another app moves the message right before Kisa asks. The server passes over a UID that is gone
+/// without a word.
+#[tokio::test]
+async fn an_action_reaches_a_message_that_something_else_moved_first() {
+    for (action, paths) in [
+        (ThreadAction::Trash, &["Deleted Messages"][..]),
+        (label(SystemLabel::Starred, true), &["Archive"]),
+        (
+            label(user_label_id("Receipts"), true),
+            &["Archive", "Receipts"],
+        ),
+    ] {
+        let (mut account, message, thread) = icloud_message("first", &["INBOX"]).await;
+        let begun = Begun::new(&mut account, &thread, action.clone()).await;
+        let uid = uids_of(&account, &message, "INBOX")[0];
+        account.server.move_copy("INBOX", uid, "Archive");
+        let saved = SavedAction {
+            action: &begun.action,
+            found: &begun.found,
+            known: &begun.known,
+            message_ids: &begun.messages,
+            was_begun: false,
+        };
+
+        let applied =
+            apply_saved_action(&mut account.scope(), saved, |_, _| async { Ok(true) }).await;
+
+        assert!(matches!(applied, Ok(Applied::Done(_))), "{applied:?}");
+        assert_eq!(account.paths_of(&message), paths, "{action:?}");
+        let copies = account
+            .scope()
+            .store
+            .message_locations(&account_id(), &begun.messages)
+            .await
+            .expect("the cache is read");
+        assert_eq!(
+            copies[0].label_ids.contains(&SystemLabel::Starred.into()),
+            action == label(SystemLabel::Starred, true)
+        );
+    }
+}
+
+/// Another client made the folder and moved the message there after the user acted.
+#[tokio::test]
+async fn mail_moved_to_an_unknown_folder_is_not_taken_for_done() {
+    let (mut account, message, thread) = icloud_message("first", &["INBOX"]).await;
+    let begun = Begun::new(&mut account, &thread, ThreadAction::Trash).await;
+    let uid = uids_of(&account, &message, "INBOX")[0];
+    account.server.add_mailbox("External");
+    account.server.move_copy("INBOX", uid, "External");
+    begun.until_done(&mut account).await;
+    assert_eq!(account.paths_of(&message), ["Deleted Messages"]);
+}
+
+#[tokio::test]
+async fn mail_moved_to_a_folder_numbered_afresh_is_not_taken_for_done() {
+    let (mut account, message, thread) = icloud_message("first", &["INBOX"]).await;
+    let begun = Begun::new(&mut account, &thread, ThreadAction::Trash).await;
+    let uid = uids_of(&account, &message, "INBOX")[0];
+    account.server.move_copy("INBOX", uid, "Receipts");
+    account.server.reset_uid_validity("Receipts");
+    begun.until_done(&mut account).await;
+    assert_eq!(account.paths_of(&message), ["Deleted Messages"]);
+}
+
+/// It did not store how the mailboxes were numbered.
+#[tokio::test]
+async fn a_change_begun_by_the_version_before_makes_no_second_copy() {
+    let (mut account, message, thread) = icloud_message("first", &["INBOX"]).await;
+    let mut begun = Begun::new(&mut account, &thread, label(SystemLabel::Inbox, false)).await;
+    begun.found = Found::default();
+    let uid = uids_of(&account, &message, "INBOX")[0];
+    account.server.copy("INBOX", uid, "Archive");
+    account.server.reset_uid_validity("Archive");
+    let applied = begun.again(&mut account).await;
+    account.sync_fully().await;
+    if matches!(applied, Applied::NotFoundYet(_)) {
+        begun.again(&mut account).await;
+    }
+    assert_eq!(account.paths_of(&message), ["Archive"]);
+}
+
+#[tokio::test]
+async fn returning_archived_mail_leaves_the_copy_archived_before() {
+    let (mut account, message, thread) = icloud_message("first", &["INBOX", "Archive"]).await;
+    done(&mut account, &thread, label(SystemLabel::Inbox, false)).await;
+    done(&mut account, &thread, label(SystemLabel::Inbox, true)).await;
+    assert_eq!(account.paths_of(&message), ["Archive", "INBOX"]);
+}
+
+#[tokio::test]
+async fn returning_mail_again_leaves_the_copy_deleted_before() {
+    let (mut account, message, thread) =
+        icloud_message("first", &["INBOX", "Deleted Messages"]).await;
+    done(&mut account, &thread, ThreadAction::Trash).await;
+    let begun = Begun::new(&mut account, &thread, ThreadAction::MoveToInbox).await;
+    done(&mut account, &thread, ThreadAction::MoveToInbox).await;
+    assert_eq!(account.paths_of(&message), ["Deleted Messages", "INBOX"]);
+    begun.again(&mut account).await;
+    assert_eq!(account.paths_of(&message), ["Deleted Messages", "INBOX"]);
+}
+
+#[tokio::test]
+async fn taking_a_label_off_again_keeps_every_copy() {
+    let (mut account, message, thread) = icloud_message("first", &["Receipts", "Receipts"]).await;
+    let begun = Begun::new(
+        &mut account,
+        &thread,
+        label(user_label_id("Receipts"), false),
+    )
+    .await;
+    let uid = uids_of(&account, &message, "Receipts")[0];
+    account.server.copy("Receipts", uid, "Archive");
+    begun.again(&mut account).await;
+    account.sync_fully().await;
+    assert_eq!(account.paths_of(&message), ["Archive", "Archive"]);
+}
+
+#[tokio::test]
+async fn a_label_is_not_taken_for_removed_when_its_folder_was_numbered_afresh() {
+    let (mut account, message, thread) = icloud_message("first", &["Receipts"]).await;
+    let begun = Begun::new(
+        &mut account,
+        &thread,
+        label(user_label_id("Receipts"), false),
+    )
+    .await;
+    account.server.reset_uid_validity("Receipts");
+    begun.until_done(&mut account).await;
+    assert_eq!(account.paths_of(&message), ["Archive"]);
 }

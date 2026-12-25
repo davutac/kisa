@@ -1,10 +1,8 @@
-//! Builds and sends messages, holds sends for undo, runs scheduled mail, owns draft attachments.
+//! Builds messages, sends them now or when they are scheduled for, and owns draft attachments.
 
 pub mod attachments;
 pub mod drafts;
-pub mod held_sends;
 pub mod mail_send;
-pub mod outbox;
 pub mod outgoing_message;
 pub mod scheduled;
 mod signature;

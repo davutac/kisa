@@ -1,7 +1,7 @@
 //! What syncs now and how far the search index is. Nothing here moves by itself: scenarios and
 //! tests set it.
 
-use kisa_contracts::{AccountId, IndexProgress, IndexStatus, KisaEvent, Reply};
+use kisa_contracts::{AccountId, IndexProgress, IndexStatus, KisaEvent, Reply, WaitingChange};
 
 use super::FakeWorld;
 
@@ -51,6 +51,14 @@ impl FakeWorld {
         }
 
         self.emit(KisaEvent::IndexProgressChanged(self.progress.clone()));
+    }
+
+    /// Changes left from an earlier run, which the lists show as done.
+    pub fn set_waiting_changes(&mut self, account_id: AccountId, changes: Vec<WaitingChange>) {
+        self.emit(KisaEvent::MailChangesWaiting {
+            account_id,
+            changes,
+        });
     }
 
     pub fn set_syncing(&mut self, accounts: Vec<AccountId>) {

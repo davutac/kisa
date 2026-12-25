@@ -78,6 +78,8 @@ async fn in_full_it_shows_inline_images_and_is_marked_read_on_the_server() {
     assert!(!full.awaits_server);
     assert!(html(&full).contains(&format!("src=\"data:image/png;base64,{LOGO}\"")));
     assert!(full.messages[0].attachments.is_empty());
+    // Nobody waits for the server to be told that it was read.
+    settle().await;
     assert!(!world.inbox(&me).await[0].is_unread);
     assert_eq!(world.app.shell.badge(), 0);
     assert!(world.server(&me).commands().iter().any(|command| matches!(

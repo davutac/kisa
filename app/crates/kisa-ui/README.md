@@ -133,6 +133,10 @@ ui.data.pending.row(&thread)          // Option<ThreadSummary>: None if it is be
 ui.data.pending.open_thread(&thread)  // its labels and places
 ```
 
+The engine saves every change before it asks the server. `KisaEvent::MailChangesWaiting`
+brings those that no call here waits for, such as the ones left from an earlier run, and
+`pending` lays them over the rows first.
+
 ## Who calls whom
 
 | To | Call |
@@ -143,7 +147,7 @@ ui.data.pending.open_thread(&thread)  // its labels and places
 | go to the next or previous one | `mailbox::move_conversation(ui, Direction::Forward, tx)` |
 | go to a place, another account, another page | `nav::open`, `nav::open_account`, `nav::toggle_page`, `nav::close_page` |
 | reply | `reply::start(ui, win, message_id, action, tx)` |
-| send with the setting's delay | `undo::held_send::send(ui, win, held, delay, tx)` |
+| send with the setting's delay | `undo::held_send::send(ui, win, draft, delay, tx)` |
 | create or edit a label | `labels::open_dialog(ui, win, Request { … }, tx)` |
 | open settings | `settings::open(ui, Some(Page::Data), tx)` |
 | ask a question | `ui.window_mut(win).confirms.ask(Question::new(…))` |

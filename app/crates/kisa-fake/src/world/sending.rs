@@ -6,9 +6,9 @@
 use std::time::Duration;
 
 use kisa_contracts::{
-    AccountId, AttachmentCapability, CancelOutcome, Done, DraftId, HtmlAndText, LabelId,
-    MAX_OUTGOING_ATTACHMENT_BYTES, MessageId, NewMessage, Reply, ReplyAction, SendResult,
-    SignatureSnapshot, ThreadId, ThreadKey, ThreadReply, UserError, WindowId, fallback,
+    AccountId, CancelOutcome, Done, DraftId, DraftInput, DraftKind, HtmlAndText, LabelId,
+    MAX_OUTGOING_ATTACHMENT_BYTES, MessageId, Reply, ReplyAction, ScheduledKey, SendResult,
+    ThreadId, ThreadKey, UserError, WindowId, fallback,
 };
 use kisa_mail::ids::SystemLabel;
 use kisa_shared::dates::{Dates, Locale};
@@ -17,6 +17,7 @@ use kisa_text::address::parse_mailbox;
 
 use super::FakeWorld;
 use super::attachments::OutgoingFile;
+use super::drafts::{StoredDraft, is_valid_signature};
 use super::mail::{Attachment, Copy, Letter, Message, Person, format_mailbox};
 
 pub(crate) struct HeldSend {
@@ -24,7 +25,6 @@ pub(crate) struct HeldSend {
     done: Done<SendResult>,
     draft_id: DraftId,
     failure: Option<UserError>,
-    outgoing: Outgoing,
     owner: WindowId,
     /// Tells this send from an earlier one of the same draft that was taken back, whose timer
     /// still runs.
@@ -57,112 +57,51 @@ pub(crate) enum About {
     },
 }
 
-/// What a caller asked to send, from either method.
-struct Request {
-    account_id: AccountId,
-    about: About,
-    attachments: Vec<AttachmentCapability>,
-    body: HtmlAndText,
-    draft_id: Option<DraftId>,
-    recipients: Recipients,
-    signature: Option<SignatureSnapshot>,
-}
-
-impl From<NewMessage> for Request {
-    fn from(message: NewMessage) -> Self {
-        Self {
-            about: About::New {
-                subject: message.subject,
-            },
-            account_id: message.account_id,
-            attachments: message.attachments,
-            body: message.body,
-            draft_id: message.draft_id,
-            recipients: Recipients {
-                bcc: message.bcc,
-                cc: message.cc,
-                to: message.to,
-            },
-            signature: message.signature,
+/// What a draft sends, once its files and signature are with it.
+fn about(draft: &DraftInput) -> Reply<About> {
+    let action = match draft.kind {
+        DraftKind::New => {
+            return Ok(About::New {
+                subject: draft.subject.clone(),
+            });
         }
-    }
-}
+        DraftKind::Forward => ReplyAction::Forward,
+        DraftKind::Reply => ReplyAction::Reply,
+        DraftKind::ReplyAll => ReplyAction::ReplyAll,
+    };
+    let (Some(message_id), Some(thread_id)) = (&draft.message_id, &draft.thread_id) else {
+        return Err(fallback::SEND_MESSAGE.into());
+    };
 
-impl From<ThreadReply> for Request {
-    fn from(reply: ThreadReply) -> Self {
-        Self {
-            about: About::Thread {
-                action: reply.action,
-                message_id: reply.message_id,
-                thread_id: reply.thread_id,
-            },
-            account_id: reply.account_id,
-            attachments: reply.attachments,
-            body: reply.body,
-            draft_id: reply.draft_id,
-            recipients: Recipients {
-                bcc: reply.bcc,
-                cc: reply.cc,
-                to: reply.to,
-            },
-            signature: reply.signature,
-        }
-    }
+    Ok(About::Thread {
+        action,
+        message_id: message_id.clone(),
+        thread_id: thread_id.clone(),
+    })
 }
 
 impl FakeWorld {
-    pub fn send_message(
+    /// Stores the draft and sends it after the Undo delay. `failure` is what the mail server answers
+    /// once the message leaves.
+    pub fn send_draft(
         &mut self,
         owner: WindowId,
-        message: NewMessage,
+        draft: DraftInput,
         failure: Option<UserError>,
         done: Done<SendResult>,
     ) {
-        self.send(owner, message.into(), failure, done);
-    }
-
-    pub fn send_reply(
-        &mut self,
-        owner: WindowId,
-        reply: ThreadReply,
-        failure: Option<UserError>,
-        done: Done<SendResult>,
-    ) {
-        self.send(owner, reply.into(), failure, done);
-    }
-
-    /// Sends at once, or after the Undo delay when the message has a draft to go back to.
-    /// `failure` is what the mail server answers once the message leaves.
-    fn send(
-        &mut self,
-        owner: WindowId,
-        request: Request,
-        failure: Option<UserError>,
-        done: Done<SendResult>,
-    ) {
-        let draft_id = request.draft_id.clone();
-        let account_id = request.account_id.clone();
-        let outgoing = match self.prepare(owner, request) {
-            Ok(outgoing) => outgoing,
+        let (key, files) = match self.require_sendable(owner, &draft) {
+            Ok(sendable) => sendable,
             Err(error) => return self.answer(done, Err(error)),
         };
-        let Some(draft_id) = draft_id else {
-            let reply = self.leave(outgoing, failure);
-            return self.answer(done, reply);
-        };
-
-        if self.is_held(Some(&account_id), &draft_id) {
-            self.republish_draft(&account_id, &draft_id);
-            return self.answer(done, Err("This message is already being sent".into()));
-        }
+        self.store_draft(draft, files);
 
         let send_id = self.next_id("send");
         self.held.push(HeldSend {
-            account_id,
+            account_id: key.account_id,
             done,
-            draft_id,
+            draft_id: key.draft_id,
             failure,
-            outgoing,
             owner,
             send_id: send_id.clone(),
         });
@@ -177,33 +116,73 @@ impl FakeWorld {
         }
     }
 
-    fn prepare(&mut self, owner: WindowId, request: Request) -> Reply<Outgoing> {
+    fn require_sendable(
+        &mut self,
+        owner: WindowId,
+        draft: &DraftInput,
+    ) -> Reply<(ScheduledKey, Vec<OutgoingFile>)> {
         self.enter(owner, fallback::WINDOW_UNKNOWN)?;
-        let mut attachments = self.consume_attachments(owner, &request.attachments)?;
-        let account_id = request.account_id;
+        about(draft)?;
+        let account_id = draft
+            .account_id
+            .clone()
+            .ok_or("Choose an account to send from")?;
+        self.require_account(&account_id)?;
 
-        if request
-            .signature
-            .as_ref()
-            .is_some_and(|signature| signature.account_id != account_id)
-        {
+        if !is_valid_signature(draft) {
             return Err("The signature does not match its account".into());
         }
 
-        self.require_account(&account_id)?;
-        attachments.extend(
-            request
-                .signature
-                .as_ref()
-                .and_then(|signature| self.signature_image_to_send(&account_id, signature)),
-        );
+        if self.is_held(Some(&account_id), &draft.id) || self.is_scheduled(&draft.id) {
+            return Err("This message is already being sent".into());
+        }
+
+        let recipients = [&draft.to, &draft.cc, &draft.bcc];
+
+        if recipients.iter().all(|recipients| recipients.is_empty()) {
+            return Err("Add at least one recipient before sending".into());
+        }
+
+        for recipients in recipients {
+            resolve(recipients)?;
+        }
+
+        let files = self.files_of_draft(owner, &draft.attachments)?;
+
+        Ok((
+            ScheduledKey {
+                account_id,
+                draft_id: draft.id.clone(),
+            },
+            files,
+        ))
+    }
+
+    /// A stored draft as the message it makes.
+    pub(super) fn outgoing(
+        &mut self,
+        account_id: &AccountId,
+        draft: StoredDraft,
+    ) -> Reply<Outgoing> {
+        let about = about(&draft.input)?;
+        let input = draft.input;
+        let image = input
+            .signature
+            .as_ref()
+            .and_then(|signature| self.signature_image_to_send(account_id, signature));
+        let mut attachments = draft.files;
+        attachments.extend(image);
 
         Ok(Outgoing {
-            about: request.about,
-            account_id,
+            about,
+            account_id: account_id.clone(),
             attachments,
-            body: stitch_signature(request.body, request.signature.as_ref()),
-            recipients: request.recipients,
+            body: stitch_signature(input.body, input.signature.as_ref()),
+            recipients: Recipients {
+                bcc: input.bcc,
+                cc: input.cc,
+                to: input.to,
+            },
         })
     }
 
@@ -233,7 +212,20 @@ impl FakeWorld {
             return;
         };
         let held = self.held.remove(index);
-        let reply = self.leave(held.outgoing, held.failure);
+        let Some(draft) = self.find_draft(&held.account_id, &held.draft_id).cloned() else {
+            return self.answer(held.done, Err(fallback::SEND_MESSAGE.into()));
+        };
+
+        // As scheduled mail it goes out once there is a connection.
+        if self.is_offline {
+            self.wait_as_scheduled(&held.account_id, &held.draft_id);
+
+            return self.answer(held.done, Ok(SendResult::Waiting));
+        }
+
+        let reply = self
+            .outgoing(&held.account_id, draft)
+            .and_then(|outgoing| self.leave(outgoing, held.failure));
 
         match reply {
             // A draft left behind would invite sending it twice.

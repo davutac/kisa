@@ -3,27 +3,21 @@
 
 use std::collections::{HashMap, HashSet};
 use std::hash::Hash;
-use std::sync::{Mutex, MutexGuard, PoisonError};
-use std::time::Duration;
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use kisa_contracts::{
-    AttachmentCapability, ContentId, DraftAttachment, ImageBytes, InvalidRequest,
-    MAX_OUTGOING_ATTACHMENT_COUNT, PrepareAttachment, ReferenceId, UserFile, WindowId, fallback,
+    DraftAttachment, ImageBytes, InvalidRequest, MAX_OUTGOING_ATTACHMENT_COUNT, ReferenceId,
+    UserFile, WindowId, fallback,
 };
 use kisa_shared::attachment::{
     MAX_INLINE_IMAGE_BYTES, MAX_INLINE_MESSAGE_BYTES, is_outgoing_inline_image,
 };
 use kisa_store::drafts::StoredDraftAttachment;
-use tokio::time::Instant;
 use uuid::Uuid;
 
 use super::AttachmentError;
 use super::files::{OpenedAttachment, check_total, identify, total_size};
 use super::inline_ids::recover_inline_content_ids;
-use crate::outgoing_message::OutgoingAttachment;
-
-/// How long a file prepared for sending stays open for it.
-const PREPARED_FOR: Duration = Duration::from_secs(60);
 
 #[derive(Default)]
 pub struct OutgoingAttachments {
@@ -33,15 +27,41 @@ pub struct OutgoingAttachments {
 #[derive(Default)]
 struct Window {
     authorized: HashMap<ReferenceId, StoredDraftAttachment>,
-    prepared: HashMap<AttachmentCapability, Prepared>,
+    /// It closed while something it asked for was still under way.
+    is_closed: bool,
+    holds: usize,
 }
 
-struct Prepared {
-    file: OpenedAttachment,
-    expires_at: Instant,
+/// Keeps what a window may attach while what it asked for is under way, also if it closes meanwhile.
+pub struct Hold {
+    attachments: Arc<OutgoingAttachments>,
+    owner: WindowId,
+}
+
+impl Drop for Hold {
+    fn drop(&mut self) {
+        let mut windows = self.attachments.lock();
+
+        if let Some(window) = windows.get_mut(&self.owner) {
+            window.holds -= 1;
+
+            if window.holds == 0 && window.is_closed {
+                windows.remove(&self.owner);
+            }
+        }
+    }
 }
 
 impl OutgoingAttachments {
+    pub fn hold(self: &Arc<Self>, owner: WindowId) -> Hold {
+        self.lock().entry(owner).or_default().holds += 1;
+
+        Hold {
+            attachments: Arc::clone(self),
+            owner,
+        }
+    }
+
     /// Lets the window attach files the user chose in it.
     pub fn authorize(
         &self,
@@ -57,6 +77,7 @@ impl OutgoingAttachments {
         let records = identify(files)?;
         let mut windows = self.lock();
         let window = windows.entry(owner).or_default();
+        window.is_closed = false;
 
         records
             .into_iter()
@@ -85,6 +106,7 @@ impl OutgoingAttachments {
         };
         let mut windows = self.lock();
         let window = windows.entry(owner).or_default();
+        window.is_closed = false;
 
         entries
             .into_iter()
@@ -102,124 +124,10 @@ impl OutgoingAttachments {
         owner: WindowId,
         attachments: &[DraftAttachment],
     ) -> Result<Vec<StoredDraftAttachment>, AttachmentError> {
-        self.resolve(
-            owner,
-            attachments
-                .iter()
-                .map(|attachment| (&attachment.reference_id, attachment.content_id.as_ref()))
-                .collect(),
-        )
-    }
-
-    /// Opens files to send, so that nothing put in their place afterwards can be sent instead.
-    /// What this answers is good for one send, from this window, for a minute.
-    pub fn prepare(
-        &self,
-        owner: WindowId,
-        attachments: &[PrepareAttachment],
-    ) -> Result<Vec<AttachmentCapability>, AttachmentError> {
-        let records = self.resolve(
-            owner,
-            attachments
-                .iter()
-                .map(|attachment| (&attachment.reference_id, attachment.content_id.as_ref()))
-                .collect(),
-        )?;
-        let opened: Vec<_> = records
-            .into_iter()
-            .map(OpenedAttachment::open)
-            .collect::<Result<_, _>>()?;
-        let expires_at = Instant::now() + PREPARED_FOR;
-        let mut windows = self.lock();
-        close_expired(&mut windows);
-        let window = windows.entry(owner).or_default();
-
-        opened
-            .into_iter()
-            .map(|file| {
-                let capability = new_id(AttachmentCapability::new)?;
-                let prepared = Prepared { file, expires_at };
-                window.prepared.insert(capability.clone(), prepared);
-
-                Ok(capability)
-            })
-            .collect()
-    }
-
-    /// Reads prepared files to send them.
-    pub fn consume(
-        &self,
-        owner: WindowId,
-        capabilities: &[AttachmentCapability],
-    ) -> Result<Vec<OutgoingAttachment>, AttachmentError> {
-        check_ids(capabilities)?;
-
-        let prepared: Vec<_> = {
-            let mut windows = self.lock();
-            close_expired(&mut windows);
-            let window = windows.get_mut(&owner).filter(|window| {
-                capabilities
-                    .iter()
-                    .all(|capability| window.prepared.contains_key(capability))
-            });
-
-            match window {
-                Some(window) => capabilities
-                    .iter()
-                    .filter_map(|capability| window.prepared.remove(capability))
-                    .collect(),
-                None if capabilities.is_empty() => Vec::new(),
-                None => {
-                    return Err(AttachmentError::refused(
-                        "Attachment authorization expired; attach the file again",
-                    ));
-                }
-            }
-        };
-
-        prepared
-            .into_iter()
-            .map(|prepared| prepared.file.read())
-            .collect()
-    }
-
-    /// The bytes of an image in the text, for the composer to draw.
-    pub fn inline_image_preview(
-        &self,
-        owner: WindowId,
-        reference: &ReferenceId,
-    ) -> Result<ImageBytes, AttachmentError> {
-        let record = self
-            .lock()
-            .get(&owner)
-            .and_then(|window| window.authorized.get(reference))
-            .cloned()
-            .ok_or_else(no_longer_authorized)?;
-
-        if record.content_id.is_none() || !can_be_inline(&record) {
-            return Err(AttachmentError::refused(
-                fallback::INLINE_IMAGE_PREVIEW_UNAVAILABLE,
-            ));
-        }
-
-        let image = OpenedAttachment::open(record)?.read()?;
-
-        Ok(ImageBytes {
-            bytes: image.bytes,
-            media_type: image.media_type,
-        })
-    }
-
-    /// Takes back everything a window was allowed.
-    pub fn window_closed(&self, owner: WindowId) {
-        self.lock().remove(&owner);
-    }
-
-    fn resolve(
-        &self,
-        owner: WindowId,
-        asked: Vec<(&ReferenceId, Option<&ContentId>)>,
-    ) -> Result<Vec<StoredDraftAttachment>, AttachmentError> {
+        let asked: Vec<_> = attachments
+            .iter()
+            .map(|attachment| (&attachment.reference_id, attachment.content_id.as_ref()))
+            .collect();
         let (references, content_ids): (Vec<_>, Vec<_>) = asked.iter().copied().unzip();
         let content_ids: Vec<_> = content_ids.into_iter().flatten().collect();
         check_ids(&references)?;
@@ -259,6 +167,43 @@ impl OutgoingAttachments {
         Ok(records)
     }
 
+    /// The bytes of an image in the text, for the composer to draw.
+    pub fn inline_image_preview(
+        &self,
+        owner: WindowId,
+        reference: &ReferenceId,
+    ) -> Result<ImageBytes, AttachmentError> {
+        let record = self
+            .lock()
+            .get(&owner)
+            .and_then(|window| window.authorized.get(reference))
+            .cloned()
+            .ok_or_else(no_longer_authorized)?;
+
+        if record.content_id.is_none() || !can_be_inline(&record) {
+            return Err(AttachmentError::refused(
+                fallback::INLINE_IMAGE_PREVIEW_UNAVAILABLE,
+            ));
+        }
+
+        let image = OpenedAttachment::open(record)?.read()?;
+
+        Ok(ImageBytes {
+            bytes: image.bytes,
+            media_type: image.media_type,
+        })
+    }
+
+    /// Takes back everything a window was allowed, once nothing [holds](Self::hold) it.
+    pub fn window_closed(&self, owner: WindowId) {
+        let mut windows = self.lock();
+
+        match windows.get_mut(&owner) {
+            Some(window) if window.holds > 0 => window.is_closed = true,
+            _ => drop(windows.remove(&owner)),
+        }
+    }
+
     fn lock(&self) -> MutexGuard<'_, HashMap<WindowId, Window>> {
         self.windows.lock().unwrap_or_else(PoisonError::into_inner)
     }
@@ -291,16 +236,6 @@ impl Window {
         self.authorized.insert(reference_id, record);
 
         Ok(attachment)
-    }
-}
-
-fn close_expired(windows: &mut HashMap<WindowId, Window>) {
-    let now = Instant::now();
-
-    for window in windows.values_mut() {
-        window
-            .prepared
-            .retain(|_, prepared| prepared.expires_at > now);
     }
 }
 

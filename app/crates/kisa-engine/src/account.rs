@@ -11,6 +11,7 @@ use kisa_store::store::SqliteMailStore;
 use tokio::sync::OwnedMutexGuard;
 
 use crate::Engine;
+use crate::changes::ChangeQueue;
 use crate::publish::Announcer;
 use crate::sessions::{Lease, SessionLane};
 
@@ -21,6 +22,7 @@ pub(crate) struct AccountState {
     /// they last saw on the server. Taking turns keeps a view read before a change from undoing
     /// what the change just cached.
     pub cache_lock: Arc<tokio::sync::Mutex<()>>,
+    pub changes: ChangeQueue,
     /// Counts that could not be reconciled. They are compared again after a restart.
     pub drift: tokio::sync::Mutex<DriftMemory>,
     pub inline_image_clearing: Mutex<Option<InlineImageClearing>>,

@@ -1,5 +1,7 @@
-//! Mail that is sent later: what the user asks for, and the worker that sends it when it is due.
+//! Everything that is sent, now or later: what the user asks for, and the worker that sends it when it
+//! is due.
 
+mod sends;
 mod validation;
 mod worker;
 
@@ -16,20 +18,26 @@ use kisa_store::drafts::StoredDraftAttachment;
 use kisa_store::scheduled::{
     self as store, EditOutcome, EditedMessage, NewSchedule, Restart, ScheduledError,
 };
-use tokio::sync::Notify;
+use tokio::sync::{Notify, OnceCell};
 
 use crate::attachments::Adoption;
 use crate::drafts::Drafts;
 use crate::off_thread;
 use validation::to_deliverable;
 
-pub use worker::{DeliveryFailure, OutcomePresenter, ScheduledDelivery, SentLookup};
+use sends::Senders;
+pub use worker::{
+    DeliveryFailure, HandOver, NotSent, OutcomePresenter, ScheduledDelivery, SentLookup,
+};
 
 const NOT_IN_FUTURE: &str = "Choose a future time for this scheduled email";
 
 pub struct ScheduledMail {
     clock: Clock,
     drafts: Arc<Drafts>,
+    /// Set once what an earlier run left is taken over: see [`recover`](Self::recover).
+    recovered: OnceCell<()>,
+    senders: Senders,
     wake: Notify,
 }
 
@@ -43,6 +51,8 @@ impl ScheduledMail {
         Self {
             clock,
             drafts,
+            recovered: OnceCell::new(),
+            senders: Senders::default(),
             wake: Notify::new(),
         }
     }
@@ -236,7 +246,7 @@ impl ScheduledMail {
         Ok(())
     }
 
-    /// Takes a disconnected account's mail off the schedule. Its drafts are deleted separately.
+    /// Takes a disconnected account's mail off the schedule, with what was on its way. Its drafts are deleted separately.
     pub async fn forget_account(&self, account_id: &AccountId) -> Result<(), StoreError> {
         let forgotten = store::forget_account_scheduled(&self.drafts.db, account_id).await?;
 
@@ -248,6 +258,8 @@ impl ScheduledMail {
             self.announce(&key, ScheduledChangeKind::Remove);
         }
 
+        self.senders.forget_account(account_id);
+
         Ok(())
     }
 
@@ -255,6 +267,15 @@ impl ScheduledMail {
     /// main window can show outcomes.
     pub fn wake(&self) {
         self.wake.notify_one();
+    }
+
+    /// Gives up the claims of an earlier run and lists what it had on its way, once. Before anything
+    /// of this run is stored as such, which would be taken for the earlier one's.
+    async fn recover(&self) -> Result<(), StoreError> {
+        self.recovered
+            .get_or_try_init(|| store::delivery::release_all(&self.drafts.db))
+            .await
+            .map(drop)
     }
 
     fn announce(&self, key: &ScheduledKey, kind: ScheduledChangeKind) {

@@ -22,8 +22,8 @@ Account setup and attachment previews each have a smaller service of their own.
 | [Drafts and signatures](mail-drafts.md) | Stash, replies and edits across windows |
 | [Templates](mail-templates.md) | Applying a template and resolving variables |
 | [AI writing, categorization and Ask AI](ai-writing.md) | What each provider receives, which labels it can apply and how it looks through the mailbox |
-| [Undo](undo.md) | Reversing changes and holding outgoing mail |
-| [Scheduled mail](scheduled-mail.md) | Delivery, retries and recovery after interruption |
+| [Undo](undo.md) | Reversing changes and taking back sent mail |
+| [Scheduled mail](scheduled-mail.md) | Delivery of all mail, retries and recovery after interruption |
 | [Demo mode](demo-mode.md) | Sample accounts, in-memory servers and profile isolation |
 
 [Research](../research) records the evidence behind specific decisions at the time of each investigation.

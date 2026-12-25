@@ -3,7 +3,7 @@
 use super::actions::{Action, LabelChange};
 use crate::data::label_names::{INBOX, STARRED};
 use crate::data::pending::Change;
-use kisa_contracts::LabelId;
+use kisa_contracts::{BulkOperation, LabelId};
 
 pub(super) struct Plan {
     pub change: Change,
@@ -145,6 +145,28 @@ pub(super) fn plan(action: &Action, many: bool) -> Plan {
         failure,
         undo: reversal(action, say),
     }
+}
+
+/// What is said of a change that failed after Kisa was closed and opened again.
+pub(crate) fn failure_of(operation: &BulkOperation, many: bool) -> &'static str {
+    let action = match operation {
+        BulkOperation::DeleteForever => Action::DeleteForever,
+        BulkOperation::MoveToInbox => Action::NotSpam,
+        BulkOperation::MoveToSpam => Action::ReportSpam,
+        BulkOperation::SetReadState { is_unread } => Action::SetUnread(*is_unread),
+        BulkOperation::Trash => Action::Trash,
+        BulkOperation::SetLabel { applied, label_id } => match (label_id.as_str(), applied) {
+            (INBOX, false) => Action::Archive,
+            (INBOX, true) => Action::MoveToInbox,
+            (STARRED, applied) => Action::SetStarred(*applied),
+            (name, applied) => Action::SetLabel(LabelChange {
+                applied: *applied,
+                id: label_id.clone(),
+                name: name.to_owned(),
+            }),
+        },
+    };
+    plan(&action, many).failure
 }
 
 /// Reading, starring and Move to Inbox are undone by the control that did them, and deleting for good

@@ -3,14 +3,15 @@
 //! A change that answers `false` found the message elsewhere: its account is gone, or another
 //! attempt has it.
 
-use kisa_contracts::{AttentionReason, EpochMs, ScheduledKey};
+use kisa_contracts::{AttentionReason, DraftId, EpochMs, ScheduledKey};
 use kisa_db::{Db, Lane, StoreError};
 use rusqlite::{OptionalExtension, Transaction, params};
 use uuid::Uuid;
 
+use super::sends::reveal;
 use super::{State, Status, enter, load};
 use crate::drafts::StoredDraft;
-use crate::sql::{Id, execute, query_all};
+use crate::sql::{Id, execute, query_all, to_json};
 
 const CHANGE: &str = "Could not update scheduled email";
 const LOAD: &str = "Could not load due scheduled email";
@@ -21,7 +22,9 @@ pub struct Claimed {
     /// Earlier attempts to hand it to a server since the user last decided when to send it.
     pub attempt_count: u32,
     pub attempt_id: String,
+    /// With its conversation, if it is a reply.
     pub draft: StoredDraft,
+    pub is_on_its_way: bool,
     pub key: ScheduledKey,
     /// Since when servers have kept putting it off.
     pub rate_limit_started_at: Option<EpochMs>,
@@ -32,13 +35,26 @@ pub struct Claimed {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Unanswered {
     pub key: ScheduledKey,
-    pub rfc_message_id: String,
+    /// `None` if it cannot be read, and then nothing can be looked for.
+    pub rfc_message_id: Option<String>,
 }
 
-/// Takes the message that has been due longest.
-pub async fn claim_due(db: &Db) -> Result<Option<Claimed>, StoreError> {
+/// What was due longest.
+#[derive(Clone, Debug, PartialEq)]
+#[allow(
+    clippy::large_enum_variant,
+    reason = "one exists at a time, on its way to the attempt"
+)]
+pub enum Claim {
+    Message(Claimed),
+    /// What is stored of it makes no sense. It is left to the user, so that it holds up no other.
+    Unreadable(ScheduledKey),
+}
+
+/// Takes the message that has been due longest and is none of `except`, which names drafts.
+pub async fn claim_due(db: &Db, except: Vec<DraftId>) -> Result<Option<Claim>, StoreError> {
     db.write(Lane::Foreground, LOAD, move |transaction, now| {
-        let Some(key) = next_due(transaction, now)? else {
+        let Some(key) = next_due(transaction, &except, now)? else {
             return Ok(None);
         };
         let attempt_id = Uuid::new_v4().to_string();
@@ -51,29 +67,56 @@ pub async fn claim_due(db: &Db) -> Result<Option<Claimed>, StoreError> {
             now,
         )?;
 
-        Ok(load(transaction, &key)?.map(|stored| Claimed {
-            attempt_count: stored.schedule.attempt_count,
-            attempt_id,
-            draft: stored.draft,
-            key,
-            rate_limit_started_at: stored.schedule.rate_limit_started_at,
-            rfc_message_id: stored.schedule.rfc_message_id,
+        let stored = match load(transaction, &key) {
+            Ok(stored) => stored,
+            // The database failed, and not the message.
+            Err(error @ rusqlite::Error::SqliteFailure(..)) => return Err(error),
+            Err(_) => {
+                let state = State::attention(AttentionReason::MessageInvalid);
+                enter(
+                    transaction,
+                    &key,
+                    &[Status::Preparing],
+                    Some(&attempt_id),
+                    state,
+                    now,
+                )?;
+
+                return Ok(Some(Claim::Unreadable(key)));
+            }
+        };
+
+        Ok(stored.map(|stored| {
+            Claim::Message(Claimed {
+                attempt_count: stored.schedule.attempt_count,
+                attempt_id,
+                draft: stored.draft,
+                is_on_its_way: stored.schedule.is_on_its_way,
+                key,
+                rate_limit_started_at: stored.schedule.rate_limit_started_at,
+                rfc_message_id: stored.schedule.rfc_message_id,
+            })
         }))
     })
     .await
 }
 
-fn next_due(transaction: &Transaction<'_>, now: EpochMs) -> rusqlite::Result<Option<ScheduledKey>> {
+fn next_due(
+    transaction: &Transaction<'_>,
+    except: &[DraftId],
+    now: EpochMs,
+) -> rusqlite::Result<Option<ScheduledKey>> {
     transaction
         .prepare_cached(
             "SELECT d.account_email, s.draft_id
              FROM scheduled_messages s JOIN mail_drafts d ON d.id = s.draft_id
              WHERE s.status = 'scheduled' AND s.next_attempt_at <= ?1
                AND d.account_email IS NOT NULL
+               AND s.draft_id NOT IN (SELECT value FROM json_each(?2))
              ORDER BY s.next_attempt_at, s.scheduled_at, s.draft_id
              LIMIT 1",
         )?
-        .query_row(params![now], read_key)
+        .query_row(params![now, to_json(except)], read_key)
         .optional()
 }
 
@@ -102,7 +145,7 @@ pub async fn next_attempt_at(db: &Db) -> Result<Option<EpochMs>, StoreError> {
 /// Every message whose outcome has to be looked for in sent mail.
 pub async fn list_unanswered(db: &Db) -> Result<Vec<Unanswered>, StoreError> {
     db.read(LOAD, |connection| {
-        query_all(
+        let unanswered: Vec<Option<Unanswered>> = query_all(
             connection,
             "SELECT d.account_email, s.draft_id, s.rfc_message_id
              FROM scheduled_messages s JOIN mail_drafts d ON d.id = s.draft_id
@@ -110,12 +153,14 @@ pub async fn list_unanswered(db: &Db) -> Result<Vec<Unanswered>, StoreError> {
              ORDER BY s.updated_at",
             [],
             |row| {
-                Ok(Unanswered {
-                    key: read_key(row)?,
-                    rfc_message_id: row.get(2)?,
-                })
+                Ok(read_key(row).ok().map(|key| Unanswered {
+                    key,
+                    rfc_message_id: row.get(2).ok(),
+                }))
             },
-        )
+        )?;
+
+        Ok(unanswered.into_iter().flatten().collect())
     })
     .await
 }
@@ -177,11 +222,13 @@ pub async fn release(
     .await
 }
 
-/// Puts off a message the server did not take. `since` is when it first did not.
+/// Puts off a message that could not be made ready or that the server did not take. `since` is when
+/// that first happened, and `attempts` counts this one.
 pub async fn retry_later(
     db: &Db,
     key: &ScheduledKey,
     attempt_id: &str,
+    attempts: u32,
     next_attempt_at: EpochMs,
     since: EpochMs,
 ) -> Result<bool, StoreError> {
@@ -191,17 +238,21 @@ pub async fn retry_later(
         let entered = enter(
             transaction,
             &key,
-            &[Status::Sending],
+            &[Status::Preparing, Status::Sending],
             Some(&attempt_id),
             State::scheduled(next_attempt_at),
             now,
         )?;
 
         if entered {
+            // An attempt that did not get to the server counts here, or it would be made every
+            // minute for a day.
             execute(
                 transaction,
-                "UPDATE scheduled_messages SET rate_limit_started_at = ?2 WHERE draft_id = ?1",
-                params![key.draft_id.as_str(), since],
+                "UPDATE scheduled_messages
+                 SET rate_limit_started_at = ?2, attempt_count = max(attempt_count, ?3)
+                 WHERE draft_id = ?1",
+                params![key.draft_id.as_str(), since, attempts],
             )?;
         }
 
@@ -263,12 +314,15 @@ pub async fn settle_unanswered(
     };
 
     db.write(Lane::Foreground, CHANGE, move |transaction, now| {
+        // The window that sent it was not told, and does not wait any more.
+        reveal(transaction, &key)?;
         enter(transaction, &key, &[Status::Sending], None, state, now)
     })
     .await
 }
 
-/// Gives up the claims of an earlier run, which had sent nothing. Before any claim of this one.
+/// Gives up the claims of an earlier run, which had sent nothing, and lists what was on its way when
+/// it ended: no window waits for that any more. Before any claim of this one.
 pub async fn release_all(db: &Db) -> Result<(), StoreError> {
     db.write(Lane::Foreground, CHANGE, |transaction, now| {
         execute(
@@ -278,6 +332,11 @@ pub async fn release_all(db: &Db) -> Result<(), StoreError> {
                revision = revision + 1, updated_at = ?1
              WHERE status = 'preparing'",
             [now],
+        )?;
+        execute(
+            transaction,
+            "UPDATE scheduled_messages SET is_on_its_way = false WHERE is_on_its_way",
+            [],
         )
         .map(drop)
     })

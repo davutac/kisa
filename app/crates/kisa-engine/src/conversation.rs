@@ -4,12 +4,15 @@ use futures::StreamExt;
 use kisa_contracts::{
     MailThread, MessageId, SenderBrand, ThreadId, ThreadKey, ThreadLoadRequest, ThreadMessage,
 };
+use kisa_db::StoreError;
 use kisa_mail::MailError;
 use kisa_mail::attachments::{FetchedAttachment, fetch_attachment};
 use kisa_mail::ids::AccountId;
+use kisa_mail::mutations::ThreadAction;
 use kisa_mail::store::{MailAccount, ThreadChanges};
 use kisa_mail::sync::load_thread_bodies;
 use kisa_shared::sender_trust::can_apply_sender_trust;
+use kisa_store::mail_changes::{NewChange, read_state_to_come};
 use kisa_store::reads::{Conversation, MessageSource, read_conversation, read_thread_code};
 use kisa_store::trusted_senders::load_trusted_image_senders;
 use tokio::sync::oneshot;
@@ -36,8 +39,8 @@ impl Engine {
     /// A conversation from the cache, after downloading any text the background has not reached.
     /// Offline, what is cached is given. Opening an unread conversation marks it read.
     ///
-    /// Marking it read and fetching inline images are round trips to the server, so a
-    /// `cached_only` load leaves both out and says in `awaits_server` whether they are owed: the UI
+    /// A `cached_only` load asks the server for no inline images and leaves the conversation unread,
+    /// and says in `awaits_server` whether they are owed: the UI
     /// shows the conversation at once and loads it in full after.
     pub async fn load_thread(&self, request: ThreadLoadRequest) -> Result<MailThread, EngineError> {
         let account_id = request.key.account_id.clone();
@@ -85,7 +88,11 @@ impl Engine {
         let missing_images = self
             .show_inline_images(account, &sources, &mut thread.messages, false)
             .await?;
-        thread.awaits_server = is_unread || missing_images > 0;
+        let key = ThreadKey {
+            account_id: thread.account_id.clone(),
+            thread_id: thread.thread_id.clone(),
+        };
+        thread.awaits_server = missing_images > 0 || self.is_unread(&key, is_unread).await?;
 
         Ok(thread)
     }
@@ -129,7 +136,20 @@ impl Engine {
         self.show_inline_images(&account, &sources, &mut thread.messages, true)
             .await?;
 
-        if is_unread && self.mark_read(&account, &key.thread_id).await.is_err() {
+        // Only saved, so that reading waits for no server.
+        if self.is_unread(key, is_unread).await?
+            && self
+                .save_unasked(
+                    key,
+                    NewChange {
+                        action: ThreadAction::SetRead { read: true },
+                        is_quiet: true,
+                        is_undo: false,
+                    },
+                )
+                .await
+                .is_err()
+        {
             tracing::warn!("Could not mark a conversation read");
         }
 
@@ -229,18 +249,11 @@ impl Engine {
         session.finish(ended).await
     }
 
-    async fn mark_read(
-        &self,
-        account: &MailAccount,
-        thread_id: &ThreadId,
-    ) -> Result<(), EngineError> {
-        let change = crate::actions::Change::Threads {
-            thread_ids: vec![thread_id.clone()],
-            action: kisa_mail::mutations::ThreadAction::SetRead { read: true },
-        };
-        self.change(account, change).await?;
+    /// Whether the conversation is unread once every change under way is made.
+    async fn is_unread(&self, key: &ThreadKey, is_cached_unread: bool) -> Result<bool, StoreError> {
+        let to_come = read_state_to_come(self.db(), key).await?;
 
-        Ok(())
+        Ok(to_come.map_or(is_cached_unread, |read| !read))
     }
 
     /// Looking up a logo that is not kept contacts the sender's servers, so it needs the consent

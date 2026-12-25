@@ -44,7 +44,6 @@ pub const REINDEX_MAIL: &str = "Could not check for new mail";
 
 // Attachments
 pub const AUTHORIZE_OUTGOING_ATTACHMENTS: &str = "Could not authorize attachments";
-pub const PREPARE_OUTGOING_ATTACHMENTS: &str = "Could not prepare attachments";
 pub const LOAD_OUTGOING_INLINE_IMAGE_PREVIEW: &str = "Could not load inline image preview";
 pub const OPEN_ATTACHMENT_PREVIEW: &str = "Could not open attachment preview";
 pub const SAVE_ATTACHMENT: &str = "Could not save attachment";
@@ -55,7 +54,6 @@ pub const LOAD_THREAD_DRAFT: &str = "Could not load saved reply";
 pub const SAVE_DRAFT: &str = "Could not save draft";
 pub const DISCARD_DRAFT: &str = "Could not discard draft";
 pub const SEND_MESSAGE: &str = "Could not send message";
-pub const SEND_THREAD_MESSAGE: &str = "Could not send message";
 pub const CANCEL_SEND: &str = "Could not undo sending";
 
 // Scheduled mail
@@ -125,8 +123,6 @@ pub const ATTACHMENT_PREVIEW_SAVE: &str = "Could not save attachment";
 pub const WINDOW_UNKNOWN: &str = "Could not identify this window";
 /// `authorize_outgoing_attachments`
 pub const ATTACHMENT_SELECTION_UNAVAILABLE: &str = "Attachment selection is unavailable";
-/// `prepare_outgoing_attachments`
-pub const ATTACHMENT_PREPARATION_UNAVAILABLE: &str = "Attachment preparation is unavailable";
 /// `load_outgoing_inline_image_preview`
 pub const INLINE_IMAGE_PREVIEW_UNAVAILABLE: &str = "Inline image preview is unavailable";
 /// `save_attachment`

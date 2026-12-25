@@ -4,20 +4,38 @@ use std::collections::HashMap;
 use std::hash::Hash;
 
 use crate::errors::MailError;
-use crate::ids::{LabelId, MailboxRole, SystemLabel, Uid, UidValidity};
+use crate::ids::{LabelId, MailboxRole, MessageId, SystemLabel, Uid, UidValidity};
 use crate::listing::Labelled;
-use crate::store::{DialectKind, MailboxRecord, ThreadLocation};
+use crate::mutations::saved::KnownCopy;
+use crate::store::{DialectKind, MailboxRecord, TakenCopies, ThreadLocation};
 use crate::sync::{SyncScope, to_imap_mailbox};
 
 pub(super) const INBOX_PATH: &str = "INBOX";
 
 /// What the cache held when the action began.
 pub(super) struct ActionContext {
+    /// The copies before the action was first begun, if this is not the first time.
+    pub before: Option<Vec<KnownCopy>>,
     pub locations: Vec<ThreadLocation>,
     pub mailboxes: Vec<MailboxRecord>,
+    /// Where the copies were that an action to take back moved, as far as that is known.
+    pub origins: HashMap<MessageId, TakenCopies>,
 }
 
 impl ActionContext {
+    /// The mailboxes the copies are in.
+    pub fn holding(&self) -> Vec<&str> {
+        let mut paths: Vec<&str> = self
+            .locations
+            .iter()
+            .map(|copy| copy.mailbox_path.as_str())
+            .collect();
+        paths.sort_unstable();
+        paths.dedup();
+
+        paths
+    }
+
     pub fn mailbox(&self, path: &str) -> Option<&MailboxRecord> {
         self.mailboxes.iter().find(|mailbox| mailbox.path == path)
     }
@@ -61,6 +79,11 @@ impl ActionContext {
         self.locations
             .iter()
             .filter(|copy| self.is_discarded(&copy.mailbox_path))
+    }
+
+    /// Whether a mailbox holds mail the user wrote.
+    pub fn is_own(&self, path: &str) -> bool {
+        matches!(self.role_of(path), MailboxRole::Drafts | MailboxRole::Sent)
     }
 
     /// A mailbox a copy can go back to: still there, and not on its way out.

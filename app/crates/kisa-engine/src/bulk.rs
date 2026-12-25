@@ -4,9 +4,10 @@ use std::collections::{HashMap, HashSet};
 
 use kisa_contracts::{BulkOperation, BulkRequest, BulkResult, ThreadId, ThreadKey};
 use kisa_mail::ids::AccountId;
-use kisa_mail::mutations::{ThreadAction, partition_reportable_threads};
+use kisa_mail::mutations::{ReportableThreads, ThreadAction, partition_reportable_threads};
 
 use crate::Engine;
+use crate::changes::Ending;
 use crate::error::EngineError;
 
 /// Conversations changed together; when they fail the other rounds stand. No more than one event
@@ -15,80 +16,104 @@ const ROUND_SIZE: usize = 200;
 
 impl Engine {
     /// Changes each account's conversations in rounds, and answers which did not change so the UI
-    /// can put them back. Dropping the returned future lets the round under way end, and starts no
-    /// other.
-    pub async fn bulk_mutate_threads(
+    /// can put them back. Every round is saved before any is carried out, so quitting leaves none
+    /// out. As with the [actions on one](Self::trash_thread), the call sets the order.
+    pub fn bulk_mutate_threads(
         &self,
         request: BulkRequest,
-    ) -> Result<BulkResult, EngineError> {
-        request.validate().map_err(|_| EngineError::SelectionSize)?;
+    ) -> impl Future<Output = Result<BulkResult, EngineError>> + Send + use<> {
+        let place = self.take_place();
+        let engine = self.clone();
 
+        async move {
+            request.validate().map_err(|_| EngineError::SelectionSize)?;
+
+            let (under_way, mut result) = {
+                let _place = place.await;
+
+                engine.save_rounds(request).await
+            };
+
+            for (round, ending) in under_way {
+                match ending.wait().await {
+                    Ok(()) => result.succeeded.extend(round),
+                    Err(_) => result.failed.extend(round),
+                }
+            }
+
+            Ok(result)
+        }
+    }
+
+    /// The rounds that are saved, and what could not be.
+    async fn save_rounds(
+        &self,
+        request: BulkRequest,
+    ) -> (Vec<(Vec<ThreadKey>, Ending)>, BulkResult) {
         let action = to_thread_action(request.operation);
         let mut result = BulkResult::default();
+        let mut under_way = Vec::new();
 
         for (account_id, thread_ids) in by_account(request.threads) {
-            for round in thread_ids.chunks(ROUND_SIZE) {
-                let changed = self.change_round(&account_id, round, &action).await;
-
-                for thread_id in round {
-                    let list = if changed.contains(thread_id) {
-                        &mut result.succeeded
-                    } else {
-                        &mut result.failed
-                    };
-                    list.push(ThreadKey {
+            let to_keys = |thread_ids: &[ThreadId]| -> Vec<ThreadKey> {
+                thread_ids
+                    .iter()
+                    .map(|thread_id| ThreadKey {
                         account_id: account_id.clone(),
                         thread_id: thread_id.clone(),
-                    });
+                    })
+                    .collect()
+            };
+            let split = match action {
+                // Report spam refuses a conversation of only the user's own mail. Set apart, it
+                // fails alone rather than passing as reported because others in the round had mail
+                // to move.
+                ThreadAction::MoveToSpam => self.split(&account_id, &thread_ids).await,
+                _ => Ok(ReportableThreads {
+                    own_only: Vec::new(),
+                    reportable: thread_ids.clone(),
+                }),
+            };
+            let Ok(split) = split else {
+                result.failed.extend(to_keys(&thread_ids));
+                continue;
+            };
+            result.failed.extend(to_keys(&split.own_only));
+
+            if split.reportable.is_empty() {
+                continue;
+            }
+
+            let rounds: Vec<Vec<ThreadId>> = split
+                .reportable
+                .chunks(ROUND_SIZE)
+                .map(<[_]>::to_vec)
+                .collect();
+
+            match self
+                .save_asked(&account_id, rounds.clone(), action.clone(), request.is_undo)
+                .await
+            {
+                Ok(endings) => {
+                    under_way.extend(rounds.iter().map(|round| to_keys(round)).zip(endings))
                 }
+                Err(_) => result.failed.extend(to_keys(&split.reportable)),
             }
         }
 
-        Ok(result)
+        (under_way, result)
     }
 
-    /// The conversations of a round that changed: all it could change, or none.
-    async fn change_round(
+    /// Read from the cache alone, so no server is asked about conversations with nothing to report.
+    async fn split(
         &self,
         account_id: &AccountId,
-        round: &[ThreadId],
-        action: &ThreadAction,
-    ) -> HashSet<ThreadId> {
-        let changeable = match action {
-            // Report spam refuses a conversation of only the user's own mail. Set apart, it fails
-            // alone rather than passing as reported because others in the round had mail to move.
-            ThreadAction::MoveToSpam => self.reportable(account_id, round).await,
-            _ => Ok(round.to_vec()),
-        };
-
-        let Ok(changeable) = changeable else {
-            return HashSet::new();
-        };
-
-        if changeable.is_empty()
-            || self
-                .act_on_threads(account_id, changeable.clone(), action.clone())
-                .await
-                .is_err()
-        {
-            return HashSet::new();
-        }
-
-        changeable.into_iter().collect()
-    }
-
-    /// Read from the cache alone, so no server is asked about a round with nothing to report.
-    async fn reportable(
-        &self,
-        account_id: &AccountId,
-        round: &[ThreadId],
-    ) -> Result<Vec<ThreadId>, EngineError> {
-        let (id, round) = (account_id.clone(), round.to_vec());
+        thread_ids: &[ThreadId],
+    ) -> Result<ReportableThreads, EngineError> {
+        let (id, thread_ids) = (account_id.clone(), thread_ids.to_vec());
 
         self.run_account_work(account_id, |engine| async move {
-            let split = partition_reportable_threads(engine.store(), &id, &round).await?;
-
-            Ok(split.reportable)
+            Ok(partition_reportable_threads(engine.store(), &id, &thread_ids).await?)
         })
         .await
     }

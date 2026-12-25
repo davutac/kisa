@@ -4,6 +4,7 @@ use kisa_contracts::EpochMs;
 use kisa_mail::ids::{AccountId, MessageId, ThreadId, Uid};
 use kisa_mail::store::{MailboxCounts, StoredAttachment, ThreadChanges, ThreadLocation};
 use rusqlite::{Connection, OptionalExtension, Transaction, params};
+use serde::Serialize;
 
 use crate::message_content::StoredMailAttachment;
 use crate::projections::{
@@ -77,18 +78,49 @@ pub(super) fn of_threads(
     account_id: &AccountId,
     thread_ids: Vec<ThreadId>,
 ) -> rusqlite::Result<Vec<ThreadLocation>> {
+    // Threads first, then their copies: CROSS JOIN keeps SQLite from starting at the account's
+    // copies instead, which reads every one to find a handful.
+    locations(
+        connection,
+        "SELECT l.flags, l.label_ids, l.mailbox_path, l.message_id, m.thread_id, l.uid,
+           l.uid_validity
+         FROM mail_messages m CROSS JOIN mail_message_locations l
+         WHERE m.account_id = ?1 AND m.thread_id IN (SELECT value FROM json_each(?2))
+           AND l.account_id = m.account_id AND l.message_id = m.message_id",
+        account_id,
+        unique(thread_ids),
+    )
+}
+
+pub(crate) fn of_messages(
+    connection: &Connection,
+    account_id: &AccountId,
+    message_ids: Vec<MessageId>,
+) -> rusqlite::Result<Vec<ThreadLocation>> {
+    locations(
+        connection,
+        "SELECT l.flags, l.label_ids, l.mailbox_path, l.message_id, m.thread_id, l.uid,
+           l.uid_validity
+         FROM mail_messages m CROSS JOIN mail_message_locations l
+         WHERE m.account_id = ?1 AND m.message_id IN (SELECT value FROM json_each(?2))
+           AND l.account_id = m.account_id AND l.message_id = m.message_id",
+        account_id,
+        unique(message_ids),
+    )
+}
+
+fn locations<T: Serialize>(
+    connection: &Connection,
+    sql: &str,
+    account_id: &AccountId,
+    ids: Vec<T>,
+) -> rusqlite::Result<Vec<ThreadLocation>> {
     let mut locations = Vec::new();
 
-    for ids in unique(thread_ids).chunks(ID_CHUNK_SIZE) {
-        // Threads first, then their copies: CROSS JOIN keeps SQLite from starting at the account's
-        // copies instead, which reads every one to find a handful.
+    for ids in ids.chunks(ID_CHUNK_SIZE) {
         let rows = query_all(
             connection,
-            "SELECT l.flags, l.label_ids, l.mailbox_path, l.message_id, m.thread_id, l.uid,
-               l.uid_validity
-             FROM mail_messages m CROSS JOIN mail_message_locations l
-             WHERE m.account_id = ?1 AND m.thread_id IN (SELECT value FROM json_each(?2))
-               AND l.account_id = m.account_id AND l.message_id = m.message_id",
+            sql,
             params![account_id.as_str(), to_json(ids)],
             |row| {
                 // Without it nothing may be asked of the server by this UID.

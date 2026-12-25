@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 use std::time::Duration;
 
-use futures::future::join3;
+use futures::future::{join, join3, join4};
 use kisa_accounts::{
     AccountSetups, AccountSetupsParts, AccountSignIns, Accounts, AccountsParts, MicrosoftClientId,
     MicrosoftOauth, add_sample_account,
@@ -26,7 +26,6 @@ use kisa_secrets::{Vault, database_key};
 use kisa_send::attachments::{OutgoingAttachments, OwnedAttachments};
 use kisa_send::drafts::Drafts;
 use kisa_send::mail_send::{MailSender, ScheduledSender};
-use kisa_send::outbox::Outbox;
 use kisa_send::scheduled::ScheduledMail;
 use kisa_settings::{
     AccountSettingsService, AppSettingsFile, TemplateService, WritingStyleService,
@@ -44,8 +43,14 @@ use crate::windows::Windows;
 
 /// The first page of the mailbox goes before this scan of every message.
 const WARM_AFTER: Duration = Duration::from_secs(1);
+/// Quitting waits this long for what the user did last to be on disk. That takes a moment, but nothing
+/// brings it back if it is cut off.
+const STORING: Duration = Duration::from_secs(60);
 /// Quitting waits this long for each of its steps.
 const STEP: Duration = Duration::from_secs(10);
+/// And this long for changes to mail that servers have not answered. They are on disk, so the next
+/// start makes them.
+const LAST_CHANGES: Duration = Duration::from_secs(3);
 
 /// How this launch of Kisa reaches the world.
 pub struct World {
@@ -80,7 +85,6 @@ pub struct Running {
     pub import: DatabaseImport,
     /// For exporting it.
     pub key: DatabaseKey,
-    pub outbox: Outbox,
     pub outgoing: Arc<OutgoingAttachments>,
     pub scheduled: Arc<ScheduledMail>,
     pub setups: AccountSetups,
@@ -318,10 +322,9 @@ impl Running {
             ai,
             attachments: Attachments::new(engine.clone(), db.clone(), Arc::clone(shell), clock),
             db: db.clone(),
-            drafts: Arc::clone(&drafts),
+            drafts,
             import,
             key,
-            outbox: Outbox::new(drafts, sender.clone()),
             outgoing,
             scheduled,
             setups,
@@ -400,13 +403,38 @@ impl Running {
 
     /// Takes everything down so that nothing is lost or sent twice. A step that takes too long is
     /// left behind: what it had not finished, the next start finishes.
-    pub async fn stop(&self) {
-        within(
-            "sending what waited for Undo",
-            join3(
-                self.ai.stop(),
-                self.import.stop(),
-                self.drafts.release_held(),
+    ///
+    /// `kept` ends once what the user wrote or decided last is stored.
+    pub async fn stop(&self, kept: impl Future<Output = ()>) {
+        let storing = async {
+            let stored = timeout(
+                STORING,
+                join3(
+                    kept,
+                    self.scheduled.sends_stored(),
+                    self.engine.changes_saved(),
+                ),
+            )
+            .await;
+
+            if stored.is_err() {
+                tracing::error!("quitting did not wait for what the user did last to be stored");
+            }
+        };
+        let last_changes = async {
+            self.engine.changes_saved().await;
+            let _ = timeout(LAST_CHANGES, self.engine.finish_changes()).await;
+        };
+        join(
+            storing,
+            within(
+                "sending the last of it, and the last changes",
+                join4(
+                    self.ai.stop(),
+                    self.import.stop(),
+                    self.scheduled.finish_sends(),
+                    last_changes,
+                ),
             ),
         )
         .await;
@@ -418,7 +446,7 @@ impl Running {
                 .lock()
                 .unwrap_or_else(PoisonError::into_inner),
         );
-        within("scheduled mail", futures::future::join_all(background)).await;
+        within("mail on its way", futures::future::join_all(background)).await;
         within("syncing", self.engine.stop()).await;
 
         if let Some(closed) = within("closing the database", self.db.close()).await {

@@ -4,16 +4,12 @@ use std::fs::{self, File};
 use std::path::{Path, PathBuf};
 use std::time::{Duration, UNIX_EPOCH};
 
-use kisa_contracts::{
-    AttachmentCapability, ContentId, DraftAttachment, DraftId, PrepareAttachment, UserFile,
-    WindowId,
-};
+use kisa_contracts::{ContentId, DraftAttachment, DraftId, UserFile, WindowId};
 use kisa_send::attachments::{
     AttachmentError, OutgoingAttachments, OwnedAttachments, load_all, recover_inline_content_ids,
 };
 use kisa_store::drafts::StoredDraftAttachment;
 use tempfile::TempDir;
-use tokio::time::advance;
 
 const WINDOW: WindowId = WindowId(1);
 const OTHER_WINDOW: WindowId = WindowId(2);
@@ -60,13 +56,6 @@ fn stored(windows: &OutgoingAttachments, attachment: &DraftAttachment) -> Stored
         .remove(0)
 }
 
-fn to_send(attachment: &DraftAttachment) -> PrepareAttachment {
-    PrepareAttachment {
-        content_id: attachment.content_id.clone(),
-        reference_id: attachment.reference_id.clone(),
-    }
-}
-
 fn content_id(id: &str) -> ContentId {
     ContentId::new(id).expect("a content id")
 }
@@ -89,10 +78,6 @@ fn a_reference_means_nothing_in_another_window_or_after_its_own_closed() {
 
     let elsewhere = windows.records(OTHER_WINDOW, std::slice::from_ref(&attachment));
     assert_eq!(refusal(elsewhere), gone);
-    assert_eq!(
-        refusal(windows.prepare(OTHER_WINDOW, &[to_send(&attachment)])),
-        gone
-    );
 
     let restored = windows.restore(OTHER_WINDOW, vec![Some(record.clone())], "");
     let again = windows.restore(OTHER_WINDOW, vec![Some(record)], "");
@@ -100,10 +85,7 @@ fn a_reference_means_nothing_in_another_window_or_after_its_own_closed() {
     assert_eq!(restored, again);
 
     windows.window_closed(WINDOW);
-    assert_eq!(
-        refusal(windows.prepare(WINDOW, &[to_send(&attachment)])),
-        gone
-    );
+    assert_eq!(refusal(windows.records(WINDOW, &[attachment])), gone);
 }
 
 #[test]
@@ -115,7 +97,6 @@ fn an_unreadable_record_shows_as_unavailable_and_cannot_be_sent() {
         shown[0].filename,
         "Attachment unavailable — remove and reattach"
     );
-    refusal(windows.prepare(WINDOW, &[to_send(&shown[0])]));
     refusal(windows.records(WINDOW, &shown));
 }
 
@@ -166,10 +147,7 @@ fn only_small_images_go_inline() {
 
     let large = files.write("large", vec![0; INLINE_LIMIT + 1]);
     let large = inline(attach(&windows, &large, "image/png"));
-    assert_eq!(
-        refusal(windows.prepare(WINDOW, &[to_send(&large)])),
-        refused
-    );
+    assert_eq!(refusal(windows.records(WINDOW, &[large])), refused);
 
     let image = inline(attach(&windows, &path, "image/png"));
     let record = stored(&windows, &image);
@@ -182,86 +160,39 @@ fn only_small_images_go_inline() {
     refusal(windows.inline_image_preview(WINDOW, &restored.reference_id));
 }
 
-#[tokio::test(start_paused = true)]
-async fn what_was_prepared_is_sent_once_by_its_window_within_a_minute() {
-    let files = Files::new();
-    let windows = OutgoingAttachments::default();
-    let path = files.write("notes.txt", "original");
-    let attachment = attach(&windows, &path, "text/plain");
-    let prepare = || {
-        windows
-            .prepare(WINDOW, &[to_send(&attachment)])
-            .expect("the file is as it was")
-    };
-    let expired = "Attachment authorization expired; attach the file again";
-
-    // Undo and then Send prepares the same attachment again.
-    let first = prepare();
-    assert_eq!(
-        &*windows.consume(WINDOW, &first).expect("it is sent")[0].bytes,
-        b"original"
-    );
-    let second = prepare();
-
-    fs::rename(&path, files.path("moved.txt")).expect("the file is moved");
-    fs::write(&path, "replacement").expect("another takes its place");
-    assert_eq!(refusal(windows.consume(OTHER_WINDOW, &second)), expired);
-    assert_eq!(
-        &*windows.consume(WINDOW, &second).expect("it is sent")[0].bytes,
-        b"original"
-    );
-    assert_eq!(refusal(windows.consume(WINDOW, &second)), expired);
-
-    fs::rename(files.path("moved.txt"), &path).expect("the file is moved back");
-    let late = prepare();
-    advance(Duration::from_secs(61)).await;
-    assert_eq!(refusal(windows.consume(WINDOW, &late)), expired);
-
-    let made_up = AttachmentCapability::new("made up").expect("a capability");
-    assert_eq!(refusal(windows.consume(WINDOW, &[made_up])), expired);
-    assert!(
-        windows
-            .consume(WINDOW, &[])
-            .expect("nothing to send")
-            .is_empty()
-    );
-}
-
 #[test]
 fn a_file_that_changed_or_was_replaced_is_not_sent() {
     let files = Files::new();
     let windows = OutgoingAttachments::default();
     let path = files.write("notes.txt", "original");
     let attachment = attach(&windows, &path, "text/plain");
-    let prepare = || refusal(windows.prepare(WINDOW, &[to_send(&attachment)]));
+    let load = || load_all(vec![stored(&windows, &attachment)]);
     let refused = "Could not read attachment: notes.txt";
 
     let original = files.path("moved.txt");
     fs::rename(&path, &original).expect("the file is moved");
     fs::write(&path, "original").expect("a copy takes its place");
-    assert_eq!(prepare(), refused);
+    assert_eq!(refusal(load()), refused);
 
     #[cfg(unix)]
     {
         fs::remove_file(&path).expect("the copy is removed");
         std::os::unix::fs::symlink(&original, &path).expect("a link takes its place");
-        assert_eq!(prepare(), refused);
+        assert_eq!(refusal(load()), refused);
 
         // Opening a pipe would wait for its other end.
         fs::remove_file(&path).expect("the link is removed");
         let made = std::process::Command::new("mkfifo").arg(&path).status();
         assert!(made.expect("mkfifo runs").success());
-        assert_eq!(prepare(), refused);
+        assert_eq!(refusal(load()), refused);
     }
 
     fs::remove_file(&path).expect("what took its place is removed");
     fs::rename(&original, &path).expect("the file is moved back");
-    windows
-        .prepare(WINDOW, &[to_send(&attachment)])
-        .expect("it is the same file again");
+    load().expect("it is the same file again");
     fs::write(&path, "changed!").expect("the file is changed");
     set_modified(&path, 1_000_000_000_000);
-    assert_eq!(prepare(), refused);
+    assert_eq!(refusal(load()), refused);
 }
 
 /// File times are stored as numbers with a fraction, which have to come back exactly.

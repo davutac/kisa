@@ -19,7 +19,8 @@ REPOSITORY_ROOT=$(CDPATH= cd -- "$SCRIPT_DIR/.." && pwd)
 APPLICATIONS_DIRECTORY="/Applications"
 INSTALLED_APP="$APPLICATIONS_DIRECTORY/Kisa.app"
 BUNDLE_ID="com.kisa.app"
-QUIT_TIMEOUT_SECONDS=30
+# Kisa takes up to a minute to save what the user did last, and then ends its other work.
+QUIT_TIMEOUT_SECONDS=90
 
 fail() {
   printf 'install-mac: %s\n' "$1" >&2

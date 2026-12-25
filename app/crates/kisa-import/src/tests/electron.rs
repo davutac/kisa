@@ -217,6 +217,31 @@ fn scheduled_mail_that_was_not_sent_waits_for_the_user() {
     );
 }
 
+/// The app it came from makes them itself. Made a second time they would undo what came after.
+#[test]
+fn changes_the_other_app_still_has_to_make_are_not_taken_over() {
+    let profile = Profile::empty();
+    copy_exported_database(&profile.source);
+    prepare(&profile.source, &exported_key(), &*profile.sealer).unwrap();
+    open(&profile.source)
+        .execute_batch(
+            "INSERT INTO mail_changes (account_id, action, copies, created_at, message_ids,
+               thread_ids)
+             SELECT account_id, '\"Trash\"', '[]', 1, '[]', '[]' FROM mail_accounts LIMIT 1",
+        )
+        .unwrap();
+
+    prepare(&profile.source, &exported_key(), &*profile.sealer).unwrap();
+
+    assert_eq!(
+        texts(
+            &open(&profile.source),
+            "SELECT cast(count(*) AS text) FROM mail_changes"
+        ),
+        ["0"]
+    );
+}
+
 #[test]
 fn refuses_what_is_not_a_kisa_database_with_its_key() {
     let folder = tempfile::tempdir().unwrap();

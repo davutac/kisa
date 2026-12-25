@@ -15,6 +15,10 @@
 //! does not hold it back: the stored message goes out when it is due, and the editor's next
 //! action is refused.
 //!
+//! A message the user sends now takes the same way, due once its Undo delay has passed, so that it
+//! survives a quit or a crash at any moment. While the window that sent it waits for the answer it is
+//! *on its way*: in no list, and told of by that window alone. See [`sends`].
+//!
 //! Every change here is one transaction on the one thread that writes, so of two that race the
 //! second finds what the first left. [`delivery`] is the worker's side, [`outcomes`] what the user
 //! has still to be told, and the rest is what the user asks for.
@@ -22,16 +26,19 @@
 pub mod delivery;
 mod list;
 pub mod outcomes;
+pub mod sends;
 mod user;
 
-use kisa_contracts::{AttentionReason, EpochMs, ScheduledKey, ScheduledSummary};
+use kisa_contracts::{
+    AttentionReason, DraftKind, EpochMs, ScheduledKey, ScheduledSummary, ThreadId,
+};
 use kisa_db::StoreError;
 use rusqlite::types::FromSqlError;
 use rusqlite::{OptionalExtension, Row, Transaction, params};
 use uuid::Uuid;
 
 use crate::drafts::{DRAFT_COLUMNS, StoredDraft, read_draft};
-use crate::sql::{execute, to_json};
+use crate::sql::{Id, execute, to_json};
 
 pub use list::{list_scheduled_page, read_attention};
 pub use user::{
@@ -55,6 +62,12 @@ pub enum ScheduledError {
     Gone,
     #[error("The scheduled email page cursor is invalid")]
     InvalidCursor,
+    /// A conversation keeps one draft, and by now it has another.
+    #[error("The conversation has a newer reply. Send or discard that one first.")]
+    NewerReply,
+    /// Replies are written in their conversation.
+    #[error("Cancel this reply to change it. It goes back to its conversation.")]
+    IsReply,
     #[error(
         "The mail server may already have sent this email. Confirm the possible duplicate before sending it again."
     )]
@@ -190,6 +203,7 @@ fn enter(
 struct Schedule {
     attempt_count: u32,
     attention_reason: Option<AttentionReason>,
+    is_on_its_way: bool,
     next_attempt_at: Option<EpochMs>,
     rate_limit_started_at: Option<EpochMs>,
     revision: u32,
@@ -206,7 +220,8 @@ impl Schedule {
 
 /// The columns [`read_schedule`] takes, of `scheduled_messages` aliased `s`.
 const SCHEDULE_COLUMNS: &str = "s.attempt_count, s.attention_reason, s.next_attempt_at,
-    s.rate_limit_started_at, s.revision, s.rfc_message_id, s.scheduled_at, s.status";
+    s.rate_limit_started_at, s.revision, s.rfc_message_id, s.scheduled_at, s.status,
+    s.is_on_its_way";
 
 /// Reads [`SCHEDULE_COLUMNS`] from column `first` on.
 fn read_schedule(row: &Row<'_>, first: usize) -> rusqlite::Result<Schedule> {
@@ -224,13 +239,18 @@ fn read_schedule(row: &Row<'_>, first: usize) -> rusqlite::Result<Schedule> {
         scheduled_at: row.get(first + 6)?,
         status: Status::parse(row.get_ref(first + 7)?.as_str()?)
             .ok_or(FromSqlError::InvalidType)?,
+        is_on_its_way: row.get(first + 8)?,
     })
 }
+
+/// How many columns [`SCHEDULE_COLUMNS`] has.
+const SCHEDULE_COLUMN_COUNT: usize = 9;
 
 /// Columns of [`DRAFT_COLUMNS`].
 const DRAFT_COLUMN_COUNT: usize = 16;
 
 struct Stored {
+    /// With its conversation, if it is a reply.
     draft: StoredDraft,
     schedule: Schedule,
 }
@@ -238,15 +258,23 @@ struct Stored {
 fn load(connection: &rusqlite::Connection, key: &ScheduledKey) -> rusqlite::Result<Option<Stored>> {
     connection
         .prepare_cached(&format!(
-            "SELECT {DRAFT_COLUMNS}, {SCHEDULE_COLUMNS}
+            "SELECT {DRAFT_COLUMNS}, {SCHEDULE_COLUMNS}, s.reply_thread_id
              FROM scheduled_messages s JOIN mail_drafts d ON d.id = s.draft_id
              WHERE s.draft_id = ?1 AND d.account_email = ?2"
         ))?
         .query_row(
             params![key.draft_id.as_str(), key.account_id.as_str()],
             |row| {
+                let mut draft = read_draft(row)?;
+                let reply_to: Option<Id<ThreadId>> =
+                    row.get(DRAFT_COLUMN_COUNT + SCHEDULE_COLUMN_COUNT)?;
+
+                if let Some(Id(thread_id)) = reply_to {
+                    draft.thread_id = Some(thread_id);
+                }
+
                 Ok(Stored {
-                    draft: read_draft(row)?,
+                    draft,
                     schedule: read_schedule(row, DRAFT_COLUMN_COUNT)?,
                 })
             },
@@ -255,6 +283,10 @@ fn load(connection: &rusqlite::Connection, key: &ScheduledKey) -> rusqlite::Resu
 }
 
 impl Stored {
+    fn is_reply(&self) -> bool {
+        self.draft.kind != DraftKind::New
+    }
+
     fn summary(&self, key: &ScheduledKey) -> ScheduledSummary {
         list::summarize(
             key.clone(),
@@ -267,6 +299,7 @@ impl Stored {
                     .map(|attachment| (attachment.filename.clone(), attachment.media_type.clone()))
                     .collect(),
                 body_text: self.draft.body.text.clone(),
+                is_reply: self.is_reply(),
                 recipients: [&self.draft.to, &self.draft.cc, &self.draft.bcc]
                     .into_iter()
                     .flatten()

@@ -4,12 +4,12 @@
 use std::num::NonZeroU32;
 
 use kisa_contracts::{
-    AccountId, AttachmentCapability, BulkOperation, BulkRequest, ContentId, DeliveryState,
-    DraftAttachment, DraftId, DraftInput, DraftKind, HtmlAndText, MAX_BULK_THREADS,
-    MAX_OUTGOING_ATTACHMENT_COUNT, MAX_SCHEDULED_PREVIEW_LENGTH, MAX_SCHEDULED_SCOPE_ACCOUNTS,
-    MAX_SIGNATURE_HTML_LENGTH, MAX_SUBJECT_LENGTH, MessageId, NewMessage, ReferenceId, ReplyAction,
-    SCHEDULED_PAGE_SIZE, ScheduleRequest, ScheduledEditAction, ScheduledKey, ScheduledPage,
-    ScheduledPageRequest, ScheduledSummary, SignatureSnapshot, ThreadId, ThreadKey, ThreadReply,
+    AccountId, BulkOperation, BulkRequest, ContentId, DeliveryState, DraftAttachment, DraftId,
+    DraftInput, DraftKind, HtmlAndText, MAX_BULK_THREADS, MAX_OUTGOING_ATTACHMENT_COUNT,
+    MAX_SCHEDULED_PREVIEW_LENGTH, MAX_SCHEDULED_SCOPE_ACCOUNTS, MAX_SIGNATURE_HTML_LENGTH,
+    MAX_SUBJECT_LENGTH, ReferenceId, SCHEDULED_PAGE_SIZE, ScheduleRequest, ScheduledEditAction,
+    ScheduledKey, ScheduledPage, ScheduledPageRequest, ScheduledSummary, SignatureSnapshot,
+    ThreadId, ThreadKey,
 };
 
 fn account(index: usize) -> AccountId {
@@ -33,36 +33,6 @@ fn draft() -> DraftInput {
         signature_removed: false,
         subject: "Hello".into(),
         thread_id: None,
-        to: vec!["friend@example.com".into()],
-    }
-}
-
-fn message() -> NewMessage {
-    NewMessage {
-        account_id: account(1),
-        attachments: vec![],
-        bcc: vec![],
-        body: HtmlAndText::default(),
-        cc: vec![],
-        draft_id: None,
-        signature: None,
-        subject: "Hello".into(),
-        to: vec!["friend@example.com".into()],
-    }
-}
-
-fn reply() -> ThreadReply {
-    ThreadReply {
-        account_id: account(1),
-        action: ReplyAction::ReplyAll,
-        attachments: vec![],
-        bcc: vec![],
-        body: HtmlAndText::default(),
-        cc: vec![],
-        draft_id: None,
-        message_id: MessageId::new("message-1").expect("an id"),
-        signature: None,
-        thread_id: ThreadId::new("thread-1").expect("an id"),
         to: vec!["friend@example.com".into()],
     }
 }
@@ -97,6 +67,7 @@ fn scheduled() -> ScheduledSummary {
         attachments: vec![],
         attention_reason: None,
         delivery_state: DeliveryState::Scheduled,
+        is_reply: false,
         next_attempt_at: None,
         preview: "x".repeat(MAX_SCHEDULED_PREVIEW_LENGTH),
         recipients: vec!["friend@example.com".into()],
@@ -138,6 +109,7 @@ fn an_inline_image_id_cannot_leave_its_header() {
 #[test]
 fn a_bulk_action_names_between_one_and_the_most_threads() {
     let request = |count: usize| BulkRequest {
+        is_undo: false,
         operation: BulkOperation::DeleteForever,
         threads: vec![
             ThreadKey {
@@ -156,45 +128,28 @@ fn a_bulk_action_names_between_one_and_the_most_threads() {
 
 #[test]
 fn a_message_with_a_blank_recipient_in_any_field_is_refused() {
-    assert!(message().validate().is_ok());
-    assert!(reply().validate().is_ok());
     assert!(draft().validate().is_ok());
 
     let blank = vec!["friend@example.com".to_owned(), String::new()];
     for field in ["to", "cc", "bcc"] {
-        let (mut message, mut reply, mut draft) = (message(), reply(), draft());
-        for list in match field {
-            "to" => [&mut message.to, &mut reply.to, &mut draft.to],
-            "cc" => [&mut message.cc, &mut reply.cc, &mut draft.cc],
-            _ => [&mut message.bcc, &mut reply.bcc, &mut draft.bcc],
-        } {
-            list.clone_from(&blank);
+        let mut draft = draft();
+        match field {
+            "to" => draft.to.clone_from(&blank),
+            "cc" => draft.cc.clone_from(&blank),
+            _ => draft.bcc.clone_from(&blank),
         }
-        assert!(message.validate().is_err(), "{field}");
-        assert!(reply.validate().is_err(), "{field}");
         assert!(draft.validate().is_err(), "{field}");
     }
 }
 
 #[test]
 fn a_message_carries_a_bounded_number_of_attachments() {
-    let capability = AttachmentCapability::new("capability").expect("a capability");
-    let mut message = message();
-    let mut reply = reply();
     let mut draft = draft();
 
-    message.attachments = vec![capability.clone(); MAX_OUTGOING_ATTACHMENT_COUNT];
-    reply.attachments = message.attachments.clone();
     draft.attachments = vec![attachment(); MAX_OUTGOING_ATTACHMENT_COUNT];
-    assert!(message.validate().is_ok());
-    assert!(reply.validate().is_ok());
     assert!(draft.validate().is_ok());
 
-    message.attachments.push(capability.clone());
-    reply.attachments.push(capability);
     draft.attachments.push(attachment());
-    assert!(message.validate().is_err());
-    assert!(reply.validate().is_err());
     assert!(draft.validate().is_err());
 }
 
@@ -203,11 +158,11 @@ fn lengths_count_utf16_units() {
     // Two units and four bytes each: at the limit in units, twice over it in bytes.
     let at_limit = "\u{1f600}".repeat(MAX_SUBJECT_LENGTH / 2);
 
-    let mut message = message();
-    message.subject = at_limit.clone();
-    assert!(message.validate().is_ok());
-    message.subject.push('x');
-    assert!(message.validate().is_err());
+    let mut item = scheduled();
+    item.subject = at_limit.clone();
+    assert!(item.validate().is_ok());
+    item.subject.push('x');
+    assert!(item.validate().is_err());
 
     // A draft is saved whatever its subject; sending is what refuses it.
     let mut draft = draft();
@@ -226,17 +181,9 @@ fn lengths_count_utf16_units() {
 fn an_oversized_signature_is_refused_wherever_it_travels() {
     let oversized = Some(snapshot("x".repeat(MAX_SIGNATURE_HTML_LENGTH + 1)));
 
-    let mut message = message();
-    message.signature = Some(snapshot("x".repeat(MAX_SIGNATURE_HTML_LENGTH)));
-    assert!(message.validate().is_ok());
-    message.signature = oversized.clone();
-    assert!(message.validate().is_err());
-
-    let mut reply = reply();
-    reply.signature = oversized.clone();
-    assert!(reply.validate().is_err());
-
     let mut draft = draft();
+    draft.signature = Some(snapshot("x".repeat(MAX_SIGNATURE_HTML_LENGTH)));
+    assert!(draft.validate().is_ok());
     draft.signature = oversized;
     assert!(draft.validate().is_err());
 }
