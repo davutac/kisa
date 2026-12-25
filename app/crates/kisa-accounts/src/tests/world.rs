@@ -16,7 +16,7 @@ use kisa_mail::smtp::{SmtpSignIn, SmtpSignInRequest};
 use kisa_mail::store::{DialectKind, MailAccount};
 use kisa_mail::{Fut, MailError};
 use kisa_secrets::{MemoryKeyStore, SecretSealer, SignIn};
-use kisa_settings::{AccountSettingsService, TemplateService};
+use kisa_settings::{AccountSettingsService, TemplateService, WritingStyleService};
 use secrecy::{ExposeSecret, SecretString};
 use tempfile::TempDir;
 
@@ -301,7 +301,8 @@ impl World {
             owners: owners.clone(),
             settings: Arc::new(AccountSettingsService::new(db.clone(), Arc::clone(&sink))),
             sign_ins: Arc::clone(&sign_ins),
-            templates: Arc::new(TemplateService::new(db.clone(), sink)),
+            templates: Arc::new(TemplateService::new(db.clone(), Arc::clone(&sink))),
+            writing_styles: Arc::new(WritingStyleService::new(db.clone(), sink)),
         }));
         let setups = AccountSetups::new(AccountSetupsParts {
             accounts: Arc::clone(&accounts),

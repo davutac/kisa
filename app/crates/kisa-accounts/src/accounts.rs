@@ -8,7 +8,7 @@ use kisa_contracts::{
 use kisa_db::{Db, Lane, StoreError};
 use kisa_mail::store::MailAccount;
 use kisa_secrets::SignIn;
-use kisa_settings::{AccountSettingsService, TemplateService};
+use kisa_settings::{AccountSettingsService, TemplateService, WritingStyleService};
 use secrecy::SecretString;
 use tokio::sync::Mutex;
 
@@ -25,6 +25,7 @@ pub struct AccountsParts {
     pub settings: Arc<AccountSettingsService>,
     pub sign_ins: Arc<AccountSignIns>,
     pub templates: Arc<TemplateService>,
+    pub writing_styles: Arc<WritingStyleService>,
 }
 
 /// The connected accounts.

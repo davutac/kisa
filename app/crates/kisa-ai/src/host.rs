@@ -5,12 +5,23 @@ use std::collections::HashSet;
 use futures::future::BoxFuture;
 use kisa_contracts::{
     AccountId, AiSettings, EpochMs, Label, LabelId, Reply, SearchRequest, SearchResults, ThreadKey,
+    WritingStyle,
 };
 
 /// Settings, cached mail, and the one change AI makes to mail: adding a label the user already
 /// has. There is deliberately no way here to send, draft, delete or mark anything.
 pub trait AiHost: Send + Sync + 'static {
     fn settings(&self) -> BoxFuture<'_, Reply<AiSettings>>;
+
+    /// In their order.
+    fn writing_styles(&self) -> BoxFuture<'_, Reply<Vec<WritingStyle>>>;
+
+    /// The `newest` emails that the account sent, as cached, latest first.
+    fn sent_emails<'a>(
+        &'a self,
+        account_id: &'a AccountId,
+        newest: usize,
+    ) -> BoxFuture<'a, Reply<Vec<SentEmail>>>;
 
     /// Whether the user turned on categorizing this account's new conversations.
     fn categorizes_new_mail<'a>(&'a self, account_id: &'a AccountId) -> BoxFuture<'a, Reply<bool>>;
@@ -63,5 +74,16 @@ pub struct CachedMessage {
     pub to: Vec<String>,
 }
 
+/// With all it quotes, which [`own_emails`](crate::sent_mail) takes out.
+#[derive(Clone)]
+pub struct SentEmail {
+    pub account_id: AccountId,
+    pub html: Option<String>,
+    pub subject: String,
+    pub text: Option<String>,
+    pub to: Vec<String>,
+}
+
+kisa_contracts::redacted_debug!(SentEmail { account_id });
 kisa_contracts::redacted_debug!(CachedConversation { message_count });
 kisa_contracts::redacted_debug!(CachedMessage { received_at });

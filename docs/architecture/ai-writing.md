@@ -9,8 +9,9 @@ off and is enabled separately for each account.
 
 | Action | Data supplied to the provider | Result |
 | --- | --- | --- |
-| Create email | Your notes, the subject if you wrote one, and the chosen tone | A version of the email, with a subject if you wrote none |
-| Create reply | Cached conversation, writing preferences, optional instructions and the chosen tone | A version of the reply |
+| Create email | Your notes, the subject if you wrote one, and the [writing style](#writing-style) with its examples, or all of them on Auto | A version of the email, with a subject if you wrote none |
+| Create reply | Cached conversation, writing preferences, optional instructions and the writing styles as above | A version of the reply |
+| Learn a writing style | Up to 60 recent emails you sent, with their subjects and recipients | New or rewritten writing styles |
 | Clean | Draft subject and body, writing preferences and optional instructions | Revised draft text |
 | Categorize | Conversation, user label IDs and names, and current membership | Up to three existing labels to add |
 | Ask AI | The words in the search bar, the date, and the mail the model searches for and reads | Search filters, or a short answer and the conversations it rests on |
@@ -35,11 +36,11 @@ correction in them overrules what it corrects. The recipients and the text alrea
 sent, so the greeting uses a name only if the notes give one. A subject you wrote stays as it is. One
 that AI wrote may change when you create the email again.
 
-Both Create actions open a panel over the toolbar, with room for notes and a choice of tone: Auto,
-Professional, Friendly, Casual or Direct. Auto leaves the tone to the notes, the conversation and the
-writing preferences. Any other counts as an instruction for one request. While the panel is open, the
-keys that send create the text instead. The panel shows that AI is writing, with a Stop button, and closes
-when the text is there. It keeps your notes and tone, so you can try another tone. Closing it sooner does
+Both Create actions open a panel over the toolbar, with room for notes and a choice of
+[writing style](#writing-style). On Auto the model picks the style that fits best, and the version is
+named after it. While the panel is open, the keys that send create the text instead. The panel shows that
+AI is writing, with a Stop button, and closes when the text is there. It keeps your notes and style, so
+you can try another style. Closing it sooner does
 not stop AI: the strip shows the progress then. If creating fails, the panel says why, next to the button
 to try again.
 
@@ -58,6 +59,49 @@ locally and strips line breaks and following text from a generated subject.
 [Conversation context](../../app/crates/kisa-ai/src/context.rs) uses the account and thread
 together. It takes the latest 50 messages, with body limits of 12,000 UTF-16 units per
 message and 60,000 overall. Recent messages get the budget first.
+
+## Writing style
+
+A writing style is a name, instructions for the model, and up to five passages from emails you sent. All
+accounts share the styles, and **Settings > Writing style** lists them. Kisa comes with Professional,
+Friendly, Casual and Direct. A migration adds them once, so they can be changed and deleted like any
+other. There can be 20.
+
+The styles overrule the writing preferences, and instructions for one request overrule the styles. A style never
+decides the language: it can hold greetings and sign-offs for several, and the model uses those of the
+language it writes in. Without any styles, only the writing preferences apply.
+
+Styles are learned from sent mail in two ways:
+
+- **Learn** rewrites the styles that are still as Kisa came with them, each from the emails that fit it.
+  A style with fewer than three fitting emails stays as it is.
+- **New style** adds one that you describe, such as "how I write to clients". The result opens for you to
+  look over.
+
+Kisa offers the first way by itself in a [card](../../app/crates/kisa-ui/src/shell/style_notice.rs) at the
+foot of the sidebar, when a provider is chosen, no account is loading its first mail, and there are at
+least ten sent emails. The card stays until it is answered.
+Once the user has answered it, or has learned a style in Settings, the offer does not come back:
+`kisa.writingStyles.offered` in the interface's preferences records that. Nothing is sent before you press
+the button, which stands next to what will be read.
+
+[`styles.rs`](../../app/crates/kisa-ai/src/styles.rs) and
+[`sent_mail.rs`](../../app/crates/kisa-ai/src/sent_mail.rs) prepare the emails. You choose the accounts.
+At most 60 emails are read, each cut at 1,500 characters and 45,000 in all, together with the subject
+and up to three recipients. Only cached mail counts, without drafts, Spam and Trash. Quoted messages, forwarded
+mail, Kisa's signatures, links, addresses and long numbers are taken out of the text. Names and
+everything else you wrote stay in it.
+
+The model answers with the instructions and the ids of fitting emails. Kisa copies the examples from its
+own text by those ids, so a model cannot invent one. An example is up to 700 characters long. The
+examples are stored in the local database and go to the provider whenever AI writes in their style, also
+for another account. On Auto those of all styles go along, up to 12,000 characters. You can remove each of them.
+
+An example belongs to the account it was sent from and is deleted when that account is disconnected. The
+instructions stay, since they describe how you write and not what an email said. Learning
+goes on when its dialog or Settings are closed. The page and the card in the sidebar show the progress, and
+the card or a toast the result. Stop, disconnecting an account that is being learned from, and quitting
+end it, and nothing is saved then.
 
 ## Providers
 

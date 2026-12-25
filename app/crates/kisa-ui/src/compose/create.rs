@@ -5,17 +5,23 @@ use super::letter::{Message, Place, letter, letter_mut};
 use super::versions::{self, Asked, Outcome, Source};
 use crate::reply;
 use crate::ui::Ui;
-use kisa_contracts::{AiEmailRequest, AiReplyRequest, AiTone, AiWrittenDraft, DraftKind, Reply};
+use kisa_contracts::{
+    AiEmailRequest, AiReplyRequest, AiWrittenDraft, DraftKind, Reply, WritingStyle, WritingStyleId,
+};
 use kisa_text::whitespace::trim;
 use rune::{TextEdit, Tx};
+use std::borrow::Cow;
+
+/// The choice that leaves the style to AI.
+pub(super) const AUTO: &str = "Auto";
 
 /// The panel that asks what the text should say. What was asked for stays in it, to be tried again in
-/// another tone.
+/// another style.
 pub(crate) struct Create {
     pub is_open: bool,
     pub notes: TextEdit,
-    /// `None` leaves it to the notes, the conversation and the user's own instructions.
-    pub tone: Option<AiTone>,
+    /// `None` lets AI choose the one that fits. See [`chosen_style`].
+    pub style: Option<WritingStyleId>,
     /// The notes that a text was last written from.
     used: String,
     /// Why there is no text, until the next try.
@@ -25,7 +31,7 @@ pub(crate) struct Create {
 /// What a closed conversation keeps of its panel.
 pub(crate) struct Kept {
     notes: String,
-    tone: Option<AiTone>,
+    style: Option<WritingStyleId>,
     used: String,
 }
 
@@ -34,7 +40,7 @@ impl Create {
     pub fn keep(&self) -> Option<Kept> {
         (!trim(&self.notes.text).is_empty()).then(|| Kept {
             notes: self.notes.text.clone(),
-            tone: self.tone,
+            style: self.style.clone(),
             used: self.used.clone(),
         })
     }
@@ -44,7 +50,7 @@ impl Create {
         let mut create = Self {
             is_open: false,
             notes: TextEdit::new(kept.notes),
-            tone: kept.tone,
+            style: kept.style,
             used: kept.used,
             error: None,
         };
@@ -64,7 +70,7 @@ impl Default for Create {
         Self {
             is_open: false,
             notes: TextEdit::new(""),
-            tone: None,
+            style: None,
             used: String::new(),
             error: None,
         }
@@ -146,12 +152,12 @@ pub(crate) fn create(ui: &mut Ui, message: Message) {
             let Some(key) = ui.reader(win).map(|reader| reader.key().clone()) else {
                 return;
             };
-            let (notes, tone, asked) = begin(ui, message, false);
+            let (notes, style, asked) = begin(ui, message, false);
             let request = AiReplyRequest {
                 key,
                 instructions: Some(notes.clone()).filter(|notes| !notes.is_empty()),
                 model: ai_model::selection(&ui.data.ai),
-                tone,
+                style,
             };
             ui.ask(
                 win,
@@ -159,7 +165,11 @@ pub(crate) fn create(ui: &mut Ui, message: Message) {
                 move |ui, reply, tx| {
                     // A reply has its conversation's subject.
                     let subject = asked.subject.clone();
-                    let reply = reply.map(|body| AiWrittenDraft { body, subject });
+                    let reply = reply.map(|written| AiWrittenDraft {
+                        body: written.body,
+                        style: written.style,
+                        subject,
+                    });
                     answered(ui, message, &asked, notes, reply, tx);
                 },
             );
@@ -172,7 +182,7 @@ fn create_email(ui: &mut Ui) {
     let letter = letter_mut(ui, message.into());
     let subject = letter.subject.text.clone();
     let names_it = letter.has_blank_subject() || letter.versions.has_named_it(&subject);
-    let (notes, tone, asked) = begin(ui, message, names_it);
+    let (notes, style, asked) = begin(ui, message, names_it);
     let request = AiEmailRequest {
         model: ai_model::selection(&ui.data.ai),
         notes: notes.clone(),
@@ -181,7 +191,7 @@ fn create_email(ui: &mut Ui) {
         } else {
             subject.clone()
         },
-        tone,
+        style,
     };
     ui.ask(
         message.win(),
@@ -242,20 +252,29 @@ fn answered(
     }
 }
 
-fn begin(ui: &mut Ui, message: Message, names_it: bool) -> (String, Option<AiTone>, Asked) {
+/// The style in the panel, unless it was deleted meanwhile.
+pub(super) fn chosen_style<'a>(ui: &'a Ui, create: &Create) -> Option<&'a WritingStyle> {
+    ui.data.writing_styles.get(create.style.as_ref()?)
+}
+
+fn begin(ui: &mut Ui, message: Message, names_it: bool) -> (String, Option<WritingStyleId>, Asked) {
+    let style = letter(ui, message.into()).and_then(|it| chosen_style(ui, &it.create));
+    let (style, name) = match style {
+        Some(style) => (Some(style.id.clone()), Cow::Owned(style.name.clone())),
+        None => (None, Cow::Borrowed(AUTO)),
+    };
     let letter = letter_mut(ui, message.into());
     let notes = trim(&letter.create.notes.text).to_owned();
-    let tone = letter.create.tone;
     letter.create.error = None;
-    let asked = versions::begin(letter, Source::Create { tone, names_it });
-    (notes, tone, asked)
+    let asked = versions::begin(letter, Source::Create { name, names_it });
+    (notes, style, asked)
 }
 
 /// Puts notes into the panel and opens it, as the user would.
 #[cfg(any(test, feature = "scenes"))]
-pub(crate) fn jot_down(ui: &mut Ui, message: Message, notes: &str, tone: Option<AiTone>) {
+pub(crate) fn jot_down(ui: &mut Ui, message: Message, notes: &str, style: Option<WritingStyleId>) {
     let create = &mut letter_mut(ui, message.into()).create;
     create.is_open = true;
-    create.tone = tone;
+    create.style = style;
     kisa_kit::ui::input::put_text(&mut create.notes, notes);
 }

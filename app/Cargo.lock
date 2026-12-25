@@ -1713,6 +1713,7 @@ dependencies = [
  "hyper-util",
  "jiff",
  "kisa-contracts",
+ "kisa-html",
  "kisa-net",
  "kisa-shared",
  "kisa-text",

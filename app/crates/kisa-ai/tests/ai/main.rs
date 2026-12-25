@@ -7,4 +7,5 @@ mod categorization;
 mod generation;
 mod mail_privacy;
 mod processes;
+mod styles;
 mod support;

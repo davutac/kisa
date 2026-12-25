@@ -31,6 +31,7 @@ mod signature;
 mod templates;
 mod updates;
 mod validation;
+mod writing_styles;
 
 pub use accounts::{
     Account, AccountProvider, AppPassword, DisplayName, MAX_ADDRESS_LENGTH,
@@ -41,8 +42,8 @@ pub use accounts::{
 pub use ai::{
     AiAnswer, AiAuthentication, AiCleanupRequest, AiEmailRequest, AiModel, AiModelSelection,
     AiProvider, AiProviderModels, AiProviderReasoning, AiProviderStatus, AiQuestion, AiQuestionId,
-    AiQuestionStep, AiReasoningOption, AiReplyRequest, AiSearch, AiSettings, AiTone,
-    AiWrittenDraft, MAX_AI_DRAFT_BODY_LENGTH, MAX_AI_INSTRUCTIONS_LENGTH,
+    AiQuestionStep, AiReasoningOption, AiReplyRequest, AiSearch, AiSettings, AiWrittenDraft,
+    AiWrittenReply, MAX_AI_DRAFT_BODY_LENGTH, MAX_AI_INSTRUCTIONS_LENGTH,
     MAX_AI_OPERATION_INSTRUCTIONS_LENGTH, MAX_AI_QUESTION_LENGTH, MAX_AI_SEARCH_LENGTH,
 };
 pub use app::{
@@ -53,7 +54,7 @@ pub use events::{EventSink, KisaEvent, Subscription};
 pub use ids::{
     AccountId, AttachmentCapability, AttachmentId, ContentId, DraftId, EpochMs, ImportSessionId,
     LabelId, MessageId, ReferenceId, SignatureAssetId, SignatureStageId, TemplateId, ThreadId,
-    WindowId,
+    WindowId, WritingStyleId,
 };
 pub use mail::{
     AccountCount, AddressRole, AttachmentPreview, AttachmentRequest, AttachmentSummary,
@@ -98,4 +99,9 @@ pub use signature::{
 pub use templates::{Template, TemplateChange, TemplateInput};
 pub use updates::UpdateStatus;
 pub use validation::{InvalidRequest, utf16_len};
+pub use writing_styles::{
+    LearnStylesRequest, MAX_STYLE_DESCRIPTION_LENGTH, MAX_STYLE_EMAILS, MAX_STYLE_EXAMPLES,
+    MAX_STYLE_INSTRUCTIONS_LENGTH, MAX_STYLE_NAME_LENGTH, MAX_WRITING_STYLES, SentMailCount,
+    StyleExample, StyleExampleId, StyleLesson, WritingStyle, WritingStyleInput,
+};
 pub use zeroize::Zeroizing;

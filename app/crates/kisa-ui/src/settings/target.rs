@@ -21,6 +21,8 @@ pub(crate) enum Setting {
     MayReadMailbox,
     ReplyInstructions,
     CleanupInstructions,
+    LearnStyles,
+    NewStyle,
     ImportDatabase,
     RecoveryKey,
     InlineImages,

@@ -5,10 +5,10 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 
 use futures::future::{BoxFuture, FutureExt, ready};
-use kisa_ai::{AiHost, CachedConversation, CachedMessage};
+use kisa_ai::{AiHost, CachedConversation, CachedMessage, SentEmail};
 use kisa_contracts::{
     AccountId, AiProvider, AiSettings, Label, LabelId, LabelKind, Reply, SearchRequest,
-    SearchResults, ThreadKey, ThreadSummary,
+    SearchResults, ThreadKey, ThreadSummary, WritingStyle,
 };
 use tokio::sync::Notify;
 
@@ -16,6 +16,9 @@ use super::{ACCOUNT, label_id};
 
 pub struct FakeHost {
     pub settings: AiSettings,
+    pub styles: Vec<WritingStyle>,
+    /// What every account sent.
+    pub sent: Vec<String>,
     /// How many more times the account's switch for new mail is found on.
     pub automatic_answers: AtomicUsize,
     /// Told when the switch of another account is asked for. It is off.
@@ -37,6 +40,8 @@ impl FakeHost {
                 cleanup_user_instructions: " Be brief. ".into(),
                 ..AiSettings::default()
             },
+            styles: Vec::new(),
+            sent: Vec::new(),
             automatic_answers: AtomicUsize::new(0),
             other_account_asked: Notify::new(),
             asked_for: Mutex::default(),
@@ -74,6 +79,25 @@ fn label(id: &str, name: &str, kind: LabelKind) -> Label {
 impl AiHost for FakeHost {
     fn settings(&self) -> BoxFuture<'_, Reply<AiSettings>> {
         ready(Ok(self.settings.clone())).boxed()
+    }
+
+    fn writing_styles(&self) -> BoxFuture<'_, Reply<Vec<WritingStyle>>> {
+        ready(Ok(self.styles.clone())).boxed()
+    }
+
+    fn sent_emails<'a>(
+        &'a self,
+        account_id: &'a AccountId,
+        newest: usize,
+    ) -> BoxFuture<'a, Reply<Vec<SentEmail>>> {
+        let sent = self.sent.iter().take(newest).map(|text| SentEmail {
+            account_id: account_id.clone(),
+            html: None,
+            subject: "Lunch".into(),
+            text: Some(text.clone()),
+            to: vec!["eve@example.com".into()],
+        });
+        ready(Ok(sent.collect())).boxed()
     }
 
     fn categorizes_new_mail<'a>(&'a self, account_id: &'a AccountId) -> BoxFuture<'a, Reply<bool>> {

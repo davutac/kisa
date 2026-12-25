@@ -536,16 +536,16 @@ fn an_edited_version_is_kept_when_another_takes_its_place() {
     create::jot_down(&mut ui, Message::New, NOTES, None);
     create::create(&mut ui, Message::New);
     ui.settle(tx);
-    write(&mut ui, "My beans", "Edited before another tone.");
+    write(&mut ui, "My beans", "Edited before another style.");
     create::create(&mut ui, Message::New);
     ui.settle(tx);
-    assert_ne!(words(&ui), "Edited before another tone.");
-    assert!(has(&mut ui, "Edited before another tone.", tx));
+    assert_ne!(words(&ui), "Edited before another style.");
+    assert!(has(&mut ui, "Edited before another style.", tx));
     assert_eq!(ui.main().compose.letter.subject.text, "My beans");
 
     write(&mut ui, "My beans", "Edited before choosing.");
     let count = ui.main().compose.letter.versions.all().len();
-    assert!(has(&mut ui, "Edited before another tone.", tx));
+    assert!(has(&mut ui, "Edited before another style.", tx));
     assert!(has(&mut ui, "Edited before choosing.", tx));
     let versions = ui.main().compose.letter.versions.all();
     assert_eq!(versions.len(), count + 1, "going back and forth adds none");

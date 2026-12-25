@@ -13,6 +13,8 @@
 //! - A question about the mailbox is the one request where a model chooses which mail it gets, so
 //!   it needs the user's consent, and only [`mailbox`] answers it: two ways to look, none to change
 //!   anything, and limits on how much.
+//! - Learning how the user writes shows a model only what they wrote themselves in mail they sent, and
+//!   only when they ask for it. [`sent_mail`] takes out what others wrote.
 //! - What a tool prints is not shown to the user and not logged. Failures become fixed texts.
 //! - Every process started here ends with the request it was started for, or at quit.
 
@@ -30,9 +32,12 @@ mod prompts;
 mod providers;
 mod queue;
 mod search;
+mod sent_mail;
 mod service;
+mod styles;
 mod writing;
 
 pub use environment::ToolEnvironment;
-pub use host::{AiHost, CachedConversation, CachedMessage};
+pub use host::{AiHost, CachedConversation, CachedMessage, SentEmail};
 pub use service::{AiOptions, AiService};
+pub use styles::StyleLearned;

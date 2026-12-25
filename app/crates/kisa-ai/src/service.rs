@@ -4,8 +4,8 @@ use std::sync::Arc;
 
 use kisa_contracts::{
     AccountId, AiAnswer, AiCleanupRequest, AiEmailRequest, AiProviderStatus, AiQuestion,
-    AiQuestionId, AiQuestionStep, AiReplyRequest, AiWrittenDraft, LabelId, Reply, ThreadId,
-    ThreadKey, fallback,
+    AiQuestionId, AiQuestionStep, AiReplyRequest, AiWrittenDraft, AiWrittenReply, LabelId,
+    LearnStylesRequest, Reply, ThreadId, ThreadKey, fallback,
 };
 
 use crate::asking::{Questions, answer_question};
@@ -16,6 +16,7 @@ use crate::host::AiHost;
 use crate::process::Tools;
 use crate::providers::Providers;
 use crate::queue::Queue;
+use crate::styles::{Lessons, StyleLearned, learn_styles};
 use crate::writing::{clean_up_draft, write_email, write_reply};
 
 #[derive(Debug)]
@@ -34,6 +35,7 @@ pub struct AiService {
     categorizer: Arc<Categorizer>,
     new_conversations: Queue,
     questions: Questions,
+    lessons: Lessons,
 }
 
 impl AiService {
@@ -68,6 +70,7 @@ impl AiService {
             categorizer,
             new_conversations,
             questions: Questions::default(),
+            lessons: Lessons::default(),
         }
     }
 
@@ -80,7 +83,7 @@ impl AiService {
     }
 
     /// Writes the body of a reply. Nothing is saved or sent.
-    pub async fn generate_reply(&self, request: AiReplyRequest) -> Reply<String> {
+    pub async fn generate_reply(&self, request: AiReplyRequest) -> Reply<AiWrittenReply> {
         request
             .validate()
             .map_err(|_| fallback::GENERATE_EMAIL_REPLY)?;
@@ -132,6 +135,21 @@ impl AiService {
         self.questions.stop(id);
     }
 
+    /// Learns how the user writes from mail they sent, for the caller to keep. One at a time: another
+    /// one ends it.
+    pub async fn learn_styles(&self, request: LearnStylesRequest) -> Reply<Vec<StyleLearned>> {
+        request.validate().map_err(|_| fallback::LEARN_STYLES)?;
+        let account_ids = request.account_ids.clone();
+        let work = learn_styles(self.host.as_ref(), &self.providers, request);
+        let work = self.lessons.run(account_ids, work);
+        let reply = self.unless_quitting(fallback::LEARN_STYLES, work).await;
+        self.log_failure("Learning writing styles", reply)
+    }
+
+    pub fn stop_learning_styles(&self) {
+        self.lessons.stop();
+    }
+
     /// Adds fitting labels to a conversation and answers which.
     pub async fn categorize_thread(&self, key: ThreadKey) -> Reply<Vec<LabelId>> {
         let work = self.categorizer.categorize(&key);
@@ -149,10 +167,11 @@ impl AiService {
     }
 
     /// Drops the account's waiting conversations and ends the running one, and every question about
-    /// its mail. Disconnecting waits for
+    /// its mail and what is being learned from it. Disconnecting waits for
     /// this before it deletes the account's mail.
     pub async fn cancel_account(&self, account_id: &AccountId) {
         self.questions.stop_account(account_id);
+        self.lessons.stop_account(account_id);
         self.new_conversations.cancel_account(account_id).await;
     }
 

@@ -20,6 +20,7 @@ pub mod theme;
 pub mod trusted_senders;
 pub mod unread;
 pub mod updates;
+pub mod writing_styles;
 
 use crate::ui::Ui;
 
@@ -37,6 +38,7 @@ pub struct Data {
     pub trusted_senders: trusted_senders::TrustedSenders,
     pub unread: unread::Unread,
     pub updates: updates::Updates,
+    pub writing_styles: writing_styles::WritingStyles,
 }
 
 /// Reads what does not depend on an account being connected.
@@ -51,4 +53,5 @@ pub(crate) fn load_mail(ui: &mut Ui) {
     ai::load(ui);
     templates::load(ui);
     trusted_senders::load(ui);
+    writing_styles::load(ui);
 }

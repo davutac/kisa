@@ -201,3 +201,52 @@ fn no_model_may_read_the_mailbox_after_an_upgrade() {
     let may_read = "SELECT may_read_mailbox FROM ai_settings";
     assert_eq!(number(&connection, may_read), 0);
 }
+
+/// The first styles are the user's to change and delete, so opening the database again must not bring
+/// one back.
+#[test]
+fn writing_styles_come_once_and_their_mail_goes_with_its_account() {
+    let (mut connection, file) = left_at(just_before("20261225180000_writing_styles"));
+    connection
+        .execute_batch(
+            "INSERT INTO mail_accounts (account_id, created_at, credentials, dialect, email,
+               imap_host, imap_port, imap_security, provider, smtp_host, smtp_port, smtp_security,
+               sort_order, updated_at, username)
+             SELECT value, 0, x'00', 'gmail', value, 'imap', 993, 'tls', 'gmail', 'smtp', 465,
+               'tls', 0, 0, value FROM json_each('[\"a@example.com\",\"b@example.com\"]')",
+        )
+        .unwrap();
+    apply_migrations(&mut connection).unwrap();
+    let names = "SELECT name FROM writing_styles ORDER BY position";
+    assert_eq!(
+        texts(&connection, names),
+        ["Professional", "Friendly", "Casual", "Direct"]
+    );
+    connection
+        .execute_batch(
+            "DELETE FROM writing_styles WHERE id = 'casual';
+             INSERT INTO writing_style_examples (style_id, account_id, text) VALUES
+               ('friendly', 'a@example.com', 'from a'), ('friendly', 'b@example.com', 'from b'),
+               ('direct', 'b@example.com', 'direct b')",
+        )
+        .unwrap();
+    connection.close().unwrap();
+
+    let mut reopened = open(&file.path);
+    apply_migrations(&mut reopened).unwrap();
+    assert_eq!(
+        texts(&reopened, names),
+        ["Professional", "Friendly", "Direct"]
+    );
+
+    // How an older app disconnects an account, which knows nothing of styles.
+    reopened
+        .execute_batch("DELETE FROM mail_accounts WHERE account_id = 'a@example.com'")
+        .unwrap();
+    let examples = "SELECT text FROM writing_style_examples ORDER BY id";
+    assert_eq!(texts(&reopened, examples), ["from b", "direct b"]);
+    reopened
+        .execute_batch("DELETE FROM writing_styles WHERE id = 'direct'")
+        .unwrap();
+    assert_eq!(texts(&reopened, examples), ["from b"]);
+}

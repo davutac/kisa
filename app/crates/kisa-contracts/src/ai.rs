@@ -1,7 +1,7 @@
 //! Writing help through the command-line tools the user has installed.
 
 use crate::EpochMs;
-use crate::ids::AccountId;
+use crate::ids::{AccountId, WritingStyleId};
 use crate::mail::{MAX_SUBJECT_LENGTH, SearchFilter, ThreadKey, ThreadSummary};
 use crate::validation::{
     Validity, at_most, at_most_if_given, not_empty, not_empty_if_given, require,
@@ -142,27 +142,17 @@ impl AiSettings {
     }
 }
 
-named_enum! {
-    /// How a text that a model writes should sound. In the order the interface shows them.
-    pub enum AiTone {
-        Professional = "professional",
-        Friendly = "friendly",
-        Casual = "casual",
-        Direct = "direct",
-    }
-}
-
 #[derive(Clone, PartialEq, Eq)]
 pub struct AiReplyRequest {
     pub key: ThreadKey,
     pub instructions: Option<String>,
     /// `None` uses the settings' choice.
     pub model: Option<AiModelSelection>,
-    /// `None` leaves it to the instructions and the conversation.
-    pub tone: Option<AiTone>,
+    /// `None` lets the model choose the one that fits.
+    pub style: Option<WritingStyleId>,
 }
 
-redacted_debug!(AiReplyRequest { key, model, tone });
+redacted_debug!(AiReplyRequest { key, model, style });
 
 impl AiReplyRequest {
     pub fn validate(&self) -> Validity {
@@ -179,11 +169,11 @@ pub struct AiEmailRequest {
     pub notes: String,
     /// The user's own subject, which the email is to fit. Blank asks for one.
     pub subject: String,
-    /// `None` leaves it to the notes.
-    pub tone: Option<AiTone>,
+    /// `None` lets the model choose the one that fits.
+    pub style: Option<WritingStyleId>,
 }
 
-redacted_debug!(AiEmailRequest { model, tone });
+redacted_debug!(AiEmailRequest { model, style });
 
 impl AiEmailRequest {
     pub fn validate(&self) -> Validity {
@@ -212,14 +202,25 @@ impl AiCleanupRequest {
     }
 }
 
+#[derive(Clone, PartialEq, Eq)]
+pub struct AiWrittenReply {
+    pub body: String,
+    /// The one it is written in, if there are any.
+    pub style: Option<WritingStyleId>,
+}
+
+redacted_debug!(AiWrittenReply { style });
+
 /// An email as a model wrote it or cleaned it up.
 #[derive(Clone, PartialEq, Eq)]
 pub struct AiWrittenDraft {
     pub body: String,
+    /// The one it is written in. A draft that was cleaned up has none.
+    pub style: Option<WritingStyleId>,
     pub subject: String,
 }
 
-redacted_debug!(AiWrittenDraft {});
+redacted_debug!(AiWrittenDraft { style });
 
 impl AiWrittenDraft {
     /// What a provider answers is checked like a request.

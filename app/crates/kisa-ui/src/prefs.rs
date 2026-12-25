@@ -46,6 +46,8 @@ pub mod keys {
     pub const UNREAD_ONLY: &str = "kisa.mailbox.unreadOnly";
     pub const SHORTCUTS: &str = "kisa.shortcuts.v1";
     pub const THEME: &str = "vite-ui-theme";
+    /// New here.
+    pub const ANSWERED_STYLES: &str = "kisa.writingStyles.offered";
     /// New here: Chromium kept it for the TypeScript app.
     pub const ZOOM_LEVEL: &str = "kisa.zoomLevel";
 }
@@ -99,6 +101,7 @@ pub struct Prefs {
     unread_only: bool,
     theme: AppTheme,
     zoom_level: f32,
+    has_answered_styles: bool,
 }
 
 impl Prefs {
@@ -130,6 +133,7 @@ impl Prefs {
             zoom_level: number(keys::ZOOM_LEVEL).map_or(0.0, |level| {
                 level.clamp(*ZOOM_LEVELS.start(), *ZOOM_LEVELS.end())
             }),
+            has_answered_styles: store.get(keys::ANSWERED_STYLES).as_deref() == Some("true"),
             connected: Vec::new(),
             store,
         }
@@ -235,6 +239,16 @@ impl Prefs {
         self.zoom_level = level.clamp(*ZOOM_LEVELS.start(), *ZOOM_LEVELS.end());
         self.store
             .set(keys::ZOOM_LEVEL, &self.zoom_level.to_string());
+    }
+
+    /// Whether the user has answered the offer to learn their writing style, which then does not come back.
+    pub fn has_answered_styles(&self) -> bool {
+        self.has_answered_styles
+    }
+
+    pub fn set_answered_styles(&mut self) {
+        self.has_answered_styles = true;
+        self.write_bool(keys::ANSWERED_STYLES, true);
     }
 
     /// The user's shortcuts as `hotkeys::Keymap` stores them.

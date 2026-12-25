@@ -8,23 +8,28 @@ use futures::future::{BoxFuture, Shared};
 use kisa_contracts::{
     Account, AccountId, AccountSettings, AccountSettingsUpdate, AiAnswer, AiCleanupRequest,
     AiEmailRequest, AiProviderStatus, AiQuestion, AiQuestionId, AiReplyRequest, AiSettings,
-    AiWrittenDraft, AppInfo, AppSettings, AppTheme, AttachmentCapability, AttachmentRequest,
-    BulkRequest, BulkResult, CancelOutcome, DisplayName, Done, DoneBare, Draft, DraftAttachment,
-    DraftDiscard, DraftId, DraftInput, EventSink, ImageBytes, ImportFileKind, ImportSessionId,
-    ImportStatus, IndexProgress, KisaEvent, KisaService, Label, LabelCatalog, LabelId, LabelUpdate,
-    LoginItemSettings, MailThread, NewLabel, NewMessage, NotificationListener, NotificationPort,
-    PrepareAttachment, ReferenceId, Reply, SaveOutcome, ScheduleRequest, ScheduledAttention,
-    ScheduledEditAction, ScheduledEditResult, ScheduledEditSession, ScheduledKey, ScheduledPage,
-    ScheduledPageRequest, ScheduledSummary, SearchRequest, SearchResults, SendResult,
-    SenderSuggestion, SenderSuggestionRequest, ShellPort, SignatureAssetId, SignaturePreview,
+    AiWrittenDraft, AiWrittenReply, AppInfo, AppSettings, AppTheme, AttachmentCapability,
+    AttachmentRequest, BulkRequest, BulkResult, CancelOutcome, DisplayName, Done, DoneBare, Draft,
+    DraftAttachment, DraftDiscard, DraftId, DraftInput, EventSink, ImageBytes, ImportFileKind,
+    ImportSessionId, ImportStatus, IndexProgress, KisaEvent, KisaService, Label, LabelCatalog,
+    LabelId, LabelUpdate, LearnStylesRequest, LoginItemSettings, MAX_STYLE_EMAILS, MailThread,
+    NewLabel, NewMessage, NotificationListener, NotificationPort, PrepareAttachment, ReferenceId,
+    Reply, SaveOutcome, ScheduleRequest, ScheduledAttention, ScheduledEditAction,
+    ScheduledEditResult, ScheduledEditSession, ScheduledKey, ScheduledPage, ScheduledPageRequest,
+    ScheduledSummary, SearchRequest, SearchResults, SendResult, SenderSuggestion,
+    SenderSuggestionRequest, SentMailCount, ShellPort, SignatureAssetId, SignaturePreview,
     SignatureVariant, StagedSignatureImage, StartupReply, Subscription, Template, TemplateId,
     TemplateInput, ThreadKey, ThreadLoadRequest, ThreadPage, ThreadPageRequest, ThreadReply,
-    TrustedImageSender, UnreadCounts, UnreadLabels, UpdateStatus, UserFile, WindowId, fallback,
-    validate_attachment_count, validate_scheduled_scope,
+    TrustedImageSender, UnreadCounts, UnreadLabels, UpdateStatus, UserFile, WindowId, WritingStyle,
+    WritingStyleId, WritingStyleInput, fallback, validate_attachment_count,
+    validate_scheduled_scope,
 };
 use kisa_engine::{EngineError, SyncSource};
 use kisa_import::export_recovery_key;
-use kisa_settings::{AppSettingsFile, load_ai_settings, save_ai_settings};
+use kisa_settings::{
+    AppSettingsFile, LearnedStyle, StyleTarget, load_ai_settings, save_ai_settings,
+};
+use kisa_store::reads::count_sent_messages;
 use kisa_updates::{UpdateBackend, Updates};
 use tokio::runtime::Handle;
 use tokio::task::{JoinHandle, spawn_blocking};
@@ -1178,7 +1183,7 @@ impl KisaService for Kisa {
         });
     }
 
-    fn generate_email_reply(&self, request: AiReplyRequest, done: Done<String>) {
+    fn generate_email_reply(&self, request: AiReplyRequest, done: Done<AiWrittenReply>) {
         self.ask(fallback::GENERATE_EMAIL_REPLY, done, |kisa| async move {
             kisa.running().ai.generate_reply(request).await
         });
@@ -1207,6 +1212,59 @@ impl KisaService for Kisa {
     fn stop_question(&self, id: AiQuestionId, done: Done<()>) {
         self.ask(fallback::ASK_MAILBOX, done, move |kisa| async move {
             kisa.running().ai.stop_question(id);
+            Ok(())
+        });
+    }
+
+    fn list_writing_styles(&self, done: Done<Vec<WritingStyle>>) {
+        self.ask(fallback::LIST_WRITING_STYLES, done, |kisa| async move {
+            kisa.running().writing_styles.list().await
+        });
+    }
+
+    fn save_writing_style(&self, input: WritingStyleInput, done: Done<WritingStyle>) {
+        self.ask(fallback::SAVE_WRITING_STYLE, done, |kisa| async move {
+            kisa.running().writing_styles.save(input).await
+        });
+    }
+
+    fn delete_writing_style(&self, style_id: WritingStyleId, done: Done<()>) {
+        self.ask(fallback::DELETE_WRITING_STYLE, done, |kisa| async move {
+            kisa.running().writing_styles.delete(style_id).await
+        });
+    }
+
+    fn count_sent_mail(&self, done: Done<Vec<SentMailCount>>) {
+        self.ask(fallback::COUNT_SENT_MAIL, done, |kisa| async move {
+            let counts = count_sent_messages(&kisa.running().db, MAX_STYLE_EMAILS)
+                .await
+                .map_err(|error| error.what)?;
+            Ok(counts
+                .into_iter()
+                .map(|(account_id, count)| SentMailCount { account_id, count })
+                .collect())
+        });
+    }
+
+    fn learn_writing_styles(&self, request: LearnStylesRequest, done: Done<Vec<WritingStyle>>) {
+        self.ask(fallback::LEARN_STYLES, done, |kisa| async move {
+            let running = kisa.running();
+            let learned = running.ai.learn_styles(request).await?;
+            let learned = learned.into_iter().map(|style| LearnedStyle {
+                target: match style.style {
+                    Some(id) => StyleTarget::Rewrite(id),
+                    None => StyleTarget::Add { name: style.name },
+                },
+                instructions: style.instructions,
+                examples: style.examples,
+            });
+            running.writing_styles.save_learned(learned.collect()).await
+        });
+    }
+
+    fn stop_learning_styles(&self, done: Done<()>) {
+        self.ask(fallback::LEARN_STYLES, done, |kisa| async move {
+            kisa.running().ai.stop_learning_styles();
             Ok(())
         });
     }

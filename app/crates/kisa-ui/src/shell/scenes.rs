@@ -4,10 +4,11 @@
 //! sidebar of `starred`, `label-place`, `unread-filter`, `scheduled-list` and `templates-empty` is in
 //! the `sidebar-…` scenes here, whatever their pages show.
 
+use super::style_notice::{self, Learned, Notice};
 use super::{accounts, buttons::SHOW_SIDEBAR, toggle_sidebar};
 use crate::hotkeys;
 use crate::nav::{self, Page, Target};
-use crate::prefs::FavoriteLabel;
+use crate::prefs::{FavoriteLabel, MIN_SIDEBAR_WIDTH};
 use crate::scenes::Scene;
 use crate::ui::Ui;
 use kisa_contracts::{AccountId, IndexProgress, IndexStatus, Mailbox, MailboxPlace, UpdateStatus};
@@ -116,7 +117,51 @@ pub(crate) const SCENES: &[Scene] = &[
             version: VERSION.to_owned(),
         });
     }),
+    Scene::new("styles-offer", offer).scenario(Scenario::Populated),
+    Scene::new("styles-learning", learning),
+    Scene::new("styles-learned", learned),
+    Scene::new("styles-failed", failed),
+    Scene::new("styles-offer-narrow", |ui, tx| {
+        narrow(ui);
+        offer(ui, tx);
+    })
+    .scenario(Scenario::Populated),
+    Scene::new("styles-learning-narrow", |ui, tx| {
+        narrow(ui);
+        learning(ui, tx);
+    }),
+    Scene::new("styles-learned-narrow", |ui, tx| {
+        narrow(ui);
+        learned(ui, tx);
+    }),
+    Scene::new("styles-failed-narrow", |ui, tx| {
+        narrow(ui);
+        failed(ui, tx);
+    }),
 ];
+
+fn narrow(ui: &mut Ui) {
+    ui.prefs.set_sidebar_width(MIN_SIDEBAR_WIDTH);
+}
+
+fn offer(ui: &mut Ui, _: &mut Tx) {
+    style_notice::show_for_scene(ui, Notice::Offer);
+}
+
+fn learning(ui: &mut Ui, _: &mut Tx) {
+    style_notice::show_for_scene(ui, Notice::Learning);
+}
+
+fn learned(ui: &mut Ui, _: &mut Tx) {
+    let names = ["Professional", "Friendly", "Casual", "Direct"].map(str::to_owned);
+    let learned = Learned::Rewritten(names.to_vec());
+    style_notice::show_for_scene(ui, Notice::Learned(learned));
+}
+
+fn failed(ui: &mut Ui, _: &mut Tx) {
+    let error = "Too few of your sent emails fit these styles, so they stay as they are";
+    style_notice::show_for_scene(ui, Notice::Failed(error.to_owned()));
+}
 
 fn first(ui: &Ui) -> AccountId {
     ui.data.accounts.all()[0].account_id.clone()

@@ -3,8 +3,8 @@
 use kisa_contracts::{
     AiAnswer, AiAuthentication, AiCleanupRequest, AiEmailRequest, AiModel, AiModelSelection,
     AiProvider, AiProviderStatus, AiQuestion, AiQuestionStep, AiReasoningOption, AiReplyRequest,
-    AiSearch, AiWrittenDraft, KisaEvent, LabelId, Reply, SearchField, SearchFilter, SearchRequest,
-    ThreadKey, UserError,
+    AiSearch, AiWrittenDraft, AiWrittenReply, KisaEvent, LabelId, Reply, SearchField, SearchFilter,
+    SearchRequest, ThreadKey, UserError, WritingStyleId,
 };
 use kisa_text::whitespace::trim;
 
@@ -137,7 +137,7 @@ pub(super) fn providers() -> Vec<AiProviderStatus> {
 
 impl FakeWorld {
     /// Refuses when neither the request nor the settings name a model.
-    fn require_model(&self, requested: Option<&AiModelSelection>) -> Reply<()> {
+    pub(super) fn require_model(&self, requested: Option<&AiModelSelection>) -> Reply<()> {
         let settings = &self.ai_settings;
         let is_chosen = match settings.active_provider {
             None => false,
@@ -152,10 +152,19 @@ impl FakeWorld {
         }
     }
 
-    pub fn generate_reply(&self, request: &AiReplyRequest) -> Reply<String> {
+    fn style_or_first(&self, chosen: Option<&WritingStyleId>) -> Option<WritingStyleId> {
+        chosen
+            .or_else(|| self.writing_styles.first().map(|style| &style.id))
+            .cloned()
+    }
+
+    pub fn generate_reply(&self, request: &AiReplyRequest) -> Reply<AiWrittenReply> {
         self.require_model(request.model.as_ref())?;
         self.conversation(&request.key)
-            .map(|_| REPLY.to_owned())
+            .map(|_| AiWrittenReply {
+                body: REPLY.to_owned(),
+                style: self.style_or_first(request.style.as_ref()),
+            })
             .ok_or_else(|| NOT_CACHED.into())
     }
 
@@ -165,6 +174,7 @@ impl FakeWorld {
 
         Ok(AiWrittenDraft {
             body: EMAIL.to_owned(),
+            style: self.style_or_first(request.style.as_ref()),
             subject: if own.is_empty() { EMAIL_SUBJECT } else { own }.to_owned(),
         })
     }
@@ -176,6 +186,7 @@ impl FakeWorld {
 
         Ok(AiWrittenDraft {
             body: trim(&body.join("\n")).to_owned(),
+            style: None,
             subject: trim(trim(&request.subject).lines().next().unwrap_or_default()).to_owned(),
         })
     }

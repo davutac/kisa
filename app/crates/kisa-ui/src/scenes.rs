@@ -155,6 +155,8 @@ fn parts(scenario: Scenario, prepare: fn(&FakeKisaService)) -> (Parts, FakeKisaS
     let mut prefs = Prefs::in_memory();
     // So that `--theme` decides.
     prefs.set_theme(AppTheme::System);
+    // Its card would be in every sidebar with a model.
+    prefs.set_answered_styles();
     let parts = Parts {
         service: Arc::new(fake.clone()),
         post: Post::stepped(),

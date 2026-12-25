@@ -32,7 +32,7 @@ pub(super) fn strip(ui: &Ui, look: Look, message: Message) -> Option<El> {
         let is_selected = versions.selected() == Some(version.id);
         draft(look, message, version, is_selected, letter.is_locked())
     });
-    // The names are those of the tones, which stand right under them in the panel.
+    // The names are those of the styles, which stand right under them in the panel.
     let title = text("Versions")
         .font(font::XS)
         .color(look.theme.muted_foreground)

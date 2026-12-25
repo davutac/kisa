@@ -68,6 +68,8 @@ impl Accounts {
                 .map_err(store_failure),
             // Templates can name a signature or account that is gone now.
             parts.templates.announce_all().await,
+            // What they showed of the account's mail went with it.
+            parts.writing_styles.announce().await,
         ];
         // The account is gone whatever became of its data, and no window may go on showing it.
         let accounts = self.list().await;

@@ -6,13 +6,14 @@ use std::sync::Arc;
 
 use kisa_contracts::{
     AccountId, AiAnswer, AiCleanupRequest, AiEmailRequest, AiQuestion, AiQuestionId,
-    AiQuestionStep, AiReplyRequest, AiSearch, AiWrittenDraft, AttachmentCapability,
+    AiQuestionStep, AiReplyRequest, AiSearch, AiWrittenDraft, AiWrittenReply, AttachmentCapability,
     AttachmentPreview, AttachmentSummary, Draft, DraftAttachment, DraftChange, DraftId, DraftInput,
-    DraftKind, EmailSignature, FreeformSignature, HtmlAndText, KisaEvent, MailThread, MessageBody,
-    MessageId, NewMessage, OsNotification, PreviewKind, ReferenceId, ReplyAction, SearchField,
-    SearchFilter, SearchRequest, SignatureSnapshot, StructuredSignature, Template, TemplateChange,
-    TemplateId, TemplateInput, ThreadId, ThreadKey, ThreadListChange, ThreadMessage, ThreadReply,
-    ThreadSummary, UserFile, WindowId,
+    DraftKind, EmailSignature, FreeformSignature, HtmlAndText, KisaEvent, LearnStylesRequest,
+    MailThread, MessageBody, MessageId, NewMessage, OsNotification, PreviewKind, ReferenceId,
+    ReplyAction, SearchField, SearchFilter, SearchRequest, SignatureSnapshot, StructuredSignature,
+    StyleExample, StyleExampleId, StyleLesson, Template, TemplateChange, TemplateId, TemplateInput,
+    ThreadId, ThreadKey, ThreadListChange, ThreadMessage, ThreadReply, ThreadSummary, UserFile,
+    WindowId, WritingStyle, WritingStyleId,
 };
 
 const PRIVATE: &str = "PRIVATE";
@@ -239,13 +240,13 @@ fn searches_prompts_and_paths_are_not_printed() {
         },
         instructions: Some(private()),
         model: None,
-        tone: None,
+        style: None,
     });
     hides(&AiEmailRequest {
         model: None,
         notes: private(),
         subject: private(),
-        tone: None,
+        style: None,
     });
     hides(&AiCleanupRequest {
         body: private(),
@@ -273,6 +274,22 @@ fn searches_prompts_and_paths_are_not_printed() {
         question: private(),
     });
     hides(&AiQuestionStep::Reading { from: private() });
+    hides(&LearnStylesRequest {
+        account_ids: vec![account()],
+        lesson: StyleLesson::Described(private()),
+        model: None,
+    });
+    hides(&WritingStyle {
+        id: WritingStyleId::new("style").expect("an id"),
+        name: private(),
+        instructions: private(),
+        examples: vec![StyleExample {
+            id: StyleExampleId(1),
+            account_id: account(),
+            text: private(),
+        }],
+        is_generic: false,
+    });
     hides(&AiAnswer::Text {
         sources: Vec::new(),
         text: private(),
@@ -281,8 +298,13 @@ fn searches_prompts_and_paths_are_not_printed() {
         filters: Vec::new(),
         text: private(),
     }));
+    hides(&AiWrittenReply {
+        body: private(),
+        style: None,
+    });
     hides(&AiWrittenDraft {
         body: private(),
+        style: None,
         subject: private(),
     });
     hides(

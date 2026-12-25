@@ -6,10 +6,10 @@ use std::sync::{Arc, Mutex, OnceLock, PoisonError, Weak};
 use futures::FutureExt;
 use futures::future::BoxFuture;
 use kisa_accounts::{AccountOwners, AccountSignIns, WorkSuspension};
-use kisa_ai::{AiHost, AiService, CachedConversation, CachedMessage};
+use kisa_ai::{AiHost, AiService, CachedConversation, CachedMessage, SentEmail};
 use kisa_contracts::{
     AccountId, AiSettings, Label, LabelId, Reply, SearchRequest, SearchResults, ThreadId,
-    ThreadKey, fallback,
+    ThreadKey, WritingStyle, fallback,
 };
 use kisa_db::Db;
 use kisa_engine::{Engine, SuspendedAccount};
@@ -20,8 +20,8 @@ use kisa_mail::store::MailAccount;
 use kisa_mail::{Fut, MailError};
 use kisa_send::drafts::Drafts;
 use kisa_send::scheduled::ScheduledMail;
-use kisa_settings::{AccountSettingsService, load_ai_settings};
-use kisa_store::reads::{read_thread_excerpt, read_thread_label_ids};
+use kisa_settings::{AccountSettingsService, load_ai_settings, load_writing_styles};
+use kisa_store::reads::{read_sent_messages, read_thread_excerpt, read_thread_label_ids};
 
 use crate::notifications::Notifications;
 
@@ -72,6 +72,34 @@ pub struct MailForAi {
 impl AiHost for MailForAi {
     fn settings(&self) -> BoxFuture<'_, Reply<AiSettings>> {
         load_ai_settings(&self.db).boxed()
+    }
+
+    fn writing_styles(&self) -> BoxFuture<'_, Reply<Vec<WritingStyle>>> {
+        load_writing_styles(&self.db).boxed()
+    }
+
+    fn sent_emails<'a>(
+        &'a self,
+        account_id: &'a AccountId,
+        newest: usize,
+    ) -> BoxFuture<'a, Reply<Vec<SentEmail>>> {
+        async move {
+            let sent = read_sent_messages(&self.db, account_id, newest)
+                .await
+                .map_err(|error| error.what)?;
+
+            Ok(sent
+                .into_iter()
+                .map(|message| SentEmail {
+                    account_id: message.account_id,
+                    html: message.body_html,
+                    subject: message.subject,
+                    text: message.body_text,
+                    to: message.to,
+                })
+                .collect())
+        }
+        .boxed()
     }
 
     fn categorizes_new_mail<'a>(&'a self, account_id: &'a AccountId) -> BoxFuture<'a, Reply<bool>> {

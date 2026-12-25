@@ -63,6 +63,7 @@ impl FakeWorld {
         self.trusted
             .retain(|sender| sender.account_id != *account_id);
         self.detach_templates_of(account_id);
+        self.forget_style_examples_of(account_id);
 
         self.accounts_changed()
     }

@@ -5,10 +5,9 @@ use super::actions::{key_shade, send_keys};
 use super::ai_button::tip;
 use super::create::{self, Create};
 use super::letter::{Message, Place, letter, letter_mut};
-use super::versions::tone_name;
 use crate::hotkeys::{self, Command};
 use crate::ui::Ui;
-use kisa_contracts::{AiTone, MAX_AI_OPERATION_INSTRUCTIONS_LENGTH};
+use kisa_contracts::{MAX_AI_OPERATION_INSTRUCTIONS_LENGTH, WritingStyleId};
 use kisa_kit::icons::lucide::{MESSAGE_SQUARE_PLUS, SPARKLES, SQUARE_PEN, X};
 use kisa_kit::spinner::spinner;
 use kisa_kit::ui::ai::{AiLight, AiShape, ai_light};
@@ -99,7 +98,7 @@ pub(super) fn panel(ui: &Ui, look: Look, message: Message) -> Option<El> {
         .flex_wrap()
         .items_center()
         .gap(8.0)
-        .child(tones(create, look, message, is_creating))
+        .children(styles(ui, create, look, message, is_creating))
         .child(go(ui, look, message));
     Some(
         col()
@@ -163,36 +162,45 @@ fn error(create: &Create, look: Look) -> Option<El> {
     )
 }
 
-/// One of them is always chosen, "Auto" at first. They rest while AI writes in the chosen one.
-fn tones(create: &Create, look: Look, message: Message, is_creating: bool) -> El {
-    let named = AiTone::ALL.iter().map(|tone| Some(*tone));
-    let choices = std::iter::once(None).chain(named).map(|tone| {
-        let name = tone_name(tone);
-        let id = tone.map_or("auto", AiTone::as_str);
-        let is_chosen = create.tone == tone;
-        let ink = if is_chosen {
-            look.theme.foreground
-        } else {
-            look.theme.muted_foreground
-        };
-        Toggle::new(
-            Place::from(message).key(&format!("tone-{id}")),
-            name,
-            is_chosen,
-        )
-        .size(Size::Sm)
-        .face(|face| face.label(name).ink(ink))
-        .disabled(is_creating)
-        .focusable_when_disabled()
-        .on_toggle(move |ui: &mut Ui, _| letter_mut(ui, message.into()).create.tone = tone)
-        .build(look)
-    });
-    toggle_group("Tone")
-        .flex_wrap()
-        .gap(2.0)
-        // Their words line up with the notes.
-        .ml(-8.0)
-        .children(choices)
+/// One of them is always chosen, "Auto" at first. They rest while AI writes in the chosen one. `None`
+/// when the user has deleted them all.
+fn styles(ui: &Ui, create: &Create, look: Look, message: Message, is_creating: bool) -> Option<El> {
+    let styles = ui.data.writing_styles.all();
+    if styles.is_empty() {
+        return None;
+    }
+    let chosen = create::chosen_style(ui, create).map(|style| &style.id);
+    let named = styles.iter().map(|it| (Some(&it.id), it.name.as_str()));
+    let choices = std::iter::once((None, create::AUTO))
+        .chain(named)
+        .map(|(id, name)| {
+            let is_chosen = chosen == id;
+            let ink = if is_chosen {
+                look.theme.foreground
+            } else {
+                look.theme.muted_foreground
+            };
+            // An id may be any word.
+            let key = id.map_or("style-auto".to_owned(), |id| format!("style-of-{id}"));
+            let id: Option<WritingStyleId> = id.cloned();
+            Toggle::new(Place::from(message).key(&key), name.to_owned(), is_chosen)
+                .size(Size::Sm)
+                .face(|face| face.label(name.to_owned()).ink(ink))
+                .disabled(is_creating)
+                .focusable_when_disabled()
+                .on_toggle(move |ui: &mut Ui, _| {
+                    letter_mut(ui, message.into()).create.style.clone_from(&id);
+                })
+                .build(look)
+        });
+    Some(
+        toggle_group("Writing style")
+            .flex_wrap()
+            .gap(2.0)
+            // Their words line up with the notes.
+            .ml(-8.0)
+            .children(choices),
+    )
 }
 
 /// "Create", or what AI is doing and the way to stop it. Stop is not where "Create" was, so that a second

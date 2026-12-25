@@ -2,7 +2,8 @@
 
 use jiff::ZonedDateTime;
 use kisa_contracts::{
-    AiCleanupRequest, AiEmailRequest, AiReplyRequest, AiWrittenDraft, MAX_SUBJECT_LENGTH, Reply,
+    AiCleanupRequest, AiEmailRequest, AiReplyRequest, AiWrittenDraft, AiWrittenReply,
+    MAX_SUBJECT_LENGTH, Reply, WritingStyleId,
 };
 use kisa_shared::ai_instructions::{
     DEFAULT_CLEANUP_INSTRUCTIONS, DEFAULT_EMAIL_INSTRUCTIONS, DEFAULT_REPLY_INSTRUCTIONS,
@@ -10,28 +11,34 @@ use kisa_shared::ai_instructions::{
 use kisa_text::{utf16, whitespace};
 
 use crate::context::load_context;
-use crate::generation::{DraftAnswer, ReplyAnswer, choose_model, generate};
+use crate::generation::{DraftAnswer, ReplyAnswer, Styled, choose_model, generate};
 use crate::host::AiHost;
 use crate::prompts::{
-    CLEANUP_SYSTEM, EMAIL_SYSTEM, Instructions, REPLY_SYSTEM, RuntimeContext, cleanup_prompt,
-    email_prompt, reply_prompt,
+    CLEANUP_SYSTEM, EMAIL_SYSTEM, Instructions, REPLY_SYSTEM, RuntimeContext, STYLED_EMAIL_SYSTEM,
+    STYLED_REPLY_SYSTEM, cleanup_prompt, email_prompt, reply_prompt,
 };
 use crate::providers::Providers;
+use crate::styles::StylesToWriteIn;
 
 pub(crate) async fn write_reply(
     host: &dyn AiHost,
     providers: &Providers,
     request: AiReplyRequest,
-) -> Reply<String> {
-    let (settings, thread) = tokio::try_join!(host.settings(), load_context(host, &request.key))?;
+) -> Reply<AiWrittenReply> {
+    let (settings, thread, styles) = tokio::try_join!(
+        host.settings(),
+        load_context(host, &request.key),
+        StylesToWriteIn::load(host, request.style.as_ref()),
+    )?;
     let model = choose_model(&settings, request.model)?;
+    let shown = styles.shown();
     let instructions = Instructions {
         standing: or_default(
             &settings.reply_user_instructions,
             DEFAULT_REPLY_INSTRUCTIONS,
         ),
         request: request.instructions.as_deref(),
-        tone: request.tone,
+        styles: &shown,
     };
     let prompt = reply_prompt(
         request.key.account_id.as_str(),
@@ -40,8 +47,18 @@ pub(crate) async fn write_reply(
         &runtime_context(),
     );
 
-    let answer: ReplyAnswer = generate(providers, &model, REPLY_SYSTEM, &prompt).await?;
-    Ok(whitespace::trim(&answer.body).to_owned())
+    let (answer, style) = if shown.is_empty() {
+        let answer: ReplyAnswer = generate(providers, &model, REPLY_SYSTEM, &prompt).await?;
+        (answer, None)
+    } else {
+        let answer: Styled<ReplyAnswer> =
+            generate(providers, &model, STYLED_REPLY_SYSTEM, &prompt).await?;
+        (answer.written, styles.used(&answer.style))
+    };
+    Ok(AiWrittenReply {
+        body: whitespace::trim(&answer.body).to_owned(),
+        style,
+    })
 }
 
 pub(crate) async fn write_email(
@@ -49,17 +66,26 @@ pub(crate) async fn write_email(
     providers: &Providers,
     request: AiEmailRequest,
 ) -> Reply<AiWrittenDraft> {
-    let settings = host.settings().await?;
+    let (settings, styles) = tokio::try_join!(
+        host.settings(),
+        StylesToWriteIn::load(host, request.style.as_ref()),
+    )?;
     let model = choose_model(&settings, request.model)?;
+    let shown = styles.shown();
     let instructions = Instructions {
         standing: DEFAULT_EMAIL_INSTRUCTIONS,
         request: Some(&request.notes),
-        tone: request.tone,
+        styles: &shown,
     };
     let prompt = email_prompt(&request.subject, instructions, &runtime_context());
 
-    let answer = generate(providers, &model, EMAIL_SYSTEM, &prompt).await?;
-    Ok(written(&answer))
+    if shown.is_empty() {
+        let answer = generate(providers, &model, EMAIL_SYSTEM, &prompt).await?;
+        return Ok(written(&answer, None));
+    }
+    let answer: Styled<DraftAnswer> =
+        generate(providers, &model, STYLED_EMAIL_SYSTEM, &prompt).await?;
+    Ok(written(&answer.written, styles.used(&answer.style)))
 }
 
 pub(crate) async fn clean_up_draft(
@@ -75,7 +101,7 @@ pub(crate) async fn clean_up_draft(
             DEFAULT_CLEANUP_INSTRUCTIONS,
         ),
         request: request.instructions.as_deref(),
-        tone: None,
+        styles: &[],
     };
     let prompt = cleanup_prompt(
         &request.body,
@@ -85,12 +111,13 @@ pub(crate) async fn clean_up_draft(
     );
 
     let answer = generate(providers, &model, CLEANUP_SYSTEM, &prompt).await?;
-    Ok(written(&answer))
+    Ok(written(&answer, None))
 }
 
-fn written(answer: &DraftAnswer) -> AiWrittenDraft {
+fn written(answer: &DraftAnswer, style: Option<WritingStyleId>) -> AiWrittenDraft {
     AiWrittenDraft {
         body: whitespace::trim(&answer.body).to_owned(),
+        style,
         subject: single_line(&answer.subject),
     }
 }

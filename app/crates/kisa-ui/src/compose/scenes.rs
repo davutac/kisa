@@ -8,7 +8,8 @@ use crate::scenes::Scene;
 use crate::scheduled as scheduled_list;
 use crate::ui::Ui;
 use kisa_contracts::{
-    AiTone, Draft, DraftAttachment, DraftKind, EmailSignature, ReferenceId, StructuredSignature,
+    Draft, DraftAttachment, DraftKind, EmailSignature, ReferenceId, StructuredSignature,
+    WritingStyleId,
 };
 use kisa_fake::Scenario;
 use kisa_kit::ui::input::put_text;
@@ -50,14 +51,14 @@ pub(crate) const SCENES: &[Scene] = &[
     })
     .scenario(Scenario::Populated)
     .prepare(|fake| fake.hold(kisa_fake::Method::CleanupEmailDraft)),
-    Scene::new("compose-tones", |ui, tx| {
+    Scene::new("compose-styles", |ui, tx| {
         jot_down(ui, tx);
         create::create(ui, Message::New);
         ui.settle(tx);
         let letter = letter_mut(ui, Place::New);
         letter.edit_body(|doc| doc.replace_content(&format!("<p>{PRICES}</p>")));
         create::toggle(ui, Message::New, tx);
-        letter_mut(ui, Place::New).create.tone = Some(AiTone::Direct);
+        letter_mut(ui, Place::New).create.style = style("direct");
         create::create(ui, Message::New);
         ui.settle(tx);
         create::toggle(ui, Message::New, tx);
@@ -140,7 +141,11 @@ fn show(ui: &mut Ui, tx: &mut Tx) {
     ui.settle(tx);
 }
 
-/// Notes for AI in the panel, in a tone.
+fn style(id: &str) -> Option<WritingStyleId> {
+    WritingStyleId::new(id).ok()
+}
+
+/// Notes for AI in the panel, in a style.
 fn jot_down(ui: &mut Ui, tx: &mut Tx) {
     show(ui, tx);
     create::toggle(ui, Message::New, tx);
@@ -148,7 +153,7 @@ fn jot_down(ui: &mut Ui, tx: &mut Tx) {
         ui,
         Message::New,
         "jonas boards are done, prices bigger like he wanted, meet tuesday? no wait tuesday morning",
-        Some(AiTone::Friendly),
+        style("friendly"),
     );
 }
 

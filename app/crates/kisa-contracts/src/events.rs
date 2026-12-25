@@ -9,6 +9,7 @@ use crate::scheduled::{OutcomeIntent, OutcomeKind, ScheduledChangeKind, Schedule
 use crate::settings::{AccountSettings, ImportProgress};
 use crate::templates::TemplateChange;
 use crate::updates::UpdateStatus;
+use crate::writing_styles::WritingStyle;
 
 /// Requests the engine makes of the desktop, such as opening a window, are not events: they go
 /// through [`ShellPort`](crate::ShellPort), so a fake service cannot open windows.
@@ -55,6 +56,8 @@ pub enum KisaEvent {
     },
     TrustedImageSendersChanged(Reply<Vec<TrustedImageSender>>),
     UpdateStatus(UpdateStatus),
+    /// All of them, in their order.
+    WritingStylesChanged(Vec<WritingStyle>),
 }
 
 /// Receives events in the order the service sent them, on any thread. It must not block and must

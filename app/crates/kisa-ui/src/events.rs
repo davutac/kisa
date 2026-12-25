@@ -6,7 +6,7 @@
 use crate::backend::Post;
 use crate::data::{
     account_settings, accounts, index, labels, scheduled as attention, templates as template_data,
-    trusted_senders, unread, updates,
+    trusted_senders, unread, updates, writing_styles,
 };
 use crate::ui::Ui;
 use crate::windows::MAIN;
@@ -85,6 +85,7 @@ fn handle(ui: &mut Ui, event: KisaEvent, tx: &mut Tx) {
         }
         KisaEvent::TrustedImageSendersChanged(reply) => trusted_senders::changed(ui, reply),
         KisaEvent::UpdateStatus(status) => updates::changed(ui, status),
+        KisaEvent::WritingStylesChanged(styles) => writing_styles::changed(ui, styles, tx),
     }
 }
 

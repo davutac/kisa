@@ -90,7 +90,10 @@ const repositoryUrl = "https://github.com/davutac/kisa";
             AI is optional. Kisa uses your existing sign-in for Codex, Claude Code, or OpenCode on your computer. With OpenCode, the provider and model you select determine who handles the request. Kisa doesn't issue AI accounts or store your AI credentials.
           </p>
           <p class="mt-3 text-sm leading-6 text-muted-foreground">
-            <strong>Create email</strong> sends your notes, the subject if you wrote one, and the tone you chose. It doesn't send the recipients. <strong>Create reply</strong> sends your email address, recent messages in the conversation, and the tone you chose. <strong>Clean</strong> sends your draft's subject and body. Create reply and Clean include your writing instructions. All three include the current date and your time zone.
+            <strong>Create email</strong> sends your notes, the subject if you wrote one, and your writing styles. It doesn't send the recipients. <strong>Create reply</strong> sends your email address, recent messages in the conversation, and your writing styles. If you choose a style, only that one is sent. <strong>Clean</strong> sends your draft's subject and body. Create reply and Clean include your writing instructions. All three include the current date and your time zone.
+          </p>
+          <p class="mt-3 text-sm leading-6 text-muted-foreground">
+            <strong>Writing styles</strong> tell AI how your emails should sound. If you let Kisa learn one, it sends up to 60 recent emails you sent, from the accounts you choose, with their subjects and recipients. It first takes quoted messages, links, addresses, and long numbers out of the text. Kisa stores a few passages from these emails on your computer as examples. They go to your AI provider when AI writes in that style, or picks one for you, also for your other accounts. You can remove them in Settings. Disconnecting an account deletes the passages from its mail.
           </p>
           <p class="mt-3 text-sm leading-6 text-muted-foreground">
             <strong>Categorize with AI</strong> sends recent messages, the names and IDs of the labels you've created, and which of them already apply. Kisa can add up to three of those labels to the conversation.

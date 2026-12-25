@@ -6,7 +6,7 @@
 
 use super::letter::{Letter, Message, letter_for, letter_mut};
 use crate::ui::Ui;
-use kisa_contracts::{AiTone, AiWrittenDraft, Reply, UserError};
+use kisa_contracts::{AiWrittenDraft, Reply, UserError};
 use kisa_kit::ui::toast::{Toast, ToastKind};
 use kisa_shared::subject::truncate_subject;
 use kisa_text::whitespace::trim;
@@ -20,11 +20,12 @@ pub(crate) enum VersionId {
     Made(u32),
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, PartialEq, Eq)]
 pub(crate) enum Source {
     Original,
     Create {
-        tone: Option<AiTone>,
+        /// That of the style it is written in, which is not known yet if AI chooses.
+        name: Cow<'static, str>,
         /// It may name the email, since the user has not.
         names_it: bool,
     },
@@ -51,10 +52,10 @@ pub(crate) struct Version {
 }
 
 impl Source {
-    const fn name(self) -> &'static str {
+    fn name(&self) -> &str {
         match self {
             Self::Original => "Original",
-            Self::Create { tone, .. } => tone_name(tone),
+            Self::Create { name, .. } => name,
             Self::Clean => "Clean",
             Self::Edited => "Edited",
         }
@@ -83,16 +84,6 @@ impl Version {
     /// AI is writing it, and not only cleaning a text up.
     pub const fn is_being_created(&self) -> bool {
         self.is_loading && matches!(self.source, Source::Create { .. })
-    }
-}
-
-pub(crate) const fn tone_name(tone: Option<AiTone>) -> &'static str {
-    match tone {
-        None => "Auto",
-        Some(AiTone::Professional) => "Professional",
-        Some(AiTone::Friendly) => "Friendly",
-        Some(AiTone::Casual) => "Casual",
-        Some(AiTone::Direct) => "Direct",
     }
 }
 
@@ -167,10 +158,26 @@ impl Versions {
         VersionId::Made(numbers.max().unwrap_or(0) + 1)
     }
 
-    fn next_turn(&self, source: Source) -> usize {
+    fn next_turn(&self, source: &Source) -> usize {
         let is_namesake = |version: &&Version| version.source.name() == source.name();
         let turns = self.all.iter().filter(is_namesake).map(|it| it.turn);
         turns.max().unwrap_or(0) + 1
+    }
+
+    /// AI has chosen the style that this version is written in.
+    fn name_after(&mut self, at: usize, style: String) {
+        let Source::Create { names_it, .. } = self.all[at].source else {
+            return;
+        };
+        if self.all[at].source.name() == style {
+            return;
+        }
+        let source = Source::Create {
+            name: Cow::Owned(style),
+            names_it,
+        };
+        self.all[at].turn = self.next_turn(&source);
+        self.all[at].source = source;
     }
 
     /// The original alone is no history.
@@ -243,8 +250,8 @@ pub(super) fn begin(letter: &mut Letter, source: Source) -> Asked {
         is_loading: true,
         is_blank: false,
         is_waiting: false,
+        turn: versions.next_turn(&source),
         source,
-        turn: versions.next_turn(source),
         subject: subject.clone(),
         body: body.clone(),
     });
@@ -287,7 +294,7 @@ fn keep_edited(letter: &mut Letter) {
                 is_blank: false,
                 is_waiting: false,
                 source: Source::Edited,
-                turn: versions.next_turn(Source::Edited),
+                turn: versions.next_turn(&Source::Edited),
                 subject: subject.clone(),
                 body: body.clone(),
             });
@@ -297,8 +304,8 @@ fn keep_edited(letter: &mut Letter) {
     versions.selected = Some(Selected { id, subject, body });
 }
 
-/// The version came, or will not, which is for the caller to say. `done` is said once it is in the form, where that is not plain to
-/// see.
+/// The version came, or will not, which is for the caller to say. `done` is said once it is in the form,
+/// where that is not plain to see.
 pub(super) fn answered(
     ui: &mut Ui,
     message: Message,
@@ -307,6 +314,9 @@ pub(super) fn answered(
     done: Option<&'static str>,
     tx: &mut Tx,
 ) -> Outcome {
+    let style = reply.as_ref().ok().and_then(|it| it.style.as_ref());
+    let style = style.and_then(|id| ui.data.writing_styles.get(id));
+    let style = style.map(|style| style.name.clone());
     // Another draft is in the form by now, or none.
     let Some(letter) = letter_for(ui, message.into(), asked.stamp) else {
         return Outcome::Unwanted;
@@ -332,6 +342,10 @@ pub(super) fn answered(
             };
         }
     };
+    if let Some(style) = style {
+        letter.versions.name_after(at, style);
+    }
+    let all = &mut letter.versions.all;
     let is_newest = at + 1 == all.len();
     let version = &mut all[at];
     let id = version.id;
