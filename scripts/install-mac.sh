@@ -123,7 +123,9 @@ WAS_RUNNING=0
 if kisa_is_running; then
   WAS_RUNNING=1
   printf 'Quitting Kisa...\n'
-  /usr/bin/osascript -e "tell application id \"$BUNDLE_ID\" to quit" >/dev/null
+  # While it still saves a draft it answers that the quit was cancelled, and then quits by itself. If it
+  # stays open because the user wants it to, the wait below ends in a failure.
+  /usr/bin/osascript -e "tell application id \"$BUNDLE_ID\" to quit" >/dev/null 2>&1 || true
   waited=0
   while kisa_is_running; do
     [ "$waited" -lt "$QUIT_TIMEOUT_SECONDS" ] ||
