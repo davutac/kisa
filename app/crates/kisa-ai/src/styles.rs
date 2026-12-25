@@ -5,8 +5,8 @@ use std::sync::{Mutex, PoisonError};
 
 use kisa_contracts::{
     AccountId, LearnStylesRequest, MAX_STYLE_EMAILS, MAX_STYLE_EXAMPLES,
-    MAX_STYLE_INSTRUCTIONS_LENGTH, MAX_STYLE_NAME_LENGTH, Reply, StyleLesson, WritingStyle,
-    WritingStyleId,
+    MAX_STYLE_INSTRUCTIONS_LENGTH, MAX_STYLE_NAME_LENGTH, Reply, StyleLesson, StyleLessonId,
+    WritingStyle, WritingStyleId,
 };
 use kisa_text::{utf16, whitespace};
 use serde::Serialize;
@@ -34,44 +34,65 @@ const STOPPED: &str = "Learning was stopped";
 
 /// What is being learned, so that it can be ended.
 #[derive(Default)]
-pub(crate) struct Lessons(Mutex<Option<Lesson>>);
+pub(crate) struct Lessons(Mutex<Current>);
+
+#[derive(Default)]
+struct Current {
+    lesson: Option<Lesson>,
+    /// The latest that was stopped. That can be heard before the learning itself.
+    stopped: Option<StyleLessonId>,
+}
 
 struct Lesson {
     account_ids: Vec<AccountId>,
+    id: StyleLessonId,
     stop: CancellationToken,
 }
 
 impl Lessons {
-    /// Ends the one before.
-    pub async fn run<T>(
+    /// Ends the one before. The work is given what says that it was stopped, for what cannot be ended
+    /// by dropping it.
+    pub async fn run<T, W: Future<Output = Reply<T>>>(
         &self,
+        id: StyleLessonId,
         account_ids: Vec<AccountId>,
-        work: impl Future<Output = Reply<T>>,
+        work: impl FnOnce(CancellationToken) -> W,
     ) -> Reply<T> {
         let stop = CancellationToken::new();
-        let lesson = Lesson {
-            account_ids,
-            stop: stop.clone(),
-        };
-        let before = self.lock().replace(lesson);
-        if let Some(before) = before {
-            before.stop.cancel();
+        {
+            let mut current = self.lock();
+            let is_late = current.stopped.is_some_and(|stopped| id <= stopped)
+                || current.lesson.as_ref().is_some_and(|it| id <= it.id);
+            if is_late {
+                return Err(STOPPED.into());
+            }
+            let before = current.lesson.replace(Lesson {
+                account_ids,
+                id,
+                stop: stop.clone(),
+            });
+            if let Some(before) = before {
+                before.stop.cancel();
+            }
         }
         // Dropping the work ends the tool it runs.
-        stop.run_until_cancelled(work)
+        stop.run_until_cancelled(work(stop.clone()))
             .await
             .unwrap_or_else(|| Err(STOPPED.into()))
     }
 
-    pub fn stop(&self) {
-        if let Some(lesson) = &*self.lock() {
+    pub fn stop(&self, id: StyleLessonId) {
+        let mut current = self.lock();
+        current.stopped = current.stopped.max(Some(id));
+        if let Some(lesson) = current.lesson.as_ref().filter(|it| it.id == id) {
             lesson.stop.cancel();
         }
     }
 
     pub fn stop_account(&self, account_id: &AccountId) {
-        let lesson = self.lock();
-        if let Some(lesson) = lesson
+        let current = self.lock();
+        if let Some(lesson) = current
+            .lesson
             .as_ref()
             .filter(|it| it.account_ids.contains(account_id))
         {
@@ -79,7 +100,7 @@ impl Lessons {
         }
     }
 
-    fn lock(&self) -> std::sync::MutexGuard<'_, Option<Lesson>> {
+    fn lock(&self) -> std::sync::MutexGuard<'_, Current> {
         self.0.lock().unwrap_or_else(PoisonError::into_inner)
     }
 }
@@ -257,35 +278,34 @@ impl StylesToWriteIn {
         Ok(Self { styles, ids })
     }
 
-    /// Each has the same room for its examples.
+    /// The styles take turns with their examples, best first, for as long as there is room, so that
+    /// none of them has five where another has none.
     pub fn shown(&self) -> Vec<ShownStyle<'_>> {
-        let room = MAX_ALL_EXAMPLE_CHARACTERS / self.styles.len().max(1);
-        self.styles
+        let mut shown: Vec<ShownStyle<'_>> = self
+            .styles
             .iter()
             .zip(&self.ids)
-            .map(|(style, id)| {
-                let mut left = room;
-                let fits = |text: &&str| {
-                    let length = utf16::len(text);
-                    let is_fitting = length <= left;
-                    if is_fitting {
-                        left -= length;
-                    }
-                    is_fitting
-                };
-                ShownStyle {
-                    id,
-                    name: &style.name,
-                    instructions: &style.instructions,
-                    examples: style
-                        .examples
-                        .iter()
-                        .map(|example| example.text.as_str())
-                        .filter(fits)
-                        .collect(),
-                }
+            .map(|(style, id)| ShownStyle {
+                id,
+                name: &style.name,
+                instructions: &style.instructions,
+                examples: Vec::new(),
             })
-            .collect()
+            .collect();
+        let mut left = MAX_ALL_EXAMPLE_CHARACTERS;
+        for turn in 0..MAX_STYLE_EXAMPLES {
+            for (style, shown) in self.styles.iter().zip(&mut shown) {
+                let Some(example) = style.examples.get(turn) else {
+                    continue;
+                };
+                let length = utf16::len(&example.text);
+                if length <= left {
+                    left -= length;
+                    shown.examples.push(&example.text);
+                }
+            }
+        }
+        shown
     }
 
     /// The one that a model says it wrote in. With only one there is no other.

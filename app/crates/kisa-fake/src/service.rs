@@ -16,10 +16,10 @@ use kisa_contracts::{
     ScheduledEditSession, ScheduledKey, ScheduledPage, ScheduledPageRequest, ScheduledSummary,
     SearchRequest, SearchResults, SendResult, SenderSuggestion, SenderSuggestionRequest,
     SentMailCount, SignatureAssetId, SignaturePreview, SignatureVariant, StagedSignatureImage,
-    StartupReply, Subscription, Template, TemplateId, TemplateInput, ThreadKey, ThreadLoadRequest,
-    ThreadPage, ThreadPageRequest, ThreadReply, TrustedImageSender, UnreadCounts, UnreadLabels,
-    UpdateStatus, UserFile, WindowId, WritingStyle, WritingStyleId, WritingStyleInput, fallback,
-    validate_attachment_count, validate_scheduled_scope,
+    StartupReply, StyleLessonId, Subscription, Template, TemplateId, TemplateInput, ThreadKey,
+    ThreadLoadRequest, ThreadPage, ThreadPageRequest, ThreadReply, TrustedImageSender,
+    UnreadCounts, UnreadLabels, UpdateStatus, UserFile, WindowId, WritingStyle, WritingStyleId,
+    WritingStyleInput, fallback, validate_attachment_count, validate_scheduled_scope,
 };
 
 use crate::FakeKisaService;
@@ -1008,8 +1008,9 @@ impl KisaService for FakeKisaService {
     }
 
     /// The sample answers at once, so there is nothing to stop.
-    fn stop_learning_styles(&self, done: Done<()>) {
-        self.ask(Method::StopLearningStyles, NO_DETAILS, done, |_| Ok(()));
+    fn stop_learning_styles(&self, id: StyleLessonId, done: Done<()>) {
+        let named = format!("{id:?}");
+        self.ask(Method::StopLearningStyles, named, done, |_| Ok(()));
     }
 
     fn categorize_thread(&self, key: ThreadKey, done: Done<Vec<LabelId>>) {

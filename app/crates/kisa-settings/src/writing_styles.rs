@@ -19,6 +19,9 @@ use crate::store_failure;
 
 const NAME_TAKEN: &str = "Another writing style has this name";
 const TOO_MANY: &str = "Delete a writing style before adding another";
+const STOPPED: &str = "Learning was stopped";
+const ACCOUNT_GONE: &str = "An account was disconnected, so nothing was learned";
+const CHANGED_MEANWHILE: &str = "You changed these styles meanwhile, so they stay as they are";
 
 pub struct WritingStyleService {
     db: Db,
@@ -61,7 +64,7 @@ impl WritingStyleService {
     pub async fn save(&self, input: WritingStyleInput) -> Reply<WritingStyle> {
         input.validate().map_err(|_| fallback::SAVE_WRITING_STYLE)?;
         let id = input.id.clone();
-        let styles = self
+        let (styles, ()) = self
             .change(fallback::SAVE_WRITING_STYLE, move |transaction, now| {
                 let name = trim(&input.name);
                 if is_name_taken(transaction, name, &input.id)? {
@@ -108,9 +111,15 @@ impl WritingStyleService {
         .map(|_| ())
     }
 
-    /// Keeps what was learned, all of it or nothing, and answers the styles it is in. A passage whose
-    /// account was disconnected meanwhile is left out.
-    pub async fn save_learned(&self, learned: Vec<LearnedStyle>) -> Reply<Vec<WritingStyle>> {
+    /// Keeps what was learned from the mail of `accounts`, all of it or nothing, and answers the styles
+    /// that it is in. Nothing is kept once one of the accounts is gone or `is_stopped`, which is asked
+    /// in the transaction: whatever is stopped later was saved before.
+    pub async fn save_learned(
+        &self,
+        learned: Vec<LearnedStyle>,
+        accounts: Vec<AccountId>,
+        is_stopped: impl Fn() -> bool + Send + 'static,
+    ) -> Reply<Vec<WritingStyle>> {
         let learned = learned
             .into_iter()
             .map(|style| match &style.target {
@@ -122,11 +131,19 @@ impl WritingStyleService {
                 }
             })
             .collect::<Reply<Vec<_>>>()?;
-        let ids: Vec<_> = learned.iter().map(|(id, _)| id.clone()).collect();
-        let styles = self
+        let (styles, kept) = self
             .change(fallback::LEARN_STYLES, move |transaction, now| {
-                for (id, style) in &learned {
-                    let is_kept = match &style.target {
+                if is_stopped() {
+                    return Ok(Err(STOPPED));
+                }
+                for account_id in &accounts {
+                    if !is_connected(transaction, account_id)? {
+                        return Ok(Err(ACCOUNT_GONE));
+                    }
+                }
+                let mut kept = Vec::new();
+                for (id, style) in learned {
+                    match &style.target {
                         StyleTarget::Rewrite(_) => {
                             let changed = execute(
                                 transaction,
@@ -135,35 +152,38 @@ impl WritingStyleService {
                                  WHERE id = ?1 AND is_generic",
                                 params![id.as_str(), style.instructions, now],
                             )?;
-                            changed > 0
+                            if changed == 0 {
+                                continue;
+                            }
                         }
                         StyleTarget::Add { name } => {
-                            let name = free_name(transaction, name, id)?;
-                            if !add(transaction, id, &name, &style.instructions, now)? {
+                            let name = free_name(transaction, name, &id)?;
+                            if !add(transaction, &id, &name, &style.instructions, now)? {
                                 return Ok(Err(TOO_MANY));
                             }
-                            true
                         }
-                    };
-                    if !is_kept {
-                        continue;
                     }
                     for (account_id, text) in &style.examples {
                         execute(
                             transaction,
                             "INSERT INTO writing_style_examples (style_id, account_id, text)
-                             SELECT ?1, account_id, ?3 FROM mail_accounts WHERE account_id = ?2",
+                             VALUES (?1, ?2, ?3)",
                             params![id.as_str(), account_id.as_str(), text],
                         )?;
                     }
+                    kept.push(id);
                 }
-                Ok(Ok(()))
+                Ok(if kept.is_empty() {
+                    Err(CHANGED_MEANWHILE)
+                } else {
+                    Ok(kept)
+                })
             })
             .await?;
 
         Ok(styles
             .into_iter()
-            .filter(|style| ids.contains(&style.id) && !style.is_generic)
+            .filter(|style| kept.contains(&style.id))
             .collect())
     }
 
@@ -176,19 +196,19 @@ impl WritingStyleService {
     }
 
     /// Changes the styles in one transaction, or refuses in words for the user, and tells the windows.
-    async fn change(
+    async fn change<T: Send + 'static>(
         &self,
         what: &'static str,
-        change: impl FnOnce(&Connection, i64) -> rusqlite::Result<Result<(), &'static str>>
+        change: impl FnOnce(&Connection, i64) -> rusqlite::Result<Result<T, &'static str>>
         + Send
         + 'static,
-    ) -> Reply<Vec<WritingStyle>> {
-        let styles = self
+    ) -> Reply<(Vec<WritingStyle>, T)> {
+        let (styles, done) = self
             .db
             .write(Lane::Foreground, what, move |transaction, now| {
                 // A refusal comes before anything is written: a style is only ever added alone.
                 match change(transaction, now)? {
-                    Ok(()) => read_all(transaction).map(Ok),
+                    Ok(done) => read_all(transaction).map(|styles| Ok((styles, done))),
                     Err(refusal) => Ok(Err(refusal)),
                 }
             })
@@ -196,8 +216,16 @@ impl WritingStyleService {
             .map_err(store_failure)??;
         self.events
             .send(KisaEvent::WritingStylesChanged(styles.clone()));
-        Ok(styles)
+        Ok((styles, done))
     }
+}
+
+fn is_connected(connection: &Connection, account_id: &AccountId) -> rusqlite::Result<bool> {
+    connection.query_row(
+        "SELECT EXISTS (SELECT 1 FROM mail_accounts WHERE account_id = ?1)",
+        [account_id.as_str()],
+        |row| row.get(0),
+    )
 }
 
 fn is_name_taken(

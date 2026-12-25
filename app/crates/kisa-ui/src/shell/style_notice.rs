@@ -1,7 +1,7 @@
 //! The card over the sidebar's footer about learning writing styles from the mail the user sent. It offers
 //! that once, and says how it goes, wherever it was started. It stays until it is answered.
 //!
-//! In Settings, which cover the sidebar, the page shows the progress and a toast tells the end.
+//! Where the sidebar cannot be seen, under Settings or while it is closed, a toast tells the end.
 
 use crate::data::writing_styles as data;
 use crate::settings;
@@ -157,7 +157,7 @@ fn finished(ui: &mut Ui, lesson: &StyleLesson, reply: Reply<Vec<WritingStyle>>, 
         },
         _ => Learned::Rewritten(styles.into_iter().map(|it| it.name).collect()),
     });
-    if !settings::is_open(ui) {
+    if !settings::is_open(ui) && ui.prefs.sidebar_open() {
         *notice(ui) = match learned {
             Ok(learned) => Notice::Learned(learned),
             Err(error) => Notice::Failed(error.message().to_owned()),
@@ -176,18 +176,10 @@ fn finished(ui: &mut Ui, lesson: &StyleLesson, reply: Reply<Vec<WritingStyle>>, 
     }
 }
 
+/// Reads nothing yet: the dialog says all that is read, and asks from which accounts. The offer stays
+/// until something is learned or the user does not want it.
 fn accept(ui: &mut Ui, tx: &mut Tx) {
-    let accounts: Vec<AccountId> = ui
-        .data
-        .writing_styles
-        .senders()
-        .map(|it| it.account_id.clone())
-        .collect();
-    if !learn_styles(ui, accounts, StyleLesson::Generic, tx) {
-        // Its model or its mail has gone while the offer stood there.
-        *notice(ui) = Notice::Failed("AI cannot learn your style right now".to_owned());
-        tx.animated();
-    }
+    settings::ask_to_learn(ui, tx);
 }
 
 pub(crate) fn stop_learning(ui: &mut Ui, tx: &mut Tx) {
@@ -210,7 +202,7 @@ pub(super) fn style_notice(ui: &Ui, look: Look) -> El {
     unfold(look, "style-notice", content.map(placed))
 }
 
-/// Says what is read, since pressing the button lets it be read.
+/// Says that mail would be read, so that nobody is surprised by the dialog.
 fn offer(ui: &Ui, look: Look) -> El {
     let reader = data::reader(&ui.data.ai).unwrap_or("AI");
     let about = format!(

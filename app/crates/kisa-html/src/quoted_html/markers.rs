@@ -77,6 +77,22 @@ impl Tree {
         self.is_quote_container(id) || self.is_quote_start(id)
     }
 
+    /// Any element that some client puts round a quote or its header. Exchange prefixes the names it
+    /// rewrites, so a part of one is enough.
+    pub fn looks_quoted(&self, id: NodeId) -> bool {
+        self.is_tag(id, "blockquote")
+            || self.is_quote_marker(id)
+            || ["class", "id"].iter().any(|name| {
+                self.attribute(id, name).is_some_and(|value| {
+                    let value = value.to_ascii_lowercase();
+
+                    ["quote", "moz-cite", "gmail_attr", "forward"]
+                        .iter()
+                        .any(|part| value.contains(part))
+                })
+            })
+    }
+
     /// Thunderbird's attribution. It opens no quote by itself: under it the
     /// quote is a blockquote, and the reply may follow that.
     pub fn is_cite_prefix(&self, id: NodeId) -> bool {

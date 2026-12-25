@@ -46,18 +46,15 @@ async fn learning_rewrites_only_styles_nobody_has_changed() {
     styles.delete(id("casual")).await.expect("deleted");
     styles.delete(id("casual")).await.expect("already gone");
 
-    let from = [
-        "work@example.com",
-        "gone@example.com",
-        "personal@example.com",
-    ];
+    let from = ["work@example.com", "personal@example.com"];
     let rewritten = ["friendly", "casual", "direct"]
         .map(|style| learned(StyleTarget::Rewrite(id(style)), &from));
-    let saved = styles.save_learned(rewritten.into()).await.expect("saved");
+    let saved = styles.save_learned(rewritten.into(), from.map(account).into(), || false);
+    let saved = saved.await.expect("saved");
 
-    // The deleted one stays away, and mail of an account that is gone is not kept.
+    // The deleted one stays away.
     let names: Vec<_> = saved.iter().map(|style| style.id.as_str()).collect();
-    assert_eq!(names, ["friendly", "direct"]);
+    assert_eq!(names, ["direct"]);
     assert_eq!(find(&styles, "casual").await, None);
     assert_eq!(find(&styles, "friendly").await, Some(changed));
     let direct = find(&styles, "direct").await.expect("there");
@@ -80,6 +77,35 @@ async fn learning_rewrites_only_styles_nobody_has_changed() {
     assert_eq!(last.len(), 3);
 }
 
+/// Stopping and disconnecting can come when the model has answered already.
+#[tokio::test]
+async fn nothing_is_kept_of_a_learning_that_must_not_be() {
+    let fixture = Fixture::new().await;
+    let styles = WritingStyleService::new(fixture.db.clone(), fixture.sink());
+    let before = styles.list().await.expect("listed");
+    let work = "work@example.com";
+    let lesson = || {
+        vec![
+            learned(StyleTarget::Rewrite(id("direct")), &[work]),
+            learned(StyleTarget::Add { name: "New".into() }, &[work]),
+        ]
+    };
+
+    let stopped = styles.save_learned(lesson(), vec![account(work)], || true);
+    stopped.await.expect_err("stopped");
+    let accounts = vec![account(work), account("gone@example.com")];
+    let gone = styles.save_learned(lesson(), accounts, || false);
+    gone.await.expect_err("disconnected");
+    assert_eq!(styles.list().await.expect("listed"), before);
+
+    // Nor does it say that it rewrote what the user changed.
+    let changed = styles.save(input("direct", "Direct", &[])).await;
+    let direct = vec![learned(StyleTarget::Rewrite(id("direct")), &[work])];
+    let late = styles.save_learned(direct, vec![account(work)], || false);
+    late.await.expect_err("changed");
+    assert_eq!(find(&styles, "direct").await, changed.ok());
+}
+
 #[tokio::test]
 async fn a_name_is_used_once_and_there_are_only_so_many() {
     let fixture = Fixture::new().await;
@@ -93,7 +119,8 @@ async fn a_name_is_used_once_and_there_are_only_so_many() {
         styles.save(refused).await.expect_err("refused");
     }
     let add = |name: &str| vec![learned(StyleTarget::Add { name: name.into() }, &[])];
-    let added = styles.save_learned(add("Friendly")).await.expect("added");
+    let added = styles.save_learned(add("Friendly"), Vec::new(), || false);
+    let added = added.await.expect("added");
     assert_eq!(added[0].name, "Friendly 2");
 
     for at in 5..MAX_WRITING_STYLES {
@@ -104,7 +131,8 @@ async fn a_name_is_used_once_and_there_are_only_so_many() {
         .save(input("more", "More", &[]))
         .await
         .expect_err("full");
-    styles.save_learned(add("More")).await.expect_err("full");
+    let more = styles.save_learned(add("More"), Vec::new(), || false);
+    more.await.expect_err("full");
     assert_eq!(
         styles.list().await.expect("listed").len(),
         MAX_WRITING_STYLES

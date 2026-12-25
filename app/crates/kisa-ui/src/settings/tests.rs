@@ -208,6 +208,16 @@ fn sent_mail_is_read_only_when_asked_and_only_from_the_chosen_accounts() {
 }
 
 #[test]
+fn the_offer_in_the_sidebar_asks_before_mail_is_read() {
+    let (mut ui, fake) = started(Scenario::Populated);
+    let mut tx = Tx::default();
+    ask_to_learn(&mut ui, &mut tx);
+    ui.settle(&mut tx);
+    assert!(is_blocking(&ui), "its dialog is open");
+    assert!(requests(&fake, Method::LearnWritingStyles).is_empty());
+}
+
+#[test]
 fn learning_goes_on_without_its_dialog_until_it_is_stopped() {
     let (mut ui, fake) = started(Scenario::Populated);
     let mut tx = Tx::default();

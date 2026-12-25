@@ -41,12 +41,13 @@ Both Create actions open a panel over the toolbar, with room for notes and a cho
 named after it. While the panel is open, the keys that send create the text instead. The panel shows that
 AI is writing, with a Stop button, and closes when the text is there. It keeps your notes and style, so
 you can try another style. Closing it sooner does
-not stop AI: the strip shows the progress then. If creating fails, the panel says why, next to the button
+not stop AI: the strip shows the progress then. If creating fails, or the model writes nothing, the panel says why, next to the button
 to try again.
 
 Notes are never saved with a draft. Kisa asks before notes for a new email go that no text was created
 from, whether the email is closed, stashed or replaced, or the app quits. Notes for a reply are kept with
-their account's conversation, in memory only: they are there again when it is opened, until the reply is
+their account's conversation, in memory only: they are there again when it is opened, also if the reply had
+no text yet and its draft was dropped, until the reply is
 sent or discarded, the account is disconnected, or the app quits.
 
 Settings save the active provider, each provider's model and generation option, and standing
@@ -82,26 +83,36 @@ Kisa offers the first way by itself in a [card](../../app/crates/kisa-ui/src/she
 foot of the sidebar, when a provider is chosen, no account is loading its first mail, and there are at
 least ten sent emails. The card stays until it is answered.
 Once the user has answered it, or has learned a style in Settings, the offer does not come back:
-`kisa.writingStyles.offered` in the interface's preferences records that. Nothing is sent before you press
-the button, which stands next to what will be read.
+`kisa.writingStyles.offered` in the interface's preferences records that. Its button opens the same dialog
+as Settings. No mail is read or sent before you start it there, next to what will be read and from which
+accounts.
 
 [`styles.rs`](../../app/crates/kisa-ai/src/styles.rs) and
 [`sent_mail.rs`](../../app/crates/kisa-ai/src/sent_mail.rs) prepare the emails. You choose the accounts.
 At most 60 emails are read, each cut at 1,500 characters and 45,000 in all, together with the subject
-and up to three recipients. Only cached mail counts, without drafts, Spam and Trash. Quoted messages, forwarded
-mail, Kisa's signatures, links, addresses and long numbers are taken out of the text. Names and
-everything else you wrote stay in it.
+and up to three recipients. Only cached mail counts, without drafts and without messages in Spam or Trash,
+also when the rest of their conversation is somewhere else. A quote at the end, Kisa's signatures, links,
+addresses and long numbers are taken out of the text. Names and everything else you wrote stay in it.
+
+An email with a forwarding subject is left out. So is one where anything that looks like a quote or a
+forwarded message is left after that, such as an answer written below or between the lines it answers.
+[`quotes_someone`](../../app/crates/kisa-html/src/quoted_messages.rs) decides this. It is stricter than
+the reader, which shows a message whole when it is unsure. It goes by the marks that mail programs leave,
+so words of others that you pasted in without any cannot be told from yours.
 
 The model answers with the instructions and the ids of fitting emails. Kisa copies the examples from its
 own text by those ids, so a model cannot invent one. An example is up to 700 characters long. The
 examples are stored in the local database and go to the provider whenever AI writes in their style, also
-for another account. On Auto those of all styles go along, up to 12,000 characters. You can remove each of them.
+for another account. On Auto those of all styles go along, up to 12,000 characters: first one of each
+style, then a second. You can remove each of them.
 
 An example belongs to the account it was sent from and is deleted when that account is disconnected. The
 instructions stay, since they describe how you write and not what an email said. Learning
 goes on when its dialog or Settings are closed. The page and the card in the sidebar show the progress, and
-the card or a toast the result. Stop, disconnecting an account that is being learned from, and quitting
-end it, and nothing is saved then.
+the card, or a toast where the sidebar cannot be seen, the result. Stop, disconnecting an account that is
+being learned from, and quitting end it, and nothing is saved then: the transaction that saves the styles
+asks again whether it was stopped and whether the accounts are still there. Each learning has a number, so
+that a Stop which arrives late does not end the next one. Styles you change meanwhile stay as you made them.
 
 ## Providers
 

@@ -115,6 +115,26 @@ pub fn rendered_text(html: &str) -> Option<String> {
     Some(text_of(&tree, page.body))
 }
 
+/// Whether any part of an HTML message may be a quote: by its markup, or by what its lines say. Also
+/// yes for one that cannot be read.
+pub(crate) fn has_signs_of_quote(html: &str) -> bool {
+    if is_longer_than(html, MAX_HTML_LENGTH) {
+        return true;
+    }
+
+    let Some(tree) = parse::parse_document(html) else {
+        return true;
+    };
+    let Some(page) = Page::of(&tree) else {
+        return true;
+    };
+
+    // Gmail leaves the wrapper of a quote behind when the quote is taken out.
+    tree.descendants(page.body)
+        .any(|node| tree.looks_quoted(node) && !tree.first_rendered_lines(node, 1).is_empty())
+        || crate::quoted_text::has_signs_of_quote(&text_of(&tree, page.body))
+}
+
 fn text_of(tree: &Tree, body: NodeId) -> String {
     let lines = tree.rendered_lines(body).into_iter();
 

@@ -32,7 +32,9 @@ use crate::settings::{
 };
 use crate::templates::{Template, TemplateInput};
 use crate::updates::UpdateStatus;
-use crate::writing_styles::{LearnStylesRequest, SentMailCount, WritingStyle, WritingStyleInput};
+use crate::writing_styles::{
+    LearnStylesRequest, SentMailCount, StyleLessonId, WritingStyle, WritingStyleInput,
+};
 use std::sync::Arc;
 
 /// Everything the UI can ask for.
@@ -304,8 +306,8 @@ pub trait KisaService: Send + Sync + 'static {
     fn count_sent_mail(&self, done: Done<Vec<SentMailCount>>);
     /// Lets a model read mail that the user sent. Answers the styles it wrote, which are saved.
     fn learn_writing_styles(&self, request: LearnStylesRequest, done: Done<Vec<WritingStyle>>);
-    /// Ends the learning, which is then refused.
-    fn stop_learning_styles(&self, done: Done<()>);
+    /// Ends that learning, which is then refused and saves nothing. One that is over is none.
+    fn stop_learning_styles(&self, id: StyleLessonId, done: Done<()>);
     /// Answers the labels it applied.
     fn categorize_thread(&self, key: ThreadKey, done: Done<Vec<LabelId>>);
 

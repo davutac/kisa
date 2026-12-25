@@ -102,6 +102,6 @@ pub use validation::{InvalidRequest, utf16_len};
 pub use writing_styles::{
     LearnStylesRequest, MAX_STYLE_DESCRIPTION_LENGTH, MAX_STYLE_EMAILS, MAX_STYLE_EXAMPLES,
     MAX_STYLE_INSTRUCTIONS_LENGTH, MAX_STYLE_NAME_LENGTH, MAX_WRITING_STYLES, SentMailCount,
-    StyleExample, StyleExampleId, StyleLesson, WritingStyle, WritingStyleInput,
+    StyleExample, StyleExampleId, StyleLesson, StyleLessonId, WritingStyle, WritingStyleInput,
 };
 pub use zeroize::Zeroizing;

@@ -32,6 +32,8 @@ async fn only_what_the_account_sent_is_read_newest_first() {
         mail(ONE, "received", &["INBOX"], 2),
         mail(ONE, "newer", &["INBOX", "SENT"], 3),
         mail(ONE, "draft", &["SENT"], 4),
+        mail(ONE, "deleted-alone", &["SENT", "TRASH"], 8),
+        mail(ONE, "spam-alone", &["SENT", "SPAM"], 9),
         Message {
             thread_id: "trashed".into(),
             ..mail(ONE, "trashed", &["SENT", "TRASH"], 5)

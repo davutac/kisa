@@ -2,8 +2,10 @@
 
 use std::sync::Arc;
 
+use kisa_ai::{AiService, StyleLearned};
 use kisa_contracts::{
-    AiProvider, LearnStylesRequest, MAX_STYLE_DESCRIPTION_LENGTH, Reply, StyleLesson, fallback,
+    AiProvider, LearnStylesRequest, MAX_STYLE_DESCRIPTION_LENGTH, Reply, StyleLesson,
+    StyleLessonId, fallback,
 };
 
 use crate::support::host::FakeHost;
@@ -12,10 +14,18 @@ use crate::support::{ACCOUNT, account, model, service, style};
 
 fn learn(lesson: StyleLesson) -> LearnStylesRequest {
     LearnStylesRequest {
+        id: StyleLessonId(1),
         account_ids: vec![account(ACCOUNT)],
         lesson,
         model: Some(model(AiProvider::Codex, "m", None)),
     }
+}
+
+/// Learns, and keeps what it learned here.
+async fn learned(service: &AiService, request: LearnStylesRequest) -> Reply<Vec<StyleLearned>> {
+    service
+        .learn_styles(request, async |learned, _| Ok(learned))
+        .await
 }
 
 /// Four emails, each a reply to one of someone else's.
@@ -52,7 +62,7 @@ async fn a_style_is_learned_from_the_users_own_words() {
     );
     let service = service(&toolbox, &host());
 
-    let learned = service.learn_styles(learn(StyleLesson::Generic)).await;
+    let learned = learned(&service, learn(StyleLesson::Generic)).await;
     service.stop().await;
 
     let learned = learned.unwrap_or_else(|error| panic!("it learns: {}", error.message()));
@@ -84,17 +94,17 @@ async fn nothing_is_read_for_a_request_outside_its_limits_or_without_enough_mail
 
     let long = "x".repeat(MAX_STYLE_DESCRIPTION_LENGTH + 1);
     for description in [" ".to_owned(), long] {
-        let reply = service.learn_styles(learn(StyleLesson::Described(description)));
+        let reply = learned(&service, learn(StyleLesson::Described(description)));
         assert_eq!(refusal(reply.await), fallback::LEARN_STYLES.into());
     }
     let nobody = LearnStylesRequest {
         account_ids: Vec::new(),
         ..learn(StyleLesson::Generic)
     };
-    let reply = service.learn_styles(nobody).await;
+    let reply = learned(&service, nobody).await;
     assert_eq!(refusal(reply), fallback::LEARN_STYLES.into());
 
-    let reply = service.learn_styles(learn(StyleLesson::Described("To clients".into())));
+    let reply = learned(&service, learn(StyleLesson::Described("To clients".into())));
     refusal(reply.await);
     assert_eq!(toolbox.read("codex.args"), None);
 }
@@ -107,7 +117,7 @@ async fn learning_ends_with_the_account_it_reads() {
     let (started, ended) = toolbox.watch();
     let service = service(&toolbox, &host());
 
-    let learning = service.learn_styles(learn(StyleLesson::Generic));
+    let learning = learned(&service, learn(StyleLesson::Generic));
     let disconnecting = async {
         started.await.expect("it runs");
         service.cancel_account(&account(ACCOUNT)).await;
@@ -118,5 +128,47 @@ async fn learning_ends_with_the_account_it_reads() {
         "Learning was stopped"
     );
     ended.await.expect("every process has ended");
+    service.stop().await;
+}
+
+/// Requests overtake each other on their way here.
+#[tokio::test]
+async fn a_stop_ends_only_the_learning_it_names() {
+    let toolbox = Toolbox::new();
+    toolbox.install("codex", CODEX_WRITES);
+    toolbox.answer(
+        r#"{"styles":[{"id":"s1","emails":["m1","m2","m4"],"name":"","instructions":"Be warm.","examples":[]}]}"#,
+    );
+    let service = service(&toolbox, &host());
+    let numbered = |id| LearnStylesRequest {
+        id: StyleLessonId(id),
+        ..learn(StyleLesson::Generic)
+    };
+
+    // Heard before the learning it is for.
+    service.stop_learning_styles(StyleLessonId(1));
+    let refused = learned(&service, numbered(1)).await;
+    assert_eq!(
+        refused.err().expect("refused").message(),
+        "Learning was stopped"
+    );
+    assert_eq!(toolbox.read("codex.args"), None);
+
+    // Heard once the next one is about to save.
+    let next = service.learn_styles(numbered(2), async |learned, stop| {
+        service.stop_learning_styles(StyleLessonId(1));
+        assert!(!stop.is_cancelled());
+        Ok(learned)
+    });
+    assert_eq!(next.await.map(|it| it.len()).ok(), Some(1));
+
+    // Heard while this one saves: the save is told.
+    let last = service.learn_styles(numbered(3), async |learned, stop| {
+        service.stop_learning_styles(StyleLessonId(3));
+        assert!(stop.is_cancelled());
+        std::future::pending::<()>().await;
+        Ok(learned)
+    });
+    last.await.err().expect("stopped");
     service.stop().await;
 }

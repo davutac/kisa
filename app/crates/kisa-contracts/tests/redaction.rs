@@ -11,9 +11,9 @@ use kisa_contracts::{
     DraftKind, EmailSignature, FreeformSignature, HtmlAndText, KisaEvent, LearnStylesRequest,
     MailThread, MessageBody, MessageId, NewMessage, OsNotification, PreviewKind, ReferenceId,
     ReplyAction, SearchField, SearchFilter, SearchRequest, SignatureSnapshot, StructuredSignature,
-    StyleExample, StyleExampleId, StyleLesson, Template, TemplateChange, TemplateId, TemplateInput,
-    ThreadId, ThreadKey, ThreadListChange, ThreadMessage, ThreadReply, ThreadSummary, UserFile,
-    WindowId, WritingStyle, WritingStyleId,
+    StyleExample, StyleExampleId, StyleLesson, StyleLessonId, Template, TemplateChange, TemplateId,
+    TemplateInput, ThreadId, ThreadKey, ThreadListChange, ThreadMessage, ThreadReply,
+    ThreadSummary, UserFile, WindowId, WritingStyle, WritingStyleId,
 };
 
 const PRIVATE: &str = "PRIVATE";
@@ -275,6 +275,7 @@ fn searches_prompts_and_paths_are_not_printed() {
     });
     hides(&AiQuestionStep::Reading { from: private() });
     hides(&LearnStylesRequest {
+        id: StyleLessonId(1),
         account_ids: vec![account()],
         lesson: StyleLesson::Described(private()),
         model: None,

@@ -5,6 +5,7 @@ use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
 
 use futures::FutureExt;
 use futures::future::{BoxFuture, Shared};
+use kisa_ai::StyleLearned;
 use kisa_contracts::{
     Account, AccountId, AccountSettings, AccountSettingsUpdate, AiAnswer, AiCleanupRequest,
     AiEmailRequest, AiProviderStatus, AiQuestion, AiQuestionId, AiReplyRequest, AiSettings,
@@ -18,10 +19,10 @@ use kisa_contracts::{
     ScheduledEditResult, ScheduledEditSession, ScheduledKey, ScheduledPage, ScheduledPageRequest,
     ScheduledSummary, SearchRequest, SearchResults, SendResult, SenderSuggestion,
     SenderSuggestionRequest, SentMailCount, ShellPort, SignatureAssetId, SignaturePreview,
-    SignatureVariant, StagedSignatureImage, StartupReply, Subscription, Template, TemplateId,
-    TemplateInput, ThreadKey, ThreadLoadRequest, ThreadPage, ThreadPageRequest, ThreadReply,
-    TrustedImageSender, UnreadCounts, UnreadLabels, UpdateStatus, UserFile, WindowId, WritingStyle,
-    WritingStyleId, WritingStyleInput, fallback, validate_attachment_count,
+    SignatureVariant, StagedSignatureImage, StartupReply, StyleLessonId, Subscription, Template,
+    TemplateId, TemplateInput, ThreadKey, ThreadLoadRequest, ThreadPage, ThreadPageRequest,
+    ThreadReply, TrustedImageSender, UnreadCounts, UnreadLabels, UpdateStatus, UserFile, WindowId,
+    WritingStyle, WritingStyleId, WritingStyleInput, fallback, validate_attachment_count,
     validate_scheduled_scope,
 };
 use kisa_engine::{EngineError, SyncSource};
@@ -33,6 +34,7 @@ use kisa_store::reads::count_sent_messages;
 use kisa_updates::{UpdateBackend, Updates};
 use tokio::runtime::Handle;
 use tokio::task::{JoinHandle, spawn_blocking};
+use tokio_util::sync::CancellationToken;
 
 use crate::events::Events;
 use crate::notifications::{Notifications, NotificationsParts};
@@ -1249,22 +1251,28 @@ impl KisaService for Kisa {
     fn learn_writing_styles(&self, request: LearnStylesRequest, done: Done<Vec<WritingStyle>>) {
         self.ask(fallback::LEARN_STYLES, done, |kisa| async move {
             let running = kisa.running();
-            let learned = running.ai.learn_styles(request).await?;
-            let learned = learned.into_iter().map(|style| LearnedStyle {
-                target: match style.style {
-                    Some(id) => StyleTarget::Rewrite(id),
-                    None => StyleTarget::Add { name: style.name },
-                },
-                instructions: style.instructions,
-                examples: style.examples,
-            });
-            running.writing_styles.save_learned(learned.collect()).await
+            let accounts = request.account_ids.clone();
+            let save = |learned: Vec<StyleLearned>, stop: CancellationToken| {
+                let learned = learned.into_iter().map(|style| LearnedStyle {
+                    target: match style.style {
+                        Some(id) => StyleTarget::Rewrite(id),
+                        None => StyleTarget::Add { name: style.name },
+                    },
+                    instructions: style.instructions,
+                    examples: style.examples,
+                });
+                let is_stopped = move || stop.is_cancelled();
+                running
+                    .writing_styles
+                    .save_learned(learned.collect(), accounts, is_stopped)
+            };
+            running.ai.learn_styles(request, save).await
         });
     }
 
-    fn stop_learning_styles(&self, done: Done<()>) {
-        self.ask(fallback::LEARN_STYLES, done, |kisa| async move {
-            kisa.running().ai.stop_learning_styles();
+    fn stop_learning_styles(&self, id: StyleLessonId, done: Done<()>) {
+        self.ask(fallback::LEARN_STYLES, done, move |kisa| async move {
+            kisa.running().ai.stop_learning_styles(id);
             Ok(())
         });
     }

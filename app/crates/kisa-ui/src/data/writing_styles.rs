@@ -5,8 +5,8 @@ use crate::compose::ai_model;
 use crate::ui::Ui;
 use crate::windows::{MAIN, WindowId};
 use kisa_contracts::{
-    AccountId, AiProvider, LearnStylesRequest, Reply, SentMailCount, StyleLesson, WritingStyle,
-    WritingStyleId, WritingStyleInput,
+    AccountId, AiProvider, LearnStylesRequest, Reply, SentMailCount, StyleLesson, StyleLessonId,
+    WritingStyle, WritingStyleId, WritingStyleInput,
 };
 use rune::Tx;
 
@@ -17,8 +17,8 @@ pub struct WritingStyles {
     is_loading: bool,
     error: Option<String>,
     sent: Vec<SentMailCount>,
-    /// The number of the learning that is under way. An answer to another one is not waited for.
-    learning: Option<u64>,
+    /// The learning that is under way. An answer to another one is not waited for.
+    learning: Option<StyleLessonId>,
     lessons: u64,
 }
 
@@ -163,11 +163,12 @@ pub fn learn(
         return false;
     }
     styles.lessons += 1;
-    let number = styles.lessons;
-    styles.learning = Some(number);
+    let id = StyleLessonId(styles.lessons);
+    styles.learning = Some(id);
     // Whoever has done it once need not be told that it can be done.
     ui.prefs.set_answered_styles();
     let request = LearnStylesRequest {
+        id,
         account_ids,
         lesson,
         model,
@@ -177,7 +178,7 @@ pub fn learn(
         |service, done| service.learn_writing_styles(request, done),
         move |ui, reply, tx| {
             let learning = &mut ui.data.writing_styles.learning;
-            if learning.take_if(|it| *it == number).is_some() {
+            if learning.take_if(|it| *it == id).is_some() {
                 then(ui, reply, tx);
             }
         },
@@ -186,10 +187,10 @@ pub fn learn(
 }
 
 pub fn stop_learning(ui: &mut Ui) {
-    if ui.data.writing_styles.learning.take().is_some() {
+    if let Some(id) = ui.data.writing_styles.learning.take() {
         ui.ask(
             MAIN,
-            |service, done| service.stop_learning_styles(done),
+            move |service, done| service.stop_learning_styles(id, done),
             // One that ended by itself cannot be stopped, and that is as good.
             |_, _, _| {},
         );

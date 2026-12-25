@@ -57,6 +57,15 @@ pub(super) fn arrived(ui: &mut Ui) {
     data::count_sent(ui, |_, _| {});
 }
 
+/// Shows the page, with the dialog that learns how the user writes.
+pub(crate) fn ask_to_learn(ui: &mut Ui, tx: &mut Tx) {
+    super::open(ui, Some(Page::WritingStyle), tx);
+    // What is typed in a dialog must not get lost.
+    if !styles(ui).is_editing() {
+        learn::open(ui, false);
+    }
+}
+
 /// Shows the page, with one style open that AI has just made.
 pub(crate) fn review(ui: &mut Ui, learned: Option<&WritingStyleId>, tx: &mut Tx) {
     super::open(ui, Some(Page::WritingStyle), tx);

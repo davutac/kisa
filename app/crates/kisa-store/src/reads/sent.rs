@@ -12,7 +12,8 @@ use crate::sql::{Json, query_all};
 const MAX_THREADS: i64 = 1_000;
 
 /// The account's sent messages with a cached body. Drafts carry the label too, and mail in Trash or
-/// Spam is mail the user does not want used.
+/// Spam is mail the user does not want used. A conversation counts as being there only once all of it
+/// is, so each message is asked too.
 const SENT: &str = "FROM (
        SELECT account_id, thread_id, latest_at FROM mail_threads
        WHERE is_in_sent = 1 AND account_id = ?1 AND is_in_trash = 0 AND is_in_spam = 0
@@ -20,6 +21,7 @@ const SENT: &str = "FROM (
      ) AS thread
      JOIN mail_messages AS message USING (account_id, thread_id)
      WHERE message.label_ids LIKE '%\"SENT\"%' AND NOT message.is_draft
+       AND message.label_ids NOT LIKE '%\"TRASH\"%' AND message.label_ids NOT LIKE '%\"SPAM\"%'
        AND message.body_state = 'ready'";
 
 #[derive(Clone, PartialEq, Eq)]

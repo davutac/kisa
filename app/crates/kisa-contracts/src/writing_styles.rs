@@ -59,10 +59,16 @@ impl WritingStyleInput {
     }
 }
 
+/// Tells one learning from the next: each has a higher number than the one before, for as long as Kisa
+/// runs. Who asks makes it up.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct StyleLessonId(pub u64);
+
 /// What to learn from the mail that these accounts sent. Asking for it is the user's consent to a
 /// model reading that mail, so the interface says so first.
 #[derive(Clone, PartialEq, Eq)]
 pub struct LearnStylesRequest {
+    pub id: StyleLessonId,
     pub account_ids: Vec<AccountId>,
     pub lesson: StyleLesson,
     /// `None` uses the settings' choice.
@@ -70,6 +76,7 @@ pub struct LearnStylesRequest {
 }
 
 redacted_debug!(LearnStylesRequest {
+    id,
     account_ids,
     lesson,
     model

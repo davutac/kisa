@@ -24,7 +24,7 @@ mod target;
 mod tests;
 
 pub(crate) use frame::dialog;
-pub(crate) use styles::{learned_in_dialog, review as review_styles};
+pub(crate) use styles::{ask_to_learn, learned_in_dialog, review as review_styles};
 
 use crate::data::app_settings;
 use crate::hotkeys::Command;

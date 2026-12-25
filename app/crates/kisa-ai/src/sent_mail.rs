@@ -7,7 +7,9 @@ use std::collections::HashSet;
 use std::sync::LazyLock;
 
 use kisa_contracts::{AccountId, MAX_STYLE_EMAILS};
-use kisa_html::{BodyContent, is_forward_subject, rendered_text, split_quoted_messages};
+use kisa_html::{
+    BodyContent, is_forward_subject, quotes_someone, rendered_text, split_quoted_messages,
+};
 use kisa_text::{utf16, whitespace};
 use regex::Regex;
 
@@ -66,25 +68,38 @@ pub(crate) fn own_emails(accounts: Vec<Vec<SentEmail>>) -> Vec<OwnEmail> {
     emails
 }
 
-/// `None` if there is too little, or no telling what of it is the user's.
+/// `None` if there is too little, or no telling what of it is the user's. Leaving an email out costs
+/// little; taking a stranger's words for the user's would pass them on.
 fn own_words(email: &SentEmail) -> Option<String> {
-    let text = match email.html.as_deref() {
-        Some(html) => without_quotes_of_html(html),
-        None => None,
+    if is_forward_subject(&email.subject) {
+        return None;
     }
-    .or_else(|| email.text.clone())?;
-    // Text that a client made of HTML may still quote, also below what was found to be a reply.
-    let reply = match split_quoted_messages(None, Some(&text)) {
-        Some(split) => match split.reply {
-            BodyContent::Text(reply) | BodyContent::Html(reply) => reply,
-        },
-        None if is_forward_subject(&email.subject) => return None,
-        None => text,
+    let (html, text) = (email.html.as_deref(), email.text.as_deref());
+    let whole = || match html {
+        Some(html) => Some(BodyContent::Html(html.to_owned())),
+        None => text.map(|text| BodyContent::Text(text.to_owned())),
+    };
+    let reply = split_quoted_messages(html, text)
+        .map(|split| split.reply)
+        .or_else(whole)?;
+    // The user may have answered below or between what is quoted, or forwarded something.
+    if quotes_someone(&reply) {
+        return None;
+    }
+    let reply = match reply {
+        BodyContent::Html(html) => {
+            let end = html
+                .find(SIGNATURE)
+                .and_then(|marker| html[..marker].rfind('<'))
+                .unwrap_or(html.len());
+            rendered_text(&html[..end])?
+        }
+        BodyContent::Text(text) => text,
     };
     let own: Vec<&str> = reply
         .lines()
         .map(str::trim_end)
-        .take_while(|line| !line.trim_start().starts_with('>') && *line != "--")
+        .take_while(|line| *line != "--")
         .collect();
     let own = without_private_parts(&own.join("\n"));
     let own = whitespace::trim(&own);
@@ -94,26 +109,14 @@ fn own_words(email: &SentEmail) -> Option<String> {
     Some(whitespace::trim(utf16::prefix(own, MAX_CHARACTERS)).to_owned())
 }
 
-fn without_quotes_of_html(html: &str) -> Option<String> {
-    let split = split_quoted_messages(Some(html), None);
-    let reply = match &split {
-        Some(split) => match &split.reply {
-            BodyContent::Html(reply) => reply,
-            BodyContent::Text(reply) => return Some(reply.clone()),
-        },
-        None => html,
-    };
-    let end = reply
-        .find(SIGNATURE)
-        .and_then(|marker| reply[..marker].rfind('<'))
-        .unwrap_or(reply.len());
-    rendered_text(&reply[..end])
-}
-
 /// Links, addresses and long numbers give way to a word for what they were.
 fn without_private_parts(text: &str) -> String {
     static LINK: LazyLock<Regex> = LazyLock::new(|| {
-        Regex::new(r"(?i)\b(?:[a-z][a-z0-9+.-]*://|www\.)[^\s<>]+").expect("compiles")
+        // Also without its scheme, if it leads further than to a site: what follows can be a key.
+        Regex::new(
+            r"(?i)\b(?:[a-z][a-z0-9+.-]*://|www\.|(?:[\p{L}\d_-]+\.)+\p{L}{2,}(?::\d+)?[/?#])[^\s<>]*",
+        )
+        .expect("compiles")
     });
     static ADDRESS: LazyLock<Regex> =
         LazyLock::new(|| Regex::new(r"[^\s<>()\[\]:;,]+@[^\s<>()\[\]:;,]+").expect("compiles"));
@@ -177,6 +180,45 @@ mod tests {
         assert!(!own.contains("THEIRS") && !own.contains("SIGNED"), "{own}");
     }
 
+    /// The conversation shows these whole. Here that would pass a stranger's words on as the user's.
+    #[test]
+    fn an_email_that_may_hold_words_of_others_is_not_used() {
+        let own = "sounds good to me, let us do it that way and talk about it next week.";
+        let gmail = "<div class=\"gmail_attr\">On Mon, Jan 5, 2026 at 9:14 AM Ann \
+                     &lt;ann@example.com&gt; wrote:</div>";
+        let forward = "---------- Forwarded message ---------";
+        let html = [
+            format!("<blockquote type=\"cite\"><p>THEIRS</p></blockquote><p>{own}</p>"),
+            format!(
+                "<div class=\"gmail_quote\">{gmail}<blockquote>THEIRS</blockquote></div><p>{own}</p>"
+            ),
+            format!("<p>{own}</p><blockquote>THEIRS</blockquote><p>{own}</p>"),
+            format!("<div class=\"x_gmail_quote\">THEIRS</div><p>{own}</p>"),
+            format!("<p>{own}</p><div>{forward}<br>From: Ann<br>Date: Monday<br>THEIRS</div>"),
+            format!("<p>From: Ann<br>Sent: Monday<br>To: Me</p><p>THEIRS</p><p>{own}</p>"),
+        ];
+        for html in &html {
+            assert!(
+                words(sent("me@example.com", Some(html), None)).is_none(),
+                "{html}"
+            );
+        }
+        let text = [
+            format!("On Mon, Jan 5, 2026, Ann wrote:\n> THEIRS\n\n{own}"),
+            format!("{own}\n> THEIRS\n{own}"),
+            format!("{own}\n\n{forward}\nFrom: Ann\nDate: Monday\n\nTHEIRS"),
+            format!(
+                "Ann <ann@example.com>, 5 Oca 2026 Pzt, 09:14 tarihinde sunu yazdi:\n> THEIRS\n{own}"
+            ),
+        ];
+        for text in &text {
+            assert!(
+                words(sent("me@example.com", None, Some(text))).is_none(),
+                "{text}"
+            );
+        }
+    }
+
     /// Nothing in it tells where the forwarded message begins.
     #[test]
     fn a_forward_without_a_known_quote_is_not_used() {
@@ -188,10 +230,13 @@ mod tests {
     #[test]
     fn links_addresses_and_long_numbers_are_left_out() {
         let text = "Pay to DE89 3704 0044 0532 0130 00 or call +49 (30) 123-4567. \
-                    See https://bank.example/t?key=abc and write to ann@example.com by 14:30.";
+                    See https://bank.example/t?key=abc, join.example/r/KEY or app.example?t=KEY \
+                    and/or write to ann@example.com by 14:30.";
         assert_eq!(
             words(sent("me@example.com", None, Some(text))).as_deref(),
-            Some("Pay to DE[number] or call [number]. See [link] and write to [address] by 14:30.")
+            Some(
+                "Pay to DE[number] or call [number]. See [link] [link] or [link] and/or write to [address] by 14:30."
+            )
         );
     }
 

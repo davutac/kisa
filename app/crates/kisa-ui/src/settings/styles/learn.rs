@@ -155,7 +155,7 @@ pub(super) fn dialog(ui: &Ui, look: Look, learn: &Learn, layer: &mut Vec<El>) {
         format!(
             "{reader} reads up to {MAX_STYLE_EMAILS} recent emails you sent, with their subjects and \
              recipients. Quoted replies, links, addresses and long numbers are taken out of the text \
-             first. A few short passages are kept in Kisa as examples and go along when AI writes \
+             first, and emails that seem to mix in words of others are left out. A few short passages are kept in Kisa as examples and go along when AI writes \
              for you."
         )
     };

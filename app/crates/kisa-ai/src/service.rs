@@ -5,8 +5,9 @@ use std::sync::Arc;
 use kisa_contracts::{
     AccountId, AiAnswer, AiCleanupRequest, AiEmailRequest, AiProviderStatus, AiQuestion,
     AiQuestionId, AiQuestionStep, AiReplyRequest, AiWrittenDraft, AiWrittenReply, LabelId,
-    LearnStylesRequest, Reply, ThreadId, ThreadKey, fallback,
+    LearnStylesRequest, Reply, StyleLessonId, ThreadId, ThreadKey, fallback,
 };
+use tokio_util::sync::CancellationToken;
 
 use crate::asking::{Questions, answer_question};
 use crate::categorization::Categorizer;
@@ -135,19 +136,29 @@ impl AiService {
         self.questions.stop(id);
     }
 
-    /// Learns how the user writes from mail they sent, for the caller to keep. One at a time: another
-    /// one ends it.
-    pub async fn learn_styles(&self, request: LearnStylesRequest) -> Reply<Vec<StyleLearned>> {
+    /// Learns how the user writes from mail they sent, and lets `save` keep it. One at a time: another
+    /// one ends it. `save` has to ask the token as it writes, since a write that has started is not
+    /// ended by dropping it.
+    pub async fn learn_styles<T, S>(
+        &self,
+        request: LearnStylesRequest,
+        save: impl FnOnce(Vec<StyleLearned>, CancellationToken) -> S,
+    ) -> Reply<T>
+    where
+        S: Future<Output = Reply<T>>,
+    {
         request.validate().map_err(|_| fallback::LEARN_STYLES)?;
-        let account_ids = request.account_ids.clone();
-        let work = learn_styles(self.host.as_ref(), &self.providers, request);
-        let work = self.lessons.run(account_ids, work);
+        let (id, account_ids) = (request.id, request.account_ids.clone());
+        let work = self.lessons.run(id, account_ids, |stop| async {
+            let learned = learn_styles(self.host.as_ref(), &self.providers, request).await?;
+            save(learned, stop).await
+        });
         let reply = self.unless_quitting(fallback::LEARN_STYLES, work).await;
         self.log_failure("Learning writing styles", reply)
     }
 
-    pub fn stop_learning_styles(&self) {
-        self.lessons.stop();
+    pub fn stop_learning_styles(&self, id: StyleLessonId) {
+        self.lessons.stop(id);
     }
 
     /// Adds fitting labels to a conversation and answers which.
