@@ -6,12 +6,12 @@ use std::sync::Arc;
 
 use kisa_contracts::{
     AccountId, AiAnswer, AiCleanedDraft, AiCleanupRequest, AiQuestion, AiQuestionId,
-    AiQuestionStep, AiReplyRequest, AiSearch, AiSearchRequest, AttachmentCapability,
-    AttachmentPreview, AttachmentSummary, Draft, DraftAttachment, DraftChange, DraftId, DraftInput,
-    DraftKind, EmailSignature, FreeformSignature, HtmlAndText, KisaEvent, MailThread, MessageBody,
-    MessageId, NewMessage, OsNotification, PreviewKind, ReferenceId, ReplyAction, SearchField,
-    SearchFilter, SearchRequest, SignatureSnapshot, StructuredSignature, Template, TemplateChange,
-    TemplateId, TemplateInput, ThreadId, ThreadKey, ThreadListChange, ThreadMessage, ThreadReply,
+    AiQuestionStep, AiReplyRequest, AiSearch, AttachmentCapability, AttachmentPreview,
+    AttachmentSummary, Draft, DraftAttachment, DraftChange, DraftId, DraftInput, DraftKind,
+    EmailSignature, FreeformSignature, HtmlAndText, KisaEvent, MailThread, MessageBody, MessageId,
+    NewMessage, OsNotification, PreviewKind, ReferenceId, ReplyAction, SearchField, SearchFilter,
+    SearchRequest, SignatureSnapshot, StructuredSignature, Template, TemplateChange, TemplateId,
+    TemplateInput, ThreadId, ThreadKey, ThreadListChange, ThreadMessage, ThreadReply,
     ThreadSummary, UserFile, WindowId,
 };
 
@@ -246,10 +246,6 @@ fn searches_prompts_and_paths_are_not_printed() {
         model: None,
         subject: private(),
     });
-    hides(&AiSearchRequest {
-        model: None,
-        words: private(),
-    });
     hides(&AiSearch {
         filters: vec![SearchFilter {
             field: SearchField::From,
@@ -259,15 +255,25 @@ fn searches_prompts_and_paths_are_not_printed() {
     });
     hides(&AiQuestion {
         account_ids: vec![account()],
+        filters: vec![SearchFilter {
+            field: SearchField::From,
+            value: private(),
+        }],
+        received_before: None,
+        received_from: None,
         id: AiQuestionId(1),
         model: None,
         question: private(),
     });
     hides(&AiQuestionStep::Reading { from: private() });
-    hides(&AiAnswer {
+    hides(&AiAnswer::Text {
         sources: Vec::new(),
         text: private(),
     });
+    hides(&AiAnswer::List(AiSearch {
+        filters: Vec::new(),
+        text: private(),
+    }));
     hides(&AiCleanedDraft {
         body: private(),
         subject: private(),

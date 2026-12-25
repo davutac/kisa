@@ -1,37 +1,17 @@
-//! Turning a search in plain words into the filters of the search bar.
-//!
-//! The model sees the words and today's date, and no mail, address or label. Names stay as they were
-//! written: the index finds a person by name.
+//! Checking the filters a model gives for a list of mail.
 
 use jiff::civil::Date;
-use kisa_contracts::{AiSearch, AiSearchRequest, Reply, SearchField, SearchFilter};
+use kisa_contracts::{AiSearch, Reply, SearchField, SearchFilter};
 use kisa_text::whitespace;
 
-use crate::generation::{SearchAnswer, choose_model, generate};
-use crate::host::AiHost;
-use crate::prompts::{SEARCH_SYSTEM, search_prompt};
-use crate::providers::Providers;
-use crate::writing::runtime_context;
+use crate::generation::ListFilters;
 
 const NOT_UNDERSTOOD: &str = "The AI model found nothing to search for in this. Try other words";
 const INVALID: &str = "The AI model returned an invalid search. Try again";
 
-pub(crate) async fn read_search(
-    host: &dyn AiHost,
-    providers: &Providers,
-    request: AiSearchRequest,
-) -> Reply<AiSearch> {
-    let settings = host.settings().await?;
-    let model = choose_model(&settings, request.model)?;
-    let prompt = search_prompt(whitespace::trim(&request.words), &runtime_context());
-
-    let answer: SearchAnswer = generate(providers, &model, SEARCH_SYSTEM, &prompt).await?;
-    to_search(&answer)
-}
-
 /// A day that is wrong refuses the whole answer: without it the search would find other mail than was
 /// asked for, and look as if it had worked.
-fn to_search(answer: &SearchAnswer) -> Reply<AiSearch> {
+pub(crate) fn to_search(answer: &ListFilters) -> Reply<AiSearch> {
     let (after, before) = (day(&answer.after)?, day(&answer.before)?);
     if let (Some(after), Some(before)) = (after, before)
         && after >= before

@@ -11,7 +11,7 @@ use jiff::Timestamp;
 use jiff::civil::Date;
 use jiff::tz::TimeZone;
 use kisa_contracts::{
-    AccountId, AiQuestionStep, EpochMs, SearchField, SearchFilter, SearchRequest, ThreadSummary,
+    AiQuestion, AiQuestionStep, EpochMs, SearchField, SearchFilter, SearchRequest, ThreadSummary,
 };
 use kisa_text::address::to_displayed_mailbox;
 use kisa_text::{utf16, whitespace};
@@ -22,7 +22,7 @@ use crate::context::{MAX_CHARACTERS, MAX_MESSAGES, bounded};
 use crate::host::AiHost;
 
 const MAX_CALLS: usize = 20;
-const MAX_FOUND: u32 = 10;
+const MAX_FOUND: u32 = 20;
 /// Codex cuts the middle out of a longer result without a word.
 const MAX_CONVERSATION_CHARACTERS: usize = 20_000;
 const MAX_VALUE_LENGTH: usize = 200;
@@ -53,7 +53,8 @@ pub(crate) struct MailSearch {
 pub(crate) type Told = Result<String, &'static str>;
 
 pub(crate) struct Mailbox {
-    account_ids: Vec<AccountId>,
+    /// Whose mail, and what every search has to match beside what the model asks for.
+    within: SearchRequest,
     host: Arc<dyn AiHost>,
     progress: Progress,
     time_zone: TimeZone,
@@ -102,9 +103,17 @@ struct Message {
 }
 
 impl Mailbox {
-    pub fn new(host: Arc<dyn AiHost>, account_ids: Vec<AccountId>, progress: Progress) -> Self {
+    pub fn new(host: Arc<dyn AiHost>, question: &AiQuestion, progress: Progress) -> Self {
         Self {
-            account_ids,
+            within: SearchRequest {
+                account_ids: question.account_ids.clone(),
+                except_trash: true,
+                filters: question.filters.clone(),
+                limit: Some(MAX_FOUND),
+                received_before: question.received_before,
+                received_from: question.received_from,
+                text: None,
+            },
             host,
             progress,
             time_zone: TimeZone::system(),
@@ -246,7 +255,8 @@ impl Mailbox {
         {
             return Err(WRONG_DAY);
         }
-        let filters = [
+        let mut request = self.within.clone();
+        let asked = [
             (SearchField::From, &search.from),
             (SearchField::To, &search.to),
         ]
@@ -256,18 +266,15 @@ impl Mailbox {
         .map(|(field, value)| SearchFilter {
             field,
             value: value.to_owned(),
-        })
-        .collect();
-
-        Ok(SearchRequest {
-            account_ids: self.account_ids.clone(),
-            except_trash: true,
-            filters,
-            limit: Some(MAX_FOUND),
-            received_before: self.start_of(before)?,
-            received_from: self.start_of(after)?,
-            text: Some(short(&search.text).to_owned()),
-        })
+        });
+        request.filters.extend(asked);
+        request.text = Some(short(&search.text).to_owned());
+        request.received_from = request.received_from.max(self.start_of(after)?);
+        request.received_before = match (request.received_before, self.start_of(before)?) {
+            (Some(within), Some(before)) => Some(within.min(before)),
+            (within, before) => within.or(before),
+        };
+        Ok(request)
     }
 
     fn start_of(&self, day: Option<Date>) -> Result<Option<EpochMs>, &'static str> {

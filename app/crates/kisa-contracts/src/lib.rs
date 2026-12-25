@@ -41,7 +41,7 @@ pub use accounts::{
 pub use ai::{
     AiAnswer, AiAuthentication, AiCleanedDraft, AiCleanupRequest, AiModel, AiModelSelection,
     AiProvider, AiProviderModels, AiProviderReasoning, AiProviderStatus, AiQuestion, AiQuestionId,
-    AiQuestionStep, AiReasoningOption, AiReplyRequest, AiSearch, AiSearchRequest, AiSettings,
+    AiQuestionStep, AiReasoningOption, AiReplyRequest, AiSearch, AiSettings,
     MAX_AI_DRAFT_BODY_LENGTH, MAX_AI_INSTRUCTIONS_LENGTH, MAX_AI_OPERATION_INSTRUCTIONS_LENGTH,
     MAX_AI_QUESTION_LENGTH, MAX_AI_SEARCH_LENGTH,
 };

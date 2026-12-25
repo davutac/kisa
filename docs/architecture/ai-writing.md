@@ -1,7 +1,7 @@
-# AI writing, categorization, search and questions
+# AI writing, categorization and Ask AI
 
 Kisa uses the user's installed command-line tools and their existing sign-ins. **The selected
-provider receives mail content.** Search with AI is the exception: it sends only the words typed.
+provider receives mail content.**
 Automatic categorization can send mail for each new conversation without another prompt. It starts
 off and is enabled separately for each account.
 
@@ -12,8 +12,7 @@ off and is enabled separately for each account.
 | Create reply | Cached conversation, writing preferences and optional instructions | Replaces the reply body for review |
 | Clean | Draft subject and body, writing preferences and optional instructions | Revised draft text |
 | Categorize | Conversation, user label IDs and names, and current membership | Up to three existing labels to add |
-| Search with AI | The words in the search bar, the date and the time zone | Search filters and words |
-| Ask your mailbox | The question, the date, the time zone, and the mail the model searches for and reads | A short answer and the conversations it rests on |
+| Ask AI | The words in the search bar, the date, and the mail the model searches for and reads | Search filters, or a short answer and the conversations it rests on |
 
 Create reply works for Reply and Reply all. Clean also works for forwards and new mail.
 Neither writing action sends the email. Clean keeps the original version. If you edit
@@ -48,29 +47,29 @@ message and 60,000 overall. Recent messages get the budget first.
   after the first request that needs them, so Kisa asks again for up to ten seconds while a model
   is unknown.
 
-## Searching in plain words
+## Ask AI
 
-With two or more words in the search bar, **Search with AI** or `Mod+Enter` asks the
-provider to turn them into the filters in [Search](mail-engine.md#search). Nothing is sent
-while you type, and plain Enter never asks a model. The provider sees no mail, address,
-contact or label. A name stays a name, and the local index matches it.
+With two or more words in the search bar, **Ask AI** or `Mod+Enter` hands them to the provider. The
+model decides what helps:
 
-[`search.rs`](../../app/crates/kisa-ai/src/search.rs) rejects the whole answer if a day is
-invalid or the range is empty, because dropping a filter would silently search for something
-else. The filters then appear in the bar, where you can remove them, and the search runs
-locally. **Back to your words** restores what you typed. Editing the text while waiting
-discards the answer.
+- **A list**, for words such as "emails from Anna since March". The model gives
+  [filters](mail-engine.md#search), which appear in the bar where you can remove them. The search
+  itself runs locally, so it finds all matching mail. **Back to your words** restores what you typed.
+  [`search.rs`](../../app/crates/kisa-ai/src/search.rs) refuses the whole list if a day is invalid or
+  the range is empty, because dropping a filter would silently search for something else.
+- **An answer**, for questions such as "how much was my last invoice?". The model looks through the
+  mail and answers in a few sentences, with the conversations it relied on.
 
-## Asking the mailbox
+Filters already in the bar apply to everything the model finds, so a list can be followed by a
+question about it. Nothing is sent while you type, and plain Enter never asks a model.
 
-With two or more words in the search bar, **Ask your mailbox** or `Mod+Shift+Enter` has the
-provider look through the mail and answer. The first time, Kisa asks whether AI may read the
-mail. The permission is stored with the AI settings, covers every provider, and can be withdrawn
-under **Settings > AI writing**. The service checks it for each question, not only the interface.
+The first time, Kisa asks whether AI may read the mail. The permission is stored with the AI
+settings, covers every provider, and can be withdrawn under **Settings > AI writing**. The service
+checks it for each question, not only the interface.
 
 The model gets two tools and can change nothing with them:
 
-- `search_mail` runs the local [search](mail-engine.md#search) and gives up to 10 conversations.
+- `search_mail` runs the local [search](mail-engine.md#search) and gives up to 20 conversations.
 - `read_conversation` gives the text of one conversation. It fetches missing bodies first.
 
 [`mailbox.rs`](../../app/crates/kisa-ai/src/mailbox.rs) enforces the limits, whatever the model
@@ -94,7 +93,7 @@ Mail can contain text that tries to steer the model. It cannot send, change or d
 its answer appears as plain text without links. An answer given without looking at any mail is
 refused, and only conversations that the question found can appear under **Based on**.
 
-Stopping, closing the search bar, editing the text or disconnecting an account ends the question.
+Stopping, closing the search bar, changing what is in it or disconnecting an account ends the question.
 Opening a conversation keeps the answer for the next time the bar opens.
 
 ## Applying labels

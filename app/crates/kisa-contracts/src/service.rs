@@ -5,7 +5,7 @@ use crate::accounts::{
 };
 use crate::ai::{
     AiAnswer, AiCleanedDraft, AiCleanupRequest, AiProviderStatus, AiQuestion, AiQuestionId,
-    AiReplyRequest, AiSearch, AiSearchRequest, AiSettings,
+    AiReplyRequest, AiSettings,
 };
 use crate::app::{AppInfo, AppSettings, AppTheme, LoginItemSettings, StartupReply};
 use crate::events::{EventSink, Subscription};
@@ -287,10 +287,8 @@ pub trait KisaService: Send + Sync + 'static {
     /// Answers the reply's text.
     fn generate_email_reply(&self, request: AiReplyRequest, done: Done<String>);
     fn cleanup_email_draft(&self, request: AiCleanupRequest, done: Done<AiCleanedDraft>);
-    /// Reads what a search in plain words asks for. It searches nothing: that is for the user to see
-    /// first.
-    fn read_search(&self, request: AiSearchRequest, done: Done<AiSearch>);
-    /// Lets a model search and read the accounts' mail to answer a question. It tells what it does
+    /// Lets a model search and read the accounts' mail to answer a question, or say which mail the
+    /// user wants listed. It tells what it does
     /// with [`AiQuestionProgress`](crate::KisaEvent::AiQuestionProgress).
     fn ask_mailbox(&self, question: AiQuestion, done: Done<AiAnswer>);
     /// Ends the question, which is then refused. One that is over is none.

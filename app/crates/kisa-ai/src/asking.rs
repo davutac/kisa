@@ -1,4 +1,4 @@
-//! Answering a question from the mailbox.
+//! Answering a question from the mailbox, or saying which mail the user wants listed.
 //!
 //! Codex and Claude Code call the tools of a [`Mailbox`] themselves. OpenCode generates text without
 //! a session, which keeps mail out of its history, so there Kisa carries the calls: each answer of
@@ -16,16 +16,19 @@ use tokio_util::sync::CancellationToken;
 use crate::generation::{QuestionAnswer, QuestionStep, choose_model, generate, generate_with};
 use crate::host::AiHost;
 use crate::mail_server::MailServer;
-use crate::mailbox::{Mailbox, Progress, Told};
+use crate::mailbox::{MailSearch, Mailbox, Progress, Told};
 use crate::prompts::{
     QUESTION_STEP_SYSTEM, QUESTION_SYSTEM, question_prompt, question_step_prompt,
 };
 use crate::providers::Providers;
+use crate::search::to_search;
 use crate::writing::runtime_context;
 
 const NOT_ALLOWED: &str = "Allow AI to read your mail in Settings to ask about it";
 const DID_NOT_LOOK: &str = "The AI model answered without looking at your mail. Try again";
 const NO_ANSWER: &str = "The AI model gave no answer. Try again";
+const EMPTY_LIST: &str = "No email matches these filters, so the list would be empty. Use another word \
+                          that such emails contain, or leave text empty.";
 const STOPPED: &str = "The question was stopped";
 
 /// How often a model that is carried through is asked.
@@ -45,11 +48,11 @@ pub(crate) async fn answer_question(
     if !settings.may_read_mailbox {
         return Err(NOT_ALLOWED.into());
     }
-    let model = choose_model(&settings, question.model)?;
+    let model = choose_model(&settings, question.model.clone())?;
     let words = whitespace::trim(&question.question);
-    let mailbox = Arc::new(Mailbox::new(host.clone(), question.account_ids, progress));
+    let mailbox = Arc::new(Mailbox::new(host.clone(), &question, progress));
 
-    let QuestionAnswer { answer, sources } = match model.provider {
+    let answer: QuestionAnswer = match model.provider {
         AiProvider::Codex | AiProvider::Claude => {
             let server = MailServer::start(mailbox.clone()).await?;
             let prompt = question_prompt(words, &runtime_context());
@@ -58,9 +61,15 @@ pub(crate) async fn answer_question(
         AiProvider::Opencode => carry(providers, &model, &mailbox, words).await?,
     };
 
+    if answer.wants_list {
+        return to_search(&answer.filters).map(AiAnswer::List);
+    }
     if !mailbox.was_asked() {
         return Err(DID_NOT_LOOK.into());
     }
+    let QuestionAnswer {
+        answer, sources, ..
+    } = answer;
     let answer = whitespace::trim(&answer);
     if answer.is_empty() {
         return Err(NO_ANSWER.into());
@@ -69,7 +78,7 @@ pub(crate) async fn answer_question(
     if text.len() < answer.len() {
         text.push('…');
     }
-    Ok(AiAnswer {
+    Ok(AiAnswer::Text {
         sources: mailbox.sources(&sources),
         text,
     })
@@ -83,17 +92,31 @@ async fn carry(
 ) -> Reply<QuestionAnswer> {
     let runtime = runtime_context();
     let mut steps: Vec<Value> = Vec::new();
+    let mut has_checked_list = false;
 
     for step in 1..=MAX_STEPS {
         let is_last = step == MAX_STEPS;
         let prompt = question_step_prompt(question, &steps, is_last, &runtime);
         let next: QuestionStep = generate(providers, model, QUESTION_STEP_SYSTEM, &prompt).await?;
 
+        // A list of words that no mail has would come up empty, so the model hears of it, once.
+        let list = &next.answer.filters;
+        if next.answer.wants_list && !list.text.is_empty() && !has_checked_list && !is_last {
+            has_checked_list = true;
+            let search = MailSearch {
+                text: list.text.clone(),
+                from: list.from.clone(),
+                to: list.to.clone(),
+                ..MailSearch::default()
+            };
+            let result = result(mailbox.search(&search).await);
+            if result["conversations"].as_array().is_none_or(Vec::is_empty) {
+                steps.push(json!({ "list": search, "result": { "error": EMPTY_LIST } }));
+                continue;
+            }
+        }
         if is_last || (next.searches.is_empty() && next.reads.is_empty()) {
-            return Ok(QuestionAnswer {
-                answer: next.answer,
-                sources: next.sources,
-            });
+            return Ok(next.answer);
         }
         for search in next.searches.iter().take(MAX_SEARCHES_AT_ONCE) {
             let told = mailbox.search(search).await;

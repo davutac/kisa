@@ -1,5 +1,6 @@
 //! Writing help through the command-line tools the user has installed.
 
+use crate::EpochMs;
 use crate::ids::AccountId;
 use crate::mail::{MAX_SUBJECT_LENGTH, SearchFilter, ThreadKey, ThreadSummary};
 use crate::validation::{
@@ -191,27 +192,7 @@ impl AiCleanedDraft {
     }
 }
 
-/// A search in the user's own words.
-#[derive(Clone, PartialEq, Eq)]
-pub struct AiSearchRequest {
-    /// `None` uses the settings' choice.
-    pub model: Option<AiModelSelection>,
-    pub words: String,
-}
-
-redacted_debug!(AiSearchRequest { model });
-
-impl AiSearchRequest {
-    pub fn validate(&self) -> Validity {
-        not_empty(&self.words)?;
-        at_most(&self.words, MAX_AI_SEARCH_LENGTH)?;
-        self.model
-            .as_ref()
-            .map_or(Ok(()), AiModelSelection::validate)
-    }
-}
-
-/// What such a search asks for, as the search bar holds it: days are written `2026-03-01`.
+/// A list of mail the user wants to see, as the search bar holds it: days are written `2026-03-01`.
 #[derive(Clone, PartialEq, Eq)]
 pub struct AiSearch {
     pub filters: Vec<SearchFilter>,
@@ -221,8 +202,7 @@ pub struct AiSearch {
 redacted_debug!(AiSearch {});
 
 impl AiSearch {
-    /// What a provider answers is checked like a request. It is no longer than what was asked could
-    /// be.
+    /// What a provider answers is checked like a request.
     pub fn validate(&self) -> Validity {
         self.filters.iter().try_for_each(|filter| {
             not_empty(&filter.value)?;
@@ -236,11 +216,16 @@ impl AiSearch {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct AiQuestionId(pub u64);
 
-/// A question about the mail of some accounts, which a model answers by searching and reading it.
+/// What the user asks about the mail of some accounts: a question, or which mail to list. A model
+/// works it out, searching and reading the mail as it needs.
 #[derive(Clone, PartialEq, Eq)]
 pub struct AiQuestion {
     /// Whose mail it may look at.
     pub account_ids: Vec<AccountId>,
+    /// It finds only what matches these as well: they are in the search bar beside the question.
+    pub filters: Vec<SearchFilter>,
+    pub received_before: Option<EpochMs>,
+    pub received_from: Option<EpochMs>,
     pub id: AiQuestionId,
     /// `None` uses the settings' choice.
     pub model: Option<AiModelSelection>,
@@ -284,14 +269,25 @@ impl std::fmt::Debug for AiQuestionStep {
 }
 
 #[derive(Clone, PartialEq)]
-pub struct AiAnswer {
-    /// The conversations the model says it rests on, among those it was given.
-    pub sources: Vec<ThreadSummary>,
-    /// Plain text. Mail a stranger wrote may speak through it, so nothing in it is made a link.
-    pub text: String,
+pub enum AiAnswer {
+    /// The user wants to see mail that these filters describe.
+    List(AiSearch),
+    Text {
+        /// The conversations the model says it rests on, among those it was given.
+        sources: Vec<ThreadSummary>,
+        /// Plain. Mail a stranger wrote may speak through it, so nothing in it is made a link.
+        text: String,
+    },
 }
 
-redacted_debug!(AiAnswer {});
+impl std::fmt::Debug for AiAnswer {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(match self {
+            Self::List(_) => "List(..)",
+            Self::Text { .. } => "Text { .. }",
+        })
+    }
+}
 
 fn validate_operation(instructions: Option<&str>, model: Option<&AiModelSelection>) -> Validity {
     at_most_if_given(instructions, MAX_AI_OPERATION_INSTRUCTIONS_LENGTH)?;

@@ -165,6 +165,13 @@ impl Query {
         )
     }
 
+    /// Without the filters that [`received`](Self::received) tells of.
+    pub fn without_days(mut self) -> Self {
+        self.filters
+            .retain(|filter| !matches!(filter.field, SearchField::After | SearchField::Before));
+        self
+    }
+
     /// As one would type it: the sidebar names the search with it.
     pub fn format(&self) -> String {
         let mut parts: Vec<String> = self.filters.iter().map(format_filter).collect();

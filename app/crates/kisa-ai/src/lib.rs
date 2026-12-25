@@ -1,7 +1,7 @@
 //! Runs the user's own AI command line tools and local service.
 //!
-//! Writing replies, cleaning up drafts, choosing labels, reading searches and answering questions go through Codex, Claude Code or
-//! OpenCode as the user installed and signed in to them. Kisa calls no model itself, holds no key
+//! Writing replies, cleaning up drafts, choosing labels and answering questions about the mail go
+//! through Codex, Claude Code or OpenCode as the user installed and signed in to them. Kisa calls no model itself, holds no key
 //! for one and never reads the tools' sign-ins. [`AiService`] is the way in; what it needs from
 //! the rest of the app is [`AiHost`].
 //!

@@ -46,10 +46,10 @@ impl Answer for CategorizationAnswer {
     const SCHEMA: &'static str = r#"{"type":"object","properties":{"labelIds":{"type":"array","items":{"type":"string"}}},"required":["labelIds"],"additionalProperties":false}"#;
 }
 
-/// Blank or `false` for what the words did not ask for.
-#[derive(Deserialize)]
+/// The filters of a list. Blank or `false` for what the question did not ask for.
+#[derive(Default, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub(crate) struct SearchAnswer {
+pub(crate) struct ListFilters {
     pub after: String,
     pub before: String,
     pub from: String,
@@ -60,20 +60,19 @@ pub(crate) struct SearchAnswer {
     pub to: String,
 }
 
-impl Answer for SearchAnswer {
-    const SCHEMA: &'static str = r#"{"type":"object","properties":{"after":{"type":"string"},"before":{"type":"string"},"from":{"type":"string"},"hasAttachment":{"type":"boolean"},"isStarred":{"type":"boolean"},"subject":{"type":"string"},"text":{"type":"string"},"to":{"type":"string"}},"required":["after","before","from","hasAttachment","isStarred","subject","text","to"],"additionalProperties":false}"#;
-}
-
 /// The model first names the language of the question and repeats it. Without both, one that has just
-/// read mail in another language often answers in that one.
-#[derive(Deserialize)]
+/// read mail often answers in another language.
+#[derive(Default, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
 pub(crate) struct QuestionAnswer {
+    pub wants_list: bool,
+    pub filters: ListFilters,
     pub answer: String,
     pub sources: Vec<String>,
 }
 
 impl Answer for QuestionAnswer {
-    const SCHEMA: &'static str = r#"{"type":"object","properties":{"questionLanguage":{"type":"string"},"question":{"type":"string"},"answer":{"type":"string"},"sources":{"type":"array","items":{"type":"string"}}},"required":["questionLanguage","question","answer","sources"],"additionalProperties":false}"#;
+    const SCHEMA: &'static str = r#"{"type":"object","properties":{"questionLanguage":{"type":"string"},"wantsList":{"type":"boolean"},"filters":{"type":"object","properties":{"after":{"type":"string"},"before":{"type":"string"},"from":{"type":"string"},"hasAttachment":{"type":"boolean"},"isStarred":{"type":"boolean"},"subject":{"type":"string"},"text":{"type":"string"},"to":{"type":"string"}},"required":["after","before","from","hasAttachment","isStarred","subject","text","to"],"additionalProperties":false},"question":{"type":"string"},"answer":{"type":"string"},"sources":{"type":"array","items":{"type":"string"}}},"required":["questionLanguage","wantsList","filters","question","answer","sources"],"additionalProperties":false}"#;
 }
 
 /// One step of a model that cannot call the tools itself: what to look for next, or the answer.
@@ -83,14 +82,12 @@ pub(crate) struct QuestionStep {
     pub searches: Vec<MailSearch>,
     #[serde(default)]
     pub reads: Vec<String>,
-    #[serde(default)]
-    pub answer: String,
-    #[serde(default)]
-    pub sources: Vec<String>,
+    #[serde(flatten)]
+    pub answer: QuestionAnswer,
 }
 
 impl Answer for QuestionStep {
-    const SCHEMA: &'static str = r#"{"type":"object","properties":{"questionLanguage":{"type":"string"},"searches":{"type":"array","items":{"type":"object","properties":{"text":{"type":"string"},"from":{"type":"string"},"to":{"type":"string"},"after":{"type":"string"},"before":{"type":"string"}},"required":["text","from","to","after","before"],"additionalProperties":false}},"reads":{"type":"array","items":{"type":"string"}},"question":{"type":"string"},"answer":{"type":"string"},"sources":{"type":"array","items":{"type":"string"}}},"required":["questionLanguage","searches","reads","question","answer","sources"],"additionalProperties":false}"#;
+    const SCHEMA: &'static str = r#"{"type":"object","properties":{"questionLanguage":{"type":"string"},"searches":{"type":"array","items":{"type":"object","properties":{"text":{"type":"string"},"from":{"type":"string"},"to":{"type":"string"},"after":{"type":"string"},"before":{"type":"string"}},"required":["text","from","to","after","before"],"additionalProperties":false}},"reads":{"type":"array","items":{"type":"string"}},"wantsList":{"type":"boolean"},"filters":{"type":"object","properties":{"after":{"type":"string"},"before":{"type":"string"},"from":{"type":"string"},"hasAttachment":{"type":"boolean"},"isStarred":{"type":"boolean"},"subject":{"type":"string"},"text":{"type":"string"},"to":{"type":"string"}},"required":["after","before","from","hasAttachment","isStarred","subject","text","to"],"additionalProperties":false},"question":{"type":"string"},"answer":{"type":"string"},"sources":{"type":"array","items":{"type":"string"}}},"required":["questionLanguage","searches","reads","wantsList","filters","question","answer","sources"],"additionalProperties":false}"#;
 }
 
 /// One request as the providers see it.

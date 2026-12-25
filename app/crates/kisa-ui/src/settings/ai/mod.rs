@@ -126,12 +126,12 @@ pub(super) fn page(ui: &Ui, look: Look, layer: &mut Vec<El>) -> El {
         look,
         Setting::MayReadMailbox,
         (
-            "Answer questions about your mail",
-            "When you ask your mailbox something in the search bar, the AI model searches your mail and \
-             reads the conversations it picks. It cannot change anything.",
+            "Let AI read your mail",
+            "When you use Ask AI in the search bar, the model searches your mail and reads the \
+             conversations it picks. It cannot change anything.",
         ),
         |key| {
-            Switch::new(key, "Answer questions about your mail", may_read).on_toggle(quiet(|ui| {
+            Switch::new(key, "Let AI read your mail", may_read).on_toggle(quiet(|ui| {
                 change(ui, |settings| {
                     settings.may_read_mailbox = !settings.may_read_mailbox;
                 });
@@ -209,8 +209,8 @@ fn providers(ui: &Ui, look: Look, settings: &AiSettings, layer: &mut Vec<El>) ->
                 )
                 .child(
                     text(
-                        "Use an existing CLI subscription for replies, draft cleanup, categorization, \
-                         search and questions about your mail.",
+                        "Use an existing CLI subscription for replies, draft cleanup, categorization \
+                         and Ask AI in the search bar.",
                     )
                     .font(font::SM)
                     .color(theme.muted_foreground)

@@ -5,7 +5,6 @@ use super::completions::{Completes, Completions, completions, field_name, role};
 use super::list::{self, Action, Item};
 use super::query::{Query, describe_scope};
 use super::run::{self, Found, Senders, Which};
-use super::words::{self, Reading};
 use super::{close, request};
 use crate::hotkeys::{self, Command};
 use crate::nav::{self, INBOX, is_same_place, place_name};
@@ -48,7 +47,6 @@ pub(super) struct Bar {
     pub lit: Option<String>,
     pub found: Found,
     pub senders: Senders,
-    pub reading: Reading,
     pub asking: Asking,
     pills: EdgeFades,
     pub fades: EdgeFades,
@@ -96,8 +94,7 @@ fn change(ui: &mut Ui, edit: impl FnOnce(&mut Query)) {
     let mut query = bar.query();
     edit(&mut query);
     bar.set(query);
-    bar.reading.text_changed(&bar.edit.text);
-    asking::text_changed(ui);
+    asking::query_changed(ui);
     update(ui);
 }
 
@@ -142,9 +139,8 @@ pub(super) fn act(ui: &mut Ui, action: Action, tx: &mut Tx) {
             let query = ui.main().search.bar.query();
             super::show_all(ui, query, tx);
         }
-        Action::ReadWords => hotkeys::run(ui, MAIN, Command::SearchReadWords, tx),
-        Action::RestoreWords => words::restore(ui),
-        Action::Ask => hotkeys::run(ui, MAIN, Command::SearchAskMailbox, tx),
+        Action::Ask => hotkeys::run(ui, MAIN, Command::SearchAskAi, tx),
+        Action::RestoreWords => asking::restore(ui),
         Action::LeaveQuestion => asking::leave(ui),
         Action::Open(key) => super::open_thread(ui, key, tx),
         Action::Clear => super::clear(ui, tx),

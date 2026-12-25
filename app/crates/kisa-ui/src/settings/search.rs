@@ -75,8 +75,8 @@ const AI: [Row; 4] = [
     ),
     (
         Setting::MayReadMailbox,
-        "Answer questions about your mail",
-        "ask mailbox read search consent privacy allow",
+        "Let AI read your mail",
+        "ask ai questions mailbox search consent privacy allow",
     ),
     (
         Setting::ReplyInstructions,

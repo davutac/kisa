@@ -4,8 +4,7 @@ use std::sync::Arc;
 
 use kisa_contracts::{
     AccountId, AiAnswer, AiCleanedDraft, AiCleanupRequest, AiProviderStatus, AiQuestion,
-    AiQuestionId, AiQuestionStep, AiReplyRequest, AiSearch, AiSearchRequest, LabelId, Reply,
-    ThreadId, ThreadKey, fallback,
+    AiQuestionId, AiQuestionStep, AiReplyRequest, LabelId, Reply, ThreadId, ThreadKey, fallback,
 };
 
 use crate::asking::{Questions, answer_question};
@@ -16,7 +15,6 @@ use crate::host::AiHost;
 use crate::process::Tools;
 use crate::providers::Providers;
 use crate::queue::Queue;
-use crate::search::read_search;
 use crate::writing::{clean_up_draft, write_reply};
 
 #[derive(Debug)]
@@ -104,15 +102,7 @@ impl AiService {
         self.log_failure("Draft cleanup", reply)
     }
 
-    /// Reads what a search in plain words asks for. Searches nothing and looks at no mail.
-    pub async fn read_search(&self, request: AiSearchRequest) -> Reply<AiSearch> {
-        request.validate().map_err(|_| fallback::READ_SEARCH)?;
-        let work = read_search(self.host.as_ref(), &self.providers, request);
-        let reply = self.unless_quitting(fallback::READ_SEARCH, work).await;
-        self.log_failure("Search reading", reply)
-    }
-
-    /// Answers a question from the accounts' mail, and tells `progress` what the model looks at. It
+    /// Answers a question from the accounts' mail, or says which mail to list, and tells `progress` what the model looks at. It
     /// is refused unless the user has agreed to that in Settings.
     pub async fn answer_question(
         &self,

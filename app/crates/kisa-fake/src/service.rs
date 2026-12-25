@@ -5,20 +5,20 @@ use std::sync::Arc;
 
 use kisa_contracts::{
     Account, AccountId, AccountSettings, AccountSettingsUpdate, AiAnswer, AiCleanedDraft,
-    AiCleanupRequest, AiProviderStatus, AiQuestion, AiQuestionId, AiReplyRequest, AiSearch,
-    AiSearchRequest, AiSettings, AppInfo, AppSettings, AppTheme, AttachmentCapability,
-    AttachmentRequest, BulkOperation, BulkRequest, BulkResult, CancelOutcome, DisplayName, Done,
-    DoneBare, Draft, DraftAttachment, DraftDiscard, DraftId, DraftInput, EventSink, FileFilter,
-    ImageBytes, ImportFileKind, ImportSessionId, ImportStatus, IndexProgress, KisaService, Label,
-    LabelCatalog, LabelId, LabelUpdate, LoginItemSettings, MailThread, NewLabel, NewMessage,
-    OpenFileDialog, PrepareAttachment, ReferenceId, Reply, SaveFileDialog, SaveOutcome,
-    ScheduleRequest, ScheduledAttention, ScheduledEditAction, ScheduledEditResult,
-    ScheduledEditSession, ScheduledKey, ScheduledPage, ScheduledPageRequest, ScheduledSummary,
-    SearchRequest, SearchResults, SendResult, SenderSuggestion, SenderSuggestionRequest,
-    SignatureAssetId, SignaturePreview, SignatureVariant, StagedSignatureImage, StartupReply,
-    Subscription, Template, TemplateId, TemplateInput, ThreadKey, ThreadLoadRequest, ThreadPage,
-    ThreadPageRequest, ThreadReply, TrustedImageSender, UnreadCounts, UnreadLabels, UpdateStatus,
-    UserFile, WindowId, fallback, validate_attachment_count, validate_scheduled_scope,
+    AiCleanupRequest, AiProviderStatus, AiQuestion, AiQuestionId, AiReplyRequest, AiSettings,
+    AppInfo, AppSettings, AppTheme, AttachmentCapability, AttachmentRequest, BulkOperation,
+    BulkRequest, BulkResult, CancelOutcome, DisplayName, Done, DoneBare, Draft, DraftAttachment,
+    DraftDiscard, DraftId, DraftInput, EventSink, FileFilter, ImageBytes, ImportFileKind,
+    ImportSessionId, ImportStatus, IndexProgress, KisaService, Label, LabelCatalog, LabelId,
+    LabelUpdate, LoginItemSettings, MailThread, NewLabel, NewMessage, OpenFileDialog,
+    PrepareAttachment, ReferenceId, Reply, SaveFileDialog, SaveOutcome, ScheduleRequest,
+    ScheduledAttention, ScheduledEditAction, ScheduledEditResult, ScheduledEditSession,
+    ScheduledKey, ScheduledPage, ScheduledPageRequest, ScheduledSummary, SearchRequest,
+    SearchResults, SendResult, SenderSuggestion, SenderSuggestionRequest, SignatureAssetId,
+    SignaturePreview, SignatureVariant, StagedSignatureImage, StartupReply, Subscription, Template,
+    TemplateId, TemplateInput, ThreadKey, ThreadLoadRequest, ThreadPage, ThreadPageRequest,
+    ThreadReply, TrustedImageSender, UnreadCounts, UnreadLabels, UpdateStatus, UserFile, WindowId,
+    fallback, validate_attachment_count, validate_scheduled_scope,
 };
 
 use crate::FakeKisaService;
@@ -946,14 +946,6 @@ impl KisaService for FakeKisaService {
                 .validate()
                 .map_err(|_| fallback::CLEANUP_EMAIL_DRAFT)?;
             world.cleanup_draft(&request)
-        });
-    }
-
-    fn read_search(&self, request: AiSearchRequest, done: Done<AiSearch>) {
-        let named = format!("{request:?}");
-        self.ask(Method::ReadSearch, named, done, move |world| {
-            request.validate().map_err(|_| fallback::READ_SEARCH)?;
-            world.read_search(&request)
         });
     }
 

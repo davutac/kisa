@@ -4,9 +4,9 @@ use std::io;
 use std::sync::{Arc, Mutex};
 
 use kisa_contracts::{
-    AiCleanupRequest, AiProvider, AiQuestion, AiQuestionId, AiReplyRequest, AiSearchRequest,
-    MAX_AI_DRAFT_BODY_LENGTH, MAX_AI_OPERATION_INSTRUCTIONS_LENGTH, MAX_AI_SEARCH_LENGTH,
-    MAX_SUBJECT_LENGTH, fallback,
+    AiAnswer, AiCleanupRequest, AiProvider, AiQuestion, AiQuestionId, AiReplyRequest,
+    MAX_AI_DRAFT_BODY_LENGTH, MAX_AI_OPERATION_INSTRUCTIONS_LENGTH, MAX_AI_QUESTION_LENGTH,
+    MAX_SUBJECT_LENGTH, SearchField, SearchFilter, fallback,
 };
 use serde_json::json;
 use tracing_subscriber::filter::LevelFilter;
@@ -190,13 +190,13 @@ async fn a_request_over_the_limits_reaches_no_tool() {
         );
     }
 
-    let search = AiSearchRequest {
-        model: None,
-        words: "x".repeat(MAX_AI_SEARCH_LENGTH + 1),
+    let question = AiQuestion {
+        question: "x".repeat(MAX_AI_QUESTION_LENGTH + 1),
+        ..question()
     };
     assert_eq!(
-        service.read_search(search).await.err(),
-        Some(fallback::READ_SEARCH.into())
+        service.answer_question(question, |_| {}).await,
+        Err(fallback::ASK_MAILBOX.into())
     );
 
     assert!(host.asked_for.lock().expect("not poisoned").is_empty());
@@ -258,26 +258,29 @@ async fn codex_gets_no_mail_when_its_service_cannot_be_named_safely() {
 }
 
 #[tokio::test]
-async fn a_search_sends_what_was_typed_and_nothing_of_the_mailbox() {
+async fn asking_for_a_list_sends_what_was_typed_and_no_mail() {
     let toolbox = Toolbox::new();
     toolbox.install("codex", CODEX_WRITES);
     toolbox.answer(
-        r#"{"after":"2026-03-01","before":"","from":"Anna","hasAttachment":false,"isStarred":false,"subject":"","text":"invoice","to":""}"#,
+        r#"{"wantsList":true,"filters":{"after":"2026-03-01","before":"","from":"Anna","hasAttachment":false,"isStarred":false,"subject":"","text":"invoice","to":""},"answer":"","sources":[]}"#,
     );
-    let host = FakeHost::new();
+    let host = FakeHost::that_may_be_asked();
     let service = service(&toolbox, &host);
 
-    let search = AiSearchRequest {
-        model: None,
-        words: "the invoice Anna sent".into(),
+    let question = AiQuestion {
+        question: "invoices Anna sent".into(),
+        ..question()
     };
-    let found = service.read_search(search).await.expect("an answer");
+    let answer = service.answer_question(question, |_| {}).await;
     service.stop().await;
 
-    assert_eq!((found.filters.len(), found.text.as_str()), (2, "invoice"));
+    let Ok(AiAnswer::List(list)) = answer else {
+        panic!("not a list: {answer:?}");
+    };
+    assert_eq!((list.filters.len(), list.text.as_str()), (2, "invoice"));
     assert!(host.asked_for.lock().expect("not poisoned").is_empty());
     let sent = toolbox.read("codex.stdin").expect("it ran");
-    assert!(sent.contains("the invoice Anna sent"));
+    assert!(sent.contains("invoices Anna sent"));
     for private in ["me@example.com", "Food", "Lunch", "Be brief"] {
         assert!(!sent.contains(private), "{private:?} is in:\n{sent}");
     }
@@ -314,6 +317,12 @@ cp "$HOME/answer" "$2"
 fn question() -> AiQuestion {
     AiQuestion {
         account_ids: vec![thread("1").account_id],
+        filters: vec![SearchFilter {
+            field: SearchField::From,
+            value: "Ada".into(),
+        }],
+        received_before: Some(1_900_000_000_000),
+        received_from: Some(1_800_000_000_000),
         id: AiQuestionId(1),
         model: None,
         question: "When is lunch?".into(),
@@ -346,10 +355,12 @@ async fn a_question_reads_only_what_it_found_in_its_own_accounts() {
 
     let answer = service.answer_question(question(), |_| {}).await;
     service.stop().await;
-    let answer = answer.expect("an answer");
+    let Ok(AiAnswer::Text { sources, text }) = answer else {
+        panic!("not a text: {answer:?}");
+    };
 
-    assert_eq!(answer.text, "At noon.");
-    let sources: Vec<_> = answer.sources.iter().map(|source| source.key()).collect();
+    assert_eq!(text, "At noon.");
+    let sources: Vec<_> = sources.iter().map(|source| source.key()).collect();
     assert_eq!(sources, [thread("7")]);
 
     let calls = toolbox.read("calls").expect("it asked");
@@ -370,7 +381,11 @@ async fn a_question_reads_only_what_it_found_in_its_own_accounts() {
     let searched = host.searched.lock().expect("not poisoned");
     assert_eq!(searched.len(), 1);
     assert_eq!(searched[0].account_ids, [thread("7").account_id]);
-    assert!(searched[0].except_trash && searched[0].received_from.is_some());
+    assert!(searched[0].except_trash);
+    // What the bar was filtered by holds, although the model asked for earlier mail.
+    assert_eq!(searched[0].filters, question().filters);
+    assert_eq!(searched[0].received_from, question().received_from);
+    assert_eq!(searched[0].received_before, question().received_before);
     let read = host.asked_for.lock().expect("not poisoned");
     assert!(!read.is_empty() && read.iter().all(|key| *key == thread("7")));
 

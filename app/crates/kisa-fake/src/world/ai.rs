@@ -3,8 +3,8 @@
 use kisa_contracts::{
     AiAnswer, AiAuthentication, AiCleanedDraft, AiCleanupRequest, AiModel, AiModelSelection,
     AiProvider, AiProviderStatus, AiQuestion, AiQuestionStep, AiReasoningOption, AiReplyRequest,
-    AiSearch, AiSearchRequest, KisaEvent, LabelId, Reply, SearchField, SearchFilter, SearchRequest,
-    ThreadKey, UserError,
+    AiSearch, KisaEvent, LabelId, Reply, SearchField, SearchFilter, SearchRequest, ThreadKey,
+    UserError,
 };
 use kisa_text::whitespace::trim;
 
@@ -168,36 +168,30 @@ impl FakeWorld {
         })
     }
 
-    /// Finds the one person the sample's searches ask about.
-    pub fn read_search(&self, request: &AiSearchRequest) -> Reply<AiSearch> {
-        self.require_model(request.model.as_ref())?;
-        let filter = |field, value: &str| SearchFilter {
-            field,
-            value: value.to_owned(),
-        };
-
-        Ok(AiSearch {
-            filters: vec![
-                filter(SearchField::From, "Jonas"),
-                filter(SearchField::After, "2026-01-01"),
-            ],
-            text: String::new(),
-        })
-    }
-
-    /// Answers from the newest conversation of the one person the sample's questions are about.
+    /// The sample's questions are about one person. One without a question mark asks for a list,
+    /// another is answered from the newest conversation.
     pub fn ask_mailbox(&mut self, question: &AiQuestion) -> Reply<AiAnswer> {
         self.require_model(question.model.as_ref())?;
         if !self.ai_settings.may_read_mailbox {
             return Err("Allow AI to read your mail in Settings to ask about it".into());
         }
+        let filter = |field, value: &str| SearchFilter {
+            field,
+            value: value.to_owned(),
+        };
+        let from = filter(SearchField::From, "Jonas");
+        if !question.question.contains('?') {
+            return Ok(AiAnswer::List(AiSearch {
+                filters: vec![from, filter(SearchField::After, "2026-01-01")],
+                text: String::new(),
+            }));
+        }
+        let mut filters = question.filters.clone();
+        filters.push(from);
         let found = self.search(&SearchRequest {
             account_ids: question.account_ids.clone(),
             except_trash: true,
-            filters: vec![SearchFilter {
-                field: SearchField::From,
-                value: "Jonas".to_owned(),
-            }],
+            filters,
             limit: Some(2),
             ..SearchRequest::default()
         })?;
@@ -206,7 +200,7 @@ impl FakeWorld {
             step: AiQuestionStep::Searching,
         });
 
-        Ok(AiAnswer {
+        Ok(AiAnswer::Text {
             text: if found.threads.is_empty() {
                 "I did not find that in your mail.".to_owned()
             } else {

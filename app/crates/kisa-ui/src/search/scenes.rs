@@ -31,18 +31,10 @@ pub(crate) const SCENES: &[Scene] = &[
         typed(ui, "from:jonas before:2026-3-1 the", tx);
         bar::take_filters(ui);
     }),
-    Scene::new("search-words", |ui, tx| typed(ui, WORDS, tx)).scenario(Scenario::Populated),
-    Scene::new("search-words-reading", read_words)
+    Scene::new("search-ask", |ui, tx| typed(ui, LIST, tx)).scenario(Scenario::Populated),
+    Scene::new("search-ask-listed", |ui, tx| ask_for(ui, LIST, tx))
         .scenario(Scenario::Populated)
-        .prepare(|fake| fake.hold(Method::ReadSearch)),
-    Scene::new("search-words-read", read_words).scenario(Scenario::Populated),
-    Scene::new("search-words-failed", read_words)
-        .scenario(Scenario::Populated)
-        .prepare(|fake| {
-            let error =
-                UserError::new("Codex could not answer. Check its login and model settings");
-            fake.fail_until_restored(Method::ReadSearch, error);
-        }),
+        .prepare(allow_questions),
     Scene::new("search-ask-consent", ask).scenario(Scenario::Populated),
     Scene::new("search-ask-reading", |ui, tx| {
         ask(ui, tx);
@@ -95,18 +87,16 @@ pub(crate) const SCENES: &[Scene] = &[
     }),
 ];
 
-const WORDS: &str = "what Jonas wrote this year";
-
-fn read_words(ui: &mut Ui, tx: &mut Tx) {
-    typed(ui, WORDS, tx);
-    ui.settle(tx);
-    hotkeys::run(ui, MAIN, Command::SearchReadWords, tx);
-}
+const LIST: &str = "what Jonas wrote this year";
 
 fn ask(ui: &mut Ui, tx: &mut Tx) {
-    typed(ui, "what did Jonas want changed?", tx);
+    ask_for(ui, "what did Jonas want changed?", tx);
+}
+
+fn ask_for(ui: &mut Ui, words: &str, tx: &mut Tx) {
+    typed(ui, words, tx);
     ui.settle(tx);
-    hotkeys::run(ui, MAIN, Command::SearchAskMailbox, tx);
+    hotkeys::run(ui, MAIN, Command::SearchAskAi, tx);
 }
 
 fn allow_questions(fake: &FakeKisaService) {

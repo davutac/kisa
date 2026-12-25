@@ -4,11 +4,10 @@
 //! conversations lead with "Show all results", so that Enter fills the mailbox's list however far the
 //! matches have loaded.
 
-use super::asking::{self, Shown};
+use super::asking::{self, Offer, Shown};
 use super::bar::{Bar, act, can_search};
 use super::completions::{Completes, Completion, Completions};
 use super::query::{Query, describe_scope};
-use super::words::{self, Offer};
 use super::{not_indexed, shows_results};
 use crate::hotkeys::{self, Command};
 use crate::mailbox::{self, account_chip, unread_dot};
@@ -18,14 +17,13 @@ use kisa_contracts::{SearchField, ThreadKey, ThreadSummary};
 use kisa_kit::icons::{
     self,
     lucide::{
-        CALENDAR_DAYS, MAIL, MAIL_OPEN, MAIL_SEARCH, PAPERCLIP, SEARCH, SEND, SPARKLES, TAG, TYPE,
-        UNDO_2, USER_ROUND, X,
+        CALENDAR_DAYS, MAIL, MAIL_OPEN, PAPERCLIP, SEARCH, SEND, SPARKLES, TAG, TYPE, UNDO_2,
+        USER_ROUND, X,
     },
 };
 use kisa_kit::island::still;
 use kisa_kit::paint::radius;
 use kisa_kit::scroll_fade::{FadeSize, scroll_fade_y};
-use kisa_kit::spinner::spinner;
 use kisa_kit::theme::pct;
 use kisa_kit::ui::kbd::kbd;
 use kisa_kit::{Look, font};
@@ -35,7 +33,6 @@ use std::rc::Rc;
 
 pub(super) const LIST: &str = "search-list";
 const SHOW_ALL: &str = "show-all";
-const WORDS: &str = "words";
 const ASK: &str = "ask";
 const LEAVE: &str = "leave-question";
 const CLEAR: &str = "clear";
@@ -46,8 +43,7 @@ const SHARE: f32 = 0.55;
 pub(super) enum Section {
     Completions(Completions),
     Conversations {
-        words: Option<Offer>,
-        ask: Option<asking::Offer>,
+        ask: Option<Offer>,
         threads: Vec<Rc<ThreadSummary>>,
     },
     /// A question in place of everything else.
@@ -60,9 +56,8 @@ pub(super) enum Section {
 pub(super) enum Action {
     Complete(Completes),
     ShowAll,
-    ReadWords,
-    RestoreWords,
     Ask,
+    RestoreWords,
     LeaveQuestion,
     Open(ThreadKey),
     Clear,
@@ -86,16 +81,8 @@ pub(super) fn sections(ui: &Ui, bar: &Bar, query: &Query) -> Vec<Section> {
     if can_search(&query.live()) {
         let threads = mailbox::shown(&ui.data.pending, bar.found.threads()).collect();
         let at = usize::from(query.draft().is_some());
-        let words = words::offer(ui, query);
         let ask = asking::offer(ui);
-        sections.insert(
-            at,
-            Section::Conversations {
-                words,
-                ask,
-                threads,
-            },
-        );
+        sections.insert(at, Section::Conversations { ask, threads });
     }
     if shows_results(ui) {
         sections.push(Section::Clear);
@@ -118,14 +105,9 @@ pub(super) fn items(sections: &[Section]) -> Vec<Item> {
                     items.push(item(&completion.id, does));
                 }
             }
-            Section::Conversations {
-                words,
-                ask,
-                threads,
-            } => {
+            Section::Conversations { ask, threads } => {
                 items.push(item(SHOW_ALL, Action::ShowAll));
-                items.extend(words.as_ref().map(|offer| item(WORDS, does(offer))));
-                items.extend(ask.as_ref().map(|_| item(ASK, Action::Ask)));
+                items.extend(ask.as_ref().map(|offer| item(ASK, does(offer))));
                 for thread in threads {
                     let key = thread.key();
                     items.push(item(&mailbox::row_key(&key), Action::Open(key)));
@@ -148,7 +130,7 @@ pub(super) fn items(sections: &[Section]) -> Vec<Item> {
 
 fn does(offer: &Offer) -> Action {
     match offer {
-        Offer::Read | Offer::Reading | Offer::ReadAgain { .. } => Action::ReadWords,
+        Offer::Ask | Offer::AskAgain { .. } => Action::Ask,
         Offer::Restore { .. } => Action::RestoreWords,
     }
 }
@@ -179,14 +161,10 @@ pub(super) fn view(
             let items = completions.items.iter().map(|item| rows.completion(item));
             Some(group(look, completions.heading, items.collect()))
         }
-        Section::Conversations {
-            words,
-            ask,
-            threads,
-        } => Some(group(
+        Section::Conversations { ask, threads } => Some(group(
             look,
             "Conversations",
-            rows.conversations(bar, query, (words.as_ref(), ask.as_ref()), threads),
+            rows.conversations(bar, query, ask.as_ref(), threads),
         )),
         Section::Question(shown) => Some(rows.question(shown)),
         Section::Clear => {
@@ -376,48 +354,37 @@ impl Rows<'_> {
             .children(count)
     }
 
-    /// Under "Show all results", so that Enter alone never asks a model.
-    fn words(&self, offer: &Offer) -> Vec<El> {
-        let look = self.look;
-        let label = Command::SearchReadWords.label();
-        let art = self.icon(&SPARKLES, self.is_lit(WORDS));
-        let row = |art: El, label: &str, detail: Option<El>| {
-            self.row(WORDS, label, does(offer))
-                .child(art)
-                .child(said(look, label).color(look.theme.foreground))
-                .child(el().grow(1.0).ml(-12.0))
-                .children(detail)
-        };
-        let key = || self.key(Command::SearchReadWords);
-        match offer {
-            Offer::Read => vec![row(art, label, key())],
-            Offer::Reading => vec![row(spinner(look, 16.0), "Reading your words…", None)],
-            Offer::ReadAgain { error } => vec![row(art, label, key()), failure(look, error)],
-            Offer::Restore { typed } => {
-                let art = self.icon(&UNDO_2, self.is_lit(WORDS));
-                let words = said(look, typed);
-                vec![row(art, "Back to your words", Some(words))]
-            }
-        }
-    }
-
     fn key(&self, command: Command) -> Option<El> {
         let key = hotkeys::hint(self.ui, command);
         key.into_iter().next().map(|key| kbd(self.look, key))
     }
 
-    fn ask(&self, offer: &asking::Offer) -> Vec<El> {
+    /// Under "Show all results", so that Enter alone never asks a model.
+    fn ask(&self, offer: &Offer) -> Vec<El> {
         let look = self.look;
-        let label = Command::SearchAskMailbox.label();
-        let row = self
-            .row(ASK, label, Action::Ask)
-            .child(self.icon(&MAIL_SEARCH, self.is_lit(ASK)))
-            .child(said(look, label).color(look.theme.foreground))
-            .child(el().grow(1.0).ml(-12.0))
-            .children(self.key(Command::SearchAskMailbox));
+        let row = |art, label: &str, detail: &str| {
+            self.row(ASK, label, does(offer))
+                .child(self.icon(art, self.is_lit(ASK)))
+                .child(
+                    said(look, label)
+                        .color(look.theme.foreground)
+                        .shrink_by(0.0),
+                )
+                .child(el().grow(1.0).ml(-12.0))
+                .child(said(look, detail))
+        };
+        let ask = || {
+            row(
+                &SPARKLES,
+                Command::SearchAskAi.label(),
+                "Find mail or get an answer",
+            )
+            .children(self.key(Command::SearchAskAi))
+        };
         match offer {
-            asking::Offer::Ask => vec![row],
-            asking::Offer::AskAgain { error } => vec![row, failure(look, error)],
+            Offer::Ask => vec![ask()],
+            Offer::AskAgain { error } => vec![ask(), failure(look, error)],
+            Offer::Restore { typed } => vec![row(&UNDO_2, "Back to your words", typed)],
         }
     }
 
@@ -446,7 +413,7 @@ impl Rows<'_> {
         &self,
         bar: &Bar,
         query: &Query,
-        (words, ask): (Option<&Offer>, Option<&asking::Offer>),
+        ask: Option<&Offer>,
         threads: &[Rc<ThreadSummary>],
     ) -> Vec<El> {
         let (ui, look) = (self.ui, self.look);
@@ -459,7 +426,6 @@ impl Rows<'_> {
                 .child(el().grow(1.0).ml(-12.0))
                 .child(said(look, &live)),
         ];
-        rows.extend(words.into_iter().flat_map(|offer| self.words(offer)));
         rows.extend(ask.into_iter().flat_map(|offer| self.ask(offer)));
         rows.extend(threads.iter().map(|thread| self.conversation(thread)));
         if threads.is_empty() {

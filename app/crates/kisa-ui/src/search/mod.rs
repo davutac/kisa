@@ -3,8 +3,7 @@
 //!
 //! - [`query`]: what a search is for, and how one writes it
 //! - [`run`]: asking the index, for the bar and for the results
-//! - [`words`]: having a model make filters of plain words
-//! - [`asking`]: having a model answer a question from the mail
+//! - [`asking`]: having a model find mail or answer from it
 //! - [`bar`], [`list`], [`completions`]: the bar
 //!
 //! The bar edits a copy of the query, so the list only changes when it is told to show all results.
@@ -18,7 +17,6 @@ mod query;
 mod run;
 #[cfg(feature = "scenes")]
 pub(crate) mod scenes;
-mod words;
 
 pub(crate) use asking::progressed;
 
@@ -28,9 +26,7 @@ use crate::nav::{self, Page};
 use crate::shell::{self, SEARCH_BUTTON};
 use crate::ui::Ui;
 use crate::windows::MAIN;
-use kisa_contracts::{
-    IndexStatus, SearchField, SearchRequest, ThreadKey, ThreadListChange, ThreadSummary,
-};
+use kisa_contracts::{IndexStatus, SearchRequest, ThreadKey, ThreadListChange, ThreadSummary};
 use kisa_kit::Look;
 use query::Query;
 use run::{Found, Which};
@@ -151,11 +147,9 @@ pub(crate) fn scope_changed(ui: &mut Ui, _tx: &mut Tx) {
 
 /// What the query asks in the scope on screen.
 fn request(ui: &Ui, query: Query, limit: u32) -> SearchRequest {
-    let mut query = query.within(ui.main().nav.place(), ui.prefs.unread_only());
+    let query = query.within(ui.main().nav.place(), ui.prefs.unread_only());
     let (received_from, received_before) = query.received(ui.clock.dates().time_zone());
-    query
-        .filters
-        .retain(|filter| !matches!(filter.field, SearchField::After | SearchField::Before));
+    let query = query.without_days();
     SearchRequest {
         account_ids: nav::scope(ui),
         except_trash: false,
@@ -261,13 +255,12 @@ pub fn results(ui: &Ui, look: Look, _cx: &mut Cx<Ui>, layer: &mut Vec<El>) -> El
     mailbox::list_view(ui, look, layer, shows)
 }
 
-/// `AppSearchMail`, `MailboxClearSearch`, `SearchReadWords` and `SearchAskMailbox`.
+/// `AppSearchMail`, `MailboxClearSearch` and `SearchAskAi`.
 pub(crate) fn enabled(ui: &Ui, command: Command) -> bool {
     match command {
         Command::AppSearchMail => !ui.is_covered(MAIN),
         Command::MailboxClearSearch => shows_results(ui),
-        Command::SearchReadWords => words::can_read(ui),
-        Command::SearchAskMailbox => asking::can_ask(ui),
+        Command::SearchAskAi => asking::can_ask(ui),
         _ => false,
     }
 }
@@ -276,8 +269,7 @@ pub(crate) fn run(ui: &mut Ui, command: Command, tx: &mut Tx) {
     match command {
         Command::AppSearchMail => open(ui, tx),
         Command::MailboxClearSearch => clear(ui, tx),
-        Command::SearchReadWords => words::read(ui),
-        Command::SearchAskMailbox => asking::ask(ui),
+        Command::SearchAskAi => asking::ask(ui),
         _ => {}
     }
 }

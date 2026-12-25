@@ -154,6 +154,9 @@ impl ServerHandler for MailTools {
         call: CallToolRequestParams,
         _: RequestContext<RoleServer>,
     ) -> Result<CallToolResponse, ErrorData> {
+        /// After reading mail a model tends to forget which language it was asked in.
+        const LANGUAGE: &str = "End of the mail. Answer in the language of <question>, whatever \
+                                language the mail is in.";
         const WRONG_ARGUMENTS: &str = "The arguments do not fit the tool.";
 
         let given = call.arguments.unwrap_or_default();
@@ -170,7 +173,10 @@ impl ServerHandler for MailTools {
         };
         // A refusal is for the model to read, so it is no error of the protocol.
         Ok(match told {
-            Ok(json) => CallToolResult::success(vec![ContentBlock::text(json)]),
+            Ok(json) => {
+                let blocks = [json.as_str(), LANGUAGE].map(ContentBlock::text);
+                CallToolResult::success(blocks.to_vec())
+            }
             Err(refusal) => CallToolResult::error(vec![ContentBlock::text(refusal)]),
         }
         .into())
