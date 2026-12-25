@@ -81,7 +81,7 @@ pub(crate) fn load(ui: &mut Ui, win: WindowId) {
         return;
     }
     let key = reader.key().clone();
-    let kept = ui.reply_notes.0.remove(&key);
+    let kept = ui.reply_notes.closed.remove(&key);
     let state = &mut ui.reader_mut(win).reply;
     state.load = Load::Loading;
     if let Some(kept) = kept {
@@ -146,24 +146,35 @@ pub(crate) fn keep_notes(ui: &mut Ui, win: WindowId) {
     if letter.work == Some(Work::Sending) || reader.reply.copy.is_ending {
         return;
     }
+    let key = reader.key().clone();
+    if !ui.data.accounts.contains(&key.account_id) {
+        return;
+    }
     if let Some(kept) = letter.create.keep() {
-        let key = reader.key().clone();
-        ui.reply_notes.0.insert(key, kept);
+        ui.reply_notes.closed.insert(key, kept);
     }
 }
 
-/// Forgets the draft: it was sent, discarded, or removed by another window.
+/// Forgets the draft with its notes for AI: it was sent, discarded, or removed by another window.
 pub(crate) fn clear(ui: &mut Ui, win: WindowId, tx: &mut Tx) {
+    // Another window may have closed with notes for the same reply.
+    if let Some(key) = ui.reader(win).map(|reader| reader.key().clone()) {
+        ui.reply_notes.closed.remove(&key);
+    }
+    clear_draft(ui, win, tx);
+    ui.reader_mut(win).reply.letter.create = Create::default();
+}
+
+/// The notes stay for the next reply to the conversation.
+fn clear_draft(ui: &mut Ui, win: WindowId, tx: &mut Tx) {
     // Left to itself, Rune would pass the keyboard to a neighbour, with a ring around it.
     if tx.focused().is_some_and(|key| key.starts_with("reply-")) {
         tx.blur();
     }
-    // Another window may have closed with notes for the same reply.
-    if let Some(key) = ui.reader(win).map(|reader| reader.key().clone()) {
-        ui.reply_notes.0.remove(&key);
-    }
     let state = &mut ui.reader_mut(win).reply;
+    let create = std::mem::take(&mut state.letter.create);
     state.letter = Letter::default();
+    state.letter.create = create;
     state.copy = Copy::default();
     state.is_open = false;
 }
@@ -355,8 +366,11 @@ pub(crate) fn settle(ui: &mut Ui, win: WindowId, tx: &mut Tx) {
             draft_id: state.letter.id.clone(),
             preserve_attachments: false,
         };
+        let id = request.draft_id.clone();
+        ui.reply_notes.tidied.insert(id.clone());
         drafts::discard(ui, win, request, move |ui, reply, tx| {
             if let Err(error) = reply {
+                ui.reply_notes.tidied.remove(&id);
                 ui.show_error(win, error.message(), tx);
             }
         });
@@ -405,7 +419,15 @@ pub(crate) fn heard(ui: &mut Ui, win: WindowId, change: &DraftChange, tx: &mut T
             let is_ours = account_id.as_ref() == Some(&key.account_id)
                 && has_draft(ui, win)
                 && ui.reader_mut(win).reply.letter.id == *draft_id;
-            if is_ours {
+            if !is_ours {
+                return;
+            }
+            let is_tidied = ui.reply_notes.tidied.contains(draft_id);
+            let state = &ui.reader_mut(win).reply;
+            let is_over = state.copy.is_ending || state.letter.work == Some(Work::Sending);
+            if is_tidied && !is_over {
+                clear_draft(ui, win, tx);
+            } else {
                 clear(ui, win, tx);
             }
         }

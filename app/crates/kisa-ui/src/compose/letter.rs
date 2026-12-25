@@ -309,6 +309,12 @@ impl Letter {
         self.versions.edited(&self.subject.text, &self.shown.html);
     }
 
+    /// Those of the same text, read anew.
+    pub fn put_versions(&mut self, versions: Versions) {
+        self.versions = versions;
+        self.versions.edited(&self.subject.text, &self.shown.html);
+    }
+
     /// Another text, with no way back to the one before.
     pub fn put_body(&mut self, html: &str) {
         self.body = ComposerDoc::new(html);

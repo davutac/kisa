@@ -15,7 +15,7 @@ use kisa_kit::ui::button::{Button, Size, Variant};
 use kisa_kit::ui::input::Input;
 use kisa_kit::ui::toggle::{Toggle, toggle_group};
 use kisa_kit::{Look, font};
-use rune::{El, Key, LiveRegion, Tx, col, row, text};
+use rune::{El, LiveRegion, Tx, col, row, text};
 
 /// The field grows with the notes, from two lines to about eight.
 const LEAST: f32 = 44.0;
@@ -136,14 +136,6 @@ fn notes(create: &Create, look: Look, message: Message) -> El {
         .area()
         .font(font::SM)
         .on_edit(move |ui: &mut Ui| &mut letter_mut(ui, message.into()).create.notes)
-        // Whatever keys send, these write.
-        .on_key(move |ui: &mut Ui, event, _| {
-            let goes = event.key == Key::Enter && (event.mods.cmd || event.mods.ctrl);
-            if goes {
-                create::create(ui, message);
-            }
-            goes
-        })
         .bare(look)
         .max_len(MAX_AI_OPERATION_INSTRUCTIONS_LENGTH)
         .min_h(LEAST)

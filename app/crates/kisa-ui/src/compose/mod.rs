@@ -30,7 +30,7 @@ pub(crate) mod people;
 pub(crate) mod scenes;
 mod schedule;
 mod schedule_menu;
-mod scheduled;
+pub(crate) mod scheduled;
 pub(crate) mod send;
 mod signature;
 mod stash;

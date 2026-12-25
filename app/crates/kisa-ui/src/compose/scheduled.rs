@@ -260,8 +260,16 @@ fn saved(
             .delivery
             .picked
             .filter(|_| !is_rescheduled);
+        // The engine has the draft, but not what the user asked AI for and what came of it.
+        let letter = &mut ui.main_mut().compose.letter;
+        letter.versions.stop_waiting();
+        let create = std::mem::take(&mut letter.create);
+        let versions = std::mem::take(&mut letter.versions);
         open(ui, session);
-        ui.main_mut().compose.delivery.picked = picked;
+        let compose = &mut ui.main_mut().compose;
+        compose.delivery.picked = picked;
+        compose.letter.create = create;
+        compose.letter.put_versions(versions);
     }
     ui.toast(MAIN, Toast::new(ToastKind::Success, message), tx);
 }

@@ -20,6 +20,8 @@ use crate::prompts::{
 use crate::providers::Providers;
 use crate::styles::StylesToWriteIn;
 
+const NOTHING_WRITTEN: &str = "The AI model wrote nothing. Try again";
+
 pub(crate) async fn write_reply(
     host: &dyn AiHost,
     providers: &Providers,
@@ -55,10 +57,9 @@ pub(crate) async fn write_reply(
             generate(providers, &model, STYLED_REPLY_SYSTEM, &prompt).await?;
         (answer.written, styles.used(&answer.style))
     };
-    Ok(AiWrittenReply {
-        body: whitespace::trim(&answer.body).to_owned(),
-        style,
-    })
+    let body = whitespace::trim(&answer.body).to_owned();
+    require_text(&body)?;
+    Ok(AiWrittenReply { body, style })
 }
 
 pub(crate) async fn write_email(
@@ -81,11 +82,23 @@ pub(crate) async fn write_email(
 
     if shown.is_empty() {
         let answer = generate(providers, &model, EMAIL_SYSTEM, &prompt).await?;
-        return Ok(written(&answer, None));
+        let email = written(&answer, None);
+        require_text(&email.body)?;
+        return Ok(email);
     }
     let answer: Styled<DraftAnswer> =
         generate(providers, &model, STYLED_EMAIL_SYSTEM, &prompt).await?;
-    Ok(written(&answer.written, styles.used(&answer.style)))
+    let email = written(&answer.written, styles.used(&answer.style));
+    require_text(&email.body)?;
+    Ok(email)
+}
+
+/// Nothing written is a failure, so that the notes it was to be written from stay.
+fn require_text(body: &str) -> Reply<()> {
+    if body.is_empty() {
+        return Err(NOTHING_WRITTEN.into());
+    }
+    Ok(())
 }
 
 pub(crate) async fn clean_up_draft(

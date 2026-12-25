@@ -332,7 +332,58 @@ fn notes_for_ai_stay_with_the_conversation_of_their_account() {
     let mut left = ui.data.accounts.all().to_vec();
     left.retain(|account| account.account_id == second.account_id);
     crate::data::accounts::set(&mut ui, left, tx);
-    assert!(ui.reply_notes.0.is_empty(), "they go with their account");
+    assert!(
+        ui.reply_notes.closed.is_empty(),
+        "they go with their account"
+    );
+}
+
+/// Its window can stay open for a moment, and must not bring them back as it closes.
+#[test]
+fn notes_for_ai_go_with_their_account_in_an_open_conversation() {
+    let (mut ui, _fake) = started(Scenario::CollidingAccounts);
+    let tx = &mut Tx::default();
+    let key = find_thread(&ui, SUBJECT);
+    crate::windows::open_conversation(&mut ui, key.clone(), tx);
+    let win = ui.windows.iter().last().expect("its window").id;
+    assert_ne!(win, MAIN);
+    create::jot_down(&mut ui, Message::Reply(win), NOTES, None);
+
+    let mut left = ui.data.accounts.all().to_vec();
+    left.retain(|account| account.account_id != key.account_id);
+    crate::data::accounts::set(&mut ui, left, tx);
+    if ui.reader(win).is_some() {
+        assert_eq!(ui.reader_mut(win).reply.letter.create.notes.text, "");
+        create::jot_down(&mut ui, Message::Reply(win), NOTES, None);
+        closing(&mut ui, win, tx);
+    }
+    assert!(ui.reply_notes.closed.is_empty());
+}
+
+/// Such a reply has no words of its own yet, so its draft goes. The notes are not in it.
+#[test]
+fn notes_for_ai_outlive_a_reply_that_closes_empty() {
+    let (mut ui, _fake, mut tx) = reading(Scenario::Reference, SUBJECT);
+    let tx = &mut tx;
+    let key = key(&ui);
+    begin(&mut ui, ReplyAction::Reply, tx);
+    create::jot_down(&mut ui, Message::Reply(MAIN), NOTES, None);
+    close(&mut ui, MAIN, tx);
+    ui.settle(tx);
+    assert_eq!(stored(&ui, &key), None);
+    assert_eq!(notes(&ui), NOTES);
+
+    begin(&mut ui, ReplyAction::Reply, tx);
+    assert_eq!(notes(&ui), NOTES);
+    assert!(
+        ui.reader(MAIN)
+            .is_some_and(|it| it.reply.letter.create.is_open)
+    );
+
+    // Also when the conversation closes with it, and the draft goes only after that.
+    open(&mut ui, key, tx);
+    begin(&mut ui, ReplyAction::Reply, tx);
+    assert_eq!(notes(&ui), NOTES);
 }
 
 #[test]

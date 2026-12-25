@@ -56,14 +56,27 @@ pub(crate) struct ExpectedDrafts(HashSet<DraftId>);
 /// The notes for AI of conversations that are closed. They are no part of a draft, and last until the app
 /// quits.
 #[derive(Default)]
-pub(crate) struct KeptNotes(HashMap<ThreadKey, create::Kept>);
+pub(crate) struct KeptNotes {
+    closed: HashMap<ThreadKey, create::Kept>,
+    /// Drafts that are deleted only because nothing was written in them. Their notes stay.
+    tidied: HashSet<DraftId>,
+}
 
-/// The notes of accounts that are gone go with them.
+/// The notes of accounts that are gone go with them, also in windows that still show a conversation.
 pub(crate) fn accounts_changed(ui: &mut Ui) {
     let accounts = &ui.data.accounts;
     ui.reply_notes
-        .0
+        .closed
         .retain(|key, _| accounts.contains(&key.account_id));
+    let windows: Vec<WindowId> = ui.windows.iter().map(|window| window.id).collect();
+    for win in windows {
+        let is_gone = ui
+            .reader(win)
+            .is_some_and(|reader| !ui.data.accounts.contains(&reader.key().account_id));
+        if is_gone {
+            ui.reader_mut(win).reply.letter.create = create::Create::default();
+        }
+    }
 }
 
 /// Undo send was pressed for a reply. `undo::held_send` calls it before it asks the engine.
