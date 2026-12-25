@@ -4,8 +4,8 @@ use std::io;
 use std::sync::{Arc, Mutex};
 
 use kisa_contracts::{
-    AiCleanupRequest, AiProvider, AiReplyRequest, MAX_AI_DRAFT_BODY_LENGTH,
-    MAX_AI_OPERATION_INSTRUCTIONS_LENGTH, MAX_SUBJECT_LENGTH, fallback,
+    AiCleanupRequest, AiProvider, AiReplyRequest, AiSearchRequest, MAX_AI_DRAFT_BODY_LENGTH,
+    MAX_AI_OPERATION_INSTRUCTIONS_LENGTH, MAX_AI_SEARCH_LENGTH, MAX_SUBJECT_LENGTH, fallback,
 };
 use serde_json::json;
 use tracing_subscriber::filter::LevelFilter;
@@ -104,8 +104,8 @@ async fn a_failure_shows_and_logs_no_mail() {
     assert_eq!(
         errors,
         [
-            "Codex could not generate email text. Check its login and model settings",
-            "Claude could not generate email text. Check its login and model settings",
+            "Codex could not answer. Check its login and model settings",
+            "Claude could not answer. Check its login and model settings",
             "OpenCode (openai) usage limit reached. Try again in about 2 hours",
         ]
     );
@@ -189,6 +189,15 @@ async fn a_request_over_the_limits_reaches_no_tool() {
         );
     }
 
+    let search = AiSearchRequest {
+        model: None,
+        words: "x".repeat(MAX_AI_SEARCH_LENGTH + 1),
+    };
+    assert_eq!(
+        service.read_search(search).await.err(),
+        Some(fallback::READ_SEARCH.into())
+    );
+
     assert!(host.asked_for.lock().expect("not poisoned").is_empty());
     assert_eq!(toolbox.read("codex.args"), None);
 }
@@ -245,4 +254,30 @@ async fn codex_gets_no_mail_when_its_service_cannot_be_named_safely() {
 
     assert!(error.is_err());
     assert_eq!(toolbox.read("codex.args"), None);
+}
+
+#[tokio::test]
+async fn a_search_sends_what_was_typed_and_nothing_of_the_mailbox() {
+    let toolbox = Toolbox::new();
+    toolbox.install("codex", CODEX_WRITES);
+    toolbox.answer(
+        r#"{"after":"2026-03-01","before":"","from":"Anna","hasAttachment":false,"isStarred":false,"subject":"","text":"invoice","to":""}"#,
+    );
+    let host = FakeHost::new();
+    let service = service(&toolbox, &host);
+
+    let search = AiSearchRequest {
+        model: None,
+        words: "the invoice Anna sent".into(),
+    };
+    let found = service.read_search(search).await.expect("an answer");
+    service.stop().await;
+
+    assert_eq!((found.filters.len(), found.text.as_str()), (2, "invoice"));
+    assert!(host.asked_for.lock().expect("not poisoned").is_empty());
+    let sent = toolbox.read("codex.stdin").expect("it ran");
+    assert!(sent.contains("the invoice Anna sent"));
+    for private in ["me@example.com", "Food", "Lunch", "Be brief"] {
+        assert!(!sent.contains(private), "{private:?} is in:\n{sent}");
+    }
 }

@@ -1,11 +1,12 @@
 //! Writing help through the command-line tools the user has installed.
 
-use crate::mail::{MAX_SUBJECT_LENGTH, ThreadKey};
+use crate::mail::{MAX_SUBJECT_LENGTH, SearchFilter, ThreadKey};
 use crate::validation::{Validity, at_most, at_most_if_given, not_empty, not_empty_if_given};
 
 pub const MAX_AI_INSTRUCTIONS_LENGTH: usize = 10_000;
 pub const MAX_AI_OPERATION_INSTRUCTIONS_LENGTH: usize = 4_000;
 pub const MAX_AI_DRAFT_BODY_LENGTH: usize = 200_000;
+pub const MAX_AI_SEARCH_LENGTH: usize = 500;
 
 named_enum! {
     /// In the order lists show them.
@@ -179,6 +180,47 @@ impl AiCleanedDraft {
     /// What a provider answers is checked like a request.
     pub fn validate(&self) -> Validity {
         at_most(&self.subject, MAX_SUBJECT_LENGTH)
+    }
+}
+
+/// A search in the user's own words.
+#[derive(Clone, PartialEq, Eq)]
+pub struct AiSearchRequest {
+    /// `None` uses the settings' choice.
+    pub model: Option<AiModelSelection>,
+    pub words: String,
+}
+
+redacted_debug!(AiSearchRequest { model });
+
+impl AiSearchRequest {
+    pub fn validate(&self) -> Validity {
+        not_empty(&self.words)?;
+        at_most(&self.words, MAX_AI_SEARCH_LENGTH)?;
+        self.model
+            .as_ref()
+            .map_or(Ok(()), AiModelSelection::validate)
+    }
+}
+
+/// What such a search asks for, as the search bar holds it: days are written `2026-03-01`.
+#[derive(Clone, PartialEq, Eq)]
+pub struct AiSearch {
+    pub filters: Vec<SearchFilter>,
+    pub text: String,
+}
+
+redacted_debug!(AiSearch {});
+
+impl AiSearch {
+    /// What a provider answers is checked like a request. It is no longer than what was asked could
+    /// be.
+    pub fn validate(&self) -> Validity {
+        self.filters.iter().try_for_each(|filter| {
+            not_empty(&filter.value)?;
+            at_most(&filter.value, MAX_AI_SEARCH_LENGTH)
+        })?;
+        at_most(&self.text, MAX_AI_SEARCH_LENGTH)
     }
 }
 

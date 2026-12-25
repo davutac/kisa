@@ -44,13 +44,31 @@ impl Answer for CategorizationAnswer {
     const SCHEMA: &'static str = r#"{"type":"object","properties":{"labelIds":{"type":"array","items":{"type":"string"}}},"required":["labelIds"],"additionalProperties":false}"#;
 }
 
+/// Blank or `false` for what the words did not ask for.
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct SearchAnswer {
+    pub after: String,
+    pub before: String,
+    pub from: String,
+    pub has_attachment: bool,
+    pub is_starred: bool,
+    pub subject: String,
+    pub text: String,
+    pub to: String,
+}
+
+impl Answer for SearchAnswer {
+    const SCHEMA: &'static str = r#"{"type":"object","properties":{"after":{"type":"string"},"before":{"type":"string"},"from":{"type":"string"},"hasAttachment":{"type":"boolean"},"isStarred":{"type":"boolean"},"subject":{"type":"string"},"text":{"type":"string"},"to":{"type":"string"}},"required":["after","before","from","hasAttachment","isStarred","subject","text","to"],"additionalProperties":false}"#;
+}
+
 /// One request as the providers see it.
 pub(crate) struct Prompt<'a> {
     pub model: &'a str,
     pub reasoning: Option<&'a str>,
     /// Fixed text of Kisa's.
     pub system: &'a str,
-    /// Holds mail.
+    /// Holds mail, or what the user searches for.
     pub user: &'a str,
 }
 

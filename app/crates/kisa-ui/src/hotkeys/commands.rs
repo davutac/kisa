@@ -45,6 +45,7 @@ pub enum Command {
     MailboxNotSpam,
     MailboxTrashThread,
     MailboxClearSearch,
+    SearchReadWords,
     MailboxReload,
     ThreadClose,
     ThreadNextMessage,
@@ -223,7 +224,7 @@ pub const USE_ACCOUNT: [Command; 8] = [
 ];
 
 /// In the order of [`Command`], which is what [`Command::spec`] relies on.
-static SPECS: [Spec; 121] = [
+static SPECS: [Spec; 122] = [
     Spec {
         command: Command::AppComposeMessage,
         id: "app.composeMessage",
@@ -553,6 +554,16 @@ static SPECS: [Spec; 121] = [
         in_text: false,
         repeats: false,
         scope: Scope::Layer(Layer::Mailbox),
+    },
+    Spec {
+        command: Command::SearchReadWords,
+        id: "search.readWords",
+        label: "Search with AI",
+        keys: &["Mod+Enter"],
+        mac_keys: None,
+        in_text: true,
+        repeats: false,
+        scope: Scope::Layer(Layer::Search),
     },
     Spec {
         command: Command::MailboxReload,

@@ -1,8 +1,9 @@
-# AI writing and categorization
+# AI writing, categorization and search
 
 Kisa uses the user's installed command-line tools and their existing sign-ins. **The selected
-provider receives mail content.** Automatic categorization can send it for each new conversation
-without another prompt. It starts off and is enabled separately for each account.
+provider receives mail content.** Search with AI is the exception: it sends only the words typed.
+Automatic categorization can send mail for each new conversation without another prompt. It starts
+off and is enabled separately for each account.
 
 ## What leaves the device
 
@@ -11,6 +12,7 @@ without another prompt. It starts off and is enabled separately for each account
 | Create reply | Cached conversation, writing preferences and optional instructions | Replaces the reply body for review |
 | Clean | Draft subject and body, writing preferences and optional instructions | Revised draft text |
 | Categorize | Conversation, user label IDs and names, and current membership | Up to three existing labels to add |
+| Search with AI | The words in the search bar, the date and the time zone | Search filters and words |
 
 Create reply works for Reply and Reply all. Clean also works for forwards and new mail.
 Neither writing action sends the email. Clean keeps the original version. If you edit
@@ -41,6 +43,19 @@ message and 60,000 overall. Recent messages get the budget first.
 - **OpenCode** uses the local shared service in version 2.2 or later within 2.x.
   Kisa can start the service and leaves it running. Generation uses the stateless text
   endpoint with the selected provider, model and optional variant.
+
+## Searching in plain words
+
+With two or more words in the search bar, **Search with AI** or `Mod+Enter` asks the
+provider to turn them into the filters in [Search](mail-engine.md#search). Nothing is sent
+while you type, and plain Enter never asks a model. The provider sees no mail, address,
+contact or label. A name stays a name, and the local index matches it.
+
+[`search.rs`](../../app/crates/kisa-ai/src/search.rs) rejects the whole answer if a day is
+invalid or the range is empty, because dropping a filter would silently search for something
+else. The filters then appear in the bar, where you can remove them, and the search runs
+locally. **Back to your words** restores what you typed. Editing the text while waiting
+discards the answer.
 
 ## Applying labels
 

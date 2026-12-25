@@ -2,11 +2,13 @@
 
 use super::query::Query;
 use super::{bar, open, show_all};
+use crate::hotkeys::{self, Command};
 use crate::nav::{self, INBOX, Target};
 use crate::scenes::Scene;
 use crate::ui::Ui;
+use crate::windows::MAIN;
 use kisa_contracts::{SearchField, SearchFilter, UserError};
-use kisa_fake::Method;
+use kisa_fake::{Method, Scenario};
 use kisa_kit::ui::input::put_text;
 use rune::Tx;
 
@@ -26,6 +28,18 @@ pub(crate) const SCENES: &[Scene] = &[
         typed(ui, "from:jonas before:2026-3-1 the", tx);
         bar::take_filters(ui);
     }),
+    Scene::new("search-words", |ui, tx| typed(ui, WORDS, tx)).scenario(Scenario::Populated),
+    Scene::new("search-words-reading", read_words)
+        .scenario(Scenario::Populated)
+        .prepare(|fake| fake.hold(Method::ReadSearch)),
+    Scene::new("search-words-read", read_words).scenario(Scenario::Populated),
+    Scene::new("search-words-failed", read_words)
+        .scenario(Scenario::Populated)
+        .prepare(|fake| {
+            let error =
+                UserError::new("Codex could not answer. Check its login and model settings");
+            fake.fail_until_restored(Method::ReadSearch, error);
+        }),
     Scene::new("search-nothing", |ui, tx| typed(ui, "zzzz", tx)),
     Scene::new("search-filters", |ui, tx| {
         show_all(ui, starred_from_jonas(), tx);
@@ -54,6 +68,14 @@ pub(crate) const SCENES: &[Scene] = &[
         fake.fail_until_restored(Method::SearchMail, error);
     }),
 ];
+
+const WORDS: &str = "what Jonas wrote this year";
+
+fn read_words(ui: &mut Ui, tx: &mut Tx) {
+    typed(ui, WORDS, tx);
+    ui.settle(tx);
+    hotkeys::run(ui, MAIN, Command::SearchReadWords, tx);
+}
 
 /// The captures were taken with one account chosen.
 fn one_account(ui: &mut Ui, tx: &mut Tx) {

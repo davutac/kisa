@@ -5,13 +5,13 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use kisa_contracts::{
-    AccountId, AiCleanedDraft, AiCleanupRequest, AiReplyRequest, AttachmentCapability,
-    AttachmentPreview, AttachmentSummary, Draft, DraftAttachment, DraftChange, DraftId, DraftInput,
-    DraftKind, EmailSignature, FreeformSignature, HtmlAndText, KisaEvent, MailThread, MessageBody,
-    MessageId, NewMessage, OsNotification, PreviewKind, ReferenceId, ReplyAction, SearchField,
-    SearchFilter, SearchRequest, SignatureSnapshot, StructuredSignature, Template, TemplateChange,
-    TemplateId, TemplateInput, ThreadId, ThreadKey, ThreadListChange, ThreadMessage, ThreadReply,
-    ThreadSummary, UserFile, WindowId,
+    AccountId, AiCleanedDraft, AiCleanupRequest, AiReplyRequest, AiSearch, AiSearchRequest,
+    AttachmentCapability, AttachmentPreview, AttachmentSummary, Draft, DraftAttachment,
+    DraftChange, DraftId, DraftInput, DraftKind, EmailSignature, FreeformSignature, HtmlAndText,
+    KisaEvent, MailThread, MessageBody, MessageId, NewMessage, OsNotification, PreviewKind,
+    ReferenceId, ReplyAction, SearchField, SearchFilter, SearchRequest, SignatureSnapshot,
+    StructuredSignature, Template, TemplateChange, TemplateId, TemplateInput, ThreadId, ThreadKey,
+    ThreadListChange, ThreadMessage, ThreadReply, ThreadSummary, UserFile, WindowId,
 };
 
 const PRIVATE: &str = "PRIVATE";
@@ -244,6 +244,17 @@ fn searches_prompts_and_paths_are_not_printed() {
         instructions: Some(private()),
         model: None,
         subject: private(),
+    });
+    hides(&AiSearchRequest {
+        model: None,
+        words: private(),
+    });
+    hides(&AiSearch {
+        filters: vec![SearchFilter {
+            field: SearchField::From,
+            value: private(),
+        }],
+        text: private(),
     });
     hides(&AiCleanedDraft {
         body: private(),

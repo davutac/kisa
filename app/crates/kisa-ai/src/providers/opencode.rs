@@ -8,7 +8,7 @@ use serde_json::json;
 use super::{GENERATION_TIMEOUT, Providers};
 use crate::generation::{Answer, Prompt, parse_answer};
 
-const NOT_GENERATED: &str = "OpenCode could not generate email text";
+const NOT_GENERATED: &str = "OpenCode could not answer";
 
 impl Providers {
     pub(crate) async fn generate_with_opencode<A: Answer>(&self, prompt: &Prompt<'_>) -> Reply<A> {
@@ -58,7 +58,7 @@ impl Providers {
             .ok_or("OpenCode returned an invalid response")?;
         let text = kisa_text::whitespace::trim(&generated.data.text);
         if text.is_empty() {
-            return Err("OpenCode returned no email text".into());
+            return Err("OpenCode returned no answer".into());
         }
 
         parse_answer(AiProvider::Opencode, first_json_object(text))
@@ -108,7 +108,7 @@ impl ProviderRequestError {
                 format!("{source} rejected the request. Check the model in AI settings")
             }
             "overloaded" => format!("{source} is overloaded. Try again shortly"),
-            _ => format!("{source} could not generate email text"),
+            _ => format!("{source} could not answer"),
         })
     }
 }

@@ -7,10 +7,10 @@ use futures::FutureExt;
 use futures::future::{BoxFuture, Shared};
 use kisa_contracts::{
     Account, AccountId, AccountSettings, AccountSettingsUpdate, AiCleanedDraft, AiCleanupRequest,
-    AiProviderStatus, AiReplyRequest, AiSettings, AppInfo, AppSettings, AppTheme,
-    AttachmentCapability, AttachmentRequest, BulkRequest, BulkResult, CancelOutcome, DisplayName,
-    Done, DoneBare, Draft, DraftAttachment, DraftDiscard, DraftId, DraftInput, EventSink,
-    ImageBytes, ImportFileKind, ImportSessionId, ImportStatus, IndexProgress, KisaEvent,
+    AiProviderStatus, AiReplyRequest, AiSearch, AiSearchRequest, AiSettings, AppInfo, AppSettings,
+    AppTheme, AttachmentCapability, AttachmentRequest, BulkRequest, BulkResult, CancelOutcome,
+    DisplayName, Done, DoneBare, Draft, DraftAttachment, DraftDiscard, DraftId, DraftInput,
+    EventSink, ImageBytes, ImportFileKind, ImportSessionId, ImportStatus, IndexProgress, KisaEvent,
     KisaService, Label, LabelCatalog, LabelId, LabelUpdate, LoginItemSettings, MailThread,
     NewLabel, NewMessage, NotificationListener, NotificationPort, PrepareAttachment, ReferenceId,
     Reply, SaveOutcome, ScheduleRequest, ScheduledAttention, ScheduledEditAction,
@@ -1187,6 +1187,12 @@ impl KisaService for Kisa {
     fn cleanup_email_draft(&self, request: AiCleanupRequest, done: Done<AiCleanedDraft>) {
         self.ask(fallback::CLEANUP_EMAIL_DRAFT, done, |kisa| async move {
             kisa.running().ai.clean_up_draft(request).await
+        });
+    }
+
+    fn read_search(&self, request: AiSearchRequest, done: Done<AiSearch>) {
+        self.ask(fallback::READ_SEARCH, done, |kisa| async move {
+            kisa.running().ai.read_search(request).await
         });
     }
 

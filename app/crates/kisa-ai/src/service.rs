@@ -3,8 +3,8 @@
 use std::sync::Arc;
 
 use kisa_contracts::{
-    AccountId, AiCleanedDraft, AiCleanupRequest, AiProviderStatus, AiReplyRequest, LabelId, Reply,
-    ThreadId, ThreadKey, fallback,
+    AccountId, AiCleanedDraft, AiCleanupRequest, AiProviderStatus, AiReplyRequest, AiSearch,
+    AiSearchRequest, LabelId, Reply, ThreadId, ThreadKey, fallback,
 };
 
 use crate::categorization::Categorizer;
@@ -14,6 +14,7 @@ use crate::host::AiHost;
 use crate::process::Tools;
 use crate::providers::Providers;
 use crate::queue::Queue;
+use crate::search::read_search;
 use crate::writing::{clean_up_draft, write_reply};
 
 #[derive(Debug)]
@@ -97,6 +98,14 @@ impl AiService {
             .unless_quitting(fallback::CLEANUP_EMAIL_DRAFT, work)
             .await;
         self.log_failure("Draft cleanup", reply)
+    }
+
+    /// Reads what a search in plain words asks for. Searches nothing and looks at no mail.
+    pub async fn read_search(&self, request: AiSearchRequest) -> Reply<AiSearch> {
+        request.validate().map_err(|_| fallback::READ_SEARCH)?;
+        let work = read_search(self.host.as_ref(), &self.providers, request);
+        let reply = self.unless_quitting(fallback::READ_SEARCH, work).await;
+        self.log_failure("Search reading", reply)
     }
 
     /// Adds fitting labels to a conversation and answers which.

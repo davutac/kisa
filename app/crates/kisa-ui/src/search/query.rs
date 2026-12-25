@@ -249,6 +249,11 @@ fn split(token: &str) -> Option<(SearchField, &str)> {
     Some((field, value))
 }
 
+/// A filter from elsewhere, held to what one could type.
+pub(super) fn checked(of: &SearchFilter) -> Option<SearchFilter> {
+    filter(of.field, &of.value)
+}
+
 fn filter(field: SearchField, value: &str) -> Option<SearchFilter> {
     let value = value.trim();
     let value = match field {

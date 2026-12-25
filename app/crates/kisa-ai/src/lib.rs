@@ -23,6 +23,7 @@ mod process;
 mod prompts;
 mod providers;
 mod queue;
+mod search;
 mod service;
 mod writing;
 

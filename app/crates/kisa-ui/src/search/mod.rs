@@ -3,6 +3,7 @@
 //!
 //! - [`query`]: what a search is for, and how one writes it
 //! - [`run`]: asking the index, for the bar and for the results
+//! - [`words`]: having a model make filters of plain words
 //! - [`bar`], [`list`], [`completions`]: the bar
 //!
 //! The bar edits a copy of the query, so the list only changes when it is told to show all results.
@@ -15,6 +16,7 @@ mod query;
 mod run;
 #[cfg(feature = "scenes")]
 pub(crate) mod scenes;
+mod words;
 
 use crate::hotkeys::Command;
 use crate::mailbox::{self, Placeholder, Shows, Trailing, Where};
@@ -249,11 +251,12 @@ pub fn results(ui: &Ui, look: Look, _cx: &mut Cx<Ui>, layer: &mut Vec<El>) -> El
     mailbox::list_view(ui, look, layer, shows)
 }
 
-/// `AppSearchMail` and `MailboxClearSearch`.
+/// `AppSearchMail`, `MailboxClearSearch` and `SearchReadWords`.
 pub(crate) fn enabled(ui: &Ui, command: Command) -> bool {
     match command {
         Command::AppSearchMail => !ui.is_covered(MAIN),
         Command::MailboxClearSearch => shows_results(ui),
+        Command::SearchReadWords => words::can_read(ui),
         _ => false,
     }
 }
@@ -262,6 +265,7 @@ pub(crate) fn run(ui: &mut Ui, command: Command, tx: &mut Tx) {
     match command {
         Command::AppSearchMail => open(ui, tx),
         Command::MailboxClearSearch => clear(ui, tx),
+        Command::SearchReadWords => words::read(ui),
         _ => {}
     }
 }

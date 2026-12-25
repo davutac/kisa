@@ -2,7 +2,8 @@
 
 use kisa_contracts::{
     AiAuthentication, AiCleanedDraft, AiCleanupRequest, AiModel, AiModelSelection, AiProvider,
-    AiProviderStatus, AiReasoningOption, AiReplyRequest, LabelId, Reply, ThreadKey, UserError,
+    AiProviderStatus, AiReasoningOption, AiReplyRequest, AiSearch, AiSearchRequest, LabelId, Reply,
+    SearchField, SearchFilter, ThreadKey, UserError,
 };
 use kisa_text::whitespace::trim;
 
@@ -162,6 +163,23 @@ impl FakeWorld {
         Ok(AiCleanedDraft {
             body: trim(&body.join("\n")).to_owned(),
             subject: trim(trim(&request.subject).lines().next().unwrap_or_default()).to_owned(),
+        })
+    }
+
+    /// Finds the one person the sample's searches ask about.
+    pub fn read_search(&self, request: &AiSearchRequest) -> Reply<AiSearch> {
+        self.require_model(request.model.as_ref())?;
+        let filter = |field, value: &str| SearchFilter {
+            field,
+            value: value.to_owned(),
+        };
+
+        Ok(AiSearch {
+            filters: vec![
+                filter(SearchField::From, "Jonas"),
+                filter(SearchField::After, "2026-01-01"),
+            ],
+            text: String::new(),
         })
     }
 

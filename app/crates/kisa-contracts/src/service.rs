@@ -3,7 +3,10 @@
 use crate::accounts::{
     Account, DisplayName, MicrosoftAccountSetup, PasswordAccountSetup, SetupTarget,
 };
-use crate::ai::{AiCleanedDraft, AiCleanupRequest, AiProviderStatus, AiReplyRequest, AiSettings};
+use crate::ai::{
+    AiCleanedDraft, AiCleanupRequest, AiProviderStatus, AiReplyRequest, AiSearch, AiSearchRequest,
+    AiSettings,
+};
 use crate::app::{AppInfo, AppSettings, AppTheme, LoginItemSettings, StartupReply};
 use crate::events::{EventSink, Subscription};
 use crate::ids::{
@@ -284,6 +287,9 @@ pub trait KisaService: Send + Sync + 'static {
     /// Answers the reply's text.
     fn generate_email_reply(&self, request: AiReplyRequest, done: Done<String>);
     fn cleanup_email_draft(&self, request: AiCleanupRequest, done: Done<AiCleanedDraft>);
+    /// Reads what a search in plain words asks for. It searches nothing: that is for the user to see
+    /// first.
+    fn read_search(&self, request: AiSearchRequest, done: Done<AiSearch>);
     /// Answers the labels it applied.
     fn categorize_thread(&self, key: ThreadKey, done: Done<Vec<LabelId>>);
 

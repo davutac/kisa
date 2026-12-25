@@ -98,12 +98,11 @@ impl Providers {
             return Err(if output.exit_code == UNKNOWN_OPTION {
                 "This version of Codex is too old. Update Codex and try again".into()
             } else {
-                "Codex could not generate email text. Check its login and model settings".into()
+                "Codex could not answer. Check its login and model settings".into()
             });
         }
 
-        let answer =
-            fs::read_to_string(&output_file).map_err(|_| "Codex returned no email text")?;
+        let answer = fs::read_to_string(&output_file).map_err(|_| "Codex returned no answer")?;
         parse_answer(AiProvider::Codex, &answer)
     }
 

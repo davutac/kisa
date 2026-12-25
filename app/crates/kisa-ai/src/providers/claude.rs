@@ -62,9 +62,7 @@ impl Providers {
         if output.exit_code != 0 {
             self.diagnostics
                 .command_exited("Claude generation", output.exit_code, &output.stderr);
-            return Err(
-                "Claude could not generate email text. Check its login and model settings".into(),
-            );
+            return Err("Claude could not answer. Check its login and model settings".into());
         }
 
         let envelope: Envelope<A> = serde_json::from_str(&output.stdout).map_err(|_| INVALID)?;

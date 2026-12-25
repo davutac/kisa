@@ -4,10 +4,12 @@ use super::completions::{Completes, Completions, completions, field_name, role};
 use super::list::{self, Action, Item};
 use super::query::{Query, describe_scope};
 use super::run::{self, Found, Senders, Which};
+use super::words::{self, Reading};
 use super::{close, request};
-use crate::hotkeys::Command;
+use crate::hotkeys::{self, Command};
 use crate::nav::{self, INBOX, is_same_place, place_name};
 use crate::ui::Ui;
+use crate::windows::MAIN;
 use kisa_contracts::{SearchFilter, SenderSuggestionRequest};
 use kisa_kit::icons::{self, lucide::ARROW_DOWN, lucide::ARROW_UP, lucide::SEARCH, lucide::X};
 use kisa_kit::motion::secs;
@@ -45,6 +47,7 @@ pub(super) struct Bar {
     pub lit: Option<String>,
     pub found: Found,
     pub senders: Senders,
+    pub reading: Reading,
     pills: EdgeFades,
     pub fades: EdgeFades,
 }
@@ -65,7 +68,7 @@ impl Bar {
         }
     }
 
-    fn set(&mut self, query: Query) {
+    pub fn set(&mut self, query: Query) {
         self.filters = query.filters;
         if self.edit.text != query.text {
             put_text(&mut self.edit, query.text);
@@ -91,6 +94,7 @@ fn change(ui: &mut Ui, edit: impl FnOnce(&mut Query)) {
     let mut query = bar.query();
     edit(&mut query);
     bar.set(query);
+    bar.reading.text_changed(&bar.edit.text);
     update(ui);
 }
 
@@ -135,6 +139,8 @@ pub(super) fn act(ui: &mut Ui, action: Action, tx: &mut Tx) {
             let query = ui.main().search.bar.query();
             super::show_all(ui, query, tx);
         }
+        Action::ReadWords => hotkeys::run(ui, MAIN, Command::SearchReadWords, tx),
+        Action::RestoreWords => words::restore(ui),
         Action::Open(key) => super::open_thread(ui, key, tx),
         Action::Clear => super::clear(ui, tx),
     }
@@ -259,7 +265,7 @@ pub(super) fn view(ui: &Ui, look: Look, cx: &mut Cx<Ui>, layer: &mut Vec<El>) {
         .click_outside(true)
         .scrim(dialog_backdrop(look))
         .layer_box(hung)
-        .content(dialog_panel(panel))
+        .content(hotkeys::listen(dialog_panel(panel), MAIN))
         .on_close_tx(|ui: &mut Ui, _: &mut Tx| close(ui))
         .build(layer);
 }

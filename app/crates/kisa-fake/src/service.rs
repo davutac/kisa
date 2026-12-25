@@ -5,10 +5,10 @@ use std::sync::Arc;
 
 use kisa_contracts::{
     Account, AccountId, AccountSettings, AccountSettingsUpdate, AiCleanedDraft, AiCleanupRequest,
-    AiProviderStatus, AiReplyRequest, AiSettings, AppInfo, AppSettings, AppTheme,
-    AttachmentCapability, AttachmentRequest, BulkOperation, BulkRequest, BulkResult, CancelOutcome,
-    DisplayName, Done, DoneBare, Draft, DraftAttachment, DraftDiscard, DraftId, DraftInput,
-    EventSink, FileFilter, ImageBytes, ImportFileKind, ImportSessionId, ImportStatus,
+    AiProviderStatus, AiReplyRequest, AiSearch, AiSearchRequest, AiSettings, AppInfo, AppSettings,
+    AppTheme, AttachmentCapability, AttachmentRequest, BulkOperation, BulkRequest, BulkResult,
+    CancelOutcome, DisplayName, Done, DoneBare, Draft, DraftAttachment, DraftDiscard, DraftId,
+    DraftInput, EventSink, FileFilter, ImageBytes, ImportFileKind, ImportSessionId, ImportStatus,
     IndexProgress, KisaService, Label, LabelCatalog, LabelId, LabelUpdate, LoginItemSettings,
     MailThread, NewLabel, NewMessage, OpenFileDialog, PrepareAttachment, ReferenceId, Reply,
     SaveFileDialog, SaveOutcome, ScheduleRequest, ScheduledAttention, ScheduledEditAction,
@@ -946,6 +946,14 @@ impl KisaService for FakeKisaService {
                 .validate()
                 .map_err(|_| fallback::CLEANUP_EMAIL_DRAFT)?;
             world.cleanup_draft(&request)
+        });
+    }
+
+    fn read_search(&self, request: AiSearchRequest, done: Done<AiSearch>) {
+        let named = format!("{request:?}");
+        self.ask(Method::ReadSearch, named, done, move |world| {
+            request.validate().map_err(|_| fallback::READ_SEARCH)?;
+            world.read_search(&request)
         });
     }
 
