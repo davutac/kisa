@@ -9,21 +9,20 @@ use kisa_ai::StyleLearned;
 use kisa_contracts::{
     Account, AccountId, AccountSettings, AccountSettingsUpdate, AiAnswer, AiCleanupRequest,
     AiEmailRequest, AiProviderStatus, AiQuestion, AiQuestionId, AiReplyRequest, AiSettings,
-    AiWrittenDraft, AiWrittenReply, AppInfo, AppSettings, AppTheme, AttachmentCapability,
-    AttachmentRequest, BulkRequest, BulkResult, CancelOutcome, DisplayName, Done, DoneBare, Draft,
-    DraftAttachment, DraftDiscard, DraftId, DraftInput, EventSink, ImageBytes, ImportFileKind,
-    ImportSessionId, ImportStatus, IndexProgress, KisaEvent, KisaService, Label, LabelCatalog,
-    LabelId, LabelUpdate, LearnStylesRequest, LoginItemSettings, MAX_STYLE_EMAILS, MailThread,
-    NewLabel, NewMessage, NotificationListener, NotificationPort, PrepareAttachment, ReferenceId,
-    Reply, SaveOutcome, ScheduleRequest, ScheduledAttention, ScheduledEditAction,
-    ScheduledEditResult, ScheduledEditSession, ScheduledKey, ScheduledPage, ScheduledPageRequest,
-    ScheduledSummary, SearchRequest, SearchResults, SendResult, SenderSuggestion,
-    SenderSuggestionRequest, SentMailCount, ShellPort, SignatureAssetId, SignaturePreview,
-    SignatureVariant, StagedSignatureImage, StartupReply, StyleLessonId, Subscription, Template,
-    TemplateId, TemplateInput, ThreadKey, ThreadLoadRequest, ThreadPage, ThreadPageRequest,
-    ThreadReply, TrustedImageSender, UnreadCounts, UnreadLabels, UpdateStatus, UserFile, WindowId,
-    WritingStyle, WritingStyleId, WritingStyleInput, fallback, validate_attachment_count,
-    validate_scheduled_scope,
+    AiWrittenDraft, AiWrittenReply, AppInfo, AppSettings, AppTheme, AttachmentRequest, BulkRequest,
+    BulkResult, CancelOutcome, DisplayName, Done, DoneBare, Draft, DraftAttachment, DraftDiscard,
+    DraftId, DraftInput, EventSink, ImageBytes, ImportFileKind, ImportSessionId, ImportStatus,
+    IndexProgress, KisaEvent, KisaService, Label, LabelCatalog, LabelId, LabelUpdate,
+    LearnStylesRequest, LoginItemSettings, MAX_STYLE_EMAILS, MailThread, NewLabel,
+    NotificationListener, NotificationPort, ReferenceId, Reply, SaveOutcome, ScheduleRequest,
+    ScheduledAttention, ScheduledEditAction, ScheduledEditResult, ScheduledEditSession,
+    ScheduledKey, ScheduledPage, ScheduledPageRequest, ScheduledSummary, SearchRequest,
+    SearchResults, SendResult, SenderSuggestion, SenderSuggestionRequest, SentMailCount, ShellPort,
+    SignatureAssetId, SignaturePreview, SignatureVariant, StagedSignatureImage, StartupReply,
+    StyleLessonId, Subscription, Template, TemplateId, TemplateInput, ThreadKey, ThreadLoadRequest,
+    ThreadPage, ThreadPageRequest, TrustedImageSender, UnreadCounts, UnreadLabels, UpdateStatus,
+    UserFile, WindowId, WritingStyle, WritingStyleId, WritingStyleInput, fallback,
+    validate_attachment_count, validate_scheduled_scope,
 };
 use kisa_engine::{EngineError, SyncSource};
 use kisa_import::export_recovery_key;
@@ -35,6 +34,8 @@ use kisa_updates::{UpdateBackend, Updates};
 use tokio::runtime::Handle;
 use tokio::task::{JoinHandle, spawn_blocking};
 use tokio_util::sync::CancellationToken;
+use tokio_util::task::TaskTracker;
+use tokio_util::task::task_tracker::TrackedFuture;
 
 use crate::events::Events;
 use crate::notifications::{Notifications, NotificationsParts};
@@ -73,6 +74,8 @@ struct Inner {
     events: Arc<Events>,
     info: AppInfo,
     is_quitting: AtomicBool,
+    /// What the user wrote or decided and is not stored yet.
+    kept: TaskTracker,
     login_item: Arc<dyn LoginItem>,
     running: OnceLock<Running>,
     runtime: Handle,
@@ -101,6 +104,7 @@ impl Kisa {
         Self(Arc::new(Inner {
             info: parts.info,
             is_quitting: AtomicBool::new(false),
+            kept: TaskTracker::new(),
             login_item: parts.login_item,
             running: OnceLock::new(),
             runtime: parts.runtime,
@@ -145,7 +149,7 @@ impl Kisa {
     pub fn came_online(&self) {
         if let Some(running) = self.0.running.get() {
             let _on_runtime = self.0.runtime.enter();
-            running.engine.request_sync(None, SyncSource::Automatic);
+            running.engine.came_online();
             running.scheduled.wake();
         }
     }
@@ -181,7 +185,9 @@ impl Kisa {
         }
 
         if let Some(running) = self.0.running.get() {
-            running.stop().await;
+            // Only then can it be waited for. It goes on taking what still comes.
+            self.0.kept.close();
+            running.stop(self.0.kept.wait()).await;
         }
     }
 
@@ -221,28 +227,40 @@ impl Kisa {
     }
 
     /// Runs a call that needs the open database. Whatever happens, `done` is called.
+    ///
+    /// `work` runs at once and must not block: what takes a place in a line there, as changes to mail
+    /// do, is in the order the user asked. What it gives runs beside other requests.
     fn ask<T, W, F>(&self, failed: &'static str, done: Done<T>, work: W)
     where
         T: Send + 'static,
-        W: FnOnce(Kisa) -> F + Send + 'static,
+        W: FnOnce(Kisa) -> F,
         F: Future<Output = Reply<T>> + Send + 'static,
     {
-        let kisa = self.clone();
+        let work = self.0.running.get().is_some().then(|| work(self.clone()));
 
         self.0.runtime.spawn(async move {
-            let reply = if kisa.0.running.get().is_some() {
+            let reply = match work {
                 // In a task of its own, so that a panic there still gets an answer.
-                tokio::spawn(work(kisa)).await.unwrap_or_else(|_| {
+                Some(work) => tokio::spawn(work).await.unwrap_or_else(|_| {
                     tracing::error!(failed, "a request ended in a panic");
 
                     Err(failed.into())
-                })
-            } else {
-                Err(failed.into())
+                }),
+                None => Err(failed.into()),
             };
 
             done(reply);
         });
+    }
+
+    /// As [`ask`](Self::ask), for what the user wrote or decided. Quitting waits until it is stored.
+    fn ask_to_keep<T, W, F>(&self, failed: &'static str, done: Done<T>, work: W)
+    where
+        T: Send + 'static,
+        W: FnOnce(Kisa) -> F,
+        F: Future<Output = Reply<T>> + Send + 'static,
+    {
+        self.ask(failed, done, keeping(work));
     }
 
     /// As [`ask`](Self::ask), for a request that binds what it gets to a window.
@@ -255,7 +273,7 @@ impl Kisa {
         work: W,
     ) where
         T: Send + 'static,
-        W: FnOnce(Kisa) -> F + Send + 'static,
+        W: FnOnce(Kisa) -> F,
         F: Future<Output = Reply<T>> + Send + 'static,
     {
         if self.0.before.windows.is_open(owner) {
@@ -265,6 +283,32 @@ impl Kisa {
                 .runtime
                 .spawn(async move { done(Err(closed.into())) });
         }
+    }
+
+    /// As [`ask_for`](Self::ask_for), for what is [kept](Self::ask_to_keep).
+    fn ask_for_keeping<T, W, F>(
+        &self,
+        owner: WindowId,
+        closed: &'static str,
+        failed: &'static str,
+        done: Done<T>,
+        work: W,
+    ) where
+        T: Send + 'static,
+        W: FnOnce(Kisa) -> F,
+        F: Future<Output = Reply<T>> + Send + 'static,
+    {
+        self.ask_for(owner, closed, failed, done, move |kisa| {
+            // The window may close, and its files still be needed for what it asked for.
+            let held = kisa.running().outgoing.hold(owner);
+            let work = keeping(work)(kisa);
+
+            async move {
+                let _held = held;
+
+                work.await
+            }
+        });
     }
 
     /// Only for the work of [`ask`](Self::ask), which checks it.
@@ -281,6 +325,17 @@ impl Kisa {
 
     fn undo_send(&self) -> kisa_contracts::UndoSendSeconds {
         self.0.before.app_settings.current().undo_send
+    }
+}
+
+/// Has quitting wait for `work`, from the moment it is asked for.
+fn keeping<T, F: Future<Output = T> + Send + 'static>(
+    work: impl FnOnce(Kisa) -> F,
+) -> impl FnOnce(Kisa) -> TrackedFuture<F> {
+    |kisa| {
+        let kept = kisa.0.kept.clone();
+
+        kept.track_future(work(kisa))
     }
 }
 
@@ -553,71 +608,71 @@ impl KisaService for Kisa {
     fn set_thread_read_state(&self, key: ThreadKey, is_unread: bool, done: Done<()>) {
         const FAILED: &str = fallback::SET_THREAD_READ_STATE;
 
-        self.ask(FAILED, done, move |kisa| async move {
-            let engine = &kisa.running().engine;
-            told(engine.set_thread_read(&key, !is_unread).await, FAILED)
+        self.ask(FAILED, done, move |kisa| {
+            let set = kisa.running().engine.set_thread_read(&key, !is_unread);
+
+            async move { told(set.await, FAILED) }
         });
     }
 
     fn set_thread_label(&self, key: ThreadKey, label_id: LabelId, applied: bool, done: Done<()>) {
         const FAILED: &str = fallback::SET_THREAD_LABEL;
 
-        self.ask(FAILED, done, move |kisa| async move {
+        self.ask(FAILED, done, move |kisa| {
             let engine = &kisa.running().engine;
-            told(
-                engine.set_thread_label(&key, label_id, applied).await,
-                FAILED,
-            )
+            let set = engine.set_thread_label(&key, label_id, applied);
+
+            async move { told(set.await, FAILED) }
         });
     }
 
     fn bulk_mutate_threads(&self, request: BulkRequest, done: Done<BulkResult>) {
         const FAILED: &str = fallback::BULK_MUTATE_THREADS;
 
-        self.ask(FAILED, done, |kisa| async move {
-            request.validate().map_err(|_| FAILED)?;
-            told(
-                kisa.running().engine.bulk_mutate_threads(request).await,
-                FAILED,
-            )
+        self.ask(FAILED, done, |kisa| {
+            let changed = kisa.running().engine.bulk_mutate_threads(request);
+
+            async move { told(changed.await, FAILED) }
         });
     }
 
     fn trash_thread(&self, key: ThreadKey, done: Done<()>) {
         const FAILED: &str = fallback::TRASH_THREAD;
 
-        self.ask(FAILED, done, |kisa| async move {
-            told(kisa.running().engine.trash_thread(&key).await, FAILED)
+        self.ask(FAILED, done, |kisa| {
+            let changed = kisa.running().engine.trash_thread(&key);
+
+            async move { told(changed.await, FAILED) }
         });
     }
 
     fn delete_thread_forever(&self, key: ThreadKey, done: Done<()>) {
         const FAILED: &str = fallback::DELETE_THREAD_FOREVER;
 
-        self.ask(FAILED, done, |kisa| async move {
-            told(
-                kisa.running().engine.delete_thread_forever(&key).await,
-                FAILED,
-            )
+        self.ask(FAILED, done, |kisa| {
+            let changed = kisa.running().engine.delete_thread_forever(&key);
+
+            async move { told(changed.await, FAILED) }
         });
     }
 
     fn mark_thread_not_spam(&self, key: ThreadKey, done: Done<()>) {
         const FAILED: &str = fallback::MARK_THREAD_NOT_SPAM;
 
-        self.ask(FAILED, done, |kisa| async move {
-            told(
-                kisa.running().engine.mark_thread_not_spam(&key).await,
-                FAILED,
-            )
+        self.ask(FAILED, done, |kisa| {
+            let changed = kisa.running().engine.mark_thread_not_spam(&key);
+
+            async move { told(changed.await, FAILED) }
         });
     }
 
     fn report_thread_spam(&self, key: ThreadKey, done: Done<()>) {
         const FAILED: &str = fallback::REPORT_THREAD_SPAM;
 
-        self.ask(FAILED, done, |kisa| async move {
-            told(kisa.running().engine.report_thread_spam(&key).await, FAILED)
+        self.ask(FAILED, done, |kisa| {
+            let changed = kisa.running().engine.report_thread_spam(&key);
+
+            async move { told(changed.await, FAILED) }
         });
     }
 
@@ -695,28 +750,6 @@ impl KisaService for Kisa {
             off_thread(FAILED, move || {
                 outgoing
                     .authorize(owner, &files)
-                    .map_err(|error| error.into_user_error(FAILED))
-            })
-            .await
-        });
-    }
-
-    fn prepare_outgoing_attachments(
-        &self,
-        owner: WindowId,
-        attachments: Vec<PrepareAttachment>,
-        done: Done<Vec<AttachmentCapability>>,
-    ) {
-        const FAILED: &str = fallback::PREPARE_OUTGOING_ATTACHMENTS;
-        const CLOSED: &str = fallback::ATTACHMENT_PREPARATION_UNAVAILABLE;
-
-        self.ask_for(owner, CLOSED, FAILED, done, move |kisa| async move {
-            validate_attachment_count(attachments.len()).map_err(|_| FAILED)?;
-            let outgoing = Arc::clone(&kisa.running().outgoing);
-
-            off_thread(FAILED, move || {
-                outgoing
-                    .prepare(owner, &attachments)
                     .map_err(|error| error.into_user_error(FAILED))
             })
             .await
@@ -803,7 +836,7 @@ impl KisaService for Kisa {
     fn save_draft(&self, owner: WindowId, input: DraftInput, done: Done<Draft>) {
         const FAILED: &str = fallback::SAVE_DRAFT;
 
-        self.ask_for(
+        self.ask_for_keeping(
             owner,
             fallback::WINDOW_UNKNOWN,
             FAILED,
@@ -816,41 +849,23 @@ impl KisaService for Kisa {
     }
 
     fn discard_draft(&self, request: DraftDiscard, done: Done<()>) {
-        self.ask(fallback::DISCARD_DRAFT, done, |kisa| async move {
+        self.ask_to_keep(fallback::DISCARD_DRAFT, done, |kisa| async move {
             kisa.running().drafts.discard(&request).await
         });
     }
 
-    fn send_message(&self, owner: WindowId, message: NewMessage, done: Done<SendResult>) {
+    fn send_draft(&self, owner: WindowId, draft: DraftInput, done: Done<SendResult>) {
         const FAILED: &str = fallback::SEND_MESSAGE;
 
-        self.ask_for(
-            owner,
-            fallback::WINDOW_UNKNOWN,
-            FAILED,
-            done,
-            move |kisa| async move {
-                message.validate().map_err(|_| FAILED)?;
+        self.ask_for(owner, fallback::WINDOW_UNKNOWN, FAILED, done, move |kisa| {
+            let sent = draft.validate().map_err(|_| FAILED).map(|()| {
                 let undo = kisa.undo_send();
-                kisa.running().outbox.send(owner, message, undo).await
-            },
-        );
-    }
 
-    fn send_thread_message(&self, owner: WindowId, reply: ThreadReply, done: Done<SendResult>) {
-        const FAILED: &str = fallback::SEND_THREAD_MESSAGE;
+                kisa.running().scheduled.send(owner, draft, undo)
+            });
 
-        self.ask_for(
-            owner,
-            fallback::WINDOW_UNKNOWN,
-            FAILED,
-            done,
-            move |kisa| async move {
-                reply.validate().map_err(|_| FAILED)?;
-                let undo = kisa.undo_send();
-                kisa.running().outbox.reply(owner, reply, undo).await
-            },
-        );
+            async move { sent?.await }
+        });
     }
 
     fn cancel_send(
@@ -862,18 +877,14 @@ impl KisaService for Kisa {
     ) {
         const FAILED: &str = fallback::CANCEL_SEND;
 
-        self.ask_for(
-            owner,
-            fallback::WINDOW_UNKNOWN,
-            FAILED,
-            done,
-            move |kisa| async move {
-                kisa.running()
-                    .drafts
-                    .cancel_send(owner, &account_id, &draft_id)
-                    .await
-            },
-        );
+        self.ask_for_keeping(owner, fallback::WINDOW_UNKNOWN, FAILED, done, move |kisa| {
+            let key = ScheduledKey {
+                account_id,
+                draft_id,
+            };
+
+            kisa.running().scheduled.cancel_send(owner, &key)
+        });
     }
 
     // ------------------------------------------------------------ Scheduled mail
@@ -908,7 +919,7 @@ impl KisaService for Kisa {
     ) {
         const FAILED: &str = fallback::SCHEDULE_MAIL;
 
-        self.ask_for(
+        self.ask_for_keeping(
             owner,
             fallback::WINDOW_UNKNOWN,
             FAILED,
@@ -946,7 +957,7 @@ impl KisaService for Kisa {
     ) {
         const FAILED: &str = fallback::FINISH_SCHEDULED_MAIL_EDIT;
 
-        self.ask_for(
+        self.ask_for_keeping(
             owner,
             fallback::WINDOW_UNKNOWN,
             FAILED,
@@ -961,7 +972,7 @@ impl KisaService for Kisa {
     }
 
     fn cancel_scheduled_mail_to_stash(&self, key: ScheduledKey, done: Done<()>) {
-        self.ask(
+        self.ask_to_keep(
             fallback::CANCEL_SCHEDULED_MAIL_TO_STASH,
             done,
             |kisa| async move { kisa.running().scheduled.cancel_to_stash(&key).await },
@@ -969,7 +980,7 @@ impl KisaService for Kisa {
     }
 
     fn discard_scheduled_mail(&self, key: ScheduledKey, done: Done<()>) {
-        self.ask(fallback::DISCARD_SCHEDULED_MAIL, done, |kisa| async move {
+        self.ask_to_keep(fallback::DISCARD_SCHEDULED_MAIL, done, |kisa| async move {
             kisa.running().scheduled.discard(&key).await
         });
     }
@@ -980,7 +991,7 @@ impl KisaService for Kisa {
         allow_possible_duplicate: bool,
         done: Done<()>,
     ) {
-        self.ask(
+        self.ask_to_keep(
             fallback::SEND_SCHEDULED_MAIL_NOW,
             done,
             move |kisa| async move {

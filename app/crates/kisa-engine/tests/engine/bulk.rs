@@ -8,7 +8,11 @@ use crate::support::{World, account, key};
 const INBOX: &[&str] = &["\\Inbox"];
 
 fn request(operation: BulkOperation, threads: Vec<ThreadKey>) -> BulkRequest {
-    BulkRequest { operation, threads }
+    BulkRequest {
+        is_undo: false,
+        operation,
+        threads,
+    }
 }
 
 /// Both accounts hold a conversation with the same id, and only one server answers.

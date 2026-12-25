@@ -66,6 +66,7 @@ fn a_sign_in_is_not_printed_in_any_request() {
                 to: vec![private()],
             },
             message: Arc::from(PRIVATE.as_bytes()),
+            permit: Arc::new(|| Box::pin(async { true })),
             server: server(),
         });
     }

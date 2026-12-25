@@ -4,6 +4,16 @@
 due while the app is closed waits for the next run. Schedules live in this device's
 database. Another device connected to the same account cannot deliver them.
 
+## Mail sent now
+
+Messages sent without a time use the same storage and worker. `is_on_its_way` hides one
+from the list while the window that sent it waits. If it cannot go out for now, or Kisa
+restarts, it is listed and treated as scheduled mail. While hidden it cannot be changed or
+discarded as scheduled mail. This is the only way a reply or
+forward gets here. Its list row can be cancelled or discarded, but not edited or sent early.
+Cancelling returns it to its conversation, unless that has a newer draft. `reply_thread_id`
+keeps the conversation meanwhile. See [Undo send](undo.md#undo-send) for each outcome.
+
 ## Scheduling and editing
 
 Only a new message can be scheduled. It needs a connected sender, valid recipients,
@@ -29,20 +39,30 @@ Leaving an editor with unsaved changes asks before dropping them.
 
 ## Delivery and recovery
 
-One [worker](../../app/crates/kisa-send/src/scheduled/worker.rs) processes due messages
-in order. [Store operations](../../app/crates/kisa-store/src/scheduled) check the account,
+One [worker](../../app/crates/kisa-send/src/scheduled/worker.rs) processes due messages,
+up to four at a time, so a server that does not answer holds up no other message. [Store operations](../../app/crates/kisa-store/src/scheduled) check the account,
 draft and current state. An attempt ID ties each claim to its outcome.
 
 | Stored state | Meaning on restart |
 | --- | --- |
 | `scheduled` | Wait until the next attempt is due and the device is online |
 | `preparing` | Release the interrupted claim. Nothing has reached SMTP yet |
-| `sending` | Delivery may have happened. Look for the message before taking further action |
+| `sending` | The server was ready for the message. Delivery may have happened. Look for the message before taking further action |
 | `attention` | Keep the item available for the user to resolve |
 | `sent` | Report the outcome and finish cleanup |
 
-Before handing a message to SMTP, Kisa commits `sending` with `Db::write_durably`.
-If that write fails, the worker cannot send. Failures known to precede delivery,
+While a message is `preparing`, the worker reads its files, fetches what a forward carries
+from the server, writes the message out, connects to the SMTP server, signs in and names the
+recipients. A quit, crash or failure there sends nothing and leaves nothing in doubt. Only
+then, right before `DATA`, the SMTP client asks the worker for its permit, and the worker
+commits `sending` with `Db::write_durably`. If that write fails, the message is not handed
+over, and is tried again later. Taking a message back is written durably too, and the worker
+leaves a message alone from the moment its Undo is pressed.
+
+A stored message that cannot be read needs attention and holds up no other. The list shows
+what can be read of it, and it can be discarded.
+
+Failures known to precede delivery,
 including connection failures and throttling, can be retried. The delay starts at
 one minute and doubles up to an hour, taking a server retry interval into account.
 A failed attempt at or beyond 24 hours from the first deferral requires attention.
@@ -54,6 +74,11 @@ A match confirms delivery. An unavailable server delays the lookup. A miss leave
 the item needing attention because the provider may have accepted it without keeping
 that ID. Outlook can assign a different ID. Check Sent before retrying. The service
 requires explicit confirmation of duplicate risk for Send now or Reschedule in this state.
+
+## Import
+
+Scheduled mail in an imported database needs attention with an unknown outcome, because the
+app it came from may send it too.
 
 ## Attachments
 

@@ -1,9 +1,9 @@
-//! Which messages can be scheduled. A message is checked when it is scheduled or edited, while the
+//! Which messages can be sent or scheduled. A message is checked when it is scheduled or edited, while the
 //! user can put it right, and once more before it is sent, for what an older version stored.
 
 use kisa_contracts::{
-    AccountId, DraftInput, DraftKind, MAX_SUBJECT_LENGTH, Reply, ScheduledKey, SignatureSnapshot,
-    UserError,
+    AccountId, DraftInput, DraftKind, MAX_SUBJECT_LENGTH, MessageId, Reply, ScheduledKey,
+    SignatureSnapshot, ThreadId, UserError, fallback,
 };
 use kisa_store::drafts::StoredDraft;
 use kisa_text::utf16;
@@ -52,18 +52,53 @@ pub(super) fn to_deliverable(key: &ScheduledKey, mut draft: DraftInput) -> Reply
     Ok(draft)
 }
 
+/// The key of a draft to send now, or what the user has to change first. Whether it says enough is for
+/// the window to judge, since a picture alone can be a message.
+pub(super) fn to_sendable(draft: &DraftInput) -> Reply<ScheduledKey> {
+    let key = ScheduledKey {
+        account_id: draft
+            .account_id
+            .clone()
+            .ok_or("Choose an account to send from")?,
+        draft_id: draft.id.clone(),
+    };
+
+    if !has_its_context(
+        draft.kind,
+        draft.message_id.as_ref(),
+        draft.thread_id.as_ref(),
+    ) {
+        return Err(fallback::SEND_MESSAGE.into());
+    }
+
+    if !fits(
+        draft.signature.as_ref(),
+        draft.signature_removed,
+        &key.account_id,
+    ) {
+        return Err("The signature does not match its account".into());
+    }
+
+    Recipients::parse(&draft.to, &draft.cc, &draft.bcc)
+        .map_err(|error| UserError::new(error.to_string()))?;
+
+    if utf16::is_longer_than(&draft.subject, MAX_SUBJECT_LENGTH) {
+        return Err("The subject is too long".into());
+    }
+
+    Ok(key)
+}
+
 /// The recipients of a stored message, if it can be sent as it is.
 pub(super) fn deliverable_recipients(
     draft: &StoredDraft,
     account_id: &AccountId,
 ) -> Option<Recipients> {
-    let is_sendable = draft.kind == DraftKind::New
-        && draft.message_id.is_none()
-        && draft.thread_id.is_none()
-        && !draft.subject.is_empty()
-        && trim(&draft.subject) == draft.subject
-        && !utf16::is_longer_than(&draft.subject, MAX_SUBJECT_LENGTH)
-        && !trim(&draft.body.text).is_empty()
+    let is_sendable = has_its_context(
+        draft.kind,
+        draft.message_id.as_ref(),
+        draft.thread_id.as_ref(),
+    ) && !utf16::is_longer_than(&draft.subject, MAX_SUBJECT_LENGTH)
         && fits(
             draft.signature.as_ref(),
             draft.signature_removed,
@@ -73,6 +108,18 @@ pub(super) fn deliverable_recipients(
     is_sendable
         .then(|| Recipients::parse(&draft.to, &draft.cc, &draft.bcc).ok())
         .flatten()
+}
+
+/// A new message belongs to no conversation, and a reply or forward names its message and
+/// conversation.
+fn has_its_context(
+    kind: DraftKind,
+    message_id: Option<&MessageId>,
+    thread_id: Option<&ThreadId>,
+) -> bool {
+    let is_reply = kind != DraftKind::New;
+
+    message_id.is_some() == is_reply && thread_id.is_some() == is_reply
 }
 
 /// Whether a signature is the account's own, not empty, and not one the user took out.

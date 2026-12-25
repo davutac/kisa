@@ -3,10 +3,10 @@
 
 use kisa_contracts::{OutcomeKind, ScheduledKey};
 use kisa_db::{Db, Lane, StoreError};
-use rusqlite::params;
+use rusqlite::{Row, params};
 
 use super::delivery::read_key;
-use crate::drafts::{RemovedDraft, prune_unreferenced_signature_images, take_draft};
+use crate::drafts::{RemovedDraft, prune_unreferenced_signature_images, take_any_draft};
 use crate::sql::{execute, query_all};
 
 const CHANGE: &str = "Could not update scheduled email";
@@ -16,34 +16,39 @@ pub struct Outcome {
     pub key: ScheduledKey,
     pub kind: OutcomeKind,
     /// Tells it from a later outcome of the same message.
-    revision: u32,
+    revision: i64,
 }
 
-/// Oldest first.
+/// Oldest first, without those the window that sent them tells of. One that cannot be read holds up no
+/// other.
 pub async fn list_untold(db: &Db) -> Result<Vec<Outcome>, StoreError> {
     db.read(CHANGE, |connection| {
-        query_all(
+        let untold: Vec<Option<Outcome>> = query_all(
             connection,
             "SELECT d.account_email, s.draft_id, s.status = 'sent', s.revision
              FROM scheduled_messages s JOIN mail_drafts d ON d.id = s.draft_id
              WHERE s.status IN ('sent', 'attention') AND s.notified_at IS NULL
-               AND d.account_email IS NOT NULL
+               AND NOT s.is_on_its_way AND d.account_email IS NOT NULL
              ORDER BY s.updated_at",
             [],
-            |row| {
-                Ok(Outcome {
-                    key: read_key(row)?,
-                    kind: if row.get(2)? {
-                        OutcomeKind::Sent
-                    } else {
-                        OutcomeKind::Attention
-                    },
-                    revision: row.get(3)?,
-                })
-            },
-        )
+            |row| Ok(read_outcome(row).ok()),
+        )?;
+
+        Ok(untold.into_iter().flatten().collect())
     })
     .await
+}
+
+fn read_outcome(row: &Row<'_>) -> rusqlite::Result<Outcome> {
+    Ok(Outcome {
+        key: read_key(row)?,
+        kind: if row.get(2)? {
+            OutcomeKind::Sent
+        } else {
+            OutcomeKind::Attention
+        },
+        revision: row.get(3)?,
+    })
 }
 
 /// The user has been told. A sent message is thereby over: its draft is deleted and given back,
@@ -73,7 +78,7 @@ pub async fn mark_told(db: &Db, outcome: &Outcome) -> Result<Option<RemovedDraft
             return Ok(None);
         }
 
-        let removed = take_draft(transaction, &key.account_id, &key.draft_id)?;
+        let removed = take_any_draft(transaction, &key.account_id, &key.draft_id)?;
         prune_unreferenced_signature_images(transaction, &key.account_id)?;
 
         Ok(removed)

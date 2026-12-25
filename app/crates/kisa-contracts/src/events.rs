@@ -3,7 +3,9 @@
 use crate::accounts::Account;
 use crate::ai::{AiQuestionId, AiQuestionStep};
 use crate::ids::{AccountId, WindowId};
-use crate::mail::{DraftChange, IndexProgress, ThreadListChange, TrustedImageSender};
+use crate::mail::{
+    BulkOperation, DraftChange, IndexProgress, ThreadListChange, TrustedImageSender, WaitingChange,
+};
 use crate::reply::Reply;
 use crate::scheduled::{OutcomeIntent, OutcomeKind, ScheduledChangeKind, ScheduledKey};
 use crate::settings::{AccountSettings, ImportProgress};
@@ -39,6 +41,19 @@ pub enum KisaEvent {
     /// The accounts syncing now.
     SyncStatusChanged {
         account_ids: Vec<AccountId>,
+    },
+    /// A change that nobody waited for could not be made, and never will be: the user made it before
+    /// Kisa was last closed. The lists show again what the cache holds.
+    MailChangeFailed {
+        account_id: AccountId,
+        operation: BulkOperation,
+        threads: usize,
+    },
+    /// The changes of the account that its server does not have yet, in the order they were made: all
+    /// but those a request still waits for, whose sender shows them itself.
+    MailChangesWaiting {
+        account_id: AccountId,
+        changes: Vec<WaitingChange>,
     },
     /// The ordered changes of one completed operation.
     ThreadListUpdated {

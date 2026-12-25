@@ -15,10 +15,10 @@ fn send_one(ui: &mut Ui, tx: &mut Tx) -> DraftId {
     };
     let to = vec!["Jonas <jonas@harborcoffee.example>".to_owned()];
     let draft = DraftInput {
-        account_id: Some(account_id.clone()),
+        account_id: Some(account_id),
         attachments: Vec::new(),
         bcc: Vec::new(),
-        body: body.clone(),
+        body,
         cc: Vec::new(),
         id: id.clone(),
         kind: DraftKind::New,
@@ -27,7 +27,7 @@ fn send_one(ui: &mut Ui, tx: &mut Tx) -> DraftId {
         signature_removed: false,
         subject: "Lunch".to_owned(),
         thread_id: None,
-        to: to.clone(),
+        to,
     };
     ui.ask(
         MAIN,
@@ -37,22 +37,7 @@ fn send_one(ui: &mut Ui, tx: &mut Tx) -> DraftId {
         },
         |_, reply, _| assert!(reply.is_ok(), "the draft is saved"),
     );
-    let message = NewMessage {
-        account_id,
-        attachments: Vec::new(),
-        bcc: Vec::new(),
-        body,
-        cc: Vec::new(),
-        draft_id: None,
-        signature: None,
-        subject: "Lunch".to_owned(),
-        to,
-    };
-    let held = Held::New {
-        message: Box::new(message),
-        draft: Box::new(draft),
-    };
-    send(ui, MAIN, held, DELAY, tx);
+    send(ui, MAIN, draft, DELAY, tx);
     id
 }
 
@@ -60,7 +45,7 @@ fn sends(fake: &FakeKisaService) -> usize {
     let calls = fake.calls();
     calls
         .iter()
-        .filter(|call| call.method == Method::SendMessage)
+        .filter(|call| call.method == Method::SendDraft)
         .count()
 }
 

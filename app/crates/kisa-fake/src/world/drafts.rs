@@ -97,7 +97,10 @@ impl FakeWorld {
                     && draft.input.thread_id.as_ref() == Some(&key.thread_id)
             })
             .max_by_key(|draft| draft.updated_at)
-            .filter(|draft| !self.is_held(Some(&key.account_id), &draft.input.id))
+            .filter(|draft| {
+                !self.is_held(Some(&key.account_id), &draft.input.id)
+                    && !self.is_scheduled(&draft.input.id)
+            })
             .cloned();
 
         Ok(found.map(|draft| self.draft_for(owner, &draft)))

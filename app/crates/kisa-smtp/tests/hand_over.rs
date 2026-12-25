@@ -5,6 +5,7 @@
 mod support;
 
 use std::sync::Arc;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::Duration;
 
 use kisa_mail::errors::MailError;
@@ -189,5 +190,32 @@ async fn finishes_a_message_whose_caller_has_gone() {
         assert_eq!(server.received().len(), 1, "{at:?}");
         assert_eq!(server.commands().last().unwrap(), "QUIT", "{at:?}");
         assert_eq!(server.connections(), 1);
+    }
+}
+
+/// Whoever sends must have stored that before the server can have the message, and not sooner: what
+/// went wrong until then did not send it.
+#[tokio::test]
+async fn asks_for_the_permit_only_once_the_recipients_are_accepted_and_obeys_it() {
+    for (at, is_allowed, expected, asked) in [
+        (At::Auth, true, Outcome::NotSent, 0),
+        (At::Rcpt(TO), true, Outcome::NotSent, 0),
+        (At::Data, true, Outcome::NotSent, 1),
+        (At::Data, false, Outcome::NotSent, 1),
+    ] {
+        let server = FakeServer::start(acting(at, Act::Close)).await;
+        let times = Arc::new(AtomicUsize::new(0));
+        let counted = Arc::clone(&times);
+        let mut message = request(&server, &[TO]);
+        message.permit = Arc::new(move || {
+            counted.fetch_add(1, Ordering::Relaxed);
+
+            Box::pin(async move { is_allowed })
+        });
+
+        assert_eq!(outcome(message).await, expected, "{at:?}");
+        assert_eq!(times.load(Ordering::Relaxed), asked, "{at:?}");
+        let has_data = server.commands().iter().any(|command| command == "DATA");
+        assert_eq!(has_data, asked == 1 && is_allowed, "{at:?} {is_allowed}");
     }
 }

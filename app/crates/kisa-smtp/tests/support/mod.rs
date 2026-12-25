@@ -443,6 +443,7 @@ pub fn request(server: &FakeServer, to: &[&str]) -> SmtpSendRequest {
             to: to.iter().map(|to| (*to).to_owned()).collect(),
         },
         message: Arc::from(&b"Subject: Hello\r\n\r\nHi there\r\n"[..]),
+        permit: Arc::new(|| Box::pin(async { true })),
         server: server.address.clone(),
     }
 }

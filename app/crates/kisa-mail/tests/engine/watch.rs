@@ -4,7 +4,6 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use kisa_mail::ids::Uid;
-use kisa_mail::mutations::set_thread_read;
 use kisa_mail::session::WatchOutcome;
 use kisa_mail::store::ThreadChanges;
 use kisa_mail::sync::{Discovery, DriftMemory, SyncObserver, SyncScope};
@@ -19,7 +18,7 @@ use tokio_util::sync::CancellationToken;
 
 use crate::support::harness::{
     ALL_MAIL, Account, ICLOUD_CAPABILITIES, ICLOUD_MAILBOXES, account_id, folder, generic_message,
-    gmail_message, with_labels,
+    gmail_message, set_thread_read, with_labels,
 };
 
 /// What a wait's refreshes changed, and when each was reported.

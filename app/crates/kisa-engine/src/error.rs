@@ -21,6 +21,9 @@ pub enum EngineError {
     CodeUnavailable,
     #[error("{}", fallback::COPY_ONE_TIME_CODE)]
     CodeNotCopied,
+    /// The mail to change is in a mailbox that is being read anew.
+    #[error("This mail is not available yet")]
+    NotFoundYet,
     #[error("Could not remove the account's mail")]
     MailNotRemoved,
     #[error(transparent)]

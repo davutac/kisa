@@ -141,7 +141,7 @@ fn a_reply_is_from_the_account_that_has_the_conversation() {
     let draft = stored(&ui, &second).expect("a draft");
     assert_eq!(draft.input.account_id, Some(other));
     assert!(stored(&ui, &first).is_none());
-    assert_eq!(count(&fake, Method::SendThreadMessage), 0);
+    assert_eq!(count(&fake, Method::SendDraft), 0);
 }
 
 #[test]
@@ -253,7 +253,7 @@ fn a_reply_is_sent_once_and_its_draft_goes_with_it() {
     // The pause after typing ends while the message is on hold.
     ui.run_jobs(MAIN, 0.0, tx);
     ui.run_jobs(MAIN, 10.0, tx);
-    assert_eq!(count(&fake, Method::SendThreadMessage), 1);
+    assert_eq!(count(&fake, Method::SendDraft), 1);
     assert!(!is_open(&ui, MAIN));
     fake.advance(std::time::Duration::from_mins(1));
     ui.settle(tx);
@@ -276,7 +276,7 @@ fn undo_opens_the_reply_again() {
     assert_eq!(state.letter.shown().text.trim(), "Noon works.");
     fake.advance(std::time::Duration::from_mins(1));
     ui.settle(tx);
-    assert_eq!(count(&fake, Method::SendThreadMessage), 1);
+    assert_eq!(count(&fake, Method::SendDraft), 1);
 }
 
 #[test]
@@ -288,7 +288,7 @@ fn nothing_is_sent_if_the_reply_cannot_be_saved_for_undo() {
     fake.fail_next(Method::SaveDraft, "No room left");
     run(&mut ui, MAIN, Command::ThreadComposerSend, tx);
     ui.settle(tx);
-    assert_eq!(count(&fake, Method::SendThreadMessage), 0);
+    assert_eq!(count(&fake, Method::SendDraft), 0);
     assert!(is_open(&ui, MAIN));
     assert!(send::can_send(&ui, MAIN, false));
 }

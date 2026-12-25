@@ -32,7 +32,8 @@ pub fn load(ui: &mut Ui, win: WindowId) {
     let read = Change::SetReadState { is_unread: false };
     let read = ui.data.pending.begin([key.clone()], read);
     let done = move |ui: &mut Ui| {
-        ui.data.pending.settle(read);
+        // Marking it read is only saved by now, so nothing earlier is over.
+        ui.data.pending.settle(read, &[]);
         let reader = ui.reader_mut(win);
         if reader.opening != opening {
             return;

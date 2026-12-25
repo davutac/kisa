@@ -37,8 +37,8 @@ It is offered when [at least two recipients remain](../research/gmail-reply-all-
 
 The main window and a separate conversation window receive draft changes. An unchanged
 editor writes nothing on close. A send or discard removes the draft in both windows and
-prevents a pending save from recreating it. [Undo send](undo.md#undo-send) temporarily
-hides the saved draft until the hold ends. Disconnecting an account removes its drafts.
+prevents a pending save from recreating it. A message [being sent](undo.md#undo-send)
+hides its saved draft, and the conversation can take a new one. Disconnecting an account removes its drafts.
 
 ## Signatures
 

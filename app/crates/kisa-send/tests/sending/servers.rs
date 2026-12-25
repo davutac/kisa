@@ -11,13 +11,13 @@ use kisa_demo::{
 use kisa_engine::EngineError;
 use kisa_mail::MailError;
 use kisa_mail::store::DialectKind;
-use kisa_send::mail_send::{Recipients, ReplyMail, ScheduledSender};
-use kisa_send::scheduled::{DeliveryFailure, ScheduledDelivery, SentLookup};
+use kisa_send::mail_send::{NewMail, OutgoingMail, Recipients, ReplyMail, ScheduledSender};
+use kisa_send::scheduled::{DeliveryFailure, NotSent, ScheduledDelivery, SentLookup};
 use tokio::time::sleep;
 
 use crate::support::mail::{Mail, folders, gmail};
 use crate::support::{World, key_of};
-use crate::{Mailroom, body, me, new_mail, open_outlook};
+use crate::{Mailroom, body, me, new_mail, open_outlook, permit, send};
 
 const SENT: &str = "Sent Messages";
 
@@ -31,7 +31,7 @@ async fn one_copy_is_kept_in_sent_and_only_it_names_the_bcc() {
     room.world
         .execute("UPDATE mail_accounts SET display_name = 'My Name'");
 
-    let refused = room.sender.send_new(new_mail()).await;
+    let refused = room.send(OutgoingMail::New(new_mail())).await;
 
     assert_eq!(refused, Ok(Vec::new()));
     let [(to, transmitted)] = &room.sent()[..] else {
@@ -51,12 +51,18 @@ async fn one_copy_is_kept_in_sent_and_only_it_names_the_bcc() {
 #[tokio::test(start_paused = true)]
 async fn providers_that_file_sent_mail_get_no_second_copy() {
     let room = Mailroom::open(gmail(&me())).await;
-    assert_eq!(room.sender.send_new(new_mail()).await, Ok(Vec::new()));
+    assert_eq!(
+        room.send(OutgoingMail::New(new_mail())).await,
+        Ok(Vec::new())
+    );
     assert_eq!(room.sent().len(), 1);
     assert_eq!(room.appended(), []);
 
     let room = open_outlook().await;
-    assert_eq!(room.sender.send_new(new_mail()).await, Ok(Vec::new()));
+    assert_eq!(
+        room.send(OutgoingMail::New(new_mail())).await,
+        Ok(Vec::new())
+    );
     sleep(Duration::from_secs(20)).await;
     assert_eq!(room.sent().len(), 1);
     assert_eq!(room.appended(), []);
@@ -74,7 +80,10 @@ async fn an_account_without_a_sent_folder_sends_all_the_same() {
     });
     let room = Mailroom::open((server, DialectKind::Generic)).await;
 
-    assert_eq!(room.sender.send_new(new_mail()).await, Ok(Vec::new()));
+    assert_eq!(
+        room.send(OutgoingMail::New(new_mail())).await,
+        Ok(Vec::new())
+    );
     assert_eq!(room.sent().len(), 1);
     assert_eq!(room.appended(), []);
 }
@@ -86,7 +95,10 @@ async fn a_copy_that_cannot_be_kept_does_not_fail_the_send() {
         matches!(command, Command::Append { .. }).then_some(Failure::Refused)
     });
 
-    assert_eq!(room.sender.send_new(new_mail()).await, Ok(Vec::new()));
+    assert_eq!(
+        room.send(OutgoingMail::New(new_mail())).await,
+        Ok(Vec::new())
+    );
     assert_eq!(room.sent().len(), 1);
 }
 
@@ -95,7 +107,7 @@ async fn an_unknown_outcome_is_said_to_be_one_and_adds_no_copy() {
     let room = Mailroom::open(folders(&me())).await;
     room.server().fail_next(is_send, Failure::AnswerLost);
 
-    let answer = room.sender.send_new(new_mail()).await;
+    let answer = room.send(OutgoingMail::New(new_mail())).await;
 
     assert!(matches!(
         answer,
@@ -120,13 +132,16 @@ async fn a_refused_access_token_is_renewed_once_and_the_message_sent_once() {
     room.server()
         .fail_next(is_smtp_sign_in, Failure::SignInRefused);
 
-    assert_eq!(room.sender.send_new(new_mail()).await, Ok(Vec::new()));
+    assert_eq!(
+        room.send(OutgoingMail::New(new_mail())).await,
+        Ok(Vec::new())
+    );
     assert_eq!(room.sent().len(), 1);
     assert_eq!(*room.tokens.refused.lock().expect("no panic"), 1);
 
     room.server()
         .fail_commands(move |command| is_smtp_sign_in(command).then_some(Failure::SignInRefused));
-    let answer = room.sender.send_new(new_mail()).await;
+    let answer = room.send(OutgoingMail::New(new_mail())).await;
     assert!(matches!(
         answer,
         Err(EngineError::Mail(MailError::Auth { .. }))
@@ -140,7 +155,7 @@ async fn disconnecting_waits_for_a_message_on_its_way() {
     let room = Mailroom::open(folders(&me())).await;
     let mut held = room.server().hold_commands(is_send);
     let (sender, engine) = (room.sender.clone(), room.world.engine.clone());
-    let send = tokio::spawn(async move { sender.send_new(new_mail()).await });
+    let send = tokio::spawn(async move { send(&sender, OutgoingMail::New(new_mail())).await });
     held.reached_by(1).await;
 
     let suspend = tokio::spawn(async move { engine.suspend_account(&me()).await });
@@ -151,7 +166,7 @@ async fn disconnecting_waits_for_a_message_on_its_way() {
     assert_eq!(send.await.expect("no panic"), Ok(Vec::new()));
     let _suspended = suspend.await.expect("no panic");
     assert_eq!(
-        room.sender.send_new(new_mail()).await,
+        room.send(OutgoingMail::New(new_mail())).await,
         Err(EngineError::Disconnecting)
     );
     assert_eq!(room.sent().len(), 1);
@@ -196,6 +211,7 @@ async fn with_a_conversation() -> (Mailroom, ReplyMail) {
         message_id: kisa_contracts::MessageId::new(message_id).expect("a valid id"),
         recipients: Recipients::parse(&["ann@example.org".to_owned()], &[], &[])
             .expect("a valid address"),
+        rfc_message_id: None,
         thread: key_of(&thread),
     };
 
@@ -206,7 +222,7 @@ async fn with_a_conversation() -> (Mailroom, ReplyMail) {
 async fn a_reply_is_threaded_under_the_message_it_answers() {
     let (room, reply) = with_a_conversation().await;
 
-    assert_eq!(room.sender.send_reply(reply).await, Ok(Vec::new()));
+    assert_eq!(room.send(OutgoingMail::Reply(reply)).await, Ok(Vec::new()));
 
     let sent = &room.sent()[0].1;
     assert!(sent.contains("In-Reply-To: <parent@example.org>\r\n"));
@@ -238,10 +254,17 @@ async fn a_forward_carries_the_original_and_its_files_or_is_not_sent() {
         },
         Failure::Dropped,
     );
-    assert!(room.sender.send_reply(forward.clone()).await.is_err());
+    assert!(
+        room.send(OutgoingMail::Reply(forward.clone()))
+            .await
+            .is_err()
+    );
     assert_eq!(room.sent(), []);
 
-    assert_eq!(room.sender.send_reply(forward).await, Ok(Vec::new()));
+    assert_eq!(
+        room.send(OutgoingMail::Reply(forward)).await,
+        Ok(Vec::new())
+    );
     let sent = &room.sent()[0].1;
     assert!(sent.contains("Subject: Fwd: Lunch\r\n"));
     assert!(sent.contains("filename=\"map.pdf\""));
@@ -265,7 +288,10 @@ async fn a_scheduled_message_is_found_in_sent_mail_by_its_id() {
             SentLookup::Missing
         );
 
-        assert_eq!(scheduled.send(mail).await, Ok(()));
+        assert_eq!(
+            send_as_due(&scheduled, OutgoingMail::New(mail)).await,
+            Ok(Vec::new())
+        );
         // This Gmail files nothing itself, so its copy is put there.
         for (_, sent) in room.sent().iter().filter(|_| room.appended().is_empty()) {
             room.server().deliver(
@@ -313,7 +339,11 @@ async fn only_a_failure_that_certainly_sent_nothing_may_be_tried_again() {
         room.server()
             .fail_commands(move |command| is_send(command).then_some(failure));
 
-        assert_eq!(scheduled.send(new_mail()).await, Err(means), "{failure:?}");
+        assert_eq!(
+            failure_of(&scheduled, new_mail()).await,
+            means,
+            "{failure:?}"
+        );
     }
 
     let gone = Mailroom::new(World::new([folders(&crate::support::account(
@@ -321,7 +351,81 @@ async fn only_a_failure_that_certainly_sent_nothing_may_be_tried_again() {
     ))]));
     let scheduled = ScheduledSender::new(gone.sender, || true);
     assert_eq!(
-        scheduled.send(new_mail()).await,
-        Err(refused(AttentionReason::AccountActionRequired))
+        failure_of(&scheduled, new_mail()).await,
+        refused(AttentionReason::AccountActionRequired)
     );
+}
+
+async fn send_as_due(
+    scheduled: &ScheduledSender,
+    mail: OutgoingMail,
+) -> Result<Vec<String>, NotSent> {
+    scheduled.write(mail).await?(permit()).await
+}
+
+async fn failure_of(scheduled: &ScheduledSender, mail: NewMail) -> DeliveryFailure {
+    let sent = send_as_due(scheduled, OutgoingMail::New(mail)).await;
+
+    sent.expect_err("it is not sent").failure
+}
+
+/// A reply reads the conversation and a forward its files first. What goes wrong there leaves nothing
+/// to look for in sent mail.
+#[tokio::test(start_paused = true)]
+async fn a_forward_that_could_not_be_written_out_is_tried_again_under_its_own_id() {
+    let (room, reply) = with_a_conversation().await;
+    let scheduled = ScheduledSender::new(room.sender.clone(), || true);
+    let forward = OutgoingMail::Reply(ReplyMail {
+        action: ReplyAction::Forward,
+        rfc_message_id: Some("<abc@example.com>".to_owned()),
+        ..reply.clone()
+    });
+
+    for failure in [Failure::Dropped, Failure::AnswerLost] {
+        room.server().fail_next(
+            |command| {
+                matches!(
+                    command,
+                    Command::FetchSection { .. } | Command::Fetch { .. }
+                )
+            },
+            failure,
+        );
+        let answer = send_as_due(&scheduled, forward.clone()).await;
+
+        assert_eq!(
+            answer.expect_err("it is not sent").failure,
+            DeliveryFailure::Deferred { retry_after: None },
+            "{failure:?}"
+        );
+    }
+
+    assert_eq!(send_as_due(&scheduled, forward).await, Ok(Vec::new()));
+    let sent = room.sent();
+    assert_eq!(sent.len(), 1);
+    assert!(sent[0].1.contains("Message-ID: <abc@example.com>\r\n"));
+}
+
+/// Another message of the conversation has other files, which the user did not mean to pass on.
+#[tokio::test(start_paused = true)]
+async fn nothing_is_sent_about_another_message_than_the_one_that_is_gone() {
+    let (room, reply) = with_a_conversation().await;
+    let scheduled = ScheduledSender::new(room.sender.clone(), || true);
+
+    for action in [ReplyAction::Reply, ReplyAction::Forward] {
+        let gone = OutgoingMail::Reply(ReplyMail {
+            action,
+            message_id: kisa_contracts::MessageId::new("gone").expect("a valid id"),
+            ..reply.clone()
+        });
+
+        let answer = send_as_due(&scheduled, gone).await;
+
+        assert_eq!(
+            answer.expect_err("there is nothing to answer").failure,
+            DeliveryFailure::Refused(AttentionReason::MessageInvalid)
+        );
+    }
+
+    assert_eq!(room.sent(), []);
 }

@@ -90,7 +90,11 @@ impl Action {
         match self {
             Self::Bulk(operation, threads) => {
                 let result = engine
-                    .bulk_mutate_threads(BulkRequest { operation, threads })
+                    .bulk_mutate_threads(BulkRequest {
+                        is_undo: false,
+                        operation,
+                        threads,
+                    })
                     .await?;
 
                 // The answer names what did not change, which is all it says of why.

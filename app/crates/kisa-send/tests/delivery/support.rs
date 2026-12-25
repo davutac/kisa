@@ -7,16 +7,17 @@ use std::time::Duration;
 
 use kisa_contracts::{
     AccountId, DraftAttachment, DraftId, DraftInput, DraftKind, HtmlAndText, KisaEvent,
-    OutcomeKind, ScheduleRequest, ScheduledKey, UserFile, WindowId,
+    OutcomeKind, ScheduleRequest, ScheduledKey, UserError, UserFile, WindowId,
 };
 use kisa_db::rusqlite::params;
 use kisa_db::{DatabaseKey, Db, DbOptions, Lane, Mode};
 use kisa_mail::Fut;
 use kisa_send::attachments::{OutgoingAttachments, OwnedAttachments};
 use kisa_send::drafts::{Drafts, OpenWindows};
-use kisa_send::mail_send::NewMail;
+use kisa_send::mail_send::{NewMail, OutgoingMail, ReplyMail};
 use kisa_send::scheduled::{
-    DeliveryFailure, OutcomePresenter, ScheduledDelivery, ScheduledMail, SentLookup,
+    DeliveryFailure, HandOver, NotSent, OutcomePresenter, ScheduledDelivery, ScheduledMail,
+    SentLookup,
 };
 use tempfile::TempDir;
 use tokio::time::{Instant, sleep};
@@ -26,6 +27,8 @@ pub const NOW: i64 = 1_800_000_000_000;
 pub const WINDOW: WindowId = WindowId(1);
 pub const OTHER_WINDOW: WindowId = WindowId(2);
 pub const MINUTE: i64 = 60_000;
+/// What the server says of everything it does not take.
+pub const REFUSAL: &str = "The mail server refused this message";
 
 struct Windows;
 
@@ -52,6 +55,7 @@ pub struct App {
     pub files: TempDir,
     pub scheduled: Arc<ScheduledMail>,
     pub server: Arc<Server>,
+    clock: kisa_db::Clock,
     time: Arc<Time>,
 }
 
@@ -89,6 +93,10 @@ pub fn draft(key: &ScheduledKey) -> DraftInput {
 
 impl App {
     pub async fn start() -> Self {
+        Self::with_database(Mode::Inline).await
+    }
+
+    pub async fn with_database(mode: Mode) -> Self {
         let files = tempfile::tempdir().expect("a temporary folder");
         let time = Arc::new(Time(Instant::now()));
         let clock = {
@@ -97,7 +105,7 @@ impl App {
         };
         let options = DbOptions {
             clock: Arc::clone(&clock),
-            mode: Mode::Inline,
+            mode,
             path: files.path().join("mail.sqlite"),
         };
         let db = Db::open(options, DatabaseKey::from_bytes(&[7; 32]).expect("a key"))
@@ -132,7 +140,8 @@ impl App {
             attachments,
             db,
             events,
-            scheduled: Arc::new(ScheduledMail::new(Arc::clone(&drafts), clock)),
+            scheduled: Arc::new(ScheduledMail::new(Arc::clone(&drafts), Arc::clone(&clock))),
+            clock,
             drafts,
             files,
             server: Arc::new(Server {
@@ -141,6 +150,23 @@ impl App {
             }),
             time,
         }
+    }
+
+    /// The app as the next start finds it: with what is stored, and nothing else.
+    pub fn restart(&mut self) {
+        self.scheduled = Arc::new(ScheduledMail::new(
+            Arc::clone(&self.drafts),
+            Arc::clone(&self.clock),
+        ));
+    }
+
+    pub async fn execute(&self, sql: &'static str) {
+        self.db
+            .write(Lane::Foreground, "Could not prepare", |transaction, _| {
+                transaction.execute_batch(sql)
+            })
+            .await
+            .expect("valid SQL");
     }
 
     pub fn now(&self) -> i64 {
@@ -220,8 +246,13 @@ struct State {
     lookups: VecDeque<SentLookup>,
     looked_for: Vec<(i64, String)>,
     outcomes: Vec<OutcomeKind>,
-    sent: Vec<(i64, NewMail)>,
+    refuses: Vec<String>,
+    sent: Vec<(i64, OutgoingMail)>,
     takes: Duration,
+    not_written: VecDeque<DeliveryFailure>,
+    connecting_takes: Duration,
+    writing_takes: Duration,
+    written: usize,
 }
 
 impl Server {
@@ -249,8 +280,27 @@ impl Server {
         self.state()
             .sent
             .iter()
-            .map(|(_, mail)| mail.clone())
+            .filter_map(|(_, mail)| match mail {
+                OutgoingMail::New(mail) => Some(mail.clone()),
+                OutgoingMail::Reply(_) => None,
+            })
             .collect()
+    }
+
+    pub fn sent_replies(&self) -> Vec<ReplyMail> {
+        self.state()
+            .sent
+            .iter()
+            .filter_map(|(_, mail)| match mail {
+                OutgoingMail::New(_) => None,
+                OutgoingMail::Reply(mail) => Some(mail.clone()),
+            })
+            .collect()
+    }
+
+    /// Takes every message, but not for these recipients.
+    pub fn refuse_recipients(&self, refused: &[&str]) {
+        self.state().refuses = refused.iter().map(|&one| one.to_owned()).collect();
     }
 
     /// When messages were handed over, in minutes after the start.
@@ -270,6 +320,59 @@ impl Server {
         self.state().outcomes.clone()
     }
 
+    fn hand_over(&self, mail: OutgoingMail) -> HandOver<'_> {
+        Box::new(move |permit| {
+            Box::pin(async move {
+                let connects = self.state().connecting_takes;
+                sleep(connects).await;
+
+                if !permit().await {
+                    return Err(NotSent {
+                        failure: DeliveryFailure::Deferred { retry_after: None },
+                        message: UserError::from(REFUSAL),
+                    });
+                }
+
+                let (takes, answer, refuses) = {
+                    let mut state = self.state();
+                    state.sent.push((self.time.now(), mail));
+                    let answer = match state.every_answer {
+                        Some(failure) => Err(failure),
+                        None => state.answers.pop_front().unwrap_or(Ok(())),
+                    };
+
+                    (state.takes, answer, state.refuses.clone())
+                };
+                sleep(takes).await;
+
+                answer.map(|()| refuses).map_err(|failure| NotSent {
+                    failure,
+                    message: UserError::from(REFUSAL),
+                })
+            })
+        })
+    }
+
+    /// Fails to write the next message out.
+    pub fn fail_to_write(&self, failure: DeliveryFailure) {
+        self.state().not_written.push_back(failure);
+    }
+
+    /// How long it takes until the server is ready for a message.
+    pub fn connect_for(&self, duration: Duration) {
+        self.state().connecting_takes = duration;
+    }
+
+    /// How long writing a message out takes, as when a forward's files are fetched.
+    pub fn write_for(&self, duration: Duration) {
+        self.state().writing_takes = duration;
+    }
+
+    /// How many messages were written out, whatever then became of them.
+    pub fn written(&self) -> usize {
+        self.state().written
+    }
+
     fn state(&self) -> std::sync::MutexGuard<'_, State> {
         self.state.lock().expect("no panic")
     }
@@ -280,21 +383,23 @@ impl ScheduledDelivery for Server {
         !self.state().is_offline
     }
 
-    fn send(&self, mail: NewMail) -> Fut<'_, Result<(), DeliveryFailure>> {
+    fn write(&self, mail: OutgoingMail) -> Fut<'_, Result<HandOver<'_>, NotSent>> {
         Box::pin(async move {
-            let (takes, answer) = {
+            let (takes, failure) = {
                 let mut state = self.state();
-                state.sent.push((self.time.now(), mail));
-                let answer = match state.every_answer {
-                    Some(failure) => Err(failure),
-                    None => state.answers.pop_front().unwrap_or(Ok(())),
-                };
+                state.written += 1;
 
-                (state.takes, answer)
+                (state.writing_takes, state.not_written.pop_front())
             };
             sleep(takes).await;
 
-            answer
+            match failure {
+                Some(failure) => Err(NotSent {
+                    failure,
+                    message: UserError::from(REFUSAL),
+                }),
+                None => Ok(self.hand_over(mail)),
+            }
         })
     }
 

@@ -21,7 +21,6 @@ use kisa_text::whitespace::{collapse, trim};
 
 use super::FakeWorld;
 use super::drafts::{StoredDraft, is_valid_signature};
-use super::sending::{About, Outgoing, Recipients};
 
 const GONE: &str = "The scheduled email no longer exists";
 const PAST: &str = "Choose a future time for this scheduled email";
@@ -71,6 +70,7 @@ impl Row {
                 .collect(),
             attention_reason: self.attention,
             delivery_state: self.state(),
+            is_reply: input.kind != DraftKind::New,
             key: self.key.clone(),
             next_attempt_at: self.attention.is_none().then_some(self.scheduled_at),
             preview: utf16::prefix(&collapse(&input.body.text), MAX_SCHEDULED_PREVIEW_LENGTH)
@@ -296,6 +296,10 @@ impl FakeWorld {
             .cloned()
             .ok_or(GONE)?;
 
+        if draft.input.kind != DraftKind::New {
+            return Err("Cancel this reply to change it. It goes back to its conversation.".into());
+        }
+
         Ok(ScheduledEditSession {
             draft: self.draft_for(owner, &draft),
             item: row.summary(&draft),
@@ -520,31 +524,31 @@ impl FakeWorld {
     }
 
     fn deliver(&mut self, key: &ScheduledKey, draft: StoredDraft) -> Reply<()> {
-        let input = draft.input;
-        let signature = input.signature;
-        let image = signature
-            .as_ref()
-            .and_then(|signature| self.signature_image_to_send(&key.account_id, signature));
-        let mut attachments = draft.files;
-        attachments.extend(image);
+        let outgoing = self.outgoing(&key.account_id, draft)?;
 
-        self.leave(
-            Outgoing {
-                about: About::New {
-                    subject: input.subject,
-                },
-                account_id: key.account_id.clone(),
-                attachments,
-                body: kisa_shared::signature::stitch_signature(input.body, signature.as_ref()),
-                recipients: Recipients {
-                    bcc: input.bcc,
-                    cc: input.cc,
-                    to: input.to,
-                },
-            },
-            None,
-        )
-        .map(|_| ())
+        self.leave(outgoing, None).map(|_| ())
+    }
+
+    /// Lists a message that could not go out when the user sent it.
+    pub(super) fn wait_as_scheduled(&mut self, account_id: &AccountId, draft_id: &DraftId) {
+        let key = ScheduledKey {
+            account_id: account_id.clone(),
+            draft_id: draft_id.clone(),
+        };
+        let now = self.now();
+        self.scheduled.rows.push(Row {
+            attention: None,
+            key: key.clone(),
+            revision: NonZeroU32::MIN,
+            scheduled_at: now,
+        });
+
+        if let Some(draft) = self.find_draft(account_id, draft_id).cloned() {
+            self.announce_draft_removal(draft.input);
+        }
+
+        self.scheduled_mail_changed(&key, ScheduledChangeKind::Upsert);
+        self.send_due(&key, now);
     }
 
     // ------------------------------------------------------------ Outcomes

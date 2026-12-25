@@ -3,6 +3,7 @@
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
+use kisa_contracts::KisaEvent;
 use kisa_mail::ids::AccountId;
 use kisa_mail::store::MailStore;
 
@@ -78,6 +79,11 @@ impl Engine {
         // A suggestion that read the rows just before they went may have kept them.
         self.0.correspondents.forget(account_id);
         self.refresh_unread_badge().await;
+        // They went with the account.
+        self.send(KisaEvent::MailChangesWaiting {
+            account_id: account_id.clone(),
+            changes: Vec::new(),
+        });
 
         Ok(())
     }

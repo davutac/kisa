@@ -1,36 +1,19 @@
 //! Undo send: a message the engine holds for a while before it goes out.
 //!
-//! The composer has closed by then, and this outlives it. The engine keeps the saved draft until the
-//! server has the message, so neither Undo, a failure nor a crash loses what was written.
+//! The composer has closed by then, and this outlives it. The engine has stored the message, and sends it
+//! even if the app is closed meanwhile. Undo or a refusal makes it a draft again.
 
 use super::{Failure, Offer, OfferId, Outcome, offer, settle, undone};
 use crate::ui::Ui;
 use crate::windows::WindowId;
 use crate::{compose, reply};
-use kisa_contracts::{
-    CancelOutcome, DraftId, DraftInput, NewMessage, Reply, SendResult, ThreadReply,
-};
+use kisa_contracts::{CancelOutcome, DraftId, DraftInput, DraftKind, Reply, SendResult};
 use kisa_kit::ui::toast::ToastKind;
 use kisa_text::address::parse_mailbox;
 use rune::Tx;
 use std::collections::HashMap;
 use std::rc::Rc;
 use std::time::Duration;
-
-/// A message ready to go. Its draft is saved already.
-pub enum Held {
-    /// The New email page opens the draft again after Undo.
-    New {
-        message: Box<NewMessage>,
-        draft: Box<DraftInput>,
-    },
-    /// Its conversation opens the draft again.
-    Reply {
-        message: Box<ThreadReply>,
-        draft_id: DraftId,
-        subject: String,
-    },
-}
 
 /// The messages on hold, by their draft.
 #[derive(Default)]
@@ -53,27 +36,15 @@ struct Undoing {
 
 /// Hands the message to the engine and offers Undo for `delay`, which is the setting's. Save the
 /// draft before, and close the composer after.
-pub fn send(ui: &mut Ui, win: WindowId, held: Held, delay: Duration, tx: &mut Tx) {
-    let (draft_id, account_id, recipients, subject, restore) = match &held {
-        Held::New { message, draft } => (
-            draft.id.clone(),
-            message.account_id.clone(),
-            [&message.to[..], &message.cc, &message.bcc].concat(),
-            message.subject.clone(),
-            Some((**draft).clone()),
-        ),
-        Held::Reply {
-            message,
-            draft_id,
-            subject,
-        } => (
-            draft_id.clone(),
-            message.account_id.clone(),
-            [&message.to[..], &message.cc, &message.bcc].concat(),
-            subject.clone(),
-            None,
-        ),
+pub fn send(ui: &mut Ui, win: WindowId, draft: DraftInput, delay: Duration, tx: &mut Tx) {
+    let Some(account_id) = draft.account_id.clone() else {
+        return;
     };
+    let draft_id = draft.id.clone();
+    let recipients = [&draft.to[..], &draft.cc, &draft.bcc].concat();
+    let subject = draft.subject.clone();
+    // The New email page opens the draft again after Undo. A conversation opens its own.
+    let restore = (draft.kind == DraftKind::New).then(|| draft.clone());
     ui.held_sends
         .0
         .insert(draft_id.clone(), Progress::default());
@@ -125,47 +96,29 @@ pub fn send(ui: &mut Ui, win: WindowId, held: Held, delay: Duration, tx: &mut Tx
     );
     taken.set(Some(id));
 
-    let kept_in = match &held {
-        Held::New { .. } => "It is in Stash.",
-        Held::Reply { .. } => "Your reply is back in the conversation.",
+    let kept_in = if restore.is_some() {
+        "It is in Stash."
+    } else {
+        "Your reply is back in the conversation."
     };
-    let then = {
-        let draft_id = draft_id.clone();
-        move |ui: &mut Ui, reply: Reply<SendResult>, tx: &mut Tx| {
+    ui.ask(
+        win,
+        |service, done| service.send_draft(win, draft, done),
+        move |ui, reply, tx| {
             let was_canceled = matches!(reply, Ok(SendResult::Canceled));
             let outcome = to_outcome(reply, kept_in, restore);
             settle(ui, win, id, outcome, tx);
             answered(ui, &draft_id, was_canceled, tx);
-        }
-    };
-    // The engine holds only a message that names its draft.
-    match held {
-        Held::New { mut message, .. } => {
-            message.draft_id = Some(draft_id);
-            ui.ask(
-                win,
-                |service, done| service.send_message(win, *message, done),
-                then,
-            );
-        }
-        Held::Reply { mut message, .. } => {
-            message.draft_id = Some(draft_id);
-            ui.ask(
-                win,
-                |service, done| service.send_thread_message(win, *message, done),
-                then,
-            );
-        }
-    }
+        },
+    );
 }
 
 fn to_outcome(reply: Reply<SendResult>, kept_in: &str, restore: Option<DraftInput>) -> Outcome {
     match reply {
-        Ok(SendResult::Canceled) => Outcome::Confirmed,
-        Ok(SendResult::Sent { refused_recipients }) => {
-            let (kind, message) = describe_sent(&refused_recipients);
-            Outcome::Done { message, kind }
-        }
+        Ok(result) => match describe(&result) {
+            Some((kind, message)) => Outcome::Done { message, kind },
+            None => Outcome::Confirmed,
+        },
         // The composer is gone by now, so this stays until it is dismissed.
         Err(error) => Outcome::Failed(Failure {
             message: "Message not sent".to_owned(),
@@ -251,17 +204,37 @@ fn describe_recipients(recipients: &[String]) -> String {
     }
 }
 
-/// What to say once a message has gone out. A server can take a message and refuse some of its
-/// recipients. That is still a send, so say who missed it and do not invite to send again.
-pub fn describe_sent(refused_recipients: &[String]) -> (ToastKind, String) {
-    if refused_recipients.is_empty() {
-        return (ToastKind::Success, "Message sent".to_owned());
+/// What to say of a message once its Undo delay is over; nothing of one that was taken back. A server
+/// can take a message and refuse some of its recipients. That is still a send, so say who missed it and
+/// do not invite to send again.
+pub fn describe(result: &SendResult) -> Option<(ToastKind, String)> {
+    match result {
+        SendResult::Canceled => None,
+        SendResult::Waiting => Some((
+            ToastKind::Warning,
+            "Not sent yet. It is in Scheduled and goes out once it can.".to_owned(),
+        )),
+        SendResult::Unconfirmed => Some((
+            ToastKind::Warning,
+            "The mail server did not confirm this message, so it may have been sent. Kisa is \
+             looking for it in your sent mail. Do not send it again yet."
+                .to_owned(),
+        )),
+        SendResult::NeedsAttention => Some((
+            ToastKind::Warning,
+            "Message not sent. It is in Scheduled and needs your attention.".to_owned(),
+        )),
+        SendResult::Sent { refused_recipients } if refused_recipients.is_empty() => {
+            Some((ToastKind::Success, "Message sent".to_owned()))
+        }
+        SendResult::Sent { refused_recipients } => Some((
+            ToastKind::Warning,
+            format!(
+                "Message sent, but the server refused {}",
+                refused_recipients.join(", ")
+            ),
+        )),
     }
-    let refused = refused_recipients.join(", ");
-    (
-        ToastKind::Warning,
-        format!("Message sent, but the server refused {refused}"),
-    )
 }
 
 #[cfg(test)]

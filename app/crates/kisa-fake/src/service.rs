@@ -6,20 +6,20 @@ use std::sync::Arc;
 use kisa_contracts::{
     Account, AccountId, AccountSettings, AccountSettingsUpdate, AiAnswer, AiCleanupRequest,
     AiEmailRequest, AiProviderStatus, AiQuestion, AiQuestionId, AiReplyRequest, AiSettings,
-    AiWrittenDraft, AiWrittenReply, AppInfo, AppSettings, AppTheme, AttachmentCapability,
-    AttachmentRequest, BulkOperation, BulkRequest, BulkResult, CancelOutcome, DisplayName, Done,
-    DoneBare, Draft, DraftAttachment, DraftDiscard, DraftId, DraftInput, EventSink, FileFilter,
-    ImageBytes, ImportFileKind, ImportSessionId, ImportStatus, IndexProgress, KisaService, Label,
-    LabelCatalog, LabelId, LabelUpdate, LearnStylesRequest, LoginItemSettings, MailThread,
-    NewLabel, NewMessage, OpenFileDialog, PrepareAttachment, ReferenceId, Reply, SaveFileDialog,
-    SaveOutcome, ScheduleRequest, ScheduledAttention, ScheduledEditAction, ScheduledEditResult,
-    ScheduledEditSession, ScheduledKey, ScheduledPage, ScheduledPageRequest, ScheduledSummary,
-    SearchRequest, SearchResults, SendResult, SenderSuggestion, SenderSuggestionRequest,
-    SentMailCount, SignatureAssetId, SignaturePreview, SignatureVariant, StagedSignatureImage,
-    StartupReply, StyleLessonId, Subscription, Template, TemplateId, TemplateInput, ThreadKey,
-    ThreadLoadRequest, ThreadPage, ThreadPageRequest, ThreadReply, TrustedImageSender,
-    UnreadCounts, UnreadLabels, UpdateStatus, UserFile, WindowId, WritingStyle, WritingStyleId,
-    WritingStyleInput, fallback, validate_attachment_count, validate_scheduled_scope,
+    AiWrittenDraft, AiWrittenReply, AppInfo, AppSettings, AppTheme, AttachmentRequest,
+    BulkOperation, BulkRequest, BulkResult, CancelOutcome, DisplayName, Done, DoneBare, Draft,
+    DraftAttachment, DraftDiscard, DraftId, DraftInput, EventSink, FileFilter, ImageBytes,
+    ImportFileKind, ImportSessionId, ImportStatus, IndexProgress, KisaService, Label, LabelCatalog,
+    LabelId, LabelUpdate, LearnStylesRequest, LoginItemSettings, MailThread, NewLabel,
+    OpenFileDialog, ReferenceId, Reply, SaveFileDialog, SaveOutcome, ScheduleRequest,
+    ScheduledAttention, ScheduledEditAction, ScheduledEditResult, ScheduledEditSession,
+    ScheduledKey, ScheduledPage, ScheduledPageRequest, ScheduledSummary, SearchRequest,
+    SearchResults, SendResult, SenderSuggestion, SenderSuggestionRequest, SentMailCount,
+    SignatureAssetId, SignaturePreview, SignatureVariant, StagedSignatureImage, StartupReply,
+    StyleLessonId, Subscription, Template, TemplateId, TemplateInput, ThreadKey, ThreadLoadRequest,
+    ThreadPage, ThreadPageRequest, TrustedImageSender, UnreadCounts, UnreadLabels, UpdateStatus,
+    UserFile, WindowId, WritingStyle, WritingStyleId, WritingStyleInput, fallback,
+    validate_attachment_count, validate_scheduled_scope,
 };
 
 use crate::FakeKisaService;
@@ -442,25 +442,6 @@ impl KisaService for FakeKisaService {
         );
     }
 
-    fn prepare_outgoing_attachments(
-        &self,
-        owner: WindowId,
-        attachments: Vec<PrepareAttachment>,
-        done: Done<Vec<AttachmentCapability>>,
-    ) {
-        let request = format!("{owner:?} {} files", attachments.len());
-        self.ask(
-            Method::PrepareOutgoingAttachments,
-            request,
-            done,
-            move |world| {
-                validate_attachment_count(attachments.len())
-                    .map_err(|_| fallback::PREPARE_OUTGOING_ATTACHMENTS)?;
-                world.prepare_attachments(owner, &attachments)
-            },
-        );
-    }
-
     fn load_outgoing_inline_image_preview(
         &self,
         owner: WindowId,
@@ -547,33 +528,17 @@ impl KisaService for FakeKisaService {
         });
     }
 
-    fn send_message(&self, owner: WindowId, message: NewMessage, done: Done<SendResult>) {
-        let request = format!("{owner:?} {message:?}");
+    fn send_draft(&self, owner: WindowId, draft: DraftInput, done: Done<SendResult>) {
+        let request = format!("{owner:?} {draft:?}");
         // A failure waits until the message leaves, as a mail server's would.
         self.runtime.call(
-            Method::SendMessage,
+            Method::SendDraft,
             request,
             Box::new(move |world, failure| {
-                if message.validate().is_ok() {
-                    world.send_message(owner, message, failure, done);
+                if draft.validate().is_ok() {
+                    world.send_draft(owner, draft, failure, done);
                 } else {
                     world.answer(done, Err(fallback::SEND_MESSAGE.into()));
-                }
-            }),
-        );
-    }
-
-    fn send_thread_message(&self, owner: WindowId, reply: ThreadReply, done: Done<SendResult>) {
-        let request = format!("{owner:?} {reply:?}");
-        // A failure waits until the message leaves, as a mail server's would.
-        self.runtime.call(
-            Method::SendThreadMessage,
-            request,
-            Box::new(move |world, failure| {
-                if reply.validate().is_ok() {
-                    world.send_reply(owner, reply, failure, done);
-                } else {
-                    world.answer(done, Err(fallback::SEND_THREAD_MESSAGE.into()));
                 }
             }),
         );

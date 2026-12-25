@@ -3,9 +3,9 @@
 use std::num::NonZeroU32;
 
 use kisa_contracts::{
-    AccountId, DeliveryState, DraftId, EpochMs, MAX_SCHEDULED_PREVIEW_LENGTH, SCHEDULED_PAGE_SIZE,
-    ScheduledAttachment, ScheduledAttention, ScheduledKey, ScheduledPage, ScheduledPageRequest,
-    ScheduledSummary, fallback,
+    AccountId, AttentionReason, DeliveryState, DraftId, EpochMs, MAX_SCHEDULED_PREVIEW_LENGTH,
+    SCHEDULED_PAGE_SIZE, ScheduledAttachment, ScheduledAttention, ScheduledKey, ScheduledPage,
+    ScheduledPageRequest, ScheduledSummary, fallback,
 };
 use kisa_db::{Db, StoreError};
 use kisa_shared::subject::truncate_subject;
@@ -22,6 +22,7 @@ pub(super) struct Listed {
     /// Each one's name and media type.
     pub attachments: Vec<(String, String)>,
     pub body_text: String,
+    pub is_reply: bool,
     pub recipients: Vec<String>,
     pub subject: String,
 }
@@ -44,6 +45,7 @@ pub(super) fn summarize(
             .collect(),
         attention_reason: schedule.attention_reason,
         delivery_state: delivery_state(schedule),
+        is_reply: listed.is_reply,
         key,
         next_attempt_at: schedule.next_attempt_at,
         preview: utf16::prefix(&text, MAX_SCHEDULED_PREVIEW_LENGTH).to_owned(),
@@ -115,16 +117,21 @@ pub async fn list_scheduled_page(
     };
     let accounts = to_json(&request.account_ids);
 
-    let mut items = db
+    let read: Vec<Option<ScheduledSummary>> = db
         .read(fallback::LIST_SCHEDULED_MAIL_PAGE, move |connection| {
             query_all(
                 connection,
                 &format!(
-                    r#"SELECT d.account_email, s.draft_id, d.attachments, d.body_text, d.subject,
-                         d."to", d.cc, d.bcc, {SCHEDULE_COLUMNS}
+                    // A reply has no subject of its own until it is written out for the server.
+                    r#"SELECT d.account_email, s.draft_id, d.attachments, d.body_text,
+                         iif(d.kind = 'new', d.subject, coalesce(
+                           (SELECT m.subject FROM mail_messages m
+                            WHERE m.account_id = d.account_email AND m.message_id = d.message_id),
+                           d.subject)),
+                         d."to", d.cc, d.bcc, d.kind <> 'new', {SCHEDULE_COLUMNS}
                        FROM scheduled_messages s JOIN mail_drafts d ON d.id = s.draft_id
                        WHERE d.account_email IN (SELECT value FROM json_each(?1))
-                         AND s.status != 'sent'
+                         AND s.status != 'sent' AND NOT s.is_on_its_way
                          AND (?2 IS NULL OR (s.status != 'attention', s.scheduled_at, s.draft_id)
                            > (?2, ?3, ?4))
                        ORDER BY s.status != 'attention', s.scheduled_at, s.draft_id
@@ -141,22 +148,29 @@ pub async fn list_scheduled_page(
         })
         .await?;
 
-    let has_more = items.len() > SCHEDULED_PAGE_SIZE;
+    let has_more = read.len() > SCHEDULED_PAGE_SIZE;
+    let mut items: Vec<_> = read.into_iter().flatten().collect();
     items.truncate(SCHEDULED_PAGE_SIZE);
     let next_cursor = items.last().filter(|_| has_more).map(Cursor::after);
 
     Ok(ScheduledPage { items, next_cursor })
 }
 
-fn read_summary(row: &rusqlite::Row<'_>) -> rusqlite::Result<ScheduledSummary> {
-    let Json(attachments): Json<Vec<ListedAttachment>> = row.get(2)?;
-    let Json(mut recipients): Json<Vec<String>> = row.get(5)?;
-
-    for column in [6, 7] {
-        let Json(more): Json<Vec<String>> = row.get(column)?;
-        recipients.extend(more);
-    }
-
+/// What of a message can be read, so that it can at least be discarded, and hides no other. `None` for
+/// one that cannot even be named.
+fn read_summary(row: &rusqlite::Row<'_>) -> rusqlite::Result<Option<ScheduledSummary>> {
+    let Ok(key) = read_key(row) else {
+        return Ok(None);
+    };
+    let recipients = [5, 6, 7]
+        .into_iter()
+        .filter_map(|column| row.get(column).ok())
+        .flat_map(|Json(addresses): Json<Vec<String>>| addresses)
+        .collect();
+    let attachments = row
+        .get(2)
+        .map(|Json(attachments): Json<Vec<ListedAttachment>>| attachments)
+        .unwrap_or_default();
     let listed = Listed {
         attachments: attachments
             .into_iter()
@@ -168,12 +182,34 @@ fn read_summary(row: &rusqlite::Row<'_>) -> rusqlite::Result<ScheduledSummary> {
                 ListedAttachment::Unknown(_) => None,
             })
             .collect(),
-        body_text: row.get(3)?,
+        body_text: row.get(3).unwrap_or_default(),
+        is_reply: row.get(8).unwrap_or_default(),
         recipients,
-        subject: row.get(4)?,
+        subject: row.get(4).unwrap_or_default(),
     };
+    let schedule = read_schedule(row, 9).unwrap_or_else(|_| unreadable_schedule(row));
 
-    Ok(summarize(read_key(row)?, listed, &read_schedule(row, 8)?))
+    Ok(Some(summarize(key, listed, &schedule)))
+}
+
+/// Where the message is in the list, which the next page goes on from, and that it needs the user.
+fn unreadable_schedule(row: &rusqlite::Row<'_>) -> Schedule {
+    let status: Option<Status> = row
+        .get::<_, String>("status")
+        .ok()
+        .and_then(|status| Status::parse(&status));
+
+    Schedule {
+        attempt_count: 0,
+        attention_reason: Some(AttentionReason::MessageInvalid),
+        is_on_its_way: false,
+        next_attempt_at: None,
+        rate_limit_started_at: None,
+        revision: 1,
+        rfc_message_id: String::new(),
+        scheduled_at: row.get("scheduled_at").unwrap_or_default(),
+        status: status.unwrap_or(Status::Scheduled),
+    }
 }
 
 /// Whether the accounts have scheduled mail, and how much of it waits for the user.
@@ -191,7 +227,7 @@ pub async fn read_attention(
                     "SELECT count(*) FILTER (WHERE s.status = 'attention'), count(*) > 0
                      FROM scheduled_messages s JOIN mail_drafts d ON d.id = s.draft_id
                      WHERE d.account_email IN (SELECT value FROM json_each(?1))
-                       AND s.status != 'sent'",
+                       AND s.status != 'sent' AND NOT s.is_on_its_way",
                 )?
                 .query_row([accounts], |row| {
                     Ok(ScheduledAttention {

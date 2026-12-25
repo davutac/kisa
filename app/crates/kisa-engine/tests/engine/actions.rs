@@ -1,8 +1,6 @@
 use std::time::Duration;
 
 use kisa_demo::server::{Command, Failure};
-use kisa_engine::EngineError;
-use kisa_mail::MailError;
 use tokio::time::Instant;
 
 use crate::support::mail::{Mail, gmail};
@@ -85,21 +83,24 @@ async fn shows_and_announces_mail_it_had_saved_when_it_failed() {
     });
     let since = world.app.events.count();
 
-    let trashed = world.engine.trash_thread(&key(&me, "1000")).await;
+    let trashing = tokio::spawn({
+        let (engine, key) = (world.engine.clone(), key(&me, "1000"));
 
-    assert!(matches!(
-        trashed,
-        Err(EngineError::Mail(MailError::Connection { .. }))
-    ));
+        async move { engine.trash_thread(&key).await }
+    });
+    settle().await;
+
+    assert!(!trashing.is_finished());
     assert!(
         world
             .listed_since(since)
             .iter()
             .any(|thread| thread.thread_id == "1001")
     );
-    settle().await;
     assert_eq!(world.app.notifier.shown_ids(), ["1001"]);
-    // The conversation did move, which the sync it asked for finds out.
+    // The conversation did move, which the next try finds out.
+    let trashed = trashing.await.expect("no panic");
+    assert_eq!(trashed, Ok(()));
     world.catch_up().await;
     assert_eq!(world.app.notifier.shown_ids(), ["1001"]);
     let inbox = world.inbox(&me).await;
@@ -120,12 +121,17 @@ async fn an_action_whose_answer_was_lost_is_caught_up_with_at_once() {
     server.fail_next(Command::is_change, Failure::AnswerLost);
     let began = Instant::now();
 
-    let trashed = world.engine.trash_thread(&key(&me, "1000")).await;
-    assert!(trashed.is_err());
+    let trashing = tokio::spawn({
+        let (engine, key) = (world.engine.clone(), key(&me, "1000"));
+
+        async move { engine.trash_thread(&key).await }
+    });
     settle().await;
 
     assert!(world.inbox(&me).await.is_empty());
     assert!(began.elapsed() < Duration::from_secs(1));
+    let trashed = trashing.await.expect("no panic");
+    assert_eq!(trashed, Ok(()));
 }
 
 /// The window that asked may be gone before the server has answered.

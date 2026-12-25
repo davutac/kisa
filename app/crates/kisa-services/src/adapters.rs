@@ -181,7 +181,7 @@ impl AiHost for MailForAi {
     ) -> BoxFuture<'a, Reply<()>> {
         async move {
             self.engine
-                .set_thread_label(key, label_id.clone(), true)
+                .save_thread_label(key, label_id.clone(), true)
                 .await
                 .map_err(|error| error.to_user_error(fallback::SET_THREAD_LABEL))
         }

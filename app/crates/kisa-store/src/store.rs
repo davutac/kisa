@@ -38,6 +38,8 @@ pub struct SqliteMailStore {
     origins: Arc<origins::CopyOrigins>,
 }
 
+pub(crate) use copies::of_messages as copies_of_messages;
+
 type Answer<'a, T> = Fut<'a, Result<T, MailError>>;
 
 impl SqliteMailStore {
@@ -399,6 +401,18 @@ impl MailStore for SqliteMailStore {
 
         self.read("Could not load the conversation", move |connection| {
             copies::of_threads(connection, &account_id, thread_ids)
+        })
+    }
+
+    fn message_locations<'a>(
+        &'a self,
+        account_id: &'a AccountId,
+        message_ids: &'a [MessageId],
+    ) -> Answer<'a, Vec<ThreadLocation>> {
+        let (account_id, message_ids) = (account_id.clone(), message_ids.to_vec());
+
+        self.read("Could not load the conversation", move |connection| {
+            copies::of_messages(connection, &account_id, message_ids)
         })
     }
 

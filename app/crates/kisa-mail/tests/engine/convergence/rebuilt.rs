@@ -4,11 +4,11 @@
 //! another. The pass that follows starts the mailbox over.
 
 use kisa_mail::ids::{MailboxRole, SystemLabel, ThreadId};
-use kisa_mail::mutations::{ThreadAction, apply_thread_action};
+use kisa_mail::mutations::ThreadAction;
 
 use super::compare::{Copies, against_server, server_copies};
 use super::{PROFILES, Profile, mail, synced};
-use crate::support::harness::{Account, account_id, ending};
+use crate::support::harness::{Account, account_id, act_on_threads, ending};
 use crate::support::memory_store::BodyState;
 
 /// Two mails are cached in one mailbox. Elsewhere the first is deleted and the mailbox is rebuilt,
@@ -24,7 +24,7 @@ async fn rebuilt(profile: Profile, trashed: bool) -> (Account, ThreadId, Copies)
 
     if trashed {
         let threads = account.threads();
-        apply_thread_action(&mut account.scope(), &threads, ThreadAction::Trash)
+        act_on_threads(&mut account.scope(), &threads, &ThreadAction::Trash)
             .await
             .expect("both are trashed");
         account.sync_fully().await;

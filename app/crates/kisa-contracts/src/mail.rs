@@ -6,13 +6,10 @@ use std::sync::Arc;
 use serde::{Deserialize, Serialize};
 
 use crate::ids::{
-    AccountId, AttachmentCapability, AttachmentId, ContentId, DraftId, EpochMs, LabelId, MessageId,
-    ReferenceId, ThreadId,
+    AccountId, AttachmentId, ContentId, DraftId, EpochMs, LabelId, MessageId, ReferenceId, ThreadId,
 };
 use crate::signature::SignatureSnapshot;
-use crate::validation::{
-    InvalidRequest, Validity, at_most, is_hex_color, none_empty, not_empty, require,
-};
+use crate::validation::{InvalidRequest, Validity, is_hex_color, none_empty, not_empty, require};
 
 /// The largest selection one bulk action accepts.
 pub const MAX_BULK_THREADS: usize = 5000;
@@ -120,15 +117,7 @@ impl UserFile {
     }
 }
 
-/// Asks for the right to send an attachment the window has authorized.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct PrepareAttachment {
-    /// Set for an inline image, which the message body refers to by this id.
-    pub content_id: Option<ContentId>,
-    pub reference_id: ReferenceId,
-}
-
-/// The limit on files authorized, prepared or attached at once.
+/// The limit on files authorized or attached at once.
 pub fn validate_attachment_count(count: usize) -> Validity {
     require(count <= MAX_OUTGOING_ATTACHMENT_COUNT)
 }
@@ -354,6 +343,8 @@ pub enum BulkOperation {
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct BulkRequest {
+    /// It takes back a change to the same conversations, which may still be on its way.
+    pub is_undo: bool,
     pub operation: BulkOperation,
     /// 1 to [`MAX_BULK_THREADS`].
     pub threads: Vec<ThreadKey>,
@@ -363,6 +354,18 @@ impl BulkRequest {
     pub fn validate(&self) -> Validity {
         require((1..=MAX_BULK_THREADS).contains(&self.threads.len()))
     }
+}
+
+/// A change the user made that the server does not have yet. It is saved, and is made at the next
+/// start if Kisa closes first, so the lists show it as if it were done.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct WaitingChange {
+    /// Names it among its account's for as long as it waits.
+    pub id: i64,
+    /// What conversations call the label that is put on or taken off.
+    pub label_name: Option<String>,
+    pub operation: BulkOperation,
+    pub threads: Vec<ThreadId>,
 }
 
 /// Every requested thread is in exactly one of the two lists.
@@ -400,77 +403,22 @@ impl From<ReplyAction> for DraftKind {
     }
 }
 
-/// A reply to, or forward of, a message in a conversation.
-#[derive(Clone, PartialEq, Eq)]
-pub struct ThreadReply {
-    pub account_id: AccountId,
-    pub action: ReplyAction,
-    pub attachments: Vec<AttachmentCapability>,
-    pub bcc: Vec<String>,
-    pub body: HtmlAndText,
-    pub cc: Vec<String>,
-    /// The saved draft this message comes from. With it, the service holds the message for the
-    /// Undo send delay, keeps the draft out of sight meanwhile, and deletes it once the server
-    /// has the message.
-    pub draft_id: Option<DraftId>,
-    pub message_id: MessageId,
-    pub signature: Option<SignatureSnapshot>,
-    pub thread_id: ThreadId,
-    pub to: Vec<String>,
-}
-
-redacted_debug!(ThreadReply {
-    account_id,
-    thread_id,
-    message_id,
-    draft_id,
-    action
-});
-
-impl ThreadReply {
-    pub fn validate(&self) -> Validity {
-        validate_attachment_count(self.attachments.len())?;
-        validate_recipients(&self.to, &self.cc, &self.bcc)?;
-        validate_snapshot(self.signature.as_ref())
-    }
-}
-
-#[derive(Clone, PartialEq, Eq)]
-pub struct NewMessage {
-    pub account_id: AccountId,
-    pub attachments: Vec<AttachmentCapability>,
-    pub bcc: Vec<String>,
-    pub body: HtmlAndText,
-    pub cc: Vec<String>,
-    /// See [`ThreadReply::draft_id`].
-    pub draft_id: Option<DraftId>,
-    pub signature: Option<SignatureSnapshot>,
-    pub subject: String,
-    pub to: Vec<String>,
-}
-
-redacted_debug!(NewMessage {
-    account_id,
-    draft_id
-});
-
-impl NewMessage {
-    pub fn validate(&self) -> Validity {
-        validate_attachment_count(self.attachments.len())?;
-        validate_recipients(&self.to, &self.cc, &self.bcc)?;
-        at_most(&self.subject, MAX_SUBJECT_LENGTH)?;
-        validate_snapshot(self.signature.as_ref())
-    }
-}
-
-/// A send that went out, or one Undo took back while it waited.
+/// What became of a message that was sent.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum SendResult {
     /// The server may have refused some recipients while it took the message for others.
-    Sent {
-        refused_recipients: Vec<String>,
-    },
+    Sent { refused_recipients: Vec<String> },
+    /// Undo took it back while it waited.
     Canceled,
+    /// It has not gone out, as when there is no connection. It is with scheduled mail from now on,
+    /// and goes out once it can.
+    Waiting,
+    /// The server may have it, and gave no answer. Kisa looks for it in sent mail and never sends it
+    /// again unasked. It is with scheduled mail until then.
+    Unconfirmed,
+    /// It has not gone out and will not by itself. It is with scheduled mail, because its draft could
+    /// not be put back.
+    NeedsAttention,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

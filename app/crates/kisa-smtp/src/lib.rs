@@ -76,7 +76,7 @@ async fn send(tls: Tls, request: SmtpSendRequest) -> Result<SmtpSendResult, Mail
         session.sign_in(&request.auth).await?;
         let refused = session.send_envelope(&envelope, &request.message).await?;
         session
-            .send_message(&request.message, &mut hand_over)
+            .send_message(&request.message, &request.permit, &mut hand_over)
             .await?;
         session.quit().await;
         Ok(SmtpSendResult { refused })

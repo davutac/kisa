@@ -274,7 +274,7 @@ fn a_message_never_changes_its_sender_by_itself() {
     assert!(letter::sender(&ui, Place::New).is_none());
     run(&mut ui, Command::ComposerSend, tx);
     ui.settle(tx);
-    assert_eq!(count(&fake, Method::SendMessage), 0);
+    assert_eq!(count(&fake, Method::SendDraft), 0);
 
     nav::show_page(&mut ui, Page::Mailbox, tx);
     ui.settle(tx);
@@ -343,7 +343,7 @@ fn only_a_lit_suggestion_is_sent_to() {
     ui.main_mut().compose.letter.to.typing.close();
     run(&mut ui, Command::ComposerSend, tx);
     ui.settle(tx);
-    assert_eq!(count(&fake, Method::SendMessage), 0);
+    assert_eq!(count(&fake, Method::SendDraft), 0);
 
     ui.main_mut().compose.letter.to.typing.open();
     assert!(people::commit_all(&mut ui, Place::New, true, tx));
@@ -362,23 +362,21 @@ fn an_email_is_sent_once_and_as_written() {
     compose.letter.cc.addresses = vec!["cc@harborcoffee.example".to_owned()];
     compose.letter.bcc.addresses = vec!["bcc@harborcoffee.example".to_owned()];
     let draft = letter::draft(&ui, Message::New).expect("a draft");
-    let message = send::to_message(draft.clone(), Vec::new()).expect("it has a sender");
-    assert_eq!(message.account_id, account(&ui, 0));
-    assert_eq!(message.to, ["jonas@harborcoffee.example"]);
-    assert_eq!(message.cc, ["cc@harborcoffee.example"]);
-    assert_eq!(message.bcc, ["bcc@harborcoffee.example"]);
-    assert_eq!(message.subject, "Beans");
-    assert_eq!(message.body, draft.body);
+    assert_eq!(draft.account_id, Some(account(&ui, 0)));
+    assert_eq!(draft.to, ["jonas@harborcoffee.example"]);
+    assert_eq!(draft.cc, ["cc@harborcoffee.example"]);
+    assert_eq!(draft.bcc, ["bcc@harborcoffee.example"]);
+    assert_eq!(draft.subject, "Beans");
 
     run(&mut ui, Command::ComposerSend, tx);
     run(&mut ui, Command::ComposerSend, tx);
     ui.settle(tx);
     assert_eq!(nav::page(&ui), Page::Mailbox);
-    assert_eq!(count(&fake, Method::SendMessage), 1);
+    assert_eq!(count(&fake, Method::SendDraft), 1);
     let call = fake
         .calls()
         .into_iter()
-        .find(|call| call.method == Method::SendMessage);
+        .find(|call| call.method == Method::SendDraft);
     assert!(call.expect("a send").request.contains(id.as_str()));
 
     fake.advance(Duration::from_mins(1));
@@ -397,7 +395,7 @@ fn nothing_is_sent_if_its_draft_cannot_be_saved_for_undo() {
     fake.fail_next(Method::SaveDraft, "No room left");
     run(&mut ui, Command::ComposerSend, tx);
     ui.settle(tx);
-    assert_eq!(count(&fake, Method::SendMessage), 0);
+    assert_eq!(count(&fake, Method::SendDraft), 0);
     assert_eq!(nav::page(&ui), Page::Compose);
     assert_eq!(words(&ui), "Two bags.");
     assert!(send::can_send(&ui, false));
@@ -409,7 +407,7 @@ fn a_send_without_a_delay_that_fails_keeps_the_email() {
     let tx = &mut tx;
     set_undo(&mut ui, UndoSendSeconds::S0, tx);
     write(&mut ui, "Beans", "Two bags.");
-    fake.fail_next(Method::SendMessage, "The server is busy");
+    fake.fail_next(Method::SendDraft, "The server is busy");
     run(&mut ui, Command::ComposerSend, tx);
     ui.settle(tx);
     assert_eq!(words(&ui), "Two bags.");
@@ -429,7 +427,7 @@ fn text_that_is_no_address_holds_the_email_back() {
     to.typing.query = rune::TextEdit::new("ada@harbor, and Jo");
     run(&mut ui, Command::ComposerSend, tx);
     ui.settle(tx);
-    assert_eq!(count(&fake, Method::SendMessage), 0);
+    assert_eq!(count(&fake, Method::SendDraft), 0);
     assert_eq!(count(&fake, Method::SaveDraft), 0);
     assert_eq!(ui.main().compose.letter.to.addresses.len(), 1);
 }
@@ -444,7 +442,7 @@ fn a_scheduled_email_is_not_a_stash_as_well() {
     run(&mut ui, Command::ComposerSend, tx);
     ui.settle(tx);
     assert_eq!(count(&fake, Method::ScheduleMail), 1);
-    assert_eq!(count(&fake, Method::SendMessage), 0);
+    assert_eq!(count(&fake, Method::SendDraft), 0);
     assert_eq!(nav::page(&ui), Page::Mailbox);
     assert!(stored(&ui).is_empty());
 }
@@ -468,7 +466,7 @@ fn the_keys_that_send_write_the_email_while_the_notes_are_open() {
     run(&mut ui, Command::ComposerSend, tx);
     ui.settle(tx);
     assert_eq!(count(&fake, Method::GenerateEmail), 1);
-    assert_eq!(count(&fake, Method::SendMessage), 0);
+    assert_eq!(count(&fake, Method::SendDraft), 0);
     assert_ne!(words(&ui), "Two bags, please.");
     assert!(!create::is_asking(&ui, Message::New), "they send again");
 }

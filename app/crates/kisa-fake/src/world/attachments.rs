@@ -8,9 +8,9 @@ use std::fs;
 use std::sync::Arc;
 
 use kisa_contracts::{
-    AttachmentCapability, AttachmentPreview, AttachmentRequest, ContentId, DraftAttachment,
-    EpochMs, ImageBytes, MAX_OUTGOING_ATTACHMENT_BYTES, MAX_OUTGOING_ATTACHMENT_COUNT,
-    PrepareAttachment, ReferenceId, Reply, UserFile, WindowId, fallback,
+    AttachmentPreview, AttachmentRequest, ContentId, DraftAttachment, ImageBytes,
+    MAX_OUTGOING_ATTACHMENT_BYTES, MAX_OUTGOING_ATTACHMENT_COUNT, ReferenceId, Reply, UserFile,
+    WindowId, fallback,
 };
 use kisa_shared::attachment::{
     MAX_INLINE_IMAGE_BYTES, MAX_INLINE_MESSAGE_BYTES, attachment_preview_kind,
@@ -21,7 +21,6 @@ use kisa_text::filename::sanitize_attachment_filename;
 use super::FakeWorld;
 use super::mail::Attachment;
 
-const CAPABILITY_LIFETIME_MS: EpochMs = 60_000;
 const INVALID: &str = "Attachment authorization is invalid";
 const NOT_AUTHORIZED: &str = "An attachment is no longer authorized; attach it again";
 const TOO_LARGE: &str = "Attachments can total up to 25 MB";
@@ -73,16 +72,8 @@ struct Reference {
     owner: WindowId,
 }
 
-struct Prepared {
-    capability: AttachmentCapability,
-    expires_at: EpochMs,
-    file: OutgoingFile,
-    owner: WindowId,
-}
-
 #[derive(Default)]
 pub(crate) struct Files {
-    prepared: Vec<Prepared>,
     references: Vec<Reference>,
 }
 
@@ -90,7 +81,6 @@ impl Files {
     pub fn release(&mut self, window: WindowId) {
         self.references
             .retain(|reference| reference.owner != window);
-        self.prepared.retain(|prepared| prepared.owner != window);
     }
 
     fn find(&self, owner: WindowId, id: &ReferenceId) -> Reply<&OutgoingFile> {
@@ -251,84 +241,6 @@ impl FakeWorld {
             })
             .collect::<Reply<Vec<_>>>()?;
         require_sizes(&files)?;
-
-        Ok(files)
-    }
-
-    pub fn prepare_attachments(
-        &mut self,
-        owner: WindowId,
-        attachments: &[PrepareAttachment],
-    ) -> Reply<Vec<AttachmentCapability>> {
-        self.enter(owner, fallback::ATTACHMENT_PREPARATION_UNAVAILABLE)?;
-        require_distinct(
-            attachments
-                .iter()
-                .map(|attachment| &attachment.reference_id),
-        )?;
-
-        if has_duplicates(attachments.iter().filter_map(|it| it.content_id.as_ref())) {
-            return Err(INVALID.into());
-        }
-
-        let files = attachments
-            .iter()
-            .map(|attachment| {
-                self.files
-                    .find(owner, &attachment.reference_id)?
-                    .with_content_id(attachment.content_id.as_ref())
-            })
-            .collect::<Reply<Vec<_>>>()?;
-        require_sizes(&files)?;
-        let expires_at = self.now().saturating_add(CAPABILITY_LIFETIME_MS);
-
-        Ok(files
-            .into_iter()
-            .map(|file| {
-                let capability =
-                    AttachmentCapability::new(self.next_id("capability")).expect("a counted id");
-                self.files.prepared.push(Prepared {
-                    capability: capability.clone(),
-                    expires_at,
-                    file,
-                    owner,
-                });
-                capability
-            })
-            .collect())
-    }
-
-    /// The files to send. All of the capabilities must hold, and each works once.
-    pub(super) fn consume_attachments(
-        &mut self,
-        owner: WindowId,
-        capabilities: &[AttachmentCapability],
-    ) -> Reply<Vec<OutgoingFile>> {
-        let distinct: HashSet<_> = capabilities.iter().collect();
-
-        if distinct.len() != capabilities.len() {
-            return Err(INVALID.into());
-        }
-
-        let now = self.now();
-        let files = capabilities
-            .iter()
-            .map(|capability| {
-                self.files
-                    .prepared
-                    .iter()
-                    .find(|prepared| {
-                        prepared.capability == *capability
-                            && prepared.owner == owner
-                            && prepared.expires_at > now
-                    })
-                    .map(|prepared| prepared.file.clone())
-                    .ok_or_else(|| "Attachment authorization expired; attach the file again".into())
-            })
-            .collect::<Reply<Vec<_>>>()?;
-        self.files
-            .prepared
-            .retain(|prepared| !distinct.contains(&prepared.capability));
 
         Ok(files)
     }

@@ -7,7 +7,7 @@ use std::sync::{Arc, Mutex};
 use kisa_mail::MailError;
 use kisa_mail::ids::{LabelId, SystemLabel, ThreadId, Uid};
 use kisa_mail::labels::{create_label, delete_label, rename_label};
-use kisa_mail::mutations::{ThreadAction, apply_thread_action};
+use kisa_mail::mutations::ThreadAction;
 use kisa_mail::store::{DialectKind, UserLabel};
 use kisa_mail::sync::{
     DriftMemory, FlagReread, MailboxSync, sync_account, sync_mailbox, to_imap_mailbox,
@@ -16,7 +16,7 @@ use kisa_mail::sync::{
 use super::compare::{Copies, against_server, cached_copies, server_copies};
 use super::world::{Op, Random, World};
 use super::{Profile, is_expected};
-use crate::support::harness::{Account, account_id, ending};
+use crate::support::harness::{Account, account_id, act_on_threads, ending};
 
 /// Sequences per server, and what happens in each.
 const SEEDS: u64 = 20;
@@ -314,7 +314,7 @@ impl Sequence {
             ),
             Action::OnThread(thread, action) => {
                 let threads = std::slice::from_ref(thread);
-                let ended = apply_thread_action(&mut scope, threads, action.clone()).await;
+                let ended = act_on_threads(&mut scope, threads, action).await;
 
                 (
                     format!("{action:?} on {}", thread.as_str()),

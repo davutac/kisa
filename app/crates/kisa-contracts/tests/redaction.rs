@@ -6,14 +6,14 @@ use std::sync::Arc;
 
 use kisa_contracts::{
     AccountId, AiAnswer, AiCleanupRequest, AiEmailRequest, AiQuestion, AiQuestionId,
-    AiQuestionStep, AiReplyRequest, AiSearch, AiWrittenDraft, AiWrittenReply, AttachmentCapability,
-    AttachmentPreview, AttachmentSummary, Draft, DraftAttachment, DraftChange, DraftId, DraftInput,
-    DraftKind, EmailSignature, FreeformSignature, HtmlAndText, KisaEvent, LearnStylesRequest,
-    MailThread, MessageBody, MessageId, NewMessage, OsNotification, PreviewKind, ReferenceId,
-    ReplyAction, SearchField, SearchFilter, SearchRequest, SignatureSnapshot, StructuredSignature,
-    StyleExample, StyleExampleId, StyleLesson, StyleLessonId, Template, TemplateChange, TemplateId,
-    TemplateInput, ThreadId, ThreadKey, ThreadListChange, ThreadMessage, ThreadReply,
-    ThreadSummary, UserFile, WindowId, WritingStyle, WritingStyleId,
+    AiQuestionStep, AiReplyRequest, AiSearch, AiWrittenDraft, AiWrittenReply, AttachmentPreview,
+    AttachmentSummary, Draft, DraftAttachment, DraftChange, DraftId, DraftInput, DraftKind,
+    EmailSignature, FreeformSignature, HtmlAndText, KisaEvent, LearnStylesRequest, MailThread,
+    MessageBody, MessageId, OsNotification, PreviewKind, ReferenceId, SearchField, SearchFilter,
+    SearchRequest, SignatureSnapshot, StructuredSignature, StyleExample, StyleExampleId,
+    StyleLesson, StyleLessonId, Template, TemplateChange, TemplateId, TemplateInput, ThreadId,
+    ThreadKey, ThreadListChange, ThreadMessage, ThreadSummary, UserFile, WindowId, WritingStyle,
+    WritingStyleId,
 };
 
 const PRIVATE: &str = "PRIVATE";
@@ -167,32 +167,6 @@ fn written_mail_is_not_printed() {
         }),
     });
 
-    let capability = AttachmentCapability::new(PRIVATE).expect("a capability");
-    hides(&capability);
-    hides(&NewMessage {
-        account_id: account(),
-        attachments: vec![capability.clone()],
-        bcc: vec![private()],
-        body: body(),
-        cc: vec![private()],
-        draft_id: None,
-        signature: Some(snapshot()),
-        subject: private(),
-        to: vec![private()],
-    });
-    hides(&ThreadReply {
-        account_id: account(),
-        action: ReplyAction::Reply,
-        attachments: vec![capability],
-        bcc: vec![private()],
-        body: body(),
-        cc: vec![private()],
-        draft_id: None,
-        message_id: MessageId::new("m").expect("an id"),
-        signature: Some(snapshot()),
-        thread_id: thread_id(),
-        to: vec![private()],
-    });
     hides(&KisaEvent::TemplateChanged(TemplateChange::Upsert(
         Template {
             input: TemplateInput {

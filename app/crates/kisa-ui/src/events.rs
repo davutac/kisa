@@ -56,6 +56,23 @@ fn handle(ui: &mut Ui, event: KisaEvent, tx: &mut Tx) {
         KisaEvent::IndexProgressChanged(progress) => index::progress_changed(ui, progress, tx),
         KisaEvent::SyncStatusChanged { account_ids } => index::sync_changed(ui, account_ids, tx),
         KisaEvent::LabelCatalogChanged { account_id } => labels::changed(ui, account_id),
+        KisaEvent::MailChangeFailed {
+            account_id: _,
+            operation,
+            threads,
+        } => ui.show_error(
+            MAIN,
+            mailbox::plans::failure_of(&operation, threads > 1),
+            tx,
+        ),
+        KisaEvent::MailChangesWaiting {
+            account_id,
+            changes,
+        } => {
+            ui.data.pending.set_waiting(&account_id, changes);
+            tx.animated();
+            mailbox::refresh(ui, tx);
+        }
         KisaEvent::ThreadListUpdated { changes } => {
             // The first sync sends these by the hundred, and most are of mail that is not on screen.
             unread::threads_changed(ui, &changes);

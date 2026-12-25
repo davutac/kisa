@@ -18,6 +18,7 @@ mod account;
 mod actions;
 mod arrivals;
 mod bulk;
+mod changes;
 mod conversation;
 mod cycle;
 mod disconnect;

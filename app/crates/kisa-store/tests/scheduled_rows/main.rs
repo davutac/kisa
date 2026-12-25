@@ -13,8 +13,8 @@ use kisa_db::Mode;
 use kisa_db::rusqlite::ToSql;
 use kisa_store::drafts::{list_stashed_drafts, load_draft, save_draft};
 use kisa_store::scheduled::delivery::{
-    Claimed, claim_due, list_unanswered, mark_attention, mark_sending, mark_sent, next_attempt_at,
-    release, release_all, retry_later, settle_unanswered,
+    Claim, Claimed, claim_due, list_unanswered, mark_attention, mark_sending, mark_sent,
+    next_attempt_at, release, release_all, retry_later, settle_unanswered,
 };
 use kisa_store::scheduled::outcomes::{list_untold, mark_told};
 use kisa_store::scheduled::{
@@ -86,7 +86,10 @@ async fn with_accounts() -> TestDb {
 }
 
 async fn claim(test: &TestDb) -> Option<Claimed> {
-    claim_due(&test.db).await.unwrap()
+    match claim_due(&test.db, Vec::new()).await.unwrap()? {
+        Claim::Message(claimed) => Some(claimed),
+        Claim::Unreadable(key) => panic!("{key:?} cannot be read"),
+    }
 }
 
 /// A due message whose server never answered.
@@ -121,7 +124,10 @@ async fn a_message_is_claimed_by_one_attempt_only() {
     test.add_account(ONE).await;
     add(&test, &key(ONE, "draft"), NOW).await.unwrap();
 
-    let (first, second) = tokio::join!(claim_due(&test.db), claim_due(&test.db));
+    let (first, second) = tokio::join!(
+        claim_due(&test.db, Vec::new()),
+        claim_due(&test.db, Vec::new())
+    );
 
     assert_eq!(
         [first.unwrap(), second.unwrap()].iter().flatten().count(),
@@ -165,7 +171,7 @@ async fn a_message_put_off_is_due_again_with_its_history() {
     let claimed = unanswered(&test, &key).await;
 
     assert!(
-        retry_later(&test.db, &key, &claimed.attempt_id, NOW, NOW - 5)
+        retry_later(&test.db, &key, &claimed.attempt_id, 1, NOW, NOW - 5)
             .await
             .unwrap()
     );
@@ -268,7 +274,7 @@ async fn saving_an_edit_leaves_the_delivery_as_it_was() {
     let test = with_accounts().await;
     let key = key(ONE, "draft");
     let claimed = unanswered(&test, &key).await;
-    retry_later(&test.db, &key, &claimed.attempt_id, NOW + 900, NOW)
+    retry_later(&test.db, &key, &claimed.attempt_id, 1, NOW + 900, NOW)
         .await
         .unwrap();
 

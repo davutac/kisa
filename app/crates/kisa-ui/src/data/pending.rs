@@ -4,12 +4,17 @@
 //! results, an open conversation and another window agree without telling each other. Only
 //! `mailbox::actions` begins and settles changes.
 //!
+//! The engine saves each change before it asks the server, so one can outlive the window that made it,
+//! and Kisa itself. It tells of those nobody here waits for, and they are laid over the rows as well.
+//!
 //! Everything is keyed by account and thread: two accounts can hold a thread of the same id.
 
 use super::label_names::{INBOX, SENT, SPAM, STARRED, TRASH, UNREAD, has, is_system, with_state};
-use kisa_contracts::{BulkOperation, LabelId, MailThread, ThreadKey, ThreadSummary};
+use kisa_contracts::{
+    AccountId, BulkOperation, LabelId, MailThread, ThreadKey, ThreadSummary, WaitingChange,
+};
 use kisa_shared::places::{ListingFacts, listing_places};
-use std::collections::HashSet;
+use std::collections::{BTreeMap, HashSet};
 
 /// A change as it will look once the server has it.
 #[derive(Clone, PartialEq, Eq)]
@@ -47,6 +52,37 @@ impl Change {
         }
     }
 
+    fn of_waiting(waiting: WaitingChange) -> Self {
+        match waiting.operation {
+            BulkOperation::SetReadState { is_unread } => Self::SetReadState { is_unread },
+            BulkOperation::SetLabel { applied, label_id } => Self::SetLabel {
+                applied,
+                name: waiting
+                    .label_name
+                    .unwrap_or_else(|| label_id.as_str().to_owned()),
+                id: label_id,
+            },
+            BulkOperation::Trash => Self::Trash,
+            BulkOperation::MoveToInbox => Self::MoveToInbox,
+            BulkOperation::MoveToSpam => Self::MoveToSpam,
+            BulkOperation::DeleteForever => Self::DeleteForever,
+        }
+    }
+
+    /// Whether this decides the same thing about a conversation as an earlier change, so that nothing is
+    /// left to see of that one.
+    fn replaces(&self, earlier: &Self) -> bool {
+        self.decides() == earlier.decides()
+    }
+
+    fn decides(&self) -> Decides<'_> {
+        match self {
+            Self::SetReadState { .. } => Decides::ReadState,
+            Self::SetLabel { id, .. } if id.as_str() != INBOX => Decides::Label(id),
+            _ => Decides::Place,
+        }
+    }
+
     /// Read state is the one change that moves a conversation nowhere.
     fn moves(&self) -> bool {
         !matches!(self, Self::SetReadState { .. })
@@ -67,6 +103,14 @@ impl Change {
         }
         true
     }
+}
+
+#[derive(PartialEq, Eq)]
+enum Decides<'a> {
+    Label(&'a LabelId),
+    /// Archiving counts here too.
+    Place,
+    ReadState,
 }
 
 fn move_to(labels: &mut Vec<String>, added: &str, removed: &[&str]) {
@@ -107,7 +151,18 @@ struct Entry {
 pub struct Pending {
     /// Oldest first, which is the order they apply in.
     entries: Vec<Entry>,
+    /// The entries and the waiting changes are numbered together, as they come.
     issued: u64,
+    /// What the engine still has to do that nobody here waits for, for each account, oldest first.
+    waiting: BTreeMap<AccountId, Vec<Waiting>>,
+}
+
+struct Waiting {
+    id: i64,
+    /// Its place among the entries, by when this window heard of it.
+    number: u64,
+    threads: HashSet<ThreadKey>,
+    change: Change,
 }
 
 impl Pending {
@@ -128,25 +183,85 @@ impl Pending {
     }
 
     /// The server has answered: from now on the cache speaks.
-    pub(crate) fn settle(&mut self, id: PendingId) {
-        self.entries.retain(|entry| entry.id != id);
+    ///
+    /// `changed` are the conversations it changed. An earlier change to them that decided the same is
+    /// over too, though it may still wait for another account's server.
+    pub(crate) fn settle(&mut self, id: PendingId, changed: &[ThreadKey]) {
+        let Some(at) = self.entries.iter().position(|entry| entry.id == id) else {
+            return;
+        };
+        let settled = self.entries.remove(at);
+        for earlier in &mut self.entries[..at] {
+            if settled.change.replaces(&earlier.change) {
+                earlier.threads.retain(|key| !changed.contains(key));
+            }
+        }
+    }
+
+    /// The engine told what it still has to do for an account.
+    pub(crate) fn set_waiting(&mut self, account_id: &AccountId, changes: Vec<WaitingChange>) {
+        let known: BTreeMap<i64, u64> = self
+            .waiting
+            .get(account_id)
+            .into_iter()
+            .flatten()
+            .map(|waiting| (waiting.id, waiting.number))
+            .collect();
+        let waiting: Vec<_> = changes
+            .into_iter()
+            .map(|mut change| Waiting {
+                id: change.id,
+                number: known.get(&change.id).copied().unwrap_or_else(|| {
+                    self.issued += 1;
+                    self.issued
+                }),
+                threads: std::mem::take(&mut change.threads)
+                    .into_iter()
+                    .map(|thread_id| ThreadKey {
+                        account_id: account_id.clone(),
+                        thread_id,
+                    })
+                    .collect(),
+                change: Change::of_waiting(change),
+            })
+            .collect();
+        if waiting.is_empty() {
+            self.waiting.remove(account_id);
+        } else {
+            self.waiting.insert(account_id.clone(), waiting);
+        }
     }
 
     pub fn is_empty(&self) -> bool {
-        self.entries.is_empty()
+        self.entries.is_empty() && self.waiting.is_empty()
     }
 
     /// Whether [`row`](Self::row) would show this conversation any different. A long list asks first,
     /// and leaves the rest of its rows as they are.
     pub fn is_changing(&self, key: &ThreadKey) -> bool {
-        self.entries.iter().any(|entry| entry.threads.contains(key))
+        self.of(key).next().is_some()
     }
 
-    fn of<'a>(&'a self, key: &'a ThreadKey) -> impl Iterator<Item = &'a Change> {
-        self.entries
+    /// The changes to a conversation, in the order the user made them.
+    fn of(&self, key: &ThreadKey) -> impl Iterator<Item = &Change> {
+        let waiting = self
+            .waiting
+            .get(&key.account_id)
+            .into_iter()
+            .flatten()
+            .map(|waiting| (waiting.number, &waiting.threads, &waiting.change));
+        let entries = self
+            .entries
             .iter()
-            .filter(move |entry| entry.threads.contains(key))
-            .map(|entry| &entry.change)
+            .map(|entry| (entry.id.0, &entry.threads, &entry.change));
+        let mut changes: Vec<_> = waiting
+            .chain(entries)
+            .filter(|(_, threads, _)| threads.contains(key))
+            .map(|(number, _, change)| (number, change))
+            .collect();
+        changes.sort_by_key(|(number, _)| *number);
+
+        changes.into_iter().map(|(_, change)| change)
     }
 
     /// A row as it is shown. `None`: a change deletes it. Draw every row of a list, and decide what
@@ -189,16 +304,6 @@ impl Pending {
             thread.places.clone()
         };
         (labels, places)
-    }
-
-    /// The labels whose change on a conversation is still under way. Their toggles wait.
-    pub fn label_ids(&self, key: &ThreadKey) -> HashSet<LabelId> {
-        self.of(key)
-            .filter_map(|change| match change {
-                Change::SetLabel { id, .. } => Some(id.clone()),
-                _ => None,
-            })
-            .collect()
     }
 }
 
@@ -247,12 +352,12 @@ mod tests {
         assert_eq!(shown.places, ["trash"]);
         assert!(!shown.is_unread);
 
-        pending.settle(trash);
+        pending.settle(trash, &[row.key()]);
         let shown = pending.row(&row).expect("a row");
         assert_eq!(shown.places, row.places);
         assert!(!shown.is_unread);
 
-        pending.settle(read);
+        pending.settle(read, &[row.key()]);
         assert_eq!(pending.row(&row), Some(row));
     }
 }

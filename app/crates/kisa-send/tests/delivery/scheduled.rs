@@ -143,7 +143,7 @@ async fn stopping_waits_for_the_answer_to_a_message_on_its_way() {
     let app = App::start().await;
     app.server.take(minutes(5));
     app.schedule("draft", MINUTE).await;
-    app.schedule("next", MINUTE + 1).await;
+    app.schedule("next", 4 * MINUTE).await;
 
     app.run_for(minutes(3)).await;
 

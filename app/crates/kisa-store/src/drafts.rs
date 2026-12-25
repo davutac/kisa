@@ -486,6 +486,38 @@ pub(crate) fn take_draft(
     Ok(existing)
 }
 
+/// As [`take_draft`], also if what is stored of the draft cannot be read. Then only its files in its own
+/// folder are known.
+pub(crate) fn take_any_draft(
+    transaction: &Transaction<'_>,
+    account_id: &AccountId,
+    draft_id: &DraftId,
+) -> rusqlite::Result<Option<RemovedDraft>> {
+    match take_draft(transaction, account_id, draft_id) {
+        // The database failed, and not the draft.
+        Err(error @ rusqlite::Error::SqliteFailure(..)) if !is_malformed_json(&error) => Err(error),
+        Err(_) => {
+            let deleted = execute(
+                transaction,
+                "DELETE FROM mail_drafts WHERE id = ?1 AND account_email = ?2",
+                params![draft_id.as_str(), account_id.as_str()],
+            )?;
+
+            Ok((deleted > 0).then(|| RemovedDraft {
+                account_id: Some(account_id.clone()),
+                attachments: Vec::new(),
+                thread_id: None,
+            }))
+        }
+        taken => taken,
+    }
+}
+
+/// SQLite's own functions refuse a text that is no JSON with its general error code.
+fn is_malformed_json(error: &rusqlite::Error) -> bool {
+    matches!(error, rusqlite::Error::SqliteFailure(_, Some(message)) if message.contains("malformed JSON"))
+}
+
 fn is_scheduled(transaction: &Transaction<'_>, draft_id: &DraftId) -> rusqlite::Result<bool> {
     transaction
         .prepare_cached("SELECT 1 FROM scheduled_messages WHERE draft_id = ?1")?

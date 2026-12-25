@@ -62,6 +62,7 @@ fn creates_the_mail_tables_and_applying_again_changes_nothing() {
         [
             "mail_accounts",
             "mail_body_codes",
+            "mail_changes",
             "mail_drafts",
             "mail_inline_images",
             "mail_labels",

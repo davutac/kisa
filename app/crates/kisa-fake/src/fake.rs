@@ -6,7 +6,7 @@ use std::time::Duration;
 use kisa_contracts::{
     AccountId, AccountSetupService, AttachmentPreviewService, AttachmentRequest, AttentionReason,
     EpochMs, IndexProgress, IndexStatus, KisaEvent, Reply, ShellPort, StartupReply, UpdateStatus,
-    UserError, WindowId,
+    UserError, WaitingChange, WindowId,
 };
 
 use crate::clock::{FakeClock, REFERENCE_NOW};
@@ -160,6 +160,11 @@ impl FakeKisaService {
 
     pub fn set_index_progress(&self, progress: IndexProgress) {
         self.runtime.change(|world| world.set_progress(progress));
+    }
+
+    pub fn set_waiting_changes(&self, account_id: AccountId, changes: Vec<WaitingChange>) {
+        self.runtime
+            .change(|world| world.set_waiting_changes(account_id, changes));
     }
 
     pub fn set_syncing(&self, accounts: Vec<AccountId>) {

@@ -51,41 +51,25 @@ fn an_action_and_its_undo_stay_in_the_account_they_were_for() {
     assert_eq!(keys(&inbox(&ui, 1)), second);
 }
 
+/// Kept here until the answer, it would be lost if Kisa were closed first.
 #[test]
-fn undo_before_the_answer_waits_for_it() {
+fn undo_before_the_answer_goes_to_the_engine_at_once() {
     let (mut ui, fake) = started(Scenario::CollidingAccounts);
     let tx = &mut Tx::default();
     let before = keys(&inbox(&ui, 0));
     fake.hold(Method::TrashThread);
+    fake.hold(Method::BulkMutateThreads);
 
     act(&mut ui, MAIN, Action::Trash, before[0].clone(), tx);
     undo::take(&mut ui, MAIN, None, tx);
-    ui.settle(tx);
-    assert_eq!(count_of(&fake, Method::BulkMutateThreads), 0);
+    assert_eq!(count_of(&fake, Method::BulkMutateThreads), 1);
 
     fake.release(Method::TrashThread);
     ui.settle(tx);
-    assert_eq!(count_of(&fake, Method::BulkMutateThreads), 1);
-    assert_eq!(keys(&inbox(&ui, 0)), before);
-    assert!(ui.runs.open.is_empty());
-}
-
-#[test]
-fn undoing_what_failed_sends_nothing() {
-    let (mut ui, fake) = started(Scenario::CollidingAccounts);
-    let tx = &mut Tx::default();
-    let before = keys(&inbox(&ui, 0));
-    fake.hold(Method::ReportThreadSpam);
-    fake.fail_next(Method::ReportThreadSpam, "Could not report email as spam");
-
-    act(&mut ui, MAIN, Action::ReportSpam, before[0].clone(), tx);
-    undo::take(&mut ui, MAIN, None, tx);
-    fake.release(Method::ReportThreadSpam);
+    fake.release(Method::BulkMutateThreads);
     ui.settle(tx);
-
-    // The inverse would move mail to the inbox that never left where it was.
-    assert_eq!(count_of(&fake, Method::BulkMutateThreads), 0);
     assert_eq!(keys(&inbox(&ui, 0)), before);
+    assert!(ui.data.pending.is_empty());
 }
 
 #[test]
@@ -100,12 +84,13 @@ fn undo_reverses_only_the_conversations_that_changed() {
         failed: vec![threads[0].clone()],
         succeeded: threads[1..].to_vec(),
     };
-    answered(&mut ui, 1, Ok(result), tx);
+    answered(&mut ui, 1, threads.clone(), Ok(result), tx);
     fake.clear_calls();
     undo::take(&mut ui, MAIN, None, tx);
 
     let calls = fake.calls();
     let request = BulkRequest {
+        is_undo: true,
         operation: kisa_contracts::BulkOperation::MoveToInbox,
         threads: threads[1..].to_vec(),
     };

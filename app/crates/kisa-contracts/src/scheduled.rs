@@ -56,6 +56,9 @@ pub struct ScheduledSummary {
     pub attachments: Vec<ScheduledAttachment>,
     pub attention_reason: Option<AttentionReason>,
     pub delivery_state: DeliveryState,
+    /// A reply or forward that could not go out when the user sent it. It is edited in its
+    /// conversation, where canceling it puts it back.
+    pub is_reply: bool,
     pub next_attempt_at: Option<EpochMs>,
     /// At most [`MAX_SCHEDULED_PREVIEW_LENGTH`] units of the body's text.
     pub preview: String,

@@ -9,7 +9,7 @@ use crate::mutations::copies::{
 };
 use crate::mutations::folders::{move_copies, move_copies_to};
 use crate::mutations::refresh_mailboxes;
-use crate::store::{CopyOrigin, DialectKind, ThreadChanges, ThreadLocation};
+use crate::store::{DialectKind, ThreadChanges, ThreadLocation};
 use crate::sync::{SyncScope, merge_thread_changes};
 
 pub(super) async fn trash(
@@ -19,8 +19,10 @@ pub(super) async fn trash(
     let destination = context.require(scope, MailboxRole::Trash, "Trash")?;
     let targets: Vec<_> = context.copies_outside(MailboxRole::Trash).collect();
 
-    remember_taken(scope, &targets, &destination.path).await;
-    move_copies(scope, targets, &destination.path).await
+    let is_source = |path: &str| context.role_of(path) != MailboxRole::Trash;
+
+    remember_taken(scope, context, &targets, &destination.path, is_source).await;
+    move_copies(scope, context, targets, &destination.path, is_source).await
 }
 
 pub(super) async fn move_to_spam(
@@ -40,28 +42,31 @@ pub(super) async fn move_to_spam(
         return Err(scope.refusal("Only your own messages are in this conversation"));
     }
 
-    remember_taken(scope, &received, &destination.path).await;
-    move_copies(scope, received, &destination.path).await
+    let is_source =
+        |path: &str| context.role_of(path) != MailboxRole::Junk && !context.is_own(path);
+
+    remember_taken(scope, context, &received, &destination.path, is_source).await;
+    move_copies(scope, context, received, &destination.path, is_source).await
 }
 
-/// Remembers where the copies an action is about to move into Trash or Spam are, so its Undo can
-/// put each back. Outside Gmail a copy there no longer says where it was: restored into the Inbox
+/// Remembers where the copies an action is about to move into Trash, Spam or Archive are, so its Undo
+/// can put each back. Outside Gmail a copy there no longer says where it was: restored into the Inbox
 /// alike, two copies of one message would both land there, a folder would lose its mail, and a
 /// reply would leave Sent. Gmail keeps a message's labels itself.
-async fn remember_taken(scope: &mut SyncScope<'_>, taken: &[&ThreadLocation], held_in: &str) {
+pub(super) async fn remember_taken(
+    scope: &mut SyncScope<'_>,
+    context: &ActionContext,
+    taken: &[&ThreadLocation],
+    held_in: &str,
+    is_source: impl Fn(&str) -> bool,
+) {
     if scope.dialect != DialectKind::Generic {
         return;
     }
 
-    let moved: HashSet<&MessageId> = taken.iter().map(|copy| &copy.message_id).collect();
+    let origins = context.origins_of(taken, is_source);
+    let moved: HashSet<&MessageId> = origins.iter().map(|copy| &copy.message_id).collect();
     let moved: Vec<MessageId> = moved.into_iter().cloned().collect();
-    let origins: Vec<CopyOrigin> = taken
-        .iter()
-        .map(|copy| CopyOrigin {
-            mailbox_path: copy.mailbox_path.clone(),
-            message_id: copy.message_id.clone(),
-        })
-        .collect();
 
     scope
         .store
@@ -87,7 +92,9 @@ pub(super) async fn move_to_inbox(
     context: &ActionContext,
 ) -> Result<ThreadChanges, MailError> {
     if scope.dialect == DialectKind::Gmail {
-        return move_copies(scope, context.discarded().collect(), INBOX_PATH).await;
+        let discarded = vec![(INBOX_PATH, context.discarded().collect())];
+
+        return move_copies_to(scope, &discarded, Vec::new()).await;
     }
 
     let copies_of = group_in_order(
@@ -96,11 +103,9 @@ pub(super) async fn move_to_inbox(
             .map(|copy| (copy.message_id.clone(), copy)),
     );
     let message_ids: Vec<MessageId> = copies_of.iter().map(|(id, _)| id.clone()).collect();
-    let taken = scope
-        .store
-        .copy_origins(&scope.account_id, &message_ids)
-        .await;
+    let taken = &context.origins;
     let mut restored: Vec<(&str, &ThreadLocation)> = Vec::new();
+    let mut filed: Vec<&ThreadLocation> = Vec::new();
 
     for (message_id, copies) in copies_of {
         let remembered = taken.get(&message_id);
@@ -110,24 +115,53 @@ pub(super) async fn move_to_inbox(
             .filter(|copy| remembered.is_some_and(|taken| taken.held_in == copy.mailbox_path))
             .collect();
         held.sort_by_key(|copy| std::cmp::Reverse(copy.uid));
+        let has_left =
+            remembered.map(|taken| context.left_since(&message_id, |path| path == taken.held_in));
 
         match remembered {
-            Some(remembered) if !held.is_empty() => {
-                restored.extend(remembered.origins.iter().zip(held).map(|(origin, copy)| {
-                    let destination = if context.is_restorable(origin) {
-                        origin
-                    } else {
-                        INBOX_PATH
-                    };
+            Some(remembered) if !held.is_empty() || has_left > Some(0) => {
+                let mut destinations: Vec<&str> = remembered
+                    .origins
+                    .iter()
+                    .map(|origin| {
+                        if context.is_restorable(origin) {
+                            origin
+                        } else {
+                            INBOX_PATH
+                        }
+                    })
+                    .collect();
+                let mut arrived = 0_usize;
 
-                    (destination, copy)
-                }));
+                // An earlier attempt has filed these already.
+                for copy in context.arrived_since(&message_id) {
+                    if let Some(at) = destinations
+                        .iter()
+                        .position(|path| *path == copy.mailbox_path)
+                    {
+                        destinations.remove(at);
+                        arrived += 1;
+                    }
+                }
+
+                // As many as it did not get to remove after that.
+                let mut held = held.into_iter();
+                filed.extend(
+                    held.by_ref()
+                        .take(arrived.saturating_sub(has_left.unwrap_or(0))),
+                );
+                restored.extend(destinations.into_iter().zip(held));
             }
-            _ => restored.extend(copies.into_iter().map(|copy| (INBOX_PATH, copy))),
+            _ => {
+                let (there, rest) =
+                    context.split_filed(copies, INBOX_PATH, |path| context.is_discarded(path));
+                filed.extend(there);
+                restored.extend(rest.into_iter().map(|copy| (INBOX_PATH, copy)));
+            }
         }
     }
 
-    let changes = move_copies_to(scope, &group_in_order(restored)).await?;
+    let changes = move_copies_to(scope, &group_in_order(restored), filed).await?;
     scope
         .store
         .forget_copy_origins(&scope.account_id, &message_ids)

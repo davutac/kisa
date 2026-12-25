@@ -6,7 +6,7 @@ use base64::Engine;
 use base64::engine::general_purpose::STANDARD;
 use kisa_contracts::{MailServer, ServerSecurity};
 use kisa_mail::session::ImapAuth;
-use kisa_mail::smtp::SmtpEnvelope;
+use kisa_mail::smtp::{HandOverPermit, SmtpEnvelope};
 use kisa_net::{MailStream, Tls};
 use secrecy::ExposeSecret;
 use tokio::time::Instant;
@@ -211,13 +211,18 @@ impl Session {
         Ok(refused)
     }
 
-    /// Sends the message. `hand_over` changes the moment the server agrees to take it, before
+    /// Sends the message, if `permit` allows it. `hand_over` changes the moment the server agrees to take it, before
     /// the first byte leaves.
     pub(crate) async fn send_message(
         &mut self,
         message: &[u8],
+        permit: &HandOverPermit,
         hand_over: &mut HandOver,
     ) -> Result<(), Failure> {
+        if !permit().await {
+            return Err(Failure::lost());
+        }
+
         self.connection.send(b"DATA\r\n").await?;
         let go_ahead = self.connection.reply().await?;
         // The right code is 354, but some servers say 250.

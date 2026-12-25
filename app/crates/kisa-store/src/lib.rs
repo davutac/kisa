@@ -4,6 +4,7 @@ pub mod brands;
 pub mod correspondents;
 pub mod drafts;
 pub mod inline_images;
+pub mod mail_changes;
 pub mod message_content;
 pub mod projections;
 pub mod reads;

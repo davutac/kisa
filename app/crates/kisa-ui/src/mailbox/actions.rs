@@ -1,14 +1,19 @@
 //! Everything that changes mail: from a row, a selection, an open conversation, a menu or a key.
 //!
-//! An action shows at once, in every window, through `data::pending`. The engine then changes the
-//! server and the cache, and the pending change is dropped when it answers, so a refusal puts back what
-//! the cache still has. The toast appears with the change, and a failure amends it.
+//! An action shows at once, in every window, through `data::pending`. The engine saves it, changes the
+//! server and the cache as soon as there is a connection, and then answers, which drops the pending
+//! change, so a refusal puts back what the cache still has. The toast appears with the change, and a
+//! failure amends it.
 //!
-//! Undo waits for the answer and reverses only the conversations that changed, so that it never sends
-//! the inverse of something that did not happen.
+//! Each account is asked by itself. One that is offline answers late, and what another refused must not
+//! look done until then.
+//!
+//! Undo before the answer goes to the engine at once, which takes back or reverses what it was asked
+//! for: waiting here would lose it if Kisa were closed first. It leaves out the conversations that are
+//! known not to have changed.
 
 use super::plans::{Plan, Reversal, plan};
-use crate::data::pending::PendingId;
+use crate::data::pending::{Change, PendingId};
 use crate::ui::Ui;
 use crate::undo::{self, Failure, Offer, OfferId, Outcome};
 use crate::windows::{MAIN, WindowId};
@@ -19,7 +24,7 @@ use kisa_contracts::{
 use kisa_kit::ui::confirm::Question;
 use kisa_kit::ui::toast::{Toast, ToastId, ToastKind};
 use rune::Tx;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashSet};
 
 /// Something done to conversations. What may be done to which is in
 /// [`availability`](super::availability).
@@ -176,9 +181,11 @@ struct Run {
     /// The conversation's own window closes once it is done.
     closes: bool,
     feedback: Feedback,
-    answer: Option<Answer>,
-    /// Undo was pressed before the answer. This is its change on screen meanwhile.
-    undoing: Option<PendingId>,
+    /// How many accounts have not answered.
+    unanswered: usize,
+    failed: Vec<ThreadKey>,
+    /// Why, from the first account that said.
+    error: Option<UserError>,
 }
 
 enum Feedback {
@@ -186,12 +193,6 @@ enum Feedback {
     Toast(ToastId),
     /// The control shows success itself.
     Inline,
-}
-
-enum Answer {
-    Failed,
-    /// The conversations that changed: at least one.
-    Done(Vec<ThreadKey>),
 }
 
 fn start(
@@ -222,33 +223,36 @@ fn start(
         && ui
             .reader(win)
             .is_some_and(|reader| keys == [reader.key().clone()]);
-    let pending = ui.data.pending.begin(keys.iter().cloned(), change.clone());
+    let parts = begin(ui, &keys, &change);
+    let unanswered = parts.len();
     mailbox::refresh(ui, tx);
 
     forget_finished(ui);
     ui.runs.issued += 1;
     let number = ui.runs.issued;
-    let then = move |ui: &mut Ui, reply, tx: &mut Tx| {
-        settle(ui, pending, tx);
-        answered(ui, number, reply, tx);
-    };
-    match threads {
-        Threads::One(key) => {
-            let changed = key.clone();
+    let is_one = matches!(threads, Threads::One(_));
+    for (pending, threads) in parts {
+        let asked = threads.clone();
+        let then = move |ui: &mut Ui, reply: Reply<BulkResult>, tx: &mut Tx| {
+            settle(ui, pending, &reply, tx);
+            answered(ui, number, asked, reply, tx);
+        };
+        if is_one {
+            let key = threads[0].clone();
             ui.ask(
                 win,
                 |service, done| send_one(service, action, key, done),
                 move |ui, reply, tx| {
                     let reply = reply.map(|()| BulkResult {
                         failed: Vec::new(),
-                        succeeded: vec![changed],
+                        succeeded: threads,
                     });
                     then(ui, reply, tx);
                 },
             );
-        }
-        Threads::Selection(threads) => {
+        } else {
             let request = BulkRequest {
+                is_undo: false,
                 operation: change.operation(),
                 threads,
             };
@@ -290,10 +294,32 @@ fn start(
             reversal,
             closes: is_open && win != MAIN,
             feedback,
-            answer: None,
-            undoing: None,
+            unanswered,
+            failed: Vec::new(),
+            error: None,
         },
     );
+}
+
+/// Shows a change for each account by itself, in the order selected.
+fn begin(ui: &mut Ui, keys: &[ThreadKey], change: &Change) -> Vec<(PendingId, Vec<ThreadKey>)> {
+    let mut parts: Vec<Vec<ThreadKey>> = Vec::new();
+    for key in keys {
+        match parts
+            .iter_mut()
+            .find(|part| part[0].account_id == key.account_id)
+        {
+            Some(part) => part.push(key.clone()),
+            None => parts.push(vec![key.clone()]),
+        }
+    }
+    parts
+        .into_iter()
+        .map(|part| {
+            let pending = ui.data.pending.begin(part.iter().cloned(), change.clone());
+            (pending, part)
+        })
+        .collect()
 }
 
 fn send_one(
@@ -326,59 +352,63 @@ fn send_one(
 fn forget_finished(ui: &mut Ui) {
     let mut open = std::mem::take(&mut ui.runs.open);
     open.retain(|_, run| {
-        run.answer.is_none()
+        run.unanswered > 0
             || matches!(run.feedback, Feedback::Offer(offer)
                 if ui.window(run.win).is_some_and(|window| window.undo.offers(offer)))
     });
     ui.runs.open = open;
 }
 
-fn answered(ui: &mut Ui, number: u64, reply: Reply<BulkResult>, tx: &mut Tx) {
+/// One account has answered for the conversations asked of it.
+fn answered(
+    ui: &mut Ui,
+    number: u64,
+    asked: Vec<ThreadKey>,
+    reply: Reply<BulkResult>,
+    tx: &mut Tx,
+) {
     let Some(run) = ui.runs.open.get_mut(&number) else {
         return;
     };
-    let total = run.keys.len();
-    let describe =
-        |failed: usize| format!("{failed} of {total} conversations could not be updated.");
-    let failed = |message: String, description| {
-        (
-            Answer::Failed,
-            Outcome::Failed(Failure {
-                message,
-                description,
+    let earlier = run.failed.len();
+    run.unanswered -= 1;
+    match reply {
+        Ok(result) => run.failed.extend(result.failed),
+        Err(error) => {
+            run.failed.extend(asked);
+            run.error.get_or_insert(error);
+        }
+    }
+
+    let (failed, total) = (run.failed.len(), run.keys.len());
+    let describe = || format!("{failed} of {total} conversations could not be updated.");
+    let outcome = if failed == earlier {
+        Outcome::Confirmed
+    } else if failed < total {
+        Outcome::Partial {
+            message: run.failure.to_owned(),
+            description: describe(),
+        }
+    } else {
+        Outcome::Failed(match &run.error {
+            Some(error) => Failure {
+                message: error.message().to_owned(),
                 ..Failure::default()
-            }),
-        )
-    };
-    let (answer, outcome) = match reply {
-        Err(error) => failed(error.message().to_owned(), None),
-        Ok(result) if result.succeeded.is_empty() => {
-            failed(run.failure.to_owned(), Some(describe(result.failed.len())))
-        }
-        Ok(result) => {
-            let outcome = if result.failed.is_empty() {
-                Outcome::Confirmed
-            } else {
-                Outcome::Partial {
-                    message: run.failure.to_owned(),
-                    description: describe(result.failed.len()),
-                }
-            };
-            (Answer::Done(result.succeeded), outcome)
-        }
+            },
+            None => Failure {
+                message: run.failure.to_owned(),
+                description: Some(describe()),
+                ..Failure::default()
+            },
+        })
     };
     let win = run.win;
-    let closes = run.closes && matches!(answer, Answer::Done(_));
-    let undoing = run.undoing.take();
-    run.answer = Some(answer);
+    let closes = run.closes && failed < total;
 
     match run.feedback {
         Feedback::Offer(offer) => undo::settle(ui, win, offer, outcome, tx),
         Feedback::Toast(toast) => report(ui, win, Some(toast), outcome, tx),
         Feedback::Inline => report(ui, win, None, outcome, tx),
-    }
-    if let Some(pending) = undoing {
-        reverse(ui, number, pending, tx);
     }
     if closes {
         reader::close(ui, win, tx);
@@ -405,77 +435,61 @@ fn report(ui: &mut Ui, win: WindowId, toast: Option<ToastId>, outcome: Outcome, 
 // ---------------------------------------------------------------- Undo
 
 fn take_back(ui: &mut Ui, number: u64, tx: &mut Tx) {
-    let Some(run) = ui.runs.open.get_mut(&number) else {
+    let Some(run) = ui.runs.open.get(&number) else {
         return;
     };
-    let Some(reversal) = &run.reversal else {
+    let (Some(reversal), Feedback::Offer(offer)) = (run.reversal.clone(), &run.feedback) else {
         return;
     };
-    // Before the answer all of them show as restored, after it only those that changed.
-    let (keys, is_answered) = match &run.answer {
-        None => (run.keys.clone(), false),
-        Some(Answer::Done(changed)) => (changed.clone(), true),
-        Some(Answer::Failed) => (Vec::new(), true),
-    };
-    let pending = ui.data.pending.begin(keys, reversal.change.clone());
-    if !is_answered {
-        run.undoing = Some(pending);
+    let (win, offer) = (run.win, *offer);
+    // What failed has been reported, and nothing is there to take back.
+    let failed: HashSet<&ThreadKey> = run.failed.iter().collect();
+    let threads: Vec<_> = run
+        .keys
+        .iter()
+        .filter(|key| !failed.contains(key))
+        .cloned()
+        .collect();
+    if threads.is_empty() {
+        undo::undone(ui, win, offer, Ok(()), tx);
+        return;
     }
+    let parts = begin(ui, &threads, &reversal.change);
     mailbox::refresh(ui, tx);
-    if is_answered {
-        reverse(ui, number, pending, tx);
+
+    for (pending, threads) in parts {
+        let request = BulkRequest {
+            is_undo: true,
+            operation: reversal.change.operation(),
+            threads,
+        };
+        ui.ask(
+            win,
+            |service, done| service.bulk_mutate_threads(request, done),
+            move |ui, reply: Reply<BulkResult>, tx| {
+                settle(ui, pending, &reply, tx);
+                let result = reply.and_then(|result| match result.failed.len() {
+                    0 => Ok(()),
+                    failed => Err(UserError::new(format!(
+                        "Could not undo for {}",
+                        count(failed)
+                    ))),
+                });
+                let result = result.map_err(|error| error.message().to_owned());
+                undo::undone(ui, win, offer, result, tx);
+            },
+        );
     }
 }
 
 /// The cache speaks for these conversations again. What that moves in the list travels there.
-fn settle(ui: &mut Ui, pending: PendingId, tx: &mut Tx) {
-    ui.data.pending.settle(pending);
+fn settle(ui: &mut Ui, pending: PendingId, reply: &Reply<BulkResult>, tx: &mut Tx) {
+    let changed = reply
+        .as_ref()
+        .map_or(&[][..], |result| result.succeeded.as_slice());
+    ui.data.pending.settle(pending, changed);
     tx.animated();
     mailbox::refresh(ui, tx);
-}
-
-/// Sends the inverse, now that it is known what changed.
-fn reverse(ui: &mut Ui, number: u64, pending: PendingId, tx: &mut Tx) {
-    let Some(Run {
-        win,
-        reversal: Some(reversal),
-        feedback: Feedback::Offer(offer),
-        answer: Some(answer),
-        ..
-    }) = ui.runs.open.remove(&number)
-    else {
-        settle(ui, pending, tx);
-        return;
-    };
-    let threads = match answer {
-        // The failure has been reported, and nothing is there to take back.
-        Answer::Failed => {
-            settle(ui, pending, tx);
-            undo::undone(ui, win, offer, Ok(()), tx);
-            return;
-        }
-        Answer::Done(changed) => changed,
-    };
-    let request = BulkRequest {
-        operation: reversal.change.operation(),
-        threads,
-    };
-    ui.ask(
-        win,
-        |service, done| service.bulk_mutate_threads(request, done),
-        move |ui, reply: Reply<BulkResult>, tx| {
-            settle(ui, pending, tx);
-            let result = reply.and_then(|result| match result.failed.len() {
-                0 => Ok(()),
-                failed => Err(UserError::new(format!(
-                    "Could not undo for {}",
-                    count(failed)
-                ))),
-            });
-            let result = result.map_err(|error| error.message().to_owned());
-            undo::undone(ui, win, offer, result, tx);
-        },
-    );
 }
 
 #[cfg(test)]

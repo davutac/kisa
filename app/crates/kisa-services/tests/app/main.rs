@@ -7,11 +7,11 @@ mod support;
 use std::sync::Arc;
 
 use kisa_contracts::{
-    AttachmentRequest, DraftId, DraftInput, DraftKind, HtmlAndText, KisaEvent, KisaService,
-    NewMessage, NotificationChoice, NotificationTarget, OutcomeIntent, OutcomeKind, SaveOutcome,
-    ScheduledKey, SendResult, StartupReply, ThreadSummary, WindowId, fallback,
+    AttachmentRequest, BulkOperation, BulkRequest, DraftId, DraftInput, DraftKind, HtmlAndText,
+    KisaEvent, KisaService, NotificationChoice, NotificationTarget, OutcomeIntent, OutcomeKind,
+    SaveOutcome, ScheduledKey, SendResult, StartupReply, ThreadSummary, WindowId, fallback,
 };
-use kisa_demo::server::Command;
+use kisa_demo::server::{Command, Failure};
 use support::{App, GMAIL, STUDIO, WINDOW, account_id, key_of};
 
 const UNREAD_FROM_STUDIO: &str = "Contract for the spring campaign";
@@ -27,6 +27,27 @@ fn sends(app: &App, account: &str) -> usize {
         .iter()
         .filter(|command| matches!(command, Command::Send { .. }))
         .count()
+}
+
+fn new_draft() -> DraftInput {
+    DraftInput {
+        account_id: Some(account_id(STUDIO)),
+        attachments: Vec::new(),
+        bcc: Vec::new(),
+        body: HtmlAndText {
+            html: "<p>Hi</p>".to_owned(),
+            text: "Hi".to_owned(),
+        },
+        cc: Vec::new(),
+        id: DraftId::new("draft").expect("an id"),
+        kind: DraftKind::New,
+        message_id: None,
+        signature: None,
+        signature_removed: false,
+        subject: "Hello".to_owned(),
+        thread_id: None,
+        to: vec!["friend@example.com".to_owned()],
+    }
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -77,44 +98,14 @@ async fn a_message_waiting_for_undo_is_sent_once_when_the_app_quits() {
     let app = App::start().await;
     app.thread(STUDIO, UNREAD_FROM_STUDIO, any).await;
     app.server(STUDIO).record_commands();
-    let draft_id = DraftId::new("draft").expect("an id");
-    let body = HtmlAndText {
-        html: "<p>Hi</p>".to_owned(),
-        text: "Hi".to_owned(),
-    };
-    let draft = DraftInput {
-        account_id: Some(account_id(STUDIO)),
-        attachments: Vec::new(),
-        bcc: Vec::new(),
-        body: body.clone(),
-        cc: Vec::new(),
-        id: draft_id.clone(),
-        kind: DraftKind::New,
-        message_id: None,
-        signature: None,
-        signature_removed: false,
-        subject: "Hello".to_owned(),
-        thread_id: None,
-        to: vec!["friend@example.com".to_owned()],
-    };
-    app.ask(|kisa, done| kisa.save_draft(WINDOW, draft, done))
+    let draft = new_draft();
+    app.ask(|kisa, done| kisa.save_draft(WINDOW, draft.clone(), done))
         .await
         .expect("it is saved");
-    let message = NewMessage {
-        account_id: account_id(STUDIO),
-        attachments: Vec::new(),
-        bcc: Vec::new(),
-        body,
-        cc: Vec::new(),
-        draft_id: Some(draft_id),
-        signature: None,
-        subject: "Hello".to_owned(),
-        to: vec!["friend@example.com".to_owned()],
-    };
 
     // Joined in order: the message is held before quitting begins.
     let (sent, ()) = tokio::join!(
-        app.ask(|kisa, done| kisa.send_message(WINDOW, message, done)),
+        app.ask(|kisa, done| kisa.send_draft(WINDOW, draft, done)),
         async {
             // A draft on its way out is not listed.
             while !app
@@ -132,6 +123,59 @@ async fn a_message_waiting_for_undo_is_sent_once_when_the_app_quits() {
 
     assert!(matches!(sent, Ok(SendResult::Sent { .. })));
     assert_eq!(sends(&app, STUDIO), 1);
+}
+
+/// The user acts and closes Kisa in the same moment: nothing of it has begun when quitting does.
+#[tokio::test(flavor = "multi_thread")]
+async fn nothing_asked_for_right_before_quitting_is_lost() {
+    let app = App::start().await;
+    let threads = vec![
+        key_of(&app.thread(STUDIO, UNREAD_FROM_STUDIO, any).await),
+        key_of(&app.thread(GMAIL, WITH_CODE, any).await),
+    ];
+    app.server(STUDIO).record_commands();
+    let request = BulkRequest {
+        is_undo: false,
+        operation: BulkOperation::MoveToSpam,
+        threads: threads.clone(),
+    };
+    let sent = new_draft();
+    let kept = DraftInput {
+        id: DraftId::new("kept").expect("an id"),
+        ..new_draft()
+    };
+
+    app.kisa.bulk_mutate_threads(request, Box::new(|_| ()));
+    app.kisa.send_draft(WINDOW, sent, Box::new(|_| ()));
+    app.kisa.save_draft(WINDOW, kept, Box::new(|_| ()));
+    app.kisa.shut_down().await;
+
+    assert_eq!(sends(&app, STUDIO), 1);
+    let again = App::open(Arc::clone(&app.profile));
+    drop(app);
+    assert!(matches!(
+        again.start_app().await,
+        StartupReply::Ready { .. }
+    ));
+    let drafts = again
+        .ask(|kisa, done| kisa.list_stashed_drafts(WINDOW, vec![account_id(STUDIO)], done))
+        .await
+        .expect("drafts are listed");
+    assert_eq!(drafts.len(), 1);
+
+    for thread in &threads {
+        // Whether it was made before the end or is made after the start.
+        while again
+            .inbox(thread.account_id.as_str())
+            .await
+            .iter()
+            .any(|listed| key_of(listed) == *thread)
+        {
+            tokio::task::yield_now().await;
+        }
+    }
+
+    again.kisa.shut_down().await;
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -299,4 +343,38 @@ async fn an_attachment_is_downloaded_only_once_the_user_chose_where_to() {
             .expect("it is there")
             .starts_with(b"%PDF")
     );
+}
+
+/// However many wait in line, for an account that is offline.
+#[tokio::test(flavor = "multi_thread")]
+async fn quitting_waits_until_every_change_is_saved() {
+    let app = App::start().await;
+    let last = key_of(&app.thread(STUDIO, UNREAD_FROM_STUDIO, any).await);
+    let other = key_of(&app.thread(GMAIL, WITH_CODE, any).await);
+    let server = app.server(GMAIL);
+    server.drop_connections();
+    server.fail_commands(|_| Some(Failure::Dropped));
+
+    for n in 0..1100 {
+        app.kisa
+            .set_thread_read_state(other.clone(), n % 2 == 0, Box::new(|_| {}));
+    }
+
+    app.kisa.trash_thread(last.clone(), Box::new(|_| {}));
+    app.kisa.shut_down().await;
+
+    let again = App::open(Arc::clone(&app.profile));
+    drop(app);
+    assert!(matches!(
+        again.start_app().await,
+        StartupReply::Ready { .. }
+    ));
+    // Carried out after what is left of the last run.
+    again
+        .ask(|kisa, done| kisa.set_thread_read_state(last.clone(), false, done))
+        .await
+        .expect("the account is online");
+    let inbox = again.inbox(STUDIO).await;
+    again.kisa.shut_down().await;
+    assert!(inbox.iter().all(|thread| key_of(thread) != last));
 }

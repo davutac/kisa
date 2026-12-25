@@ -104,8 +104,8 @@ pub trait MailStore: Send + Sync {
         account_id: &'a AccountId,
     ) -> Fut<'a, Result<ThreadChanges, MailError>>;
 
-    /// Remembers where copies were before an action moved them into `held_in`, Trash or Spam, so
-    /// its Undo can put them back, and forgets whatever was remembered for every other message in
+    /// Remembers where copies were before an action moved them into `held_in`, one of Trash, Spam and
+    /// Archive, so its Undo can put them back, and forgets whatever was remembered for every other message in
     /// `moved`. Kept in memory, not in SQLite: only Undo reads it, seconds later, and after a
     /// restart a restore falls back to the Inbox.
     fn remember_copy_origins<'a>(
@@ -182,6 +182,13 @@ pub trait MailStore: Send + Sync {
         &'a self,
         account_id: &'a AccountId,
         thread_ids: &'a [ThreadId],
+    ) -> Fut<'a, Result<Vec<ThreadLocation>, MailError>>;
+
+    /// The copies of these messages, whichever conversation each is in by now.
+    fn message_locations<'a>(
+        &'a self,
+        account_id: &'a AccountId,
+        message_ids: &'a [MessageId],
     ) -> Fut<'a, Result<Vec<ThreadLocation>, MailError>>;
 
     /// The lowest of the `count` highest cached UIDs below `below` in a mailbox, so about `count`
@@ -446,15 +453,16 @@ redacted_debug!(StoredAttachment {
     uid
 });
 
-/// Where one copy of a message was before an action moved it to Trash or Spam.
+/// Where one copy of a message was before an action moved it to Trash, Spam or Archive.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct CopyOrigin {
     pub mailbox_path: String,
     pub message_id: MessageId,
 }
 
-/// What is remembered of the copies an action took of one message.
-#[derive(Clone, Debug, PartialEq, Eq)]
+/// What is remembered of the copies an action took of one message. Stored with an Undo once the
+/// server is asked for it, so its serialized form must stay readable.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct TakenCopies {
     /// The mailbox the action moved them into.
     pub held_in: String,

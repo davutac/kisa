@@ -16,6 +16,39 @@ use kisa_mail::{Fut, MailError};
 use super::fake_server::{FakeImapServer, FakeMessage, FakeSession, MailboxSeed, strings};
 use super::memory_store::{CachedCopy, CachedMessage, MemoryStore, ThreadRow};
 
+/// An action on what the cache holds of these conversations now.
+pub async fn act_on_threads(
+    scope: &mut SyncScope<'_>,
+    threads: &[ThreadId],
+    action: &ThreadAction,
+) -> Result<ThreadChanges, MailError> {
+    let message_ids = messages_of(scope, threads).await?;
+
+    apply_thread_action(scope, &message_ids, action).await
+}
+
+pub async fn messages_of(
+    scope: &SyncScope<'_>,
+    threads: &[ThreadId],
+) -> Result<Vec<MessageId>, MailError> {
+    let copies = scope
+        .store
+        .thread_locations(&scope.account_id, threads)
+        .await?;
+
+    Ok(copies.into_iter().map(|copy| copy.message_id).collect())
+}
+
+pub async fn set_thread_read(
+    scope: &mut SyncScope<'_>,
+    thread: &ThreadId,
+    read: bool,
+) -> Result<ThreadChanges, MailError> {
+    let threads = std::slice::from_ref(thread);
+
+    act_on_threads(scope, threads, &ThreadAction::SetRead { read }).await
+}
+
 pub const ALL_MAIL: &str = "[Gmail]/All Mail";
 pub const SPAM: &str = "[Gmail]/Spam";
 pub const TRASH: &str = "[Gmail]/Trash";
@@ -220,7 +253,7 @@ impl Account {
         thread: &ThreadId,
         action: ThreadAction,
     ) -> Result<ThreadChanges, MailError> {
-        apply_thread_action(&mut self.scope(), std::slice::from_ref(thread), action).await
+        act_on_threads(&mut self.scope(), std::slice::from_ref(thread), &action).await
     }
 
     // ------------------------------------------------------------ the cache
