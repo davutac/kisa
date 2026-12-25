@@ -31,7 +31,7 @@ const MARGIN: f32 = 32.0;
 /// How far down the window it hangs.
 const TOP: f32 = 0.14;
 /// As high as the bar opens. It grows from its middle, which has to be known before it is laid out.
-const HEIGHT: f32 = 317.0;
+const HEIGHT: f32 = 389.0;
 /// Enough to know the one looked for. The mailbox's list holds the rest.
 const MOST_FOUND: u32 = 8;
 /// An account hears from far more than a screenful of people, and the list scrolls.
@@ -75,7 +75,9 @@ impl Bar {
     pub fn completions(&self, ui: &Ui, query: &Query) -> Completions {
         let draft = query.draft();
         let senders = self.senders.get();
-        completions(draft.as_ref(), &query.text, senders, &ui.clock.dates())
+        let dates = ui.clock.dates();
+        let today = dates.day(ui.clock.now());
+        completions(draft.as_ref(), &query.text, senders, &dates, today)
     }
 }
 
@@ -90,6 +92,12 @@ fn change(ui: &mut Ui, edit: impl FnOnce(&mut Query)) {
     edit(&mut query);
     bar.set(query);
     update(ui);
+}
+
+/// What typing does after each letter.
+#[cfg(feature = "scenes")]
+pub(super) fn take_filters(ui: &mut Ui) {
+    change(ui, Query::take_filters);
 }
 
 /// Searches for what the bar holds now.

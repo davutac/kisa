@@ -98,9 +98,8 @@ async fn run(directory: PathBuf, began: Instant) -> Result<(), Failure> {
     let found = engine
         .search(SearchRequest {
             account_ids: accounts.clone(),
-            filters: Vec::new(),
-            limit: None,
             text: Some("the".to_owned()),
+            ..SearchRequest::default()
         })
         .await?;
     report(

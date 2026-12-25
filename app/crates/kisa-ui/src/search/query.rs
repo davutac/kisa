@@ -5,16 +5,20 @@
 //! that what is found keeps up with the typing.
 
 use crate::nav::{INBOX, is_same_place};
-use kisa_contracts::{Mailbox, MailboxPlace, SearchField, SearchFilter};
+use jiff::civil::Date;
+use jiff::tz::TimeZone;
+use kisa_contracts::{EpochMs, Mailbox, MailboxPlace, SearchField, SearchFilter};
 
 /// Free text of one letter would match nearly everything.
 const SHORTEST_TEXT: usize = 2;
 
 /// The operators one can type. Labels belong to their places, so `label:` stays text.
-pub(super) const FIELDS: [SearchField; 5] = [
+pub(super) const FIELDS: [SearchField; 7] = [
     SearchField::From,
     SearchField::To,
     SearchField::Subject,
+    SearchField::After,
+    SearchField::Before,
     SearchField::Has,
     SearchField::Is,
 ];
@@ -148,6 +152,19 @@ impl Query {
         self
     }
 
+    /// When mail has to have arrived: from the start of the `after:` day, and until that of the
+    /// `before:` day. Of several the narrowest counts.
+    pub fn received(&self, time_zone: &TimeZone) -> (Option<EpochMs>, Option<EpochMs>) {
+        let starts = |field| {
+            let days = self.filters.iter().filter(move |of| of.field == field);
+            days.filter_map(|of| start_of(&of.value, time_zone))
+        };
+        (
+            starts(SearchField::After).max(),
+            starts(SearchField::Before).min(),
+        )
+    }
+
     /// As one would type it: the sidebar names the search with it.
     pub fn format(&self) -> String {
         let mut parts: Vec<String> = self.filters.iter().map(format_filter).collect();
@@ -234,9 +251,29 @@ fn split(token: &str) -> Option<(SearchField, &str)> {
 
 fn filter(field: SearchField, value: &str) -> Option<SearchFilter> {
     let value = value.trim();
-    let is_known = field != SearchField::Is || STATES.contains(&value.to_lowercase().as_str());
-    (!value.is_empty() && is_known).then(|| SearchFilter {
-        field,
-        value: value.to_owned(),
-    })
+    let value = match field {
+        SearchField::After | SearchField::Before => day(value)?.to_string(),
+        SearchField::Is if !STATES.contains(&value.to_lowercase().as_str()) => return None,
+        _ => value.to_owned(),
+    };
+    (!value.is_empty()).then_some(SearchFilter { field, value })
+}
+
+/// `2026-03-01`, or with slashes as in Gmail. A year or a month alone is its first day.
+fn day(value: &str) -> Option<Date> {
+    let mut parts = value.split(['-', '/']);
+    let year = parts.next().filter(|year| year.len() == 4)?.parse().ok()?;
+    let mut next = || parts.next().map_or(Some(1), |part| part.parse().ok());
+    let (month, day) = (next()?, next()?);
+    if parts.next().is_some() {
+        return None;
+    }
+    Date::new(year, month, day).ok()
+}
+
+/// The first moment of a day as filters hold it.
+fn start_of(day: &str, time_zone: &TimeZone) -> Option<EpochMs> {
+    let day: Date = day.parse().ok()?;
+    let start = day.to_zoned_datetime(time_zone.clone()).ok()?;
+    Some(start.timestamp().as_millisecond())
 }

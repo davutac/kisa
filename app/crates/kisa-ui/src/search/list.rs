@@ -7,14 +7,14 @@
 use super::bar::{Bar, act, can_search};
 use super::completions::{Completes, Completion, Completions};
 use super::query::{Query, describe_scope};
-use super::shows_results;
+use super::{not_indexed, shows_results};
 use crate::mailbox::{self, account_chip, unread_dot};
 use crate::nav;
 use crate::ui::Ui;
 use kisa_contracts::{SearchField, ThreadKey, ThreadSummary};
 use kisa_kit::icons::{
     self,
-    lucide::{MAIL, MAIL_OPEN, PAPERCLIP, SEARCH, SEND, TAG, TYPE, USER_ROUND, X},
+    lucide::{CALENDAR_DAYS, MAIL, MAIL_OPEN, PAPERCLIP, SEARCH, SEND, TAG, TYPE, USER_ROUND, X},
 };
 use kisa_kit::island::still;
 use kisa_kit::paint::radius;
@@ -211,6 +211,7 @@ fn said(look: Look, words: &str) -> El {
 
 fn icon_of(field: SearchField) -> &'static Icon {
     match field {
+        SearchField::After | SearchField::Before => &CALENDAR_DAYS,
         SearchField::From => &USER_ROUND,
         SearchField::Has => &PAPERCLIP,
         SearchField::Is => &MAIL_OPEN,
@@ -322,7 +323,9 @@ impl Rows<'_> {
                 "Searching…".to_owned()
             } else {
                 let scope = describe_scope(ui.main().nav.place(), ui.prefs.unread_only());
-                format!("Nothing matches in {scope}.")
+                let missing = not_indexed(ui, &query.live());
+                let missing = missing.map_or_else(String::new, |missing| format!(" {missing}"));
+                format!("Nothing matches in {scope}.{missing}")
             };
             rows.push(row().px(12.0).py(10.0).child(said(look, &words)));
         }

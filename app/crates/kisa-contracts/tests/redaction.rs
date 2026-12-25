@@ -228,8 +228,8 @@ fn searches_prompts_and_paths_are_not_printed() {
             field: SearchField::From,
             value: private(),
         }],
-        limit: None,
         text: Some(private()),
+        ..SearchRequest::default()
     });
     hides(&AiReplyRequest {
         key: ThreadKey {

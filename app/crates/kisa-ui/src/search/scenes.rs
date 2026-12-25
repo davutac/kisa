@@ -21,6 +21,11 @@ pub(crate) const SCENES: &[Scene] = &[
     }),
     Scene::new("search-text", |ui, tx| typed(ui, "the", tx)),
     Scene::new("search-hint", |ui, tx| typed(ui, "subject:", tx)),
+    Scene::new("search-days", |ui, tx| typed(ui, "after:", tx)),
+    Scene::new("search-day", |ui, tx| {
+        typed(ui, "from:jonas before:2026-3-1 the", tx);
+        bar::take_filters(ui);
+    }),
     Scene::new("search-nothing", |ui, tx| typed(ui, "zzzz", tx)),
     Scene::new("search-filters", |ui, tx| {
         show_all(ui, starred_from_jonas(), tx);
@@ -30,6 +35,12 @@ pub(crate) const SCENES: &[Scene] = &[
     Scene::new("search-results-none", |ui, tx| {
         show_all(ui, text("zzzz"), tx)
     }),
+    Scene::new("search-results-not-indexed", |ui, tx| {
+        let mut query = text("before:2020 ");
+        query.take_filters();
+        show_all(ui, query, tx);
+    })
+    .prepare(crate::shell::scenes::account_states),
     Scene::new("search-results-short", |ui, tx| show_all(ui, text("z"), tx)),
     Scene::new("search-results-loading", |ui, tx| {
         show_all(ui, text("the"), tx);

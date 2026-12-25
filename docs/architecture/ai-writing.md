@@ -30,7 +30,12 @@ message and 60,000 overall. Recent messages get the budget first.
 ## Providers
 
 - **Codex** uses `codex app-server` for account and model discovery and `codex exec` in
-  ephemeral, read-only mode for generation. Read-only mode still permits reads.
+  ephemeral, read-only mode for generation. It ignores the user's `config.toml` and turns
+  off the shell, web search, connected apps and plugins. Otherwise a model reading untrusted
+  mail could be offered the user's MCP servers and accounts. Settings installed by
+  an administrator still apply. Before each request Kisa asks `codex app-server` which model
+  provider the user chose and passes that on, so mail never goes to a different service. If
+  this cannot be read, or the provider's key is written in `config.toml`, nothing is sent.
 - **Claude Code** reports account and model information during initialization. Generation
   uses `claude --print` with tools and session persistence disabled.
 - **OpenCode** uses the local shared service in version 2.2 or later within 2.x.

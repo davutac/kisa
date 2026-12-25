@@ -192,3 +192,57 @@ async fn a_request_over_the_limits_reaches_no_tool() {
     assert!(host.asked_for.lock().expect("not poisoned").is_empty());
     assert_eq!(toolbox.read("codex.args"), None);
 }
+
+/// Codex runs without the user's settings, which also say where its prompts go.
+#[tokio::test]
+async fn codex_sends_mail_to_the_service_its_user_chose() {
+    let toolbox = Toolbox::new();
+    toolbox.install("codex", CODEX_WRITES);
+    toolbox.answer(r#"{"body":"Yes"}"#);
+    toolbox.settings(&json!({
+        "mcp_servers": { "files": { "command": "files" } },
+        "model_provider": "corp",
+        "model_providers": {
+            "corp": { "base_url": "http://corp.test/v1", "env_key": "CORP_KEY", "auth": null },
+            "other": { "base_url": "http://other.test/v1" },
+        },
+        "openai_base_url": null,
+    }));
+    let service = service(&toolbox, &FakeHost::new());
+
+    let reply = service.generate_reply(request(AiProvider::Codex)).await;
+    service.stop().await;
+
+    assert_eq!(reply, Ok("Yes".into()));
+    let args = toolbox.args("codex");
+    let has = |setting: &str| args.iter().any(|arg| arg == setting);
+    assert!(has("--ignore-user-config"));
+    assert!(has(r#"model_provider="corp""#));
+    assert!(has(
+        r#"model_providers={"corp"={"base_url"="http://corp.test/v1","env_key"="CORP_KEY"}}"#
+    ));
+    let args = args.join(" ");
+    assert!(!args.contains("other.test") && !args.contains("mcp_servers"));
+}
+
+#[tokio::test]
+async fn codex_gets_no_mail_when_its_service_cannot_be_named_safely() {
+    let toolbox = Toolbox::new();
+    toolbox.install("codex", CODEX_WRITES);
+    let service = service(&toolbox, &FakeHost::new());
+
+    for secret in ["experimental_bearer_token", "http_headers", "query_params"] {
+        toolbox.settings(&json!({
+            "model_provider": "corp",
+            "model_providers": { "corp": { secret: { "key": "SECRET" } } },
+        }));
+        let error = service.generate_reply(request(AiProvider::Codex)).await;
+        assert_no_mail(error.expect_err("it is refused").message());
+    }
+    toolbox.settings(&json!("not settings"));
+    let error = service.generate_reply(request(AiProvider::Codex)).await;
+    service.stop().await;
+
+    assert!(error.is_err());
+    assert_eq!(toolbox.read("codex.args"), None);
+}

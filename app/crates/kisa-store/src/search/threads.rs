@@ -111,6 +111,14 @@ fn search_query(request: &SearchRequest, now: EpochMs, limit: usize) -> (String,
         .iter()
         .filter_map(|filter| message_condition(filter, &mut bindings))
         .collect();
+    for (comparison, bound) in [
+        (">=", request.received_from),
+        ("<", request.received_before),
+    ] {
+        if let Some(at) = bound {
+            in_message.push(format!("m.received_at {comparison} {}", bindings.add(at)));
+        }
+    }
     let mut in_thread: Vec<String> = request
         .filters
         .iter()
@@ -239,7 +247,12 @@ fn message_condition(filter: &SearchFilter, bindings: &mut Bindings) -> Option<S
             pattern()
         )),
         SearchField::Subject => Some(format!(r"m.subject LIKE {} ESCAPE '\'", pattern())),
-        SearchField::Has | SearchField::Is | SearchField::Label => None,
+        // Days come as the request's own bounds.
+        SearchField::After
+        | SearchField::Before
+        | SearchField::Has
+        | SearchField::Is
+        | SearchField::Label => None,
     }
 }
 
@@ -289,8 +302,8 @@ mod tests {
         let request = SearchRequest {
             account_ids: vec![AccountId::new("one@example.com").expect("an id")],
             filters,
-            limit: None,
             text: Some(text.to_owned()),
+            ..SearchRequest::default()
         };
         let (sql, bindings) = search_query(&request, 0, DEFAULT_LIMIT);
 

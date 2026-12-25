@@ -211,7 +211,12 @@ up to 200. [Undo](undo.md) uses the per-conversation results.
 ## Search
 
 Search runs locally. Before a body downloads, only its cached metadata can match.
-The search bar accepts `from:`, `to:`, `subject:`, `has:attachment` and `is:starred`.
+The search bar accepts `from:`, `to:`, `subject:`, `after:`, `before:`, `has:attachment`
+and `is:starred`. `after:` includes its day and `before:` does not. Both take `2026-03-01`,
+or a month or year alone for its first day. The UI turns days into times in the computer's
+time zone, so the store compares only times. One message must match the days, the sender,
+the recipient and the subject together. If the index has not reached the days asked for,
+the results say so.
 The active place and unread toggle supply label and read-state filters.
 [Word searches](../../app/crates/kisa-store/src/search/threads.rs) rank subject and
 sender matches above body matches and account for recency. Filter-only results
