@@ -183,3 +183,56 @@ fn a_late_import_session_is_ended_and_not_taken_for_a_new_one() {
     assert!(!is_blocking(&ui));
     assert_eq!(requests(&fake, Method::CancelDatabaseImport).len(), 1);
 }
+
+#[test]
+fn sent_mail_is_read_only_when_asked_and_only_from_the_chosen_accounts() {
+    let (mut ui, fake) = started(Scenario::Populated);
+    let mut tx = Tx::default();
+    ui.prefs = crate::prefs::Prefs::in_memory();
+    crate::shell::offer_styles(&mut ui);
+    ui.settle(&mut tx);
+
+    open(&mut ui, Some(Page::WritingStyle), &mut tx);
+    ui.settle(&mut tx);
+    let ids = ui.data.accounts.ids();
+    styles::testing::open_and_leave_out(&mut ui, &ids[0]);
+    assert!(requests(&fake, Method::LearnWritingStyles).is_empty());
+
+    styles::testing::start(&mut ui, &mut tx);
+    ui.settle(&mut tx);
+    let asked = requests(&fake, Method::LearnWritingStyles);
+    assert_eq!(asked.len(), 1);
+    assert!(!asked[0].contains(ids[0].as_str()));
+    assert!(asked[0].contains(ids[1].as_str()));
+    assert!(ui.prefs.has_answered_styles());
+}
+
+#[test]
+fn the_offer_in_the_sidebar_asks_before_mail_is_read() {
+    let (mut ui, fake) = started(Scenario::Populated);
+    let mut tx = Tx::default();
+    ask_to_learn(&mut ui, &mut tx);
+    ui.settle(&mut tx);
+    assert!(is_blocking(&ui), "its dialog is open");
+    assert!(requests(&fake, Method::LearnWritingStyles).is_empty());
+}
+
+#[test]
+fn learning_goes_on_without_its_dialog_until_it_is_stopped() {
+    let (mut ui, fake) = started(Scenario::Populated);
+    let mut tx = Tx::default();
+    open(&mut ui, Some(Page::WritingStyle), &mut tx);
+    ui.settle(&mut tx);
+    fake.hold(Method::LearnWritingStyles);
+    let ids = ui.data.accounts.ids();
+    styles::testing::open_and_leave_out(&mut ui, &ids[0]);
+    styles::testing::start(&mut ui, &mut tx);
+    close(&mut ui, &mut tx);
+    ui.settle(&mut tx);
+    assert!(ui.data.writing_styles.is_learning());
+    assert!(requests(&fake, Method::StopLearningStyles).is_empty());
+
+    crate::shell::stop_learning(&mut ui, &mut tx);
+    assert!(!ui.data.writing_styles.is_learning());
+    assert_eq!(requests(&fake, Method::StopLearningStyles).len(), 1);
+}

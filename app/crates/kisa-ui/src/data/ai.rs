@@ -1,5 +1,6 @@
 //! The AI writing settings and the providers found on this computer.
 
+use crate::shell::offer_styles;
 use crate::ui::Ui;
 use crate::windows::{MAIN, WindowId};
 use kisa_contracts::{AiProviderStatus, AiSettings};
@@ -65,6 +66,7 @@ pub fn load_settings(ui: &mut Ui) {
                 Ok(settings) => ai.settings = Some(settings),
                 Err(error) => ai.settings_error = Some(error.message().to_owned()),
             }
+            offer_styles(ui);
         },
     );
 }
@@ -85,6 +87,7 @@ pub fn refresh_providers(ui: &mut Ui) {
                 Ok(providers) => ai.providers = providers,
                 Err(error) => ai.providers_error = Some(error.message().to_owned()),
             }
+            offer_styles(ui);
         },
     );
 }
@@ -113,6 +116,7 @@ pub fn save_settings(
                 Err(error) => Some(error.message().to_owned()),
             };
             then(ui, refusal, tx);
+            offer_styles(ui);
         },
     );
 }

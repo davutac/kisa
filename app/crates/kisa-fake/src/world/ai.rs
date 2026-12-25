@@ -1,10 +1,10 @@
 //! Writing help. Nothing is asked of a model; the answers are fixed.
 
 use kisa_contracts::{
-    AiAnswer, AiAuthentication, AiCleanedDraft, AiCleanupRequest, AiModel, AiModelSelection,
+    AiAnswer, AiAuthentication, AiCleanupRequest, AiEmailRequest, AiModel, AiModelSelection,
     AiProvider, AiProviderStatus, AiQuestion, AiQuestionStep, AiReasoningOption, AiReplyRequest,
-    AiSearch, KisaEvent, LabelId, Reply, SearchField, SearchFilter, SearchRequest, ThreadKey,
-    UserError,
+    AiSearch, AiWrittenDraft, AiWrittenReply, KisaEvent, LabelId, Reply, SearchField, SearchFilter,
+    SearchRequest, ThreadKey, UserError, WritingStyleId,
 };
 use kisa_text::whitespace::trim;
 
@@ -14,6 +14,8 @@ const NO_MODEL: &str = "Choose an AI model before using AI features";
 const NOT_CACHED: &str = "This email conversation is not available in the local cache";
 const ANSWER: &str = "Jonas asked for two changes: prices on the menu boards one size larger, and the mark lower on the cup sleeves so that a hand does not cover it.";
 const REPLY: &str = "Thank you for your message. That works for me.\n\nI will get back to you with the details tomorrow.";
+const EMAIL: &str = "<p>Hi Jonas,</p><p>The menu boards are ready, with the prices one size larger as you asked. Could we go over them on Tuesday morning?</p><p>Best regards,</p>";
+const EMAIL_SUBJECT: &str = "Menu boards ready for review";
 
 /// Claude Code's effort levels. The newer models also have the fourth.
 const EFFORTS: [&str; 5] = ["low", "medium", "high", "xhigh", "max"];
@@ -135,7 +137,7 @@ pub(super) fn providers() -> Vec<AiProviderStatus> {
 
 impl FakeWorld {
     /// Refuses when neither the request nor the settings name a model.
-    fn require_model(&self, requested: Option<&AiModelSelection>) -> Reply<()> {
+    pub(super) fn require_model(&self, requested: Option<&AiModelSelection>) -> Reply<()> {
         let settings = &self.ai_settings;
         let is_chosen = match settings.active_provider {
             None => false,
@@ -150,20 +152,41 @@ impl FakeWorld {
         }
     }
 
-    pub fn generate_reply(&self, request: &AiReplyRequest) -> Reply<String> {
+    fn style_or_first(&self, chosen: Option<&WritingStyleId>) -> Option<WritingStyleId> {
+        chosen
+            .or_else(|| self.writing_styles.first().map(|style| &style.id))
+            .cloned()
+    }
+
+    pub fn generate_reply(&self, request: &AiReplyRequest) -> Reply<AiWrittenReply> {
         self.require_model(request.model.as_ref())?;
         self.conversation(&request.key)
-            .map(|_| REPLY.to_owned())
+            .map(|_| AiWrittenReply {
+                body: REPLY.to_owned(),
+                style: self.style_or_first(request.style.as_ref()),
+            })
             .ok_or_else(|| NOT_CACHED.into())
     }
 
+    pub fn generate_email(&self, request: &AiEmailRequest) -> Reply<AiWrittenDraft> {
+        self.require_model(request.model.as_ref())?;
+        let own = trim(&request.subject);
+
+        Ok(AiWrittenDraft {
+            body: EMAIL.to_owned(),
+            style: self.style_or_first(request.style.as_ref()),
+            subject: if own.is_empty() { EMAIL_SUBJECT } else { own }.to_owned(),
+        })
+    }
+
     /// Tidies whitespace, which is enough to see a draft change.
-    pub fn cleanup_draft(&self, request: &AiCleanupRequest) -> Reply<AiCleanedDraft> {
+    pub fn cleanup_draft(&self, request: &AiCleanupRequest) -> Reply<AiWrittenDraft> {
         self.require_model(request.model.as_ref())?;
         let body: Vec<_> = request.body.lines().map(trim).collect();
 
-        Ok(AiCleanedDraft {
+        Ok(AiWrittenDraft {
             body: trim(&body.join("\n")).to_owned(),
+            style: None,
             subject: trim(trim(&request.subject).lines().next().unwrap_or_default()).to_owned(),
         })
     }

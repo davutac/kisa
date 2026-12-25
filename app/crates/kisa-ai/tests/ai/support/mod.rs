@@ -6,7 +6,8 @@ use std::sync::Arc;
 
 use kisa_ai::AiService;
 use kisa_contracts::{
-    AccountId, AiModelSelection, AiProvider, LabelId, ThreadId, ThreadKey, ThreadSummary,
+    AccountId, AiModelSelection, AiProvider, LabelId, StyleExample, StyleExampleId, ThreadId,
+    ThreadKey, ThreadSummary, WritingStyle, WritingStyleId,
 };
 use serde_json::Value;
 
@@ -42,6 +43,21 @@ pub fn summary(id: &str) -> ThreadSummary {
         snippet: "At noon?".into(),
         subject: "Lunch".into(),
         thread_id: key.thread_id,
+    }
+}
+
+/// One with an example of the user's.
+pub fn style(id: &str, is_generic: bool) -> WritingStyle {
+    WritingStyle {
+        id: WritingStyleId::new(id).expect("not empty"),
+        name: id.into(),
+        instructions: format!("Sounds {id}."),
+        examples: vec![StyleExample {
+            id: StyleExampleId(1),
+            account_id: account(ACCOUNT),
+            text: format!("Example of {id}"),
+        }],
+        is_generic,
     }
 }
 

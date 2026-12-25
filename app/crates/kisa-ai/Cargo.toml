@@ -11,6 +11,7 @@ workspace = true
 
 [dependencies]
 kisa-contracts.workspace = true
+kisa-html.workspace = true
 kisa-text.workspace = true
 kisa-shared.workspace = true
 kisa-net.workspace = true

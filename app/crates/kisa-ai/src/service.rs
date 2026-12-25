@@ -3,9 +3,11 @@
 use std::sync::Arc;
 
 use kisa_contracts::{
-    AccountId, AiAnswer, AiCleanedDraft, AiCleanupRequest, AiProviderStatus, AiQuestion,
-    AiQuestionId, AiQuestionStep, AiReplyRequest, LabelId, Reply, ThreadId, ThreadKey, fallback,
+    AccountId, AiAnswer, AiCleanupRequest, AiEmailRequest, AiProviderStatus, AiQuestion,
+    AiQuestionId, AiQuestionStep, AiReplyRequest, AiWrittenDraft, AiWrittenReply, LabelId,
+    LearnStylesRequest, Reply, StyleLessonId, ThreadId, ThreadKey, fallback,
 };
+use tokio_util::sync::CancellationToken;
 
 use crate::asking::{Questions, answer_question};
 use crate::categorization::Categorizer;
@@ -15,7 +17,8 @@ use crate::host::AiHost;
 use crate::process::Tools;
 use crate::providers::Providers;
 use crate::queue::Queue;
-use crate::writing::{clean_up_draft, write_reply};
+use crate::styles::{Lessons, StyleLearned, learn_styles};
+use crate::writing::{clean_up_draft, write_email, write_reply};
 
 #[derive(Debug)]
 pub struct AiOptions {
@@ -33,6 +36,7 @@ pub struct AiService {
     categorizer: Arc<Categorizer>,
     new_conversations: Queue,
     questions: Questions,
+    lessons: Lessons,
 }
 
 impl AiService {
@@ -67,6 +71,7 @@ impl AiService {
             categorizer,
             new_conversations,
             questions: Questions::default(),
+            lessons: Lessons::default(),
         }
     }
 
@@ -79,7 +84,7 @@ impl AiService {
     }
 
     /// Writes the body of a reply. Nothing is saved or sent.
-    pub async fn generate_reply(&self, request: AiReplyRequest) -> Reply<String> {
+    pub async fn generate_reply(&self, request: AiReplyRequest) -> Reply<AiWrittenReply> {
         request
             .validate()
             .map_err(|_| fallback::GENERATE_EMAIL_REPLY)?;
@@ -90,8 +95,16 @@ impl AiService {
         self.log_failure("Reply generation", reply)
     }
 
+    /// Writes a new email from the user's notes. Nothing is saved or sent.
+    pub async fn generate_email(&self, request: AiEmailRequest) -> Reply<AiWrittenDraft> {
+        request.validate().map_err(|_| fallback::GENERATE_EMAIL)?;
+        let work = write_email(self.host.as_ref(), &self.providers, request);
+        let reply = self.unless_quitting(fallback::GENERATE_EMAIL, work).await;
+        self.log_failure("Email generation", reply)
+    }
+
     /// Rewrites a draft. Nothing is saved or sent.
-    pub async fn clean_up_draft(&self, request: AiCleanupRequest) -> Reply<AiCleanedDraft> {
+    pub async fn clean_up_draft(&self, request: AiCleanupRequest) -> Reply<AiWrittenDraft> {
         request
             .validate()
             .map_err(|_| fallback::CLEANUP_EMAIL_DRAFT)?;
@@ -123,6 +136,31 @@ impl AiService {
         self.questions.stop(id);
     }
 
+    /// Learns how the user writes from mail they sent, and lets `save` keep it. One at a time: another
+    /// one ends it. `save` has to ask the token as it writes, since a write that has started is not
+    /// ended by dropping it.
+    pub async fn learn_styles<T, S>(
+        &self,
+        request: LearnStylesRequest,
+        save: impl FnOnce(Vec<StyleLearned>, CancellationToken) -> S,
+    ) -> Reply<T>
+    where
+        S: Future<Output = Reply<T>>,
+    {
+        request.validate().map_err(|_| fallback::LEARN_STYLES)?;
+        let (id, account_ids) = (request.id, request.account_ids.clone());
+        let work = self.lessons.run(id, account_ids, |stop| async {
+            let learned = learn_styles(self.host.as_ref(), &self.providers, request).await?;
+            save(learned, stop).await
+        });
+        let reply = self.unless_quitting(fallback::LEARN_STYLES, work).await;
+        self.log_failure("Learning writing styles", reply)
+    }
+
+    pub fn stop_learning_styles(&self, id: StyleLessonId) {
+        self.lessons.stop(id);
+    }
+
     /// Adds fitting labels to a conversation and answers which.
     pub async fn categorize_thread(&self, key: ThreadKey) -> Reply<Vec<LabelId>> {
         let work = self.categorizer.categorize(&key);
@@ -140,10 +178,11 @@ impl AiService {
     }
 
     /// Drops the account's waiting conversations and ends the running one, and every question about
-    /// its mail. Disconnecting waits for
+    /// its mail and what is being learned from it. Disconnecting waits for
     /// this before it deletes the account's mail.
     pub async fn cancel_account(&self, account_id: &AccountId) {
         self.questions.stop_account(account_id);
+        self.lessons.stop_account(account_id);
         self.new_conversations.cancel_account(account_id).await;
     }
 

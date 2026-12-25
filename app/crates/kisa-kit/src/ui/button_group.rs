@@ -3,7 +3,7 @@
 use crate::font;
 use crate::look::Look;
 use crate::paint::radius;
-use crate::ui::ai::ai_surface;
+use crate::ui::ai::{AiLight, AiShape, ai_light};
 use crate::ui::button::Button;
 use rune::{El, el, row, text};
 
@@ -20,7 +20,7 @@ pub enum Piece {
 /// A `role="group"` of joined buttons.
 pub struct ButtonGroup {
     name: Option<String>,
-    ai: bool,
+    ai: AiLight,
     pieces: Vec<Piece>,
 }
 
@@ -34,7 +34,7 @@ impl ButtonGroup {
     pub const fn new() -> Self {
         Self {
             name: None,
-            ai: false,
+            ai: AiLight::Off,
             pieces: Vec::new(),
         }
     }
@@ -44,9 +44,9 @@ impl ButtonGroup {
         self
     }
 
-    /// The turning edge of the AI buttons around the whole group.
-    pub const fn ai(mut self) -> Self {
-        self.ai = true;
+    /// The light of AI around the whole group.
+    pub const fn ai(mut self, light: AiLight) -> Self {
+        self.ai = light;
         self
     }
 
@@ -77,11 +77,11 @@ impl ButtonGroup {
         if let Some(name) = self.name {
             group = group.label(name);
         }
-        if self.ai {
+        if self.ai != AiLight::Off {
             group = group
                 .radius(radius::MD)
                 .hover_group_pointer()
-                .child(ai_surface(look, radius::MD, false));
+                .child(ai_light(look, AiShape::Button(radius::MD), self.ai));
         }
         for (at, piece) in self.pieces.into_iter().enumerate() {
             let left = if at == 0 { radius::MD } else { 0.0 };

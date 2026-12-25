@@ -1,7 +1,9 @@
 //! The dialog itself: its size, its header, and the page in it.
 
 use super::rows::at_end;
-use super::{Page, SCROLLER, account, ai, close, data, general, nav, page, shortcuts, state};
+use super::{
+    Page, SCROLLER, account, ai, close, data, general, nav, page, shortcuts, state, styles,
+};
 use crate::hotkeys;
 use crate::ui::Ui;
 use crate::windows::{MAIN, TITLEBAR_HEIGHT};
@@ -125,6 +127,7 @@ fn content(ui: &Ui, look: Look, layer: &mut Vec<El>) -> El {
         // It has a bar that stays over what scrolls.
         Page::Shortcuts => return shortcuts::page(ui, look, layer),
         Page::AiWriting => ai::page(ui, look, layer),
+        Page::WritingStyle => styles::page(ui, look, layer),
         Page::Data => data::page(ui, look, layer),
         Page::Account(account_id) => account::page(ui, look, account_id, layer),
     };

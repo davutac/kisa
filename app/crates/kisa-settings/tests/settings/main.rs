@@ -4,3 +4,4 @@
 mod signature_images;
 mod support;
 mod templates;
+mod writing_styles;

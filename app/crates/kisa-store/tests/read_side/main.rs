@@ -8,5 +8,6 @@ mod counts;
 mod pages;
 mod places;
 mod search;
+mod sent;
 mod support;
 mod trusted_senders;

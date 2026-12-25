@@ -574,6 +574,10 @@ fn command_note(ui: &Ui, command: Command) -> Option<String> {
              recipients are excluded."
         }
         C::ThreadDiscardDraft => "Asks before deleting the saved reply or forward.",
+        C::ComposerCreateEmail => {
+            "Opens the AI writing prompt. Sends your notes and the subject to your configured AI \
+             provider."
+        }
         C::ThreadComposerCreateReply => "Opens the AI writing prompt in an empty reply.",
         C::ThreadComposerDiscard => "Asks before deleting the reply or forward.",
         _ => return None,

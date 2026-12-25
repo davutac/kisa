@@ -68,6 +68,8 @@ pub fn set(ui: &mut Ui, accounts: Vec<Account>, tx: &mut Tx) {
     compose::accounts_changed(ui, tx);
     settings::accounts_changed(ui, tx);
     gate::accounts_changed(ui);
+    // After the conversations of accounts that are gone have closed.
+    crate::reply::accounts_changed(ui);
 }
 
 pub(crate) fn changed(ui: &mut Ui, reply: Reply<Vec<Account>>, tx: &mut Tx) {

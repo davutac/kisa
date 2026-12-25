@@ -4,14 +4,14 @@ use crate::accounts::{
     Account, DisplayName, MicrosoftAccountSetup, PasswordAccountSetup, SetupTarget,
 };
 use crate::ai::{
-    AiAnswer, AiCleanedDraft, AiCleanupRequest, AiProviderStatus, AiQuestion, AiQuestionId,
-    AiReplyRequest, AiSettings,
+    AiAnswer, AiCleanupRequest, AiEmailRequest, AiProviderStatus, AiQuestion, AiQuestionId,
+    AiReplyRequest, AiSettings, AiWrittenDraft, AiWrittenReply,
 };
 use crate::app::{AppInfo, AppSettings, AppTheme, LoginItemSettings, StartupReply};
 use crate::events::{EventSink, Subscription};
 use crate::ids::{
     AccountId, AttachmentCapability, DraftId, ImportSessionId, LabelId, ReferenceId,
-    SignatureAssetId, TemplateId, WindowId,
+    SignatureAssetId, TemplateId, WindowId, WritingStyleId,
 };
 use crate::mail::{
     AttachmentPreview, AttachmentRequest, BulkRequest, BulkResult, CancelOutcome, Draft,
@@ -32,6 +32,9 @@ use crate::settings::{
 };
 use crate::templates::{Template, TemplateInput};
 use crate::updates::UpdateStatus;
+use crate::writing_styles::{
+    LearnStylesRequest, SentMailCount, StyleLessonId, WritingStyle, WritingStyleInput,
+};
 use std::sync::Arc;
 
 /// Everything the UI can ask for.
@@ -284,15 +287,27 @@ pub trait KisaService: Send + Sync + 'static {
     fn list_ai_providers(&self, done: Done<Vec<AiProviderStatus>>);
     fn ai_settings(&self, done: Done<AiSettings>);
     fn update_ai_settings(&self, settings: AiSettings, done: Done<AiSettings>);
-    /// Answers the reply's text.
-    fn generate_email_reply(&self, request: AiReplyRequest, done: Done<String>);
-    fn cleanup_email_draft(&self, request: AiCleanupRequest, done: Done<AiCleanedDraft>);
+    fn generate_email_reply(&self, request: AiReplyRequest, done: Done<AiWrittenReply>);
+    /// Writes a new email from the user's notes.
+    fn generate_email(&self, request: AiEmailRequest, done: Done<AiWrittenDraft>);
+    fn cleanup_email_draft(&self, request: AiCleanupRequest, done: Done<AiWrittenDraft>);
     /// Lets a model search and read the accounts' mail to answer a question, or say which mail the
     /// user wants listed. It tells what it does
     /// with [`AiQuestionProgress`](crate::KisaEvent::AiQuestionProgress).
     fn ask_mailbox(&self, question: AiQuestion, done: Done<AiAnswer>);
     /// Ends the question, which is then refused. One that is over is none.
     fn stop_question(&self, id: AiQuestionId, done: Done<()>);
+    /// The styles to write in, in their order.
+    fn list_writing_styles(&self, done: Done<Vec<WritingStyle>>);
+    /// Adds the style or changes the one with its id.
+    fn save_writing_style(&self, input: WritingStyleInput, done: Done<WritingStyle>);
+    fn delete_writing_style(&self, style_id: WritingStyleId, done: Done<()>);
+    /// For every connected account.
+    fn count_sent_mail(&self, done: Done<Vec<SentMailCount>>);
+    /// Lets a model read mail that the user sent. Answers the styles it wrote, which are saved.
+    fn learn_writing_styles(&self, request: LearnStylesRequest, done: Done<Vec<WritingStyle>>);
+    /// Ends that learning, which is then refused and saves nothing. One that is over is none.
+    fn stop_learning_styles(&self, id: StyleLessonId, done: Done<()>);
     /// Answers the labels it applied.
     fn categorize_thread(&self, key: ThreadKey, done: Done<Vec<LabelId>>);
 

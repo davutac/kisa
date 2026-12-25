@@ -34,7 +34,8 @@ pub use message_document::{
 };
 pub use quoted_html::{QuotedHtmlMessage, SplitQuotedHtml, rendered_text, split_quoted_html};
 pub use quoted_messages::{
-    BodyContent, QuotedMessage, SplitMessageBody, match_quoted_messages, split_quoted_messages,
+    BodyContent, QuotedMessage, SplitMessageBody, match_quoted_messages, quotes_someone,
+    split_quoted_messages,
 };
 pub use quoted_text::headers::is_forward_subject;
 pub use quoted_text::sender::{QuoteSender, parse_quote_sender};

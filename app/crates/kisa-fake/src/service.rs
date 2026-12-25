@@ -4,21 +4,22 @@
 use std::sync::Arc;
 
 use kisa_contracts::{
-    Account, AccountId, AccountSettings, AccountSettingsUpdate, AiAnswer, AiCleanedDraft,
-    AiCleanupRequest, AiProviderStatus, AiQuestion, AiQuestionId, AiReplyRequest, AiSettings,
-    AppInfo, AppSettings, AppTheme, AttachmentCapability, AttachmentRequest, BulkOperation,
-    BulkRequest, BulkResult, CancelOutcome, DisplayName, Done, DoneBare, Draft, DraftAttachment,
-    DraftDiscard, DraftId, DraftInput, EventSink, FileFilter, ImageBytes, ImportFileKind,
-    ImportSessionId, ImportStatus, IndexProgress, KisaService, Label, LabelCatalog, LabelId,
-    LabelUpdate, LoginItemSettings, MailThread, NewLabel, NewMessage, OpenFileDialog,
-    PrepareAttachment, ReferenceId, Reply, SaveFileDialog, SaveOutcome, ScheduleRequest,
-    ScheduledAttention, ScheduledEditAction, ScheduledEditResult, ScheduledEditSession,
-    ScheduledKey, ScheduledPage, ScheduledPageRequest, ScheduledSummary, SearchRequest,
-    SearchResults, SendResult, SenderSuggestion, SenderSuggestionRequest, SignatureAssetId,
-    SignaturePreview, SignatureVariant, StagedSignatureImage, StartupReply, Subscription, Template,
-    TemplateId, TemplateInput, ThreadKey, ThreadLoadRequest, ThreadPage, ThreadPageRequest,
-    ThreadReply, TrustedImageSender, UnreadCounts, UnreadLabels, UpdateStatus, UserFile, WindowId,
-    fallback, validate_attachment_count, validate_scheduled_scope,
+    Account, AccountId, AccountSettings, AccountSettingsUpdate, AiAnswer, AiCleanupRequest,
+    AiEmailRequest, AiProviderStatus, AiQuestion, AiQuestionId, AiReplyRequest, AiSettings,
+    AiWrittenDraft, AiWrittenReply, AppInfo, AppSettings, AppTheme, AttachmentCapability,
+    AttachmentRequest, BulkOperation, BulkRequest, BulkResult, CancelOutcome, DisplayName, Done,
+    DoneBare, Draft, DraftAttachment, DraftDiscard, DraftId, DraftInput, EventSink, FileFilter,
+    ImageBytes, ImportFileKind, ImportSessionId, ImportStatus, IndexProgress, KisaService, Label,
+    LabelCatalog, LabelId, LabelUpdate, LearnStylesRequest, LoginItemSettings, MailThread,
+    NewLabel, NewMessage, OpenFileDialog, PrepareAttachment, ReferenceId, Reply, SaveFileDialog,
+    SaveOutcome, ScheduleRequest, ScheduledAttention, ScheduledEditAction, ScheduledEditResult,
+    ScheduledEditSession, ScheduledKey, ScheduledPage, ScheduledPageRequest, ScheduledSummary,
+    SearchRequest, SearchResults, SendResult, SenderSuggestion, SenderSuggestionRequest,
+    SentMailCount, SignatureAssetId, SignaturePreview, SignatureVariant, StagedSignatureImage,
+    StartupReply, StyleLessonId, Subscription, Template, TemplateId, TemplateInput, ThreadKey,
+    ThreadLoadRequest, ThreadPage, ThreadPageRequest, ThreadReply, TrustedImageSender,
+    UnreadCounts, UnreadLabels, UpdateStatus, UserFile, WindowId, WritingStyle, WritingStyleId,
+    WritingStyleInput, fallback, validate_attachment_count, validate_scheduled_scope,
 };
 
 use crate::FakeKisaService;
@@ -929,7 +930,7 @@ impl KisaService for FakeKisaService {
         });
     }
 
-    fn generate_email_reply(&self, request: AiReplyRequest, done: Done<String>) {
+    fn generate_email_reply(&self, request: AiReplyRequest, done: Done<AiWrittenReply>) {
         let named = format!("{request:?}");
         self.ask(Method::GenerateEmailReply, named, done, move |world| {
             request
@@ -939,7 +940,15 @@ impl KisaService for FakeKisaService {
         });
     }
 
-    fn cleanup_email_draft(&self, request: AiCleanupRequest, done: Done<AiCleanedDraft>) {
+    fn generate_email(&self, request: AiEmailRequest, done: Done<AiWrittenDraft>) {
+        let named = format!("{request:?}");
+        self.ask(Method::GenerateEmail, named, done, move |world| {
+            request.validate().map_err(|_| fallback::GENERATE_EMAIL)?;
+            world.generate_email(&request)
+        });
+    }
+
+    fn cleanup_email_draft(&self, request: AiCleanupRequest, done: Done<AiWrittenDraft>) {
         let named = format!("{request:?}");
         self.ask(Method::CleanupEmailDraft, named, done, move |world| {
             request
@@ -960,6 +969,48 @@ impl KisaService for FakeKisaService {
     /// The sample answers at once, so there is nothing to stop.
     fn stop_question(&self, id: AiQuestionId, done: Done<()>) {
         self.ask(Method::StopQuestion, format!("{id:?}"), done, |_| Ok(()));
+    }
+
+    fn list_writing_styles(&self, done: Done<Vec<WritingStyle>>) {
+        self.ask(Method::ListWritingStyles, NO_DETAILS, done, |world| {
+            Ok(world.writing_styles.clone())
+        });
+    }
+
+    fn save_writing_style(&self, input: WritingStyleInput, done: Done<WritingStyle>) {
+        let named = format!("{input:?}");
+        self.ask(Method::SaveWritingStyle, named, done, move |world| {
+            input.validate().map_err(|_| fallback::SAVE_WRITING_STYLE)?;
+            world.save_writing_style(input)
+        });
+    }
+
+    fn delete_writing_style(&self, style_id: WritingStyleId, done: Done<()>) {
+        let named = style_id.to_string();
+        self.ask(Method::DeleteWritingStyle, named, done, move |world| {
+            world.delete_writing_style(&style_id);
+            Ok(())
+        });
+    }
+
+    fn count_sent_mail(&self, done: Done<Vec<SentMailCount>>) {
+        self.ask(Method::CountSentMail, NO_DETAILS, done, |world| {
+            Ok(world.count_sent_mail())
+        });
+    }
+
+    fn learn_writing_styles(&self, request: LearnStylesRequest, done: Done<Vec<WritingStyle>>) {
+        let named = format!("{request:?}");
+        self.ask(Method::LearnWritingStyles, named, done, move |world| {
+            request.validate().map_err(|_| fallback::LEARN_STYLES)?;
+            world.learn_writing_styles(&request)
+        });
+    }
+
+    /// The sample answers at once, so there is nothing to stop.
+    fn stop_learning_styles(&self, id: StyleLessonId, done: Done<()>) {
+        let named = format!("{id:?}");
+        self.ask(Method::StopLearningStyles, named, done, |_| Ok(()));
     }
 
     fn categorize_thread(&self, key: ThreadKey, done: Done<Vec<LabelId>>) {

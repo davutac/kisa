@@ -25,6 +25,7 @@ mod settings;
 mod signature_images;
 mod templates;
 mod updates;
+mod writing_styles;
 
 use std::mem;
 use std::time::Duration;
@@ -67,6 +68,7 @@ pub(crate) struct FakeWorld {
     settings: Vec<kisa_contracts::AccountSettings>,
     signature_images: signature_images::SignatureImages,
     pub templates: Vec<kisa_contracts::Template>,
+    pub writing_styles: Vec<kisa_contracts::WritingStyle>,
     pub ai_settings: AiSettings,
     pub ai_providers: Vec<AiProviderStatus>,
     pub updates: updates::Updates,
@@ -127,6 +129,7 @@ impl FakeWorld {
             settings: Vec::new(),
             signature_images: signature_images::SignatureImages::default(),
             templates: Vec::new(),
+            writing_styles: writing_styles::first(),
             ai_settings: AiSettings::default(),
             ai_providers: ai::providers(),
             updates: updates::Updates::default(),

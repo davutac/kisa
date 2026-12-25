@@ -182,6 +182,23 @@ pub fn find_quoted_text_start(lines: &[&str]) -> Option<usize> {
     find_quote_span(lines).map(|span| span.start)
 }
 
+/// Whether any line may be a quote or stand above one, wherever it is and whoever answers below it.
+/// Unlike [`find_quoted_text_start`], which leaves a message whole when it is unsure, this then says
+/// yes.
+pub(crate) fn has_signs_of_quote(text: &str) -> bool {
+    let lines: Vec<&str> = text.split('\n').collect();
+
+    headers::has_forward_separator(text)
+        || lines.iter().enumerate().any(|(index, line)| {
+            is_quoted(line)
+                || is_quote_header_line(line)
+                || is_outlook_header_at(&lines, index)
+                || lines
+                    .get(index + 1)
+                    .is_some_and(|next| is_wrapped_attribution(line, next))
+        })
+}
+
 /// One level of `>` taken off a line, with the space after it.
 fn without_quote_mark(line: &str) -> &str {
     trim_start(line)

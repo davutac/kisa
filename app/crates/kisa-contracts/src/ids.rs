@@ -134,6 +134,10 @@ text_id!(
 text_id!(DraftId);
 text_id!(TemplateId);
 text_id!(
+    /// A style that AI writes in.
+    WritingStyleId
+);
+text_id!(
     /// An attachment of a received message: its IMAP section.
     AttachmentId
 );
@@ -165,6 +169,7 @@ text_id!(
 );
 
 shown_id!(
+    WritingStyleId,
     AccountId,
     ThreadId,
     MessageId,

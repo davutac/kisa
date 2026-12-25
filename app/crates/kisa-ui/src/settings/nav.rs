@@ -6,7 +6,7 @@ use crate::hotkeys::{self, Command};
 use crate::shell;
 use crate::ui::Ui;
 use kisa_contracts::AccountProvider;
-use kisa_kit::icons::lucide::{DATABASE, KEYBOARD, PLUS, SETTINGS_2, SPARKLES};
+use kisa_kit::icons::lucide::{DATABASE, KEYBOARD, PENCIL, PLUS, SETTINGS_2, SPARKLES};
 use kisa_kit::island::still;
 use kisa_kit::paint::radius;
 use kisa_kit::theme::pct;
@@ -96,6 +96,7 @@ fn tabs(ui: &Ui, look: Look, content: El) -> (El, El) {
         (Page::General, &SETTINGS_2),
         (Page::Shortcuts, &KEYBOARD),
         (Page::AiWriting, &SPARKLES),
+        (Page::WritingStyle, &PENCIL),
         (Page::Data, &DATABASE),
     ]
     .into_iter()

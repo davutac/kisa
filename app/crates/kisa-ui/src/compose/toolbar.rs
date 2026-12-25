@@ -21,6 +21,14 @@ use rune::{Align, Cx, El, Icon, LiveRegion, Side, Tx, col, el, row, text};
 const TIGHT: f32 = 624.0;
 /// Up to this one they stand in two lines, `22.75rem`.
 const TWO_LINES: f32 = 364.0;
+/// Up to this width the actions at the end go without their words, or the tools would break apart.
+const SHORT: f32 = 580.0;
+
+/// Whether the bar has no room for words beside its icons. From the layout before, as the bar itself.
+pub(crate) fn is_short(cx: &mut Cx<Ui>, place: Place) -> bool {
+    cx.layout_with(&place.key("tools"), |rect| rect[2] <= SHORT)
+        .unwrap_or_default()
+}
 
 /// The bar. `actions` stand at its end.
 pub(super) fn view(
@@ -113,16 +121,17 @@ pub(super) fn view(
     if actions.is_empty() {
         return tools;
     }
-    let mut end = row()
-        .grow(1.0)
+    let end = row()
         .justify_end()
         .items_center()
         .gap(4.0)
         .children(actions);
-    if has_two_lines {
-        end = end.self_end();
-    }
-    tools.child(end)
+    tools.child(if has_two_lines {
+        // The tools need all the room beside it.
+        end.self_end()
+    } else {
+        end.grow(1.0)
+    })
 }
 
 /// The text changed by a button. The caret goes back to it.

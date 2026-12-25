@@ -1,7 +1,8 @@
 //! This module's scenes; see `crate::scenes`.
 
-use super::{close, create, start};
-use crate::compose::letter::{Place, letter_mut};
+use super::{close, start};
+use crate::compose::create;
+use crate::compose::letter::{Message, Place, letter_mut};
 use crate::reader::scenes::rebrand;
 use crate::scenes::Scene;
 use crate::ui::Ui;
@@ -19,12 +20,13 @@ pub(crate) const SCENES: &[Scene] = &[
     }),
     Scene::new("reply-create", |ui, tx| {
         answer(ui, ReplyAction::Reply, tx);
-        ui.reader_mut(MAIN).reply.create.is_open = true;
+        create::toggle(ui, Message::Reply(MAIN), tx);
     })
     .scenario(Scenario::Populated),
     Scene::new("reply-creating", |ui, tx| {
         answer(ui, ReplyAction::Reply, tx);
-        create::create(ui, MAIN);
+        create::toggle(ui, Message::Reply(MAIN), tx);
+        create::create(ui, Message::Reply(MAIN));
     })
     .scenario(Scenario::Populated)
     .prepare(|fake| fake.hold(kisa_fake::Method::GenerateEmailReply)),

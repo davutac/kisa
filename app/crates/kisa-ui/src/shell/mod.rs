@@ -15,6 +15,7 @@ mod row;
 pub(crate) mod scenes;
 mod search_row;
 mod sidebar;
+mod style_notice;
 pub mod tip;
 mod titlebar;
 mod update_button;
@@ -23,6 +24,7 @@ pub use accounts::provider_icon;
 pub use breadcrumb::back_label;
 pub use conversation_window::conversation_window;
 pub use search_row::SEARCH_BUTTON;
+pub(crate) use style_notice::{learn_styles, offer_styles, stop_learning, styles_seen};
 pub use titlebar::{SLOT as TITLEBAR_SLOT, page_titlebar, title_actions};
 
 use crate::hotkeys::Command;
@@ -52,6 +54,7 @@ pub struct State {
     nav_fades: EdgeFades,
     nav_bar: ScrollBar,
     update_ring: update_button::Ring,
+    style_notice: style_notice::Notice,
     /// What the Search button says while the list shows results.
     query: String,
 }

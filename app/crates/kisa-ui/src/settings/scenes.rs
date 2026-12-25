@@ -1,10 +1,11 @@
 //! This module's scenes; see `crate::scenes`.
 
-use super::{Page, SCROLLER, account, close, data, open, state};
+use super::{Page, SCROLLER, account, close, data, open, state, styles};
 use crate::scenes::Scene;
 use crate::ui::Ui;
 use crate::windows::MAIN;
 use kisa_contracts::AccountId;
+use kisa_fake::{Method, Scenario};
 use rune::Tx;
 use std::time::Duration;
 
@@ -18,6 +19,43 @@ pub(crate) const SCENES: &[Scene] = &[
     Scene::new("settings-ai", |ui, tx| {
         open(ui, Some(Page::AiWriting), tx);
     }),
+    Scene::new("settings-styles", |ui, tx| {
+        open(ui, Some(Page::WritingStyle), tx);
+    })
+    .scenario(Scenario::Populated),
+    Scene::new("settings-styles-no-model", |ui, tx| {
+        open(ui, Some(Page::WritingStyle), tx);
+    }),
+    Scene::new("settings-learn-styles", |ui, tx| {
+        open(ui, Some(Page::WritingStyle), tx);
+        styles::show_dialog(ui, false);
+    })
+    .scenario(Scenario::Populated),
+    Scene::new("settings-new-style", |ui, tx| {
+        open(ui, Some(Page::WritingStyle), tx);
+        styles::show_dialog(ui, true);
+    })
+    .scenario(Scenario::Populated),
+    Scene::new("settings-learning-style", describe_style)
+        .scenario(Scenario::Populated)
+        .prepare(|fake| fake.hold(Method::LearnWritingStyles)),
+    Scene::new("settings-learning-on", |ui, tx| {
+        describe_style(ui, tx);
+        styles::close_dialog(ui);
+    })
+    .scenario(Scenario::Populated)
+    .prepare(|fake| fake.hold(Method::LearnWritingStyles)),
+    Scene::new("styles-learning-closed", |ui, tx| {
+        describe_style(ui, tx);
+        close(ui, tx);
+    })
+    .scenario(Scenario::Populated)
+    .prepare(|fake| fake.hold(Method::LearnWritingStyles)),
+    Scene::new("settings-learned-style", |ui, tx| {
+        describe_style(ui, tx);
+        ui.settle(tx);
+    })
+    .scenario(Scenario::Populated),
     Scene::new("settings-data", |ui, tx| {
         open(ui, Some(Page::Data), tx);
     }),
@@ -64,6 +102,12 @@ pub(crate) const SCENES: &[Scene] = &[
         data::import::open(ui);
     }),
 ];
+
+fn describe_style(ui: &mut Ui, tx: &mut Tx) {
+    open(ui, Some(Page::WritingStyle), tx);
+    ui.settle(tx);
+    styles::show_learned(ui, "Friendly professional", tx);
+}
 
 fn first_account(ui: &Ui) -> Option<AccountId> {
     ui.data.accounts.ids().into_iter().next()

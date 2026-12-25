@@ -2,7 +2,7 @@
 //!
 //! - [`frame`], [`nav`]: the dialog, its search and its tabs
 //! - [`search`], [`target`]: what a search finds, and the row it leads to
-//! - [`general`], [`shortcuts`], [`ai`], [`data`], [`account`]: the pages
+//! - [`general`], [`shortcuts`], [`ai`], [`styles`], [`data`], [`account`]: the pages
 //!
 //! [`View`] is new with each opening. What must outlive a page or the dialog, such as a sender name
 //! still to be saved, is in [`State`] beside it.
@@ -18,11 +18,13 @@ mod rows;
 pub(crate) mod scenes;
 mod search;
 mod shortcuts;
+mod styles;
 mod target;
 #[cfg(test)]
 mod tests;
 
 pub(crate) use frame::dialog;
+pub(crate) use styles::{ask_to_learn, learned_in_dialog, review as review_styles};
 
 use crate::data::app_settings;
 use crate::hotkeys::Command;
@@ -43,6 +45,7 @@ pub enum Page {
     General,
     Shortcuts,
     AiWriting,
+    WritingStyle,
     Data,
     Account(AccountId),
 }
@@ -53,6 +56,7 @@ impl Page {
             Self::General => "General",
             Self::Shortcuts => "Shortcuts",
             Self::AiWriting => "AI writing",
+            Self::WritingStyle => "Writing style",
             Self::Data => "Data",
             Self::Account(account_id) => account_id.as_str(),
         }
@@ -64,6 +68,7 @@ impl Page {
             Self::General => "general".to_owned(),
             Self::Shortcuts => "shortcuts".to_owned(),
             Self::AiWriting => "ai".to_owned(),
+            Self::WritingStyle => "style".to_owned(),
             Self::Data => "data".to_owned(),
             Self::Account(account_id) => format!("account:{}", account_id.as_str()),
         }
@@ -71,10 +76,16 @@ impl Page {
 
     /// The page a tab stands for, if its account is still there.
     fn from_id(ui: &Ui, id: &str) -> Option<Self> {
-        [Self::General, Self::Shortcuts, Self::AiWriting, Self::Data]
-            .into_iter()
-            .chain(ui.data.accounts.ids().into_iter().map(Self::Account))
-            .find(|page| page.id() == id)
+        [
+            Self::General,
+            Self::Shortcuts,
+            Self::AiWriting,
+            Self::WritingStyle,
+            Self::Data,
+        ]
+        .into_iter()
+        .chain(ui.data.accounts.ids().into_iter().map(Self::Account))
+        .find(|page| page.id() == id)
     }
 }
 
@@ -107,6 +118,7 @@ struct View {
     general: general::State,
     shortcuts: shortcuts::State,
     ai: ai::State,
+    styles: styles::State,
     data: data::State,
     account: account::State,
 }
@@ -177,6 +189,7 @@ fn show(ui: &mut Ui, page: Page) {
     view.bar = ScrollBar::default();
     view.general = general::State::default();
     view.ai = ai::State::default();
+    view.styles = styles::State::default();
     view.data = data::State::default();
     view.account = account::State::default();
 }
@@ -199,6 +212,7 @@ fn arrived(ui: &mut Ui) {
     state(ui).visit += 1;
     match page(ui) {
         Page::AiWriting => ai::arrived(ui),
+        Page::WritingStyle => styles::arrived(ui),
         Page::Data => data::arrived(ui),
         Page::Account(_) => account::arrived(ui),
         Page::General | Page::Shortcuts => {}
@@ -223,6 +237,7 @@ pub(crate) fn is_blocking(ui: &Ui) -> bool {
     is_open(ui)
         && (view.shortcuts.is_editing()
             || view.ai.is_editing()
+            || view.styles.is_editing()
             || view.data.is_importing()
             || view.account.is_editing())
 }

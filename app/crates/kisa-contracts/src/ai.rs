@@ -1,7 +1,7 @@
 //! Writing help through the command-line tools the user has installed.
 
 use crate::EpochMs;
-use crate::ids::AccountId;
+use crate::ids::{AccountId, WritingStyleId};
 use crate::mail::{MAX_SUBJECT_LENGTH, SearchFilter, ThreadKey, ThreadSummary};
 use crate::validation::{
     Validity, at_most, at_most_if_given, not_empty, not_empty_if_given, require,
@@ -148,13 +148,38 @@ pub struct AiReplyRequest {
     pub instructions: Option<String>,
     /// `None` uses the settings' choice.
     pub model: Option<AiModelSelection>,
+    /// `None` lets the model choose the one that fits.
+    pub style: Option<WritingStyleId>,
 }
 
-redacted_debug!(AiReplyRequest { key, model });
+redacted_debug!(AiReplyRequest { key, model, style });
 
 impl AiReplyRequest {
     pub fn validate(&self) -> Validity {
         validate_operation(self.instructions.as_deref(), self.model.as_ref())
+    }
+}
+
+/// A new email to write from what the user jotted down.
+#[derive(Clone, PartialEq, Eq)]
+pub struct AiEmailRequest {
+    /// `None` uses the settings' choice.
+    pub model: Option<AiModelSelection>,
+    /// What the email should say, in any order and however rough.
+    pub notes: String,
+    /// The user's own subject, which the email is to fit. Blank asks for one.
+    pub subject: String,
+    /// `None` lets the model choose the one that fits.
+    pub style: Option<WritingStyleId>,
+}
+
+redacted_debug!(AiEmailRequest { model, style });
+
+impl AiEmailRequest {
+    pub fn validate(&self) -> Validity {
+        not_empty(self.notes.trim())?;
+        at_most(&self.subject, MAX_SUBJECT_LENGTH)?;
+        validate_operation(Some(&self.notes), self.model.as_ref())
     }
 }
 
@@ -178,14 +203,26 @@ impl AiCleanupRequest {
 }
 
 #[derive(Clone, PartialEq, Eq)]
-pub struct AiCleanedDraft {
+pub struct AiWrittenReply {
     pub body: String,
+    /// The one it is written in, if there are any.
+    pub style: Option<WritingStyleId>,
+}
+
+redacted_debug!(AiWrittenReply { style });
+
+/// An email as a model wrote it or cleaned it up.
+#[derive(Clone, PartialEq, Eq)]
+pub struct AiWrittenDraft {
+    pub body: String,
+    /// The one it is written in. A draft that was cleaned up has none.
+    pub style: Option<WritingStyleId>,
     pub subject: String,
 }
 
-redacted_debug!(AiCleanedDraft {});
+redacted_debug!(AiWrittenDraft { style });
 
-impl AiCleanedDraft {
+impl AiWrittenDraft {
     /// What a provider answers is checked like a request.
     pub fn validate(&self) -> Validity {
         at_most(&self.subject, MAX_SUBJECT_LENGTH)

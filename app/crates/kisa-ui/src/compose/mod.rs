@@ -12,7 +12,8 @@ pub(crate) mod actions;
 pub(crate) mod ai_button;
 pub(crate) mod ai_model;
 pub(crate) mod clean;
-mod clean_strip;
+pub(crate) mod create;
+mod create_panel;
 mod date_names;
 pub(crate) mod drafts;
 pub(crate) mod drop;
@@ -29,7 +30,7 @@ pub(crate) mod people;
 pub(crate) mod scenes;
 mod schedule;
 mod schedule_menu;
-mod scheduled;
+pub(crate) mod scheduled;
 pub(crate) mod send;
 mod signature;
 mod stash;
@@ -39,6 +40,8 @@ mod tests;
 mod titlebar;
 mod toolbar;
 mod tray;
+mod version_strip;
+pub(crate) mod versions;
 
 use crate::hotkeys::{Command, USE_ACCOUNT};
 use crate::nav::{self, Page};
@@ -145,7 +148,7 @@ fn put_reopened(ui: &mut Ui, tx: &mut Tx) {
     if letter.id == draft.id {
         return;
     }
-    if letter.is_empty() && !letter.is_busy() {
+    if letter.is_empty() && !letter.is_busy() && !letter.create.has_unused_notes() {
         stash::forget_stored(ui);
         stash::show(ui, draft, tx);
         return;
@@ -167,13 +170,51 @@ pub fn open_scheduled(ui: &mut Ui, session: ScheduledEditSession, tx: &mut Tx) {
 /// True at once if nothing is being written, or if the form let go of it itself: sent, discarded or
 /// closed. A new email with something in it is saved to the stash first ("Draft stashed"); if that
 /// fails, or a send is under way, the answer is false and the page stays. For a scheduled email with
-/// changes it asks the user.
+/// changes, and for notes that AI has written nothing from, it asks the user.
 pub(crate) fn prepare_to_leave(
     ui: &mut Ui,
     tx: &mut Tx,
     then: impl FnOnce(&mut Ui, bool, &mut Tx) + Send + 'static,
 ) {
-    leave::prepare(ui, tx, Box::new(then));
+    if ui.main().compose.letter.is_busy() {
+        // It stays anyway, or is leaving already.
+        leave::prepare(ui, tx, Box::new(then));
+        return;
+    }
+    leave::let_go_of_notes(ui, tx, move |ui, yes, tx| {
+        if yes {
+            leave::prepare(ui, tx, Box::new(then));
+        } else {
+            then(ui, false, tx);
+        }
+    });
+}
+
+/// The app is about to quit. Neither a draft that cannot be saved nor AI at work keeps it open, but the
+/// user's wish to keep their notes or their changes to a scheduled email does.
+pub(crate) fn prepare_to_quit(
+    ui: &mut Ui,
+    tx: &mut Tx,
+    then: impl FnOnce(&mut Ui, bool, &mut Tx) + Send + 'static,
+) {
+    if ui.main().compose.scheduled.is_some() {
+        if ui.main().compose.letter.work.is_some() {
+            // What was changed is on its way to the engine.
+            then(ui, true, tx);
+        } else {
+            scheduled::let_go_of_changes(ui, tx, then);
+        }
+        return;
+    }
+    leave::let_go_of_notes(ui, tx, move |ui, yes, tx| {
+        if yes {
+            // Else the draft would not be saved.
+            ui.main_mut().compose.letter.versions.stop_waiting();
+            leave::prepare(ui, tx, Box::new(move |ui, _, tx| then(ui, true, tx)));
+        } else {
+            then(ui, false, tx);
+        }
+    });
 }
 
 /// The page with the form has gone. Drops the form.
@@ -253,7 +294,7 @@ fn apply_template(ui: &mut Ui, filled: Filled, tx: &mut Tx) {
         select_account(ui, account_id);
     }
     let letter = &mut ui.main_mut().compose.letter;
-    letter.clean.reset();
+    letter.versions.reset();
     letter.put_body(&filled.body.html);
     letter.files.detach_missing(&letter.body);
     letter.put_subject(&filled.subject);
@@ -278,7 +319,8 @@ fn discard(ui: &mut Ui, tx: &mut Tx) {
         return;
     }
     people::commit_all(ui, Place::New, false, tx);
-    if ui.main().compose.letter.is_empty() {
+    let letter = &ui.main().compose.letter;
+    if letter.is_empty() && !letter.create.has_unused_notes() {
         discard_now(ui, tx);
         return;
     }
@@ -320,10 +362,16 @@ pub(crate) fn enabled(ui: &Ui, command: Command) -> bool {
     let compose = &ui.main().compose;
     let is_scheduled = compose.scheduled.is_some();
     match command {
+        // The panel's own Mod+Enter arrives here, wherever the caret is.
+        C::ComposerSend if create::is_asking(ui, Message::New) => {
+            create::can_create(ui, Message::New)
+        }
+        C::ComposerSchedule if create::is_asking(ui, Message::New) => false,
         C::ComposerSend | C::ComposerSchedule => send::can_send(ui, true),
         C::ComposerClearSchedule => {
             !is_scheduled && compose.delivery.picked.is_some() && !compose.letter.is_busy()
         }
+        C::ComposerCreateEmail => create::can_ask(ui, Message::New),
         C::ComposerClean => clean::can_clean(ui, Message::New),
         C::ComposerStash if is_scheduled => scheduled::can_save(ui),
         C::ComposerStash => {
@@ -331,6 +379,7 @@ pub(crate) fn enabled(ui: &Ui, command: Command) -> bool {
                 && (!compose.letter.is_empty() || stash::available(ui).next().is_some())
         }
         C::ComposerOpenStash => stash::can_stash(ui) && stash::available(ui).next().is_some(),
+        C::ComposerClose if create::is_asking(ui, Message::New) => true,
         C::ComposerClose | C::ComposerDiscard => !compose.letter.is_busy(),
         C::ComposerAttach
         | C::ComposerFocusTo
@@ -354,6 +403,9 @@ fn account_of(command: Command) -> Option<usize> {
 pub(crate) fn run(ui: &mut Ui, command: Command, tx: &mut Tx) {
     use Command as C;
     match command {
+        C::ComposerSend if create::is_asking(ui, Message::New) => {
+            create::create(ui, Message::New);
+        }
         C::ComposerSend => send::deliver(ui, tx),
         // Without a time this asks for one first.
         C::ComposerSchedule if ui.main().compose.delivery.picked.is_none() => {
@@ -362,10 +414,14 @@ pub(crate) fn run(ui: &mut Ui, command: Command, tx: &mut Tx) {
         C::ComposerSchedule => send::deliver(ui, tx),
         C::ComposerClearSchedule => schedule::clear(ui, tx),
         C::ComposerAttach => files::pick(ui, Message::New, tx),
+        C::ComposerCreateEmail => create::toggle(ui, Message::New, tx),
         C::ComposerClean => clean::clean(ui, Message::New),
         C::ComposerStash if scheduled_item(ui).is_some() => scheduled::save(ui, tx),
         C::ComposerStash => stash::stash(ui, tx),
         C::ComposerOpenStash => stash::open_picker(ui, tx),
+        C::ComposerClose if create::is_asking(ui, Message::New) => {
+            create::close(ui, Message::New, tx);
+        }
         C::ComposerClose => close(ui, tx),
         C::ComposerDiscard => discard(ui, tx),
         C::ComposerFocusTo => people::focus(ui, Place::New, Field::To, tx),

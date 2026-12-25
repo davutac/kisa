@@ -4,8 +4,6 @@
 //! conversation, `ui.reader_mut(win).reply`. What was written is a draft of the conversation: it is
 //! saved when the area closes, and loaded with the conversation the next time.
 
-mod create;
-mod create_view;
 #[cfg(feature = "scenes")]
 pub(crate) mod scenes;
 mod send;
@@ -16,18 +14,18 @@ mod view;
 
 use crate::compose::letter::{Letter, Message, Place};
 use crate::compose::people::{self, Field};
-use crate::compose::{clean, files};
+use crate::compose::{clean, create, files};
 use crate::hotkeys::Command;
 use crate::reader;
 use crate::ui::Ui;
 use crate::windows::WindowId;
-use kisa_contracts::{DraftChange, DraftId, DraftKind, MessageId, ReplyAction};
+use kisa_contracts::{DraftChange, DraftId, DraftKind, MessageId, ReplyAction, ThreadKey};
 use kisa_kit::Look;
 use kisa_kit::ui::confirm::Question;
 use kisa_kit::ui::toast::{Toast, ToastKind};
 use rune::{Cx, El, Tx};
 use session::{Copy, Load};
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 #[derive(Default)]
 pub struct State {
@@ -38,7 +36,6 @@ pub struct State {
     /// What was asked for before the draft had been read.
     wanted: Option<(MessageId, ReplyAction)>,
     copy: Copy,
-    create: create::Create,
 }
 
 /// Whether a reply is being written in this window, which gives its keys to the reply.
@@ -55,6 +52,32 @@ pub fn has_draft(ui: &Ui, win: WindowId) -> bool {
 /// instead of leaving it closed as another window's draft.
 #[derive(Default)]
 pub(crate) struct ExpectedDrafts(HashSet<DraftId>);
+
+/// The notes for AI of conversations that are closed. They are no part of a draft, and last until the app
+/// quits.
+#[derive(Default)]
+pub(crate) struct KeptNotes {
+    closed: HashMap<ThreadKey, create::Kept>,
+    /// Drafts that are deleted only because nothing was written in them. Their notes stay.
+    tidied: HashSet<DraftId>,
+}
+
+/// The notes of accounts that are gone go with them, also in windows that still show a conversation.
+pub(crate) fn accounts_changed(ui: &mut Ui) {
+    let accounts = &ui.data.accounts;
+    ui.reply_notes
+        .closed
+        .retain(|key, _| accounts.contains(&key.account_id));
+    let windows: Vec<WindowId> = ui.windows.iter().map(|window| window.id).collect();
+    for win in windows {
+        let is_gone = ui
+            .reader(win)
+            .is_some_and(|reader| !ui.data.accounts.contains(&reader.key().account_id));
+        if is_gone {
+            ui.reader_mut(win).reply.letter.create = create::Create::default();
+        }
+    }
+}
 
 /// Undo send was pressed for a reply. `undo::held_send` calls it before it asks the engine.
 pub(crate) fn expect_draft(ui: &mut Ui, draft_id: DraftId) {
@@ -109,6 +132,7 @@ pub fn start(ui: &mut Ui, win: WindowId, message_id: MessageId, action: ReplyAct
 /// The conversation is about to close, move to its own window or give way to another. Saves the draft.
 /// The state is gone when the answer comes, so a failure is reported by `ui.show_error`.
 pub(crate) fn closing(ui: &mut Ui, win: WindowId, tx: &mut Tx) {
+    session::keep_notes(ui, win);
     session::settle(ui, win, tx);
 }
 
@@ -160,18 +184,19 @@ pub(crate) fn enabled(ui: &Ui, win: WindowId, command: Command) -> bool {
     if !state.is_open || !session::has_draft(ui, win) {
         return false;
     }
+    let message = Message::Reply(win);
     match command {
-        // The popover's own Mod+Enter arrives here too.
-        C::ThreadComposerSend if state.create.is_open => create::can_create(ui, win),
+        // The panel's own Mod+Enter arrives here, wherever the caret is.
+        C::ThreadComposerSend if create::is_asking(ui, message) => create::can_create(ui, message),
         C::ThreadComposerSend => send::can_send(ui, win, true),
-        C::ThreadComposerCreateReply => create::can_create(ui, win),
-        C::ThreadComposerClean => clean::can_clean(ui, Message::Reply(win)),
-        C::ThreadComposerClose => state.create.is_open || !state.letter.is_busy(),
+        C::ThreadComposerCreateReply => create::can_ask(ui, message),
+        C::ThreadComposerClean => clean::can_clean(ui, message),
+        C::ThreadComposerClose => create::is_asking(ui, message) || !state.letter.is_busy(),
         C::ThreadComposerAttach
         | C::ThreadComposerFocusTo
         | C::ThreadComposerFocusCc
         | C::ThreadComposerFocusBcc
-        | C::ThreadComposerFocusMessage => files::can_edit(ui, Message::Reply(win)),
+        | C::ThreadComposerFocusMessage => files::can_edit(ui, message),
         _ => !state.letter.is_busy(),
     }
 }
@@ -179,16 +204,17 @@ pub(crate) fn enabled(ui: &Ui, win: WindowId, command: Command) -> bool {
 pub(crate) fn run(ui: &mut Ui, win: WindowId, command: Command, tx: &mut Tx) {
     use Command as C;
     let place = Place::Reply(win);
+    let message = Message::Reply(win);
     match command {
-        C::ThreadComposerSend if ui.reader_mut(win).reply.create.is_open => create::create(ui, win),
+        C::ThreadComposerSend if create::is_asking(ui, message) => create::create(ui, message),
         C::ThreadComposerSend => send::send(ui, win, tx),
-        C::ThreadComposerAttach => files::pick(ui, Message::Reply(win), tx),
+        C::ThreadComposerAttach => files::pick(ui, message, tx),
         C::ThreadComposerCreateReply => {
-            ui.reader_mut(win).reply.create.is_open = true;
+            create::toggle(ui, message, tx);
         }
-        C::ThreadComposerClean => clean::clean(ui, Message::Reply(win)),
-        C::ThreadComposerClose if ui.reader_mut(win).reply.create.is_open => {
-            ui.reader_mut(win).reply.create.is_open = false;
+        C::ThreadComposerClean => clean::clean(ui, message),
+        C::ThreadComposerClose if create::is_asking(ui, message) => {
+            create::close(ui, message, tx);
         }
         C::ThreadComposerClose => close(ui, win, tx),
         C::ThreadComposerDiscard => discard(ui, win),

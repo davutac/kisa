@@ -86,6 +86,17 @@ pub fn split_quoted_messages(html: Option<&str>, text: Option<&str>) -> Option<S
     })
 }
 
+/// Whether a body may hold words of someone else: a quote or a forwarded message, at its end or
+/// anywhere else. For where they must not get to. [`split_quoted_messages`] is for showing a message,
+/// so it sets apart only what it is sure of; this says yes to all that looks like a quote.
+#[must_use]
+pub fn quotes_someone(body: &BodyContent) -> bool {
+    match body {
+        BodyContent::Html(html) => crate::quoted_html::has_signs_of_quote(html),
+        BodyContent::Text(text) => crate::quoted_text::has_signs_of_quote(text),
+    }
+}
+
 fn is_same_text(left: Option<&str>, right: Option<&str>) -> bool {
     left.zip(right)
         .is_some_and(|(left, right)| trim(left).to_lowercase() == trim(right).to_lowercase())

@@ -99,9 +99,10 @@ async fn run(toolbox: &Toolbox, operation: &str, recorded: &Value) {
                     key: thread("1"),
                     instructions: Some(" Say yes. ".into()),
                     model: Some(selection),
+                    style: None,
                 })
                 .await;
-            assert_eq!(reply.expect("a reply"), "<p>Yes {x}</p>");
+            assert_eq!(reply.expect("a reply").body, "<p>Yes {x}</p>");
         }
         "cleanup" => {
             let draft = service

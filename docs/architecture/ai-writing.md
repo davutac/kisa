@@ -9,18 +9,50 @@ off and is enabled separately for each account.
 
 | Action | Data supplied to the provider | Result |
 | --- | --- | --- |
-| Create reply | Cached conversation, writing preferences and optional instructions | Replaces the reply body for review |
+| Create email | Your notes, the subject if you wrote one, and the [writing style](#writing-style) with its examples, or all of them on Auto | A version of the email, with a subject if you wrote none |
+| Create reply | Cached conversation, writing preferences, optional instructions and the writing styles as above | A version of the reply |
+| Learn a writing style | Up to 60 recent emails you sent, with their subjects and recipients | New or rewritten writing styles |
 | Clean | Draft subject and body, writing preferences and optional instructions | Revised draft text |
 | Categorize | Conversation, user label IDs and names, and current membership | Up to three existing labels to add |
 | Ask AI | The words in the search bar, the date, and the mail the model searches for and reads | Search filters, or a short answer and the conversations it rests on |
 
-Create reply works for Reply and Reply all. Clean also works for forwards and new mail.
-Neither writing action sends the email. Clean keeps the original version. If you edit
-the draft while waiting, the result stays in the version list until you choose it.
+Create email works for new and scheduled mail, Create reply for Reply and Reply all. Clean works for
+all of them and for forwards. No writing action sends the email.
 
-Settings save the active provider, each provider's
-model and generation option, and standing instructions. Instructions for one request
-take precedence over those preferences.
+Each result becomes a version beside your original, so you can compare them and go back. A strip
+under the text lists them once there is more than one to choose from. If you edit a version, your
+text is kept as an Edited version before another takes its place. Dismissing a version returns to
+the one before it. If you edit the draft while waiting, the result stays in the strip until you
+choose it.
+
+An email cannot be sent or closed while AI is writing. Stop, or dismissing the version that is still
+being written, ends the wait, and its text is dropped if it still comes. The provider's tool is not
+stopped by this: it finishes on its own or runs into its time limit.
+[`versions.rs`](../../app/crates/kisa-ui/src/compose/versions.rs) holds these rules for all three
+actions.
+
+**Create email** turns rough notes into a finished email. The notes can be in any order, and a
+correction in them overrules what it corrects. The recipients and the text already in the email are not
+sent, so the greeting uses a name only if the notes give one. A subject you wrote stays as it is. One
+that AI wrote may change when you create the email again.
+
+Both Create actions open a panel over the toolbar, with room for notes and a choice of
+[writing style](#writing-style). On Auto the model picks the style that fits best, and the version is
+named after it. While the panel is open, the keys that send create the text instead. The panel shows that
+AI is writing, with a Stop button, and closes when the text is there. It keeps your notes and style, so
+you can try another style. Closing it sooner does
+not stop AI: the strip shows the progress then. If creating fails, or the model writes nothing, the panel says why, next to the button
+to try again.
+
+Notes are never saved with a draft. Kisa asks before notes for a new email go that no text was created
+from, whether the email is closed, stashed or replaced, or the app quits. Notes for a reply are kept with
+their account's conversation, in memory only: they are there again when it is opened, also if the reply had
+no text yet and its draft was dropped, until the reply is
+sent or discarded, the account is disconnected, or the app quits.
+
+Settings save the active provider, each provider's model and generation option, and standing
+instructions for replies and for Clean. Create email uses fixed ones. Instructions for one request take
+precedence over those preferences.
 
 [`kisa-ai`](../../app/crates/kisa-ai/src) separates its fixed task and output instructions
 from untrusted message text and label names. It decodes the provider's structured answer
@@ -28,6 +60,59 @@ locally and strips line breaks and following text from a generated subject.
 [Conversation context](../../app/crates/kisa-ai/src/context.rs) uses the account and thread
 together. It takes the latest 50 messages, with body limits of 12,000 UTF-16 units per
 message and 60,000 overall. Recent messages get the budget first.
+
+## Writing style
+
+A writing style is a name, instructions for the model, and up to five passages from emails you sent. All
+accounts share the styles, and **Settings > Writing style** lists them. Kisa comes with Professional,
+Friendly, Casual and Direct. A migration adds them once, so they can be changed and deleted like any
+other. There can be 20.
+
+The styles overrule the writing preferences, and instructions for one request overrule the styles. A style never
+decides the language: it can hold greetings and sign-offs for several, and the model uses those of the
+language it writes in. Without any styles, only the writing preferences apply.
+
+Styles are learned from sent mail in two ways:
+
+- **Learn** rewrites the styles that are still as Kisa came with them, each from the emails that fit it.
+  A style with fewer than three fitting emails stays as it is.
+- **New style** adds one that you describe, such as "how I write to clients". The result opens for you to
+  look over.
+
+Kisa offers the first way by itself in a [card](../../app/crates/kisa-ui/src/shell/style_notice.rs) at the
+foot of the sidebar, when a provider is chosen, no account is loading its first mail, and there are at
+least ten sent emails. The card stays until it is answered.
+Once the user has answered it, or has learned a style in Settings, the offer does not come back:
+`kisa.writingStyles.offered` in the interface's preferences records that. Its button opens the same dialog
+as Settings. No mail is read or sent before you start it there, next to what will be read and from which
+accounts.
+
+[`styles.rs`](../../app/crates/kisa-ai/src/styles.rs) and
+[`sent_mail.rs`](../../app/crates/kisa-ai/src/sent_mail.rs) prepare the emails. You choose the accounts.
+At most 60 emails are read, each cut at 1,500 characters and 45,000 in all, together with the subject
+and up to three recipients. Only cached mail counts, without drafts and without messages in Spam or Trash,
+also when the rest of their conversation is somewhere else. A quote at the end, Kisa's signatures, links,
+addresses and long numbers are taken out of the text. Names and everything else you wrote stay in it.
+
+An email with a forwarding subject is left out. So is one where anything that looks like a quote or a
+forwarded message is left after that, such as an answer written below or between the lines it answers.
+[`quotes_someone`](../../app/crates/kisa-html/src/quoted_messages.rs) decides this. It is stricter than
+the reader, which shows a message whole when it is unsure. It goes by the marks that mail programs leave,
+so words of others that you pasted in without any cannot be told from yours.
+
+The model answers with the instructions and the ids of fitting emails. Kisa copies the examples from its
+own text by those ids, so a model cannot invent one. An example is up to 700 characters long. The
+examples are stored in the local database and go to the provider whenever AI writes in their style, also
+for another account. On Auto those of all styles go along, up to 12,000 characters: first one of each
+style, then a second. You can remove each of them.
+
+An example belongs to the account it was sent from and is deleted when that account is disconnected. The
+instructions stay, since they describe how you write and not what an email said. Learning
+goes on when its dialog or Settings are closed. The page and the card in the sidebar show the progress, and
+the card, or a toast where the sidebar cannot be seen, the result. Stop, disconnecting an account that is
+being learned from, and quitting end it, and nothing is saved then: the transaction that saves the styles
+asks again whether it was stopped and whether the accounts are still there. Each learning has a number, so
+that a Stop which arrives late does not end the next one. Styles you change meanwhile stay as you made them.
 
 ## Providers
 

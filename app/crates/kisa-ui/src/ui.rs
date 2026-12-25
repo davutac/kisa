@@ -40,6 +40,7 @@ pub struct Ui {
     pub(crate) runs: Runs,
     pub(crate) held_sends: HeldSends,
     pub(crate) expected_drafts: reply::ExpectedDrafts,
+    pub(crate) reply_notes: reply::KeptNotes,
     /// As the last view had it. `poll` has no other way to know whether motion is reduced.
     pub(crate) motion: Cell<Option<Motion>>,
     /// As the last view was drawn.
@@ -76,6 +77,7 @@ impl Ui {
             runs: Runs::default(),
             held_sends: HeldSends::default(),
             expected_drafts: reply::ExpectedDrafts::default(),
+            reply_notes: reply::KeptNotes::default(),
             motion: Cell::new(None),
             is_dark: Cell::new(false),
             is_prepared: false,

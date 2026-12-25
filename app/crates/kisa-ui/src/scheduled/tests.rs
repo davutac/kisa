@@ -3,6 +3,7 @@ use super::*;
 use crate::scenes::started;
 use kisa_contracts::{AccountId, AttentionReason, DraftId};
 use kisa_fake::{FakeKisaService, Method, Scenario};
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 fn key(account_id: &AccountId, draft_id: &str) -> ScheduledKey {
@@ -87,6 +88,40 @@ fn an_email_opens_in_the_form_with_its_own_account() {
 }
 
 #[test]
+fn saving_an_email_keeps_its_notes_and_versions() {
+    // It has a model to write with.
+    let (mut ui, fake) = started(Scenario::Populated);
+    let tx = &mut Tx::default();
+    let first = key(&ui.data.accounts.ids()[0], "one");
+    schedule(&fake, &first, "Beans", 2, Vec::new());
+    nav::show_page(&mut ui, Page::Scheduled, tx);
+    ui.settle(tx);
+    request_open(&mut ui, first.clone());
+    ui.settle(tx);
+    if !is_editing(&ui) {
+        open_requested(&mut ui, tx);
+        ui.settle(tx);
+    }
+    let message = compose::letter::Message::New;
+    compose::create::jot_down(&mut ui, message, "ask for two bags", None);
+    compose::create::create(&mut ui, message);
+    ui.settle(tx);
+    let count = ui.main().compose.letter.versions.all().len();
+    assert_eq!(count, 2);
+    compose::create::jot_down(&mut ui, message, "or rather three", None);
+    let words = ui.main().compose.letter.shown().html.clone();
+
+    compose::scheduled::save(&mut ui, tx);
+    ui.settle(tx);
+    let compose = &ui.main().compose;
+    assert_eq!(compose::scheduled_item(&ui), Some(&first));
+    assert!(!compose::scheduled::is_dirty(&ui), "it was saved");
+    assert_eq!(compose.letter.shown().html, words);
+    assert_eq!(compose.letter.create.notes.text, "or rather three");
+    assert_eq!(compose.letter.versions.all().len(), count);
+}
+
+#[test]
 fn an_email_that_may_have_been_sent_is_not_sent_again_without_a_yes() {
     let (mut ui, fake, [first, _]) = with_two();
     let tx = &mut Tx::default();
@@ -128,4 +163,33 @@ fn an_answer_for_the_scope_before_does_not_reach_the_list() {
     fake.release(Method::ListScheduledMailPage);
     ui.settle(tx);
     assert_eq!(shown(&ui), [second]);
+}
+
+#[test]
+fn quitting_asks_before_edits_to_an_email_go() {
+    let (mut ui, _fake, [_, second]) = with_two();
+    let tx = &mut Tx::default();
+    request_open(&mut ui, second);
+    ui.settle(tx);
+    if !is_editing(&ui) {
+        open_requested(&mut ui, tx);
+        ui.settle(tx);
+    }
+    let answer = |ui: &mut Ui, tx: &mut Tx| {
+        let answer = Arc::new(Mutex::new(None));
+        let into = Arc::clone(&answer);
+        crate::root::prepare_to_quit(ui, tx, move |_, may_quit, _| {
+            *into.lock().expect("no panic") = Some(may_quit);
+        });
+        *answer.lock().expect("no panic")
+    };
+    assert_eq!(answer(&mut ui, tx), Some(true), "nothing was changed");
+
+    let letter = &mut ui.main_mut().compose.letter;
+    letter.put_subject("Another subject");
+    assert_eq!(answer(&mut ui, tx), None, "it waits for the user");
+    assert!(
+        ui.window(MAIN)
+            .is_some_and(|window| window.confirms.is_open())
+    );
 }

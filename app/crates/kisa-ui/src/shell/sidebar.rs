@@ -8,6 +8,7 @@ use super::favorites::{self, favorites};
 use super::footer::footer;
 use super::row::{Art, Row, Trailing};
 use super::search_row::search_row;
+use super::style_notice::style_notice;
 use super::titlebar::{AFTER_NAME, NAME, sidebar_strip};
 use crate::hotkeys::Command;
 use crate::nav::{self, Page};
@@ -53,6 +54,7 @@ pub fn sidebar(ui: &Ui, look: Look, cx: &mut Cx<Ui>, layer: &mut Vec<El>) -> El 
         .child(sidebar_strip(ui, look, cx, layer))
         .child(search_row(ui, look, layer))
         .child(navigation(ui, look, cx, layer))
+        .child(style_notice(ui, look))
         .child(footer(ui, look, layer));
     let frame = collapsible_width(is_open, width, anim, panel)
         .key(SIDEBAR)

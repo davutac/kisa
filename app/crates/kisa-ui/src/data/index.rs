@@ -159,18 +159,21 @@ pub(crate) fn progress_changed(ui: &mut Ui, progress: Vec<IndexProgress>, tx: &m
     index.has_progress_event = true;
     let is_same = index.progress == progress;
     let status = |of: &IndexProgress| (of.account_id.clone(), of.status);
-    if !index
+    let has_status_changed = !index
         .progress
         .iter()
         .map(status)
-        .eq(progress.iter().map(status))
-    {
+        .eq(progress.iter().map(status));
+    if has_status_changed {
         tx.animated();
     }
     let remaining = index.remaining.clone();
     index.set(progress, now);
     if is_same && index.remaining == remaining {
         tx.live_only();
+    }
+    if has_status_changed {
+        crate::shell::offer_styles(ui);
     }
 }
 

@@ -27,13 +27,53 @@ impl Answer for ReplyAnswer {
 }
 
 #[derive(Deserialize)]
-pub(crate) struct CleanupAnswer {
+pub(crate) struct DraftAnswer {
     pub body: String,
     pub subject: String,
 }
 
-impl Answer for CleanupAnswer {
+impl Answer for DraftAnswer {
     const SCHEMA: &'static str = r#"{"type":"object","properties":{"body":{"type":"string"},"subject":{"type":"string"}},"required":["body","subject"],"additionalProperties":false}"#;
+}
+
+/// An answer of a model that had styles to write in. It names the style first, so that it chooses one
+/// before it writes.
+#[derive(Deserialize)]
+pub(crate) struct Styled<A> {
+    #[serde(default)]
+    pub style: String,
+    #[serde(flatten)]
+    pub written: A,
+}
+
+impl Answer for Styled<ReplyAnswer> {
+    const SCHEMA: &'static str = r#"{"type":"object","properties":{"style":{"type":"string"},"body":{"type":"string"}},"required":["style","body"],"additionalProperties":false}"#;
+}
+
+impl Answer for Styled<DraftAnswer> {
+    const SCHEMA: &'static str = r#"{"type":"object","properties":{"style":{"type":"string"},"body":{"type":"string"},"subject":{"type":"string"}},"required":["style","body","subject"],"additionalProperties":false}"#;
+}
+
+#[derive(Deserialize)]
+pub(crate) struct StylesAnswer {
+    pub styles: Vec<LearnedAnswer>,
+}
+
+/// It lists the emails that fit before it describes them.
+#[derive(Deserialize)]
+pub(crate) struct LearnedAnswer {
+    pub id: String,
+    pub emails: Vec<String>,
+    #[serde(default)]
+    pub name: String,
+    #[serde(default)]
+    pub instructions: String,
+    #[serde(default)]
+    pub examples: Vec<String>,
+}
+
+impl Answer for StylesAnswer {
+    const SCHEMA: &'static str = r#"{"type":"object","properties":{"styles":{"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"emails":{"type":"array","items":{"type":"string"}},"name":{"type":"string"},"instructions":{"type":"string"},"examples":{"type":"array","items":{"type":"string"}}},"required":["id","emails","name","instructions","examples"],"additionalProperties":false}}},"required":["styles"],"additionalProperties":false}"#;
 }
 
 #[derive(Deserialize)]

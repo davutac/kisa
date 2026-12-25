@@ -115,15 +115,27 @@ fi
 
 # --- Quit a running Kisa ----------------------------------------------------
 
+# Without a clear answer an app must not be replaced, since it may be open. A Mac that never had Kisa
+# gives none either.
 kisa_is_running() {
-  [ "$(/usr/bin/osascript -e "application id \"$BUNDLE_ID\" is running" 2>/dev/null)" = "true" ]
+  case "$(/usr/bin/osascript -e "application id \"$BUNDLE_ID\" is running" 2>/dev/null)" in
+    true) return 0 ;;
+    false) return 1 ;;
+    *)
+      [ ! -e "$INSTALLED_APP" ] ||
+        fail "could not find out whether Kisa is running; quit it and run again."
+      return 1
+      ;;
+  esac
 }
 
 WAS_RUNNING=0
 if kisa_is_running; then
   WAS_RUNNING=1
   printf 'Quitting Kisa...\n'
-  /usr/bin/osascript -e "tell application id \"$BUNDLE_ID\" to quit" >/dev/null
+  # While it still saves a draft it answers that the quit was cancelled, and then quits by itself. If it
+  # stays open because the user wants it to, the wait below ends in a failure.
+  /usr/bin/osascript -e "tell application id \"$BUNDLE_ID\" to quit" >/dev/null 2>&1 || true
   waited=0
   while kisa_is_running; do
     [ "$waited" -lt "$QUIT_TIMEOUT_SECONDS" ] ||
@@ -158,6 +170,10 @@ trap 'exit 1' HUP INT TERM
 printf 'Installing Kisa in %s...\n' "$APPLICATIONS_DIRECTORY"
 run_in_applications /usr/bin/ditto "$BUILT_APP" "$STAGED_APP"
 verify_signature "$STAGED_APP"
+# It may have been opened again while the new one was copied.
+if kisa_is_running; then
+  fail "Kisa was opened again; quit it and run again."
+fi
 run_in_applications /bin/rm -rf "$INSTALLED_APP"
 run_in_applications /bin/mv "$STAGED_APP" "$INSTALLED_APP"
 

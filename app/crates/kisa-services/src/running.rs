@@ -28,7 +28,9 @@ use kisa_send::drafts::Drafts;
 use kisa_send::mail_send::{MailSender, ScheduledSender};
 use kisa_send::outbox::Outbox;
 use kisa_send::scheduled::ScheduledMail;
-use kisa_settings::{AccountSettingsService, AppSettingsFile, TemplateService};
+use kisa_settings::{
+    AccountSettingsService, AppSettingsFile, TemplateService, WritingStyleService,
+};
 use tokio::runtime::Handle;
 use tokio::task::JoinHandle;
 use tokio::time::{sleep, timeout};
@@ -83,6 +85,7 @@ pub struct Running {
     pub scheduled: Arc<ScheduledMail>,
     pub setups: AccountSetups,
     pub templates: Arc<TemplateService>,
+    pub writing_styles: Arc<WritingStyleService>,
     background: Mutex<Vec<JoinHandle<()>>>,
     stop: CancellationToken,
 }
@@ -283,6 +286,7 @@ impl Running {
             for_servers,
         );
         let templates = Arc::new(TemplateService::new(db.clone(), Arc::clone(events)));
+        let writing_styles = Arc::new(WritingStyleService::new(db.clone(), Arc::clone(events)));
         let accounts = Arc::new(Accounts::new(AccountsParts {
             db: db.clone(),
             events: Arc::clone(events),
@@ -297,6 +301,7 @@ impl Running {
             settings: Arc::clone(&account_settings),
             sign_ins,
             templates: Arc::clone(&templates),
+            writing_styles: Arc::clone(&writing_styles),
         }));
         let setups = AccountSetups::new(AccountSetupsParts {
             accounts: Arc::clone(&accounts),
@@ -321,6 +326,7 @@ impl Running {
             scheduled,
             setups,
             templates,
+            writing_styles,
             background: Mutex::default(),
             stop: CancellationToken::new(),
             engine: engine.clone(),

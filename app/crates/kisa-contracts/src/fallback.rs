@@ -96,8 +96,14 @@ pub const LIST_AI_PROVIDERS: &str = "Could not inspect AI providers";
 pub const AI_SETTINGS: &str = "Could not load AI settings";
 pub const UPDATE_AI_SETTINGS: &str = "Could not save AI settings";
 pub const GENERATE_EMAIL_REPLY: &str = "Could not generate an email reply";
+pub const GENERATE_EMAIL: &str = "Could not write the email";
 pub const CLEANUP_EMAIL_DRAFT: &str = "Could not clean up the email draft";
 pub const ASK_MAILBOX: &str = "Could not answer the question";
+pub const LIST_WRITING_STYLES: &str = "Could not load writing styles";
+pub const SAVE_WRITING_STYLE: &str = "Could not save the writing style";
+pub const DELETE_WRITING_STYLE: &str = "Could not delete the writing style";
+pub const COUNT_SENT_MAIL: &str = "Could not look for sent emails";
+pub const LEARN_STYLES: &str = "Could not learn from your sent emails";
 pub const CATEGORIZE_THREAD: &str = "Could not categorize this conversation";
 
 // Updates

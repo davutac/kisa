@@ -90,6 +90,15 @@ const AI: [Row; 4] = [
     ),
 ];
 
+const STYLE: [Row; 2] = [
+    (
+        Setting::LearnStyles,
+        "Make AI sound like you",
+        "learn analyze sent emails",
+    ),
+    (Setting::NewStyle, "Add a style", "new create template"),
+];
+
 const DATA: [Row; 3] = [
     (
         Setting::ImportDatabase,
@@ -167,7 +176,11 @@ fn items(ui: &Ui) -> Vec<Item> {
         // account's settings.
         items.extend(
             rows.iter()
-                .filter(|(setting, ..)| *setting != Setting::LaunchAtLogin || has_login_item)
+                .filter(|(setting, ..)| match setting {
+                    Setting::LaunchAtLogin => has_login_item,
+                    Setting::LearnStyles => ui.data.writing_styles.has_generic(),
+                    _ => true,
+                })
                 .map(|(setting, title, terms)| Item {
                     title: (*title).to_owned(),
                     terms: format!("{terms} {own_terms}"),
@@ -181,6 +194,8 @@ fn items(ui: &Ui) -> Vec<Item> {
     let shortcuts = "keyboard hotkeys keybindings keys customize reset";
     add(Page::Shortcuts, shortcuts, &[]);
     add(Page::AiWriting, "", &AI);
+    let own_terms = "ai tone voice professional friendly casual direct";
+    add(Page::WritingStyle, own_terms, &STYLE);
     add(Page::Data, "", &DATA);
     for account in ui.data.accounts.all() {
         let terms = format!(
