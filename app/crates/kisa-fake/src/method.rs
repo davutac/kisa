@@ -84,6 +84,7 @@ named_enum! {
         AiSettings = "ai_settings",
         UpdateAiSettings = "update_ai_settings",
         GenerateEmailReply = "generate_email_reply",
+        GenerateEmail = "generate_email",
         CleanupEmailDraft = "cleanup_email_draft",
         AskMailbox = "ask_mailbox",
         StopQuestion = "stop_question",

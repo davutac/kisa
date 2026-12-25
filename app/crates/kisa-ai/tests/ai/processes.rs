@@ -19,6 +19,7 @@ async fn reply(service: &AiService) -> Reply<String> {
             key: thread("1"),
             instructions: None,
             model: Some(model(AiProvider::Codex, "m", None)),
+            tone: None,
         })
         .await
 }

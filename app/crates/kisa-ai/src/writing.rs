@@ -1,15 +1,20 @@
-//! Writing replies and cleaning up drafts.
+//! Writing replies and new emails, and cleaning up drafts.
 
 use jiff::ZonedDateTime;
-use kisa_contracts::{AiCleanedDraft, AiCleanupRequest, AiReplyRequest, MAX_SUBJECT_LENGTH, Reply};
-use kisa_shared::ai_instructions::{DEFAULT_CLEANUP_INSTRUCTIONS, DEFAULT_REPLY_INSTRUCTIONS};
+use kisa_contracts::{
+    AiCleanupRequest, AiEmailRequest, AiReplyRequest, AiWrittenDraft, MAX_SUBJECT_LENGTH, Reply,
+};
+use kisa_shared::ai_instructions::{
+    DEFAULT_CLEANUP_INSTRUCTIONS, DEFAULT_EMAIL_INSTRUCTIONS, DEFAULT_REPLY_INSTRUCTIONS,
+};
 use kisa_text::{utf16, whitespace};
 
 use crate::context::load_context;
-use crate::generation::{CleanupAnswer, ReplyAnswer, choose_model, generate};
+use crate::generation::{DraftAnswer, ReplyAnswer, choose_model, generate};
 use crate::host::AiHost;
 use crate::prompts::{
-    CLEANUP_SYSTEM, Instructions, REPLY_SYSTEM, RuntimeContext, cleanup_prompt, reply_prompt,
+    CLEANUP_SYSTEM, EMAIL_SYSTEM, Instructions, REPLY_SYSTEM, RuntimeContext, cleanup_prompt,
+    email_prompt, reply_prompt,
 };
 use crate::providers::Providers;
 
@@ -26,6 +31,7 @@ pub(crate) async fn write_reply(
             DEFAULT_REPLY_INSTRUCTIONS,
         ),
         request: request.instructions.as_deref(),
+        tone: request.tone,
     };
     let prompt = reply_prompt(
         request.key.account_id.as_str(),
@@ -38,11 +44,29 @@ pub(crate) async fn write_reply(
     Ok(whitespace::trim(&answer.body).to_owned())
 }
 
+pub(crate) async fn write_email(
+    host: &dyn AiHost,
+    providers: &Providers,
+    request: AiEmailRequest,
+) -> Reply<AiWrittenDraft> {
+    let settings = host.settings().await?;
+    let model = choose_model(&settings, request.model)?;
+    let instructions = Instructions {
+        standing: DEFAULT_EMAIL_INSTRUCTIONS,
+        request: Some(&request.notes),
+        tone: request.tone,
+    };
+    let prompt = email_prompt(&request.subject, instructions, &runtime_context());
+
+    let answer = generate(providers, &model, EMAIL_SYSTEM, &prompt).await?;
+    Ok(written(&answer))
+}
+
 pub(crate) async fn clean_up_draft(
     host: &dyn AiHost,
     providers: &Providers,
     request: AiCleanupRequest,
-) -> Reply<AiCleanedDraft> {
+) -> Reply<AiWrittenDraft> {
     let settings = host.settings().await?;
     let model = choose_model(&settings, request.model)?;
     let instructions = Instructions {
@@ -51,6 +75,7 @@ pub(crate) async fn clean_up_draft(
             DEFAULT_CLEANUP_INSTRUCTIONS,
         ),
         request: request.instructions.as_deref(),
+        tone: None,
     };
     let prompt = cleanup_prompt(
         &request.body,
@@ -59,11 +84,15 @@ pub(crate) async fn clean_up_draft(
         &runtime_context(),
     );
 
-    let answer: CleanupAnswer = generate(providers, &model, CLEANUP_SYSTEM, &prompt).await?;
-    Ok(AiCleanedDraft {
+    let answer = generate(providers, &model, CLEANUP_SYSTEM, &prompt).await?;
+    Ok(written(&answer))
+}
+
+fn written(answer: &DraftAnswer) -> AiWrittenDraft {
+    AiWrittenDraft {
         body: whitespace::trim(&answer.body).to_owned(),
         subject: single_line(&answer.subject),
-    })
+    }
 }
 
 fn or_default<'a>(instructions: &'a str, default: &'a str) -> &'a str {

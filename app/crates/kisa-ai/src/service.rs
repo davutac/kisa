@@ -3,8 +3,9 @@
 use std::sync::Arc;
 
 use kisa_contracts::{
-    AccountId, AiAnswer, AiCleanedDraft, AiCleanupRequest, AiProviderStatus, AiQuestion,
-    AiQuestionId, AiQuestionStep, AiReplyRequest, LabelId, Reply, ThreadId, ThreadKey, fallback,
+    AccountId, AiAnswer, AiCleanupRequest, AiEmailRequest, AiProviderStatus, AiQuestion,
+    AiQuestionId, AiQuestionStep, AiReplyRequest, AiWrittenDraft, LabelId, Reply, ThreadId,
+    ThreadKey, fallback,
 };
 
 use crate::asking::{Questions, answer_question};
@@ -15,7 +16,7 @@ use crate::host::AiHost;
 use crate::process::Tools;
 use crate::providers::Providers;
 use crate::queue::Queue;
-use crate::writing::{clean_up_draft, write_reply};
+use crate::writing::{clean_up_draft, write_email, write_reply};
 
 #[derive(Debug)]
 pub struct AiOptions {
@@ -90,8 +91,16 @@ impl AiService {
         self.log_failure("Reply generation", reply)
     }
 
+    /// Writes a new email from the user's notes. Nothing is saved or sent.
+    pub async fn generate_email(&self, request: AiEmailRequest) -> Reply<AiWrittenDraft> {
+        request.validate().map_err(|_| fallback::GENERATE_EMAIL)?;
+        let work = write_email(self.host.as_ref(), &self.providers, request);
+        let reply = self.unless_quitting(fallback::GENERATE_EMAIL, work).await;
+        self.log_failure("Email generation", reply)
+    }
+
     /// Rewrites a draft. Nothing is saved or sent.
-    pub async fn clean_up_draft(&self, request: AiCleanupRequest) -> Reply<AiCleanedDraft> {
+    pub async fn clean_up_draft(&self, request: AiCleanupRequest) -> Reply<AiWrittenDraft> {
         request
             .validate()
             .map_err(|_| fallback::CLEANUP_EMAIL_DRAFT)?;

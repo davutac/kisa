@@ -170,6 +170,7 @@ pub(super) fn button(
         .corners([12.0; 4])
         .name(name)
         .disabled(!is_enabled)
+        .working(is_running)
         .focusable_when_disabled()
         .on_press(move |ui: &mut Ui, _: &mut Tx| categorize(ui, win, thread.clone()));
     let button = if is_running {

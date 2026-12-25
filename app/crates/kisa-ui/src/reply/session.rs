@@ -4,7 +4,7 @@
 //! nothing, so a window with an older copy cannot put that back over a newer one. When the draft goes,
 //! because this window or another sent or discarded it, nothing may write it back.
 
-use super::create::Create;
+use crate::compose::create::Create;
 use crate::compose::drafts;
 use crate::compose::files;
 use crate::compose::letter::{
@@ -81,7 +81,12 @@ pub(crate) fn load(ui: &mut Ui, win: WindowId) {
         return;
     }
     let key = reader.key().clone();
-    ui.reader_mut(win).reply.load = Load::Loading;
+    let kept = ui.reply_notes.0.remove(&key);
+    let state = &mut ui.reader_mut(win).reply;
+    state.load = Load::Loading;
+    if let Some(kept) = kept {
+        state.letter.create = Create::restored(kept);
+    }
     let asked = key.clone();
     drafts::load_for_thread(ui, win, key, move |ui, reply, tx| {
         let is_here = ui
@@ -120,12 +125,31 @@ pub(crate) fn load(ui: &mut Ui, win: WindowId) {
 /// Shows a stored draft in the area.
 fn adopt(ui: &mut Ui, win: WindowId, found: Draft) {
     let state = &mut ui.reader_mut(win).reply;
+    // What the user asks AI for is of this window, and no part of the draft.
+    let create = std::mem::take(&mut state.letter.create);
     state.letter = Letter::stored(found.input);
+    state.letter.create = create;
     state.copy = Copy::default();
     // As the editor reads it, so that only an edit counts as a change.
     let stored = draft(ui, Message::Reply(win));
     ui.reader_mut(win).reply.copy.stored = stored;
     files::load_previews(ui, Message::Reply(win));
+}
+
+/// The conversation closes: keeps its notes for AI until it opens again.
+pub(crate) fn keep_notes(ui: &mut Ui, win: WindowId) {
+    let Some(reader) = ui.reader(win) else {
+        return;
+    };
+    let letter = &reader.reply.letter;
+    // Those of a reply that is being sent or discarded go with it.
+    if letter.work == Some(Work::Sending) || reader.reply.copy.is_ending {
+        return;
+    }
+    if let Some(kept) = letter.create.keep() {
+        let key = reader.key().clone();
+        ui.reply_notes.0.insert(key, kept);
+    }
 }
 
 /// Forgets the draft: it was sent, discarded, or removed by another window.
@@ -134,11 +158,14 @@ pub(crate) fn clear(ui: &mut Ui, win: WindowId, tx: &mut Tx) {
     if tx.focused().is_some_and(|key| key.starts_with("reply-")) {
         tx.blur();
     }
+    // Another window may have closed with notes for the same reply.
+    if let Some(key) = ui.reader(win).map(|reader| reader.key().clone()) {
+        ui.reply_notes.0.remove(&key);
+    }
     let state = &mut ui.reader_mut(win).reply;
     state.letter = Letter::default();
     state.copy = Copy::default();
     state.is_open = false;
-    state.create = Create::default();
 }
 
 struct FirstRecipients {
@@ -206,7 +233,9 @@ pub(crate) fn create(
         to: recipients.to,
     };
     let state = &mut ui.reader_mut(win).reply;
+    let create = std::mem::take(&mut state.letter.create);
     state.letter = Letter::of(input);
+    state.letter.create = create;
     state.copy = Copy::default();
     state.is_open = true;
     tx.focus(Place::Reply(win).body_key(), true);

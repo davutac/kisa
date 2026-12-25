@@ -3,6 +3,7 @@ use super::*;
 use crate::scenes::started;
 use kisa_contracts::{AccountId, AttentionReason, DraftId};
 use kisa_fake::{FakeKisaService, Method, Scenario};
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 fn key(account_id: &AccountId, draft_id: &str) -> ScheduledKey {
@@ -128,4 +129,33 @@ fn an_answer_for_the_scope_before_does_not_reach_the_list() {
     fake.release(Method::ListScheduledMailPage);
     ui.settle(tx);
     assert_eq!(shown(&ui), [second]);
+}
+
+#[test]
+fn quitting_asks_before_edits_to_an_email_go() {
+    let (mut ui, _fake, [_, second]) = with_two();
+    let tx = &mut Tx::default();
+    request_open(&mut ui, second);
+    ui.settle(tx);
+    if !is_editing(&ui) {
+        open_requested(&mut ui, tx);
+        ui.settle(tx);
+    }
+    let answer = |ui: &mut Ui, tx: &mut Tx| {
+        let answer = Arc::new(Mutex::new(None));
+        let into = Arc::clone(&answer);
+        crate::root::prepare_to_quit(ui, tx, move |_, may_quit, _| {
+            *into.lock().expect("no panic") = Some(may_quit);
+        });
+        *answer.lock().expect("no panic")
+    };
+    assert_eq!(answer(&mut ui, tx), Some(true), "nothing was changed");
+
+    let letter = &mut ui.main_mut().compose.letter;
+    letter.put_subject("Another subject");
+    assert_eq!(answer(&mut ui, tx), None, "it waits for the user");
+    assert!(
+        ui.window(MAIN)
+            .is_some_and(|window| window.confirms.is_open())
+    );
 }

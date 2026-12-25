@@ -237,10 +237,8 @@ pub fn prepare_to_quit(
 ) {
     match nav::page(ui) {
         nav::Page::Templates => templates::prepare_to_leave(ui, tx, then),
-        nav::Page::Compose => {
-            compose::prepare_to_leave(ui, tx, move |ui, _, tx| then(ui, true, tx));
-        }
-        nav::Page::Mailbox | nav::Page::Scheduled => then(ui, true, tx),
+        nav::Page::Compose | nav::Page::Scheduled => compose::prepare_to_quit(ui, tx, then),
+        nav::Page::Mailbox => then(ui, true, tx),
     }
 }
 

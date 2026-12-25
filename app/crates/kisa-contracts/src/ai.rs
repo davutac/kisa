@@ -142,19 +142,54 @@ impl AiSettings {
     }
 }
 
+named_enum! {
+    /// How a text that a model writes should sound. In the order the interface shows them.
+    pub enum AiTone {
+        Professional = "professional",
+        Friendly = "friendly",
+        Casual = "casual",
+        Direct = "direct",
+    }
+}
+
 #[derive(Clone, PartialEq, Eq)]
 pub struct AiReplyRequest {
     pub key: ThreadKey,
     pub instructions: Option<String>,
     /// `None` uses the settings' choice.
     pub model: Option<AiModelSelection>,
+    /// `None` leaves it to the instructions and the conversation.
+    pub tone: Option<AiTone>,
 }
 
-redacted_debug!(AiReplyRequest { key, model });
+redacted_debug!(AiReplyRequest { key, model, tone });
 
 impl AiReplyRequest {
     pub fn validate(&self) -> Validity {
         validate_operation(self.instructions.as_deref(), self.model.as_ref())
+    }
+}
+
+/// A new email to write from what the user jotted down.
+#[derive(Clone, PartialEq, Eq)]
+pub struct AiEmailRequest {
+    /// `None` uses the settings' choice.
+    pub model: Option<AiModelSelection>,
+    /// What the email should say, in any order and however rough.
+    pub notes: String,
+    /// The user's own subject, which the email is to fit. Blank asks for one.
+    pub subject: String,
+    /// `None` leaves it to the notes.
+    pub tone: Option<AiTone>,
+}
+
+redacted_debug!(AiEmailRequest { model, tone });
+
+impl AiEmailRequest {
+    pub fn validate(&self) -> Validity {
+        not_empty(self.notes.trim())?;
+        at_most(&self.subject, MAX_SUBJECT_LENGTH)?;
+        validate_operation(Some(&self.notes), self.model.as_ref())
     }
 }
 
@@ -177,15 +212,16 @@ impl AiCleanupRequest {
     }
 }
 
+/// An email as a model wrote it or cleaned it up.
 #[derive(Clone, PartialEq, Eq)]
-pub struct AiCleanedDraft {
+pub struct AiWrittenDraft {
     pub body: String,
     pub subject: String,
 }
 
-redacted_debug!(AiCleanedDraft {});
+redacted_debug!(AiWrittenDraft {});
 
-impl AiCleanedDraft {
+impl AiWrittenDraft {
     /// What a provider answers is checked like a request.
     pub fn validate(&self) -> Validity {
         at_most(&self.subject, MAX_SUBJECT_LENGTH)

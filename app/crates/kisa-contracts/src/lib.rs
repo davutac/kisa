@@ -39,11 +39,11 @@ pub use accounts::{
     SignInMethod, is_mail_address, is_mail_host,
 };
 pub use ai::{
-    AiAnswer, AiAuthentication, AiCleanedDraft, AiCleanupRequest, AiModel, AiModelSelection,
+    AiAnswer, AiAuthentication, AiCleanupRequest, AiEmailRequest, AiModel, AiModelSelection,
     AiProvider, AiProviderModels, AiProviderReasoning, AiProviderStatus, AiQuestion, AiQuestionId,
-    AiQuestionStep, AiReasoningOption, AiReplyRequest, AiSearch, AiSettings,
-    MAX_AI_DRAFT_BODY_LENGTH, MAX_AI_INSTRUCTIONS_LENGTH, MAX_AI_OPERATION_INSTRUCTIONS_LENGTH,
-    MAX_AI_QUESTION_LENGTH, MAX_AI_SEARCH_LENGTH,
+    AiQuestionStep, AiReasoningOption, AiReplyRequest, AiSearch, AiSettings, AiTone,
+    AiWrittenDraft, MAX_AI_DRAFT_BODY_LENGTH, MAX_AI_INSTRUCTIONS_LENGTH,
+    MAX_AI_OPERATION_INSTRUCTIONS_LENGTH, MAX_AI_QUESTION_LENGTH, MAX_AI_SEARCH_LENGTH,
 };
 pub use app::{
     AppInfo, AppSettings, AppTheme, DEMO_MODE_REFUSAL, InlineImageRetention, LoginItemSettings,

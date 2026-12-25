@@ -75,6 +75,7 @@ pub enum Command {
     ComposerSchedule,
     ComposerClearSchedule,
     ComposerAttach,
+    ComposerCreateEmail,
     ComposerClean,
     ComposerStash,
     ComposerOpenStash,
@@ -224,7 +225,7 @@ pub const USE_ACCOUNT: [Command; 8] = [
 ];
 
 /// In the order of [`Command`], which is what [`Command::spec`] relies on.
-static SPECS: [Spec; 122] = [
+static SPECS: [Spec; 123] = [
     Spec {
         command: Command::AppComposeMessage,
         id: "app.composeMessage",
@@ -850,6 +851,16 @@ static SPECS: [Spec; 122] = [
         id: "composer.attach",
         label: "Attach files",
         keys: &["Mod+Shift+A"],
+        mac_keys: None,
+        in_text: true,
+        repeats: false,
+        scope: Scope::Layer(Layer::Composer),
+    },
+    Spec {
+        command: Command::ComposerCreateEmail,
+        id: "composer.createEmail",
+        label: "Create email with AI",
+        keys: &["Mod+Shift+G"],
         mac_keys: None,
         in_text: true,
         repeats: false,

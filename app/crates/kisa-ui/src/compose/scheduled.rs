@@ -49,8 +49,19 @@ pub(crate) fn prepare_to_leave(ui: &mut Ui, tx: &mut Tx, then: Then) {
         then(ui, false, tx);
         return;
     }
+    let_go_of_changes(ui, tx, then);
+}
+
+/// Asks whether changes that were not saved may go, if there are any.
+pub(crate) fn let_go_of_changes(
+    ui: &mut Ui,
+    tx: &mut Tx,
+    then: impl FnOnce(&mut Ui, bool, &mut Tx) + Send + 'static,
+) {
     people::commit_all(ui, Place::New, false, tx);
-    if !is_dirty(ui) && ui.main().compose.delivery.picked.is_none() {
+    let compose = &ui.main().compose;
+    let has_more = compose.delivery.picked.is_some() || compose.letter.create.has_unused_notes();
+    if !is_dirty(ui) && !has_more {
         then(ui, true, tx);
         return;
     }
@@ -61,7 +72,7 @@ pub(crate) fn prepare_to_leave(ui: &mut Ui, tx: &mut Tx, then: Then) {
         .confirm_label("Discard changes")
         .cancel_label("Keep editing")
         .destructive()
-        .on_answer(move |ui: &mut Ui, yes, tx| then(ui, yes, tx));
+        .on_answer(then);
     ui.window_mut(MAIN).confirms.ask(question);
 }
 

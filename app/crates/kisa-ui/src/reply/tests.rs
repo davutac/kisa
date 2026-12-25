@@ -292,3 +292,59 @@ fn nothing_is_sent_if_the_reply_cannot_be_saved_for_undo() {
     assert!(is_open(&ui, MAIN));
     assert!(send::can_send(&ui, MAIN, false));
 }
+
+const NOTES: &str = "noon works, bring the samples";
+
+fn notes(ui: &Ui) -> &str {
+    let reply = &ui.reader(MAIN).expect("open").reply;
+    &reply.letter.create.notes.text
+}
+
+#[test]
+fn notes_for_ai_stay_with_the_conversation_of_their_account() {
+    let (mut ui, _fake) = started(Scenario::CollidingAccounts);
+    let tx = &mut Tx::default();
+    // Both accounts have a conversation with this id.
+    let first = find_thread(&ui, SUBJECT);
+    let mut own = ui.data.accounts.ids();
+    own.retain(|account_id| *account_id != first.account_id);
+    let second = ThreadKey {
+        account_id: own.remove(0),
+        ..first.clone()
+    };
+    open(&mut ui, first.clone(), tx);
+    begin(&mut ui, ReplyAction::Reply, tx);
+    create::jot_down(&mut ui, Message::Reply(MAIN), NOTES, None);
+
+    open(&mut ui, second.clone(), tx);
+    begin(&mut ui, ReplyAction::Reply, tx);
+    assert_eq!(notes(&ui), "");
+
+    open(&mut ui, first.clone(), tx);
+    begin(&mut ui, ReplyAction::Reply, tx);
+    assert_eq!(notes(&ui), NOTES);
+    assert!(
+        ui.reader(MAIN)
+            .is_some_and(|reader| reader.reply.letter.create.is_open)
+    );
+
+    reader::close(&mut ui, MAIN, tx);
+    let mut left = ui.data.accounts.all().to_vec();
+    left.retain(|account| account.account_id == second.account_id);
+    crate::data::accounts::set(&mut ui, left, tx);
+    assert!(ui.reply_notes.0.is_empty(), "they go with their account");
+}
+
+#[test]
+fn notes_for_ai_go_with_a_discarded_reply() {
+    let (mut ui, _fake, mut tx) = reading(Scenario::Reference, SUBJECT);
+    let tx = &mut tx;
+    let key = key(&ui);
+    begin(&mut ui, ReplyAction::Reply, tx);
+    create::jot_down(&mut ui, Message::Reply(MAIN), NOTES, None);
+    session::discard(&mut ui, MAIN);
+    closing(&mut ui, MAIN, tx);
+    ui.settle(tx);
+    open(&mut ui, key, tx);
+    assert_eq!(notes(&ui), "");
+}

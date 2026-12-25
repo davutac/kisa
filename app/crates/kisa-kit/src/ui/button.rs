@@ -7,7 +7,7 @@ use crate::look::Look;
 use crate::motion::{press_scale, secs};
 use crate::paint::radius;
 use crate::theme::pct;
-use crate::ui::ai::ai_surface;
+use crate::ui::ai::{AiLight, AiShape, ai_light};
 use crate::ui::surface::{dimmed, field_fill, invalid_ring, tint};
 use rune::{
     Anim, Color, El, HasPopup, Icon, IntoPressHandler, KeyHandler, TextStyle, TxHandler, col, el,
@@ -183,6 +183,7 @@ pub struct Button {
     ink: Option<Color>,
     disabled: bool,
     focusable_when_disabled: bool,
+    working: bool,
     invalid: bool,
     popup: Option<(HasPopup, bool)>,
     expanded: Option<bool>,
@@ -217,6 +218,7 @@ impl Button {
             ink: None,
             disabled: false,
             focusable_when_disabled: false,
+            working: false,
             invalid: false,
             popup: None,
             expanded: None,
@@ -324,6 +326,12 @@ impl Button {
 
     pub fn disabled(mut self, disabled: bool) -> Self {
         self.disabled = disabled;
+        self
+    }
+
+    /// AI does what the button of `Variant::Ai` asked for. Its light shows it, disabled or not.
+    pub const fn working(mut self, working: bool) -> Self {
+        self.working = working;
         self
     }
 
@@ -523,7 +531,12 @@ impl Button {
             face = face.child(self.inside_border(layer));
         }
         if self.variant == Variant::Ai {
-            face = face.child(ai_surface(look, corner, self.disabled));
+            let light = match (self.working, self.disabled) {
+                (true, _) => AiLight::Working,
+                (false, true) => AiLight::Off,
+                (false, false) => AiLight::Resting,
+            };
+            face = face.child(ai_light(look, AiShape::Button(corner), light));
         }
         if self.invalid {
             face = face.box_shadow(ring_shadow(2.0, invalid_ring(look)));
@@ -532,7 +545,11 @@ impl Button {
             face = face.focus_ring(2.0, 0.0, theme.destructive);
         }
         let children = inside.into_iter().map(still);
-        dimmed(look, face.children(children), self.disabled)
+        dimmed(
+            look,
+            face.children(children),
+            self.disabled && !self.working,
+        )
     }
 
     /// Lays a fill over the button up to its transparent 1-point border: `bg-clip-padding`.

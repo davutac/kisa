@@ -3,11 +3,12 @@
 //! Every form with these fields holds a [`Letter`], the template editor's too. A [`Place`] says which.
 //! Only a [`Message`] can become a draft or be sent: a template has no way there.
 
-use super::clean::Clean;
+use super::create::Create;
 use super::files::Files;
 use super::link::LinkEditor;
 use super::people::Recipients;
 use super::signature::SignatureView;
+use super::versions::Versions;
 use crate::templates::SlashMenu;
 use crate::ui::Ui;
 use crate::windows::{MAIN, WindowId};
@@ -94,8 +95,6 @@ pub(crate) enum Work {
     Scheduling,
     /// Saving what was written, to go once it is safe.
     Leaving,
-    /// AI is writing the reply.
-    Creating,
 }
 
 /// The engine keeps a draft with the letter's id, under this account. Saving moves it to the sender of
@@ -126,7 +125,8 @@ pub(crate) struct Letter {
     pub files: Files,
     pub signature: Option<SignatureSnapshot>,
     pub signature_removed: bool,
-    pub clean: Clean,
+    pub versions: Versions,
+    pub create: Create,
     pub link: LinkEditor,
     pub slash: SlashMenu,
     pub signature_view: SignatureView,
@@ -195,7 +195,8 @@ impl Letter {
             files: Files::of(draft.attachments),
             signature: draft.signature,
             signature_removed: draft.signature_removed,
-            clean: Clean::default(),
+            versions: Versions::default(),
+            create: Create::default(),
             link: LinkEditor::default(),
             slash: SlashMenu::default(),
             signature_view: SignatureView::default(),
@@ -273,17 +274,14 @@ impl Letter {
         trim(&self.subject.text).is_empty()
     }
 
-    /// Cleaning, reading a file, or the form's own work.
+    /// AI at work, reading a file, or the form's own work.
     pub fn is_busy(&self) -> bool {
-        self.work.is_some() || self.clean.is_running() || self.files.is_reading()
+        self.work.is_some() || self.versions.is_running() || self.files.is_reading()
     }
 
-    /// The fields take no input: what they hold is on its way, or about to be replaced.
+    /// The fields take no input: what they hold is on its way.
     pub fn is_locked(&self) -> bool {
-        matches!(
-            self.work,
-            Some(Work::Sending | Work::Scheduling | Work::Creating)
-        )
+        matches!(self.work, Some(Work::Sending | Work::Scheduling))
     }
 
     pub fn recipients(&self) -> [&Recipients; 3] {
@@ -308,7 +306,7 @@ impl Letter {
             return;
         }
         self.shown = value;
-        self.clean.edited(&self.subject.text, &self.shown.html);
+        self.versions.edited(&self.subject.text, &self.shown.html);
     }
 
     /// Another text, with no way back to the one before.
@@ -326,7 +324,7 @@ impl Letter {
         if let Cow::Owned(cut) = truncate_subject(Cow::Borrowed(&self.subject.text)) {
             put_text(&mut self.subject, cut);
         }
-        self.clean.edited(&self.subject.text, &self.shown.html);
+        self.versions.edited(&self.subject.text, &self.shown.html);
     }
 }
 

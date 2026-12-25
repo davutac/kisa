@@ -27,12 +27,12 @@ impl Answer for ReplyAnswer {
 }
 
 #[derive(Deserialize)]
-pub(crate) struct CleanupAnswer {
+pub(crate) struct DraftAnswer {
     pub body: String,
     pub subject: String,
 }
 
-impl Answer for CleanupAnswer {
+impl Answer for DraftAnswer {
     const SCHEMA: &'static str = r#"{"type":"object","properties":{"body":{"type":"string"},"subject":{"type":"string"}},"required":["body","subject"],"additionalProperties":false}"#;
 }
 

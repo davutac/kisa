@@ -6,12 +6,12 @@ use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
 use futures::FutureExt;
 use futures::future::{BoxFuture, Shared};
 use kisa_contracts::{
-    Account, AccountId, AccountSettings, AccountSettingsUpdate, AiAnswer, AiCleanedDraft,
-    AiCleanupRequest, AiProviderStatus, AiQuestion, AiQuestionId, AiReplyRequest, AiSettings,
-    AppInfo, AppSettings, AppTheme, AttachmentCapability, AttachmentRequest, BulkRequest,
-    BulkResult, CancelOutcome, DisplayName, Done, DoneBare, Draft, DraftAttachment, DraftDiscard,
-    DraftId, DraftInput, EventSink, ImageBytes, ImportFileKind, ImportSessionId, ImportStatus,
-    IndexProgress, KisaEvent, KisaService, Label, LabelCatalog, LabelId, LabelUpdate,
+    Account, AccountId, AccountSettings, AccountSettingsUpdate, AiAnswer, AiCleanupRequest,
+    AiEmailRequest, AiProviderStatus, AiQuestion, AiQuestionId, AiReplyRequest, AiSettings,
+    AiWrittenDraft, AppInfo, AppSettings, AppTheme, AttachmentCapability, AttachmentRequest,
+    BulkRequest, BulkResult, CancelOutcome, DisplayName, Done, DoneBare, Draft, DraftAttachment,
+    DraftDiscard, DraftId, DraftInput, EventSink, ImageBytes, ImportFileKind, ImportSessionId,
+    ImportStatus, IndexProgress, KisaEvent, KisaService, Label, LabelCatalog, LabelId, LabelUpdate,
     LoginItemSettings, MailThread, NewLabel, NewMessage, NotificationListener, NotificationPort,
     PrepareAttachment, ReferenceId, Reply, SaveOutcome, ScheduleRequest, ScheduledAttention,
     ScheduledEditAction, ScheduledEditResult, ScheduledEditSession, ScheduledKey, ScheduledPage,
@@ -1184,7 +1184,13 @@ impl KisaService for Kisa {
         });
     }
 
-    fn cleanup_email_draft(&self, request: AiCleanupRequest, done: Done<AiCleanedDraft>) {
+    fn generate_email(&self, request: AiEmailRequest, done: Done<AiWrittenDraft>) {
+        self.ask(fallback::GENERATE_EMAIL, done, |kisa| async move {
+            kisa.running().ai.generate_email(request).await
+        });
+    }
+
+    fn cleanup_email_draft(&self, request: AiCleanupRequest, done: Done<AiWrittenDraft>) {
         self.ask(fallback::CLEANUP_EMAIL_DRAFT, done, |kisa| async move {
             kisa.running().ai.clean_up_draft(request).await
         });

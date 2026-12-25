@@ -448,3 +448,214 @@ fn a_scheduled_email_is_not_a_stash_as_well() {
     assert_eq!(nav::page(&ui), Page::Mailbox);
     assert!(stored(&ui).is_empty());
 }
+
+// ---------------------------------------------------------------- Writing with AI
+
+const NOTES: &str = "tell jonas the boards are ready";
+
+#[test]
+fn the_keys_that_send_write_the_email_while_the_notes_are_open() {
+    let (mut ui, fake, mut tx) = composing(Scenario::Populated);
+    let tx = &mut tx;
+    set_undo(&mut ui, UndoSendSeconds::S0, tx);
+    write(&mut ui, "Beans", "Two bags, please.");
+    create::jot_down(&mut ui, Message::New, "", None);
+    for command in [Command::ComposerSend, Command::ComposerSchedule] {
+        assert!(!enabled(&ui, command), "there is nothing to write");
+    }
+
+    create::jot_down(&mut ui, Message::New, NOTES, None);
+    run(&mut ui, Command::ComposerSend, tx);
+    ui.settle(tx);
+    assert_eq!(count(&fake, Method::GenerateEmail), 1);
+    assert_eq!(count(&fake, Method::SendMessage), 0);
+    assert_ne!(words(&ui), "Two bags, please.");
+    assert!(!create::is_asking(&ui, Message::New), "they send again");
+}
+
+#[test]
+fn what_the_user_wrote_outlives_what_ai_writes() {
+    let (mut ui, _fake, mut tx) = composing(Scenario::Populated);
+    let tx = &mut tx;
+    write(&mut ui, "Beans", "Two bags, please.");
+    create::jot_down(&mut ui, Message::New, NOTES, None);
+    create::create(&mut ui, Message::New);
+    ui.settle(tx);
+    assert_ne!(words(&ui), "Two bags, please.");
+    assert_eq!(ui.main().compose.letter.subject.text, "Beans");
+
+    versions::select(&mut ui, Message::New, versions::VersionId::Original, tx);
+    assert_eq!(words(&ui), "Two bags, please.");
+}
+
+#[test]
+fn an_email_changed_while_ai_writes_is_left_alone() {
+    let (mut ui, fake, mut tx) = composing(Scenario::Populated);
+    let tx = &mut tx;
+    create::jot_down(&mut ui, Message::New, NOTES, None);
+    fake.hold(Method::GenerateEmail);
+    create::create(&mut ui, Message::New);
+    ui.settle(tx);
+    write(&mut ui, "Beans", "Two bags, please.");
+    fake.release(Method::GenerateEmail);
+    ui.settle(tx);
+    assert_eq!(words(&ui), "Two bags, please.");
+    assert_eq!(ui.main().compose.letter.subject.text, "Beans");
+}
+
+#[test]
+fn a_late_text_is_not_put_into_another_email() {
+    let (mut ui, fake, mut tx) = composing(Scenario::Populated);
+    let tx = &mut tx;
+    create::jot_down(&mut ui, Message::New, NOTES, None);
+    fake.hold(Method::GenerateEmail);
+    create::create(&mut ui, Message::New);
+    ui.settle(tx);
+    discard_now(&mut ui, tx);
+    ui.settle(tx);
+
+    nav::show_page(&mut ui, Page::Compose, tx);
+    ui.settle(tx);
+    fake.release(Method::GenerateEmail);
+    ui.settle(tx);
+    assert!(ui.main().compose.letter.is_empty());
+}
+
+#[test]
+fn an_edited_version_is_kept_when_another_takes_its_place() {
+    let (mut ui, _fake, mut tx) = composing(Scenario::Populated);
+    let tx = &mut tx;
+    let has = |ui: &mut Ui, text: &str, tx: &mut Tx| {
+        let versions = ui.main().compose.letter.versions.all();
+        let ids: Vec<_> = versions.iter().map(|version| version.id).collect();
+        ids.into_iter().any(|id| {
+            versions::select(ui, Message::New, id, tx);
+            words(ui) == text
+        })
+    };
+    create::jot_down(&mut ui, Message::New, NOTES, None);
+    create::create(&mut ui, Message::New);
+    ui.settle(tx);
+    write(&mut ui, "My beans", "Edited before another tone.");
+    create::create(&mut ui, Message::New);
+    ui.settle(tx);
+    assert_ne!(words(&ui), "Edited before another tone.");
+    assert!(has(&mut ui, "Edited before another tone.", tx));
+    assert_eq!(ui.main().compose.letter.subject.text, "My beans");
+
+    write(&mut ui, "My beans", "Edited before choosing.");
+    let count = ui.main().compose.letter.versions.all().len();
+    assert!(has(&mut ui, "Edited before another tone.", tx));
+    assert!(has(&mut ui, "Edited before choosing.", tx));
+    let versions = ui.main().compose.letter.versions.all();
+    assert_eq!(versions.len(), count + 1, "going back and forth adds none");
+}
+
+#[test]
+fn a_version_nobody_waits_for_holds_nothing_up_and_does_not_come() {
+    let (mut ui, fake, mut tx) = composing(Scenario::Populated);
+    let tx = &mut tx;
+    write(&mut ui, "Beans", "Two bags, please.");
+    create::jot_down(&mut ui, Message::New, NOTES, None);
+    fake.hold(Method::GenerateEmail);
+    let ask_and_dismiss = |ui: &mut Ui, tx: &mut Tx| {
+        create::create(ui, Message::New);
+        ui.settle(tx);
+        assert!(!enabled(ui, Command::ComposerSend));
+        let id = ui.main().compose.letter.versions.all().last();
+        let id = id.expect("the one that is loading").id;
+        versions::dismiss(ui, Message::New, id, tx);
+        assert!(!ui.main().compose.letter.is_busy());
+        create::close(ui, Message::New, tx);
+        assert!(enabled(ui, Command::ComposerSend));
+    };
+    ask_and_dismiss(&mut ui, tx);
+    ask_and_dismiss(&mut ui, tx);
+    // The next one has the number of those before it. Their answers are not for it.
+    fake.release(Method::GenerateEmail);
+    ui.settle(tx);
+    assert_eq!(words(&ui), "Two bags, please.");
+    assert!(ui.main().compose.letter.versions.all().is_empty());
+}
+
+#[test]
+fn notes_do_not_go_without_a_yes() {
+    let asks = |ui: &Ui| ui.window(MAIN).is_some_and(|main| main.confirms.is_open());
+    let ways_out: [fn(&mut Ui, &mut Tx); 4] = [
+        |ui, tx| run(ui, Command::ComposerClose, tx),
+        |ui, tx| run(ui, Command::ComposerDiscard, tx),
+        |ui, tx| nav::show_page(ui, Page::Mailbox, tx),
+        |ui, tx| {
+            crate::root::prepare_to_quit(ui, tx, |_, _, _| panic!("nobody answered"));
+        },
+    ];
+    for way_out in ways_out {
+        let (mut ui, _fake, mut tx) = composing(Scenario::Populated);
+        let tx = &mut tx;
+        create::jot_down(&mut ui, Message::New, NOTES, None);
+        create::close(&mut ui, Message::New, tx);
+        way_out(&mut ui, tx);
+        ui.settle(tx);
+        assert!(asks(&ui));
+        assert_eq!(nav::page(&ui), Page::Compose);
+        assert_eq!(ui.main().compose.letter.create.notes.text, NOTES);
+    }
+
+    let (mut ui, _fake, mut tx) = composing(Scenario::Populated);
+    let tx = &mut tx;
+    write(&mut ui, "Beans", "Two bags, please.");
+    create::jot_down(&mut ui, Message::New, NOTES, None);
+    run(&mut ui, Command::ComposerStash, tx);
+    ui.settle(tx);
+    assert!(asks(&ui));
+    assert_eq!(words(&ui), "Two bags, please.");
+}
+
+#[test]
+fn notes_that_became_an_email_need_no_question() {
+    let (mut ui, _fake, mut tx) = composing(Scenario::Populated);
+    let tx = &mut tx;
+    let before = stored(&ui).len();
+    create::jot_down(&mut ui, Message::New, NOTES, None);
+    create::create(&mut ui, Message::New);
+    ui.settle(tx);
+    run(&mut ui, Command::ComposerClose, tx);
+    ui.settle(tx);
+    assert_eq!(nav::page(&ui), Page::Mailbox);
+    assert_eq!(stored(&ui).len(), before + 1);
+}
+
+#[test]
+fn notes_are_back_after_a_failure() {
+    let (mut ui, fake, mut tx) = composing(Scenario::Populated);
+    let tx = &mut tx;
+    create::jot_down(&mut ui, Message::New, NOTES, None);
+    fake.fail_next(Method::GenerateEmail, "Could not write the email");
+    create::create(&mut ui, Message::New);
+    ui.settle(tx);
+    assert!(create::is_asking(&ui, Message::New));
+    let letter = &ui.main().compose.letter;
+    assert_eq!(letter.create.notes.text, NOTES);
+    assert!(letter.create.has_unused_notes());
+    assert!(!letter.is_busy());
+}
+
+#[test]
+fn quitting_while_ai_writes_saves_the_email() {
+    let (mut ui, fake, mut tx) = composing(Scenario::Reference);
+    let tx = &mut tx;
+    let has_quit = Arc::new(Mutex::new(false));
+    write(&mut ui, "Beans", "Two bags, please.");
+    fake.hold(Method::CleanupEmailDraft);
+    clean::clean(&mut ui, Message::New);
+    ui.settle(tx);
+    let quits = Arc::clone(&has_quit);
+    crate::root::prepare_to_quit(&mut ui, tx, move |_, may_quit, _| {
+        *quits.lock().expect("no panic") = may_quit;
+    });
+    ui.settle(tx);
+    assert!(*has_quit.lock().expect("no panic"));
+    let drafts = stored(&ui);
+    assert_eq!(drafts.len(), 1);
+    assert_eq!(drafts[0].input.body.text.trim(), "Two bags, please.");
+}

@@ -58,7 +58,7 @@ order. Hold `Mod` alone for 400 ms to reveal available sidebar shortcuts.
 | New email | `Mod+2` through `Mod+9` | Select the sending account |
 | New email | `Mod+S`, `Escape`, `Mod+D` | Stash or open Stash on a blank form, leave, discard |
 | New email or scheduled editor | `Mod+Shift+Enter` | Pick a time, then schedule or reschedule |
-| Reply or reply all | `Mod+Shift+G` | Open the AI writing prompt |
+| New email, reply or reply all | `Mod+Shift+G` | Open or close the AI writing panel. While it is open, `Mod+Enter` creates the text and does not send |
 | Reply or forward | `Escape`, `Mod+Shift+X` | Close and keep the draft, ask to discard the draft |
 | Scheduled list | `H` or `Escape` | Clear the active row |
 | Scheduled list | `Mod+S`, `Mod+D` | Cancel schedule and keep the draft, discard permanently |

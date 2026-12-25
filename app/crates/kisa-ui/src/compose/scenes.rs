@@ -1,14 +1,14 @@
 //! This module's scenes; see `crate::scenes`.
 
 use super::letter::{Message, Place, draft, letter_mut, signature_for};
-use super::{files, people, schedule, send, stash};
+use super::{clean, create, files, people, schedule, send, stash};
 use crate::hotkeys::Command;
 use crate::nav::{self, Page};
 use crate::scenes::Scene;
 use crate::scheduled as scheduled_list;
 use crate::ui::Ui;
 use kisa_contracts::{
-    Draft, DraftAttachment, DraftKind, EmailSignature, ReferenceId, StructuredSignature,
+    AiTone, Draft, DraftAttachment, DraftKind, EmailSignature, ReferenceId, StructuredSignature,
 };
 use kisa_fake::Scenario;
 use kisa_kit::ui::input::put_text;
@@ -31,6 +31,55 @@ pub(crate) const SCENES: &[Scene] = &[
         fill_loosely(ui, tx);
     }),
     Scene::new("compose-ready", ready),
+    Scene::new("compose-create", jot_down).scenario(Scenario::Populated),
+    Scene::new("compose-creating", |ui, tx| {
+        jot_down(ui, tx);
+        create::create(ui, Message::New);
+    })
+    .scenario(Scenario::Populated)
+    .prepare(|fake| fake.hold(kisa_fake::Method::GenerateEmail)),
+    Scene::new("compose-created", |ui, tx| {
+        jot_down(ui, tx);
+        create::create(ui, Message::New);
+        ui.settle(tx);
+    })
+    .scenario(Scenario::Populated),
+    Scene::new("compose-cleaning", |ui, tx| {
+        ready(ui, tx);
+        clean::clean(ui, Message::New);
+    })
+    .scenario(Scenario::Populated)
+    .prepare(|fake| fake.hold(kisa_fake::Method::CleanupEmailDraft)),
+    Scene::new("compose-tones", |ui, tx| {
+        jot_down(ui, tx);
+        create::create(ui, Message::New);
+        ui.settle(tx);
+        let letter = letter_mut(ui, Place::New);
+        letter.edit_body(|doc| doc.replace_content(&format!("<p>{PRICES}</p>")));
+        create::toggle(ui, Message::New, tx);
+        letter_mut(ui, Place::New).create.tone = Some(AiTone::Direct);
+        create::create(ui, Message::New);
+        ui.settle(tx);
+        create::toggle(ui, Message::New, tx);
+    })
+    .scenario(Scenario::Populated),
+    Scene::new("compose-notes", |ui, tx| {
+        jot_down(ui, tx);
+        super::close(ui, tx);
+    })
+    .scenario(Scenario::Populated),
+    Scene::new("compose-create-failed", |ui, tx| {
+        jot_down(ui, tx);
+        create::create(ui, Message::New);
+        ui.settle(tx);
+    })
+    .scenario(Scenario::Populated)
+    .prepare(|fake| {
+        fake.fail_next(
+            kisa_fake::Method::GenerateEmail,
+            "Could not write the email",
+        );
+    }),
     Scene::new("schedule-picker", |ui, tx| {
         ready(ui, tx);
         ui.main_mut().compose.delivery.menu.open();
@@ -89,6 +138,18 @@ pub(crate) const SCENES: &[Scene] = &[
 fn show(ui: &mut Ui, tx: &mut Tx) {
     nav::toggle_page(ui, Page::Compose, tx);
     ui.settle(tx);
+}
+
+/// Notes for AI in the panel, in a tone.
+fn jot_down(ui: &mut Ui, tx: &mut Tx) {
+    show(ui, tx);
+    create::toggle(ui, Message::New, tx);
+    create::jot_down(
+        ui,
+        Message::New,
+        "jonas boards are done, prices bigger like he wanted, meet tuesday? no wait tuesday morning",
+        Some(AiTone::Friendly),
+    );
 }
 
 fn scheduled(ui: &mut Ui, tx: &mut Tx) {

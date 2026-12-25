@@ -106,6 +106,7 @@ In the examples `state` is the view's state, `s` the same one in a handler.
 **Buttons.** `Variant::{Default, Outline, Secondary, Ghost, Destructive, Ai,
 Link}`, `Size::{Xs, Sm, Default, Lg, IconXs, IconSm, Icon, IconLg}`. `expanded`
 is for what folds open below it, with `collapsible_height`.
+`working` makes the light around an `Ai` button quicker and brighter while AI is at it.
 
 ```rust
 Button::new("send")

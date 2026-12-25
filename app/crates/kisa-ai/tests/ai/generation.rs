@@ -99,6 +99,7 @@ async fn run(toolbox: &Toolbox, operation: &str, recorded: &Value) {
                     key: thread("1"),
                     instructions: Some(" Say yes. ".into()),
                     model: Some(selection),
+                    tone: None,
                 })
                 .await;
             assert_eq!(reply.expect("a reply"), "<p>Yes {x}</p>");

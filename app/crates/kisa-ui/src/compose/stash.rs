@@ -188,6 +188,7 @@ fn take_back(ui: &mut Ui, id: &DraftId, saving: u64, tx: &mut Tx) {
     let is_free = compose.scheduled.is_none()
         && compose.letter.is_empty()
         && compose.letter.stored.is_none()
+        && !compose.letter.create.has_unused_notes()
         && !compose.letter.is_busy();
     if nav::page(ui) == Page::Compose
         && is_free
@@ -236,6 +237,14 @@ pub(crate) fn stash(ui: &mut Ui, tx: &mut Tx) {
         }
         return;
     }
+    super::leave::let_go_of_notes(ui, tx, |ui, yes, tx| {
+        if yes {
+            start_another(ui, tx);
+        }
+    });
+}
+
+fn start_another(ui: &mut Ui, tx: &mut Tx) {
     let account_id = sender(ui, Place::New).cloned();
     put_away(ui, tx);
     let blank = super::blank_letter(ui, account_id);
@@ -267,10 +276,16 @@ pub(crate) fn open(ui: &mut Ui, id: &DraftId, tx: &mut Tx) {
     if compose.letter.id == *id || !can_stash(ui) {
         return;
     }
-    put_away(ui, tx);
-    if let Some(draft) = ui.main().compose.stash.get(id).cloned() {
-        show(ui, draft.input, tx);
-    }
+    let id = id.clone();
+    super::leave::let_go_of_notes(ui, tx, move |ui, yes, tx| {
+        if !yes {
+            return;
+        }
+        put_away(ui, tx);
+        if let Some(draft) = ui.main().compose.stash.get(&id).cloned() {
+            show(ui, draft.input, tx);
+        }
+    });
 }
 
 /// Goes on with a draft that the engine has, at the first field that is still blank.

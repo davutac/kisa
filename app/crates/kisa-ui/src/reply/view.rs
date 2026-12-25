@@ -1,12 +1,12 @@
 //! The area under the messages: the form of a reply or a forward, or what stands for a draft while the
 //! form is closed.
 
-use super::{create_view, send};
+use super::send;
 use crate::compose::editor::EditorWords;
 use crate::compose::letter::{Message, Place, Work};
 use crate::compose::{
     actions::{key_shade, send_keys},
-    ai_button, clean, drop, fields, form,
+    ai_button, drop, fields, form,
 };
 use crate::hotkeys::{self, Command};
 use crate::reader::address;
@@ -20,7 +20,6 @@ use kisa_kit::icons::lucide::{CHEVRON_DOWN, FORWARD, REPLY, REPLY_ALL, SEND, TRA
 use kisa_kit::paint::radius;
 use kisa_kit::spinner::spinner;
 use kisa_kit::ui::button::{Button, Size, Variant};
-use kisa_kit::ui::button_group::ButtonGroup;
 use kisa_kit::{Look, font};
 use rune::{Cx, El, Tx, col, el, row, text};
 
@@ -75,7 +74,7 @@ fn area(
             "Write a reply"
         },
     };
-    let ai = ai_group(ui, win, look, is_forward, layer);
+    let ai = ai_button::group(ui, look, cx, Message::Reply(win), layer);
     let editor = form::message(ui, look, cx, Message::Reply(win), &words, ai, layer);
     let line = |part: El| {
         part.border_sides([0.0, 0.0, 1.0, 0.0], theme.border)
@@ -177,36 +176,11 @@ fn header(ui: &Ui, win: WindowId, look: Look, message: &ThreadMessage, is_forwar
         .child(close)
 }
 
-/// Writing a reply and cleaning one up, inside one edge. A forward is only cleaned up.
-fn ai_group(ui: &Ui, win: WindowId, look: Look, is_forward: bool, layer: &mut Vec<El>) -> El {
-    let message = Message::Reply(win);
-    let corner = Size::Default.radius();
-    let left = if is_forward { corner } else { 0.0 };
-    let clean = ai_button::clean_button(ui, message)
-        .variant(Variant::Ghost)
-        .corners([left, corner, corner, left])
-        .build(look)
-        // Its border lies over its neighbour's, as in a group of plain buttons.
-        .ml(if is_forward { 0.0 } else { -1.0 });
-    let clean = ai_button::clean_tip(ui, look, message, layer, clean);
-    let mut group = ButtonGroup::new().name("AI reply actions");
-    if clean::can_clean(ui, message) || (!is_forward && super::create::can_create(ui, win)) {
-        group = group.ai();
-    }
-    if !is_forward {
-        group = group.child(create_view::button(ui, win, look, layer));
-    }
-    group.child(clean).build(look)
-}
-
 fn footer(ui: &Ui, win: WindowId, look: Look) -> El {
     let letter = ui.reader(win).map(|reader| &reader.reply.letter);
     let is_sending = letter.is_some_and(|letter| letter.work == Some(Work::Sending));
     let is_busy = letter.is_some_and(crate::compose::letter::Letter::is_busy);
-    let is_asking = ui
-        .reader(win)
-        .is_some_and(|reader| reader.reply.create.is_open);
-    let can_send = send::can_send(ui, win, false) && !is_asking;
+    let can_send = send::can_send(ui, win, false);
     let command = Command::ThreadComposerSend;
     let variant = if can_send {
         Variant::Default

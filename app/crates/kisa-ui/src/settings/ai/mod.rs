@@ -209,8 +209,8 @@ fn providers(ui: &Ui, look: Look, settings: &AiSettings, layer: &mut Vec<El>) ->
                 )
                 .child(
                     text(
-                        "Use an existing CLI subscription for replies, draft cleanup, categorization \
-                         and Ask AI in the search bar.",
+                        "Use an existing CLI subscription for replies, new emails, draft cleanup, \
+                         categorization and Ask AI in the search bar.",
                     )
                     .font(font::SM)
                     .color(theme.muted_foreground)

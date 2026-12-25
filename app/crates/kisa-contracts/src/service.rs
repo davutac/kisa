@@ -4,8 +4,8 @@ use crate::accounts::{
     Account, DisplayName, MicrosoftAccountSetup, PasswordAccountSetup, SetupTarget,
 };
 use crate::ai::{
-    AiAnswer, AiCleanedDraft, AiCleanupRequest, AiProviderStatus, AiQuestion, AiQuestionId,
-    AiReplyRequest, AiSettings,
+    AiAnswer, AiCleanupRequest, AiEmailRequest, AiProviderStatus, AiQuestion, AiQuestionId,
+    AiReplyRequest, AiSettings, AiWrittenDraft,
 };
 use crate::app::{AppInfo, AppSettings, AppTheme, LoginItemSettings, StartupReply};
 use crate::events::{EventSink, Subscription};
@@ -286,7 +286,9 @@ pub trait KisaService: Send + Sync + 'static {
     fn update_ai_settings(&self, settings: AiSettings, done: Done<AiSettings>);
     /// Answers the reply's text.
     fn generate_email_reply(&self, request: AiReplyRequest, done: Done<String>);
-    fn cleanup_email_draft(&self, request: AiCleanupRequest, done: Done<AiCleanedDraft>);
+    /// Writes a new email from the user's notes.
+    fn generate_email(&self, request: AiEmailRequest, done: Done<AiWrittenDraft>);
+    fn cleanup_email_draft(&self, request: AiCleanupRequest, done: Done<AiWrittenDraft>);
     /// Lets a model search and read the accounts' mail to answer a question, or say which mail the
     /// user wants listed. It tells what it does
     /// with [`AiQuestionProgress`](crate::KisaEvent::AiQuestionProgress).

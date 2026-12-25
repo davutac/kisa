@@ -9,18 +9,48 @@ off and is enabled separately for each account.
 
 | Action | Data supplied to the provider | Result |
 | --- | --- | --- |
-| Create reply | Cached conversation, writing preferences and optional instructions | Replaces the reply body for review |
+| Create email | Your notes, the subject if you wrote one, and the chosen tone | A version of the email, with a subject if you wrote none |
+| Create reply | Cached conversation, writing preferences, optional instructions and the chosen tone | A version of the reply |
 | Clean | Draft subject and body, writing preferences and optional instructions | Revised draft text |
 | Categorize | Conversation, user label IDs and names, and current membership | Up to three existing labels to add |
 | Ask AI | The words in the search bar, the date, and the mail the model searches for and reads | Search filters, or a short answer and the conversations it rests on |
 
-Create reply works for Reply and Reply all. Clean also works for forwards and new mail.
-Neither writing action sends the email. Clean keeps the original version. If you edit
-the draft while waiting, the result stays in the version list until you choose it.
+Create email works for new and scheduled mail, Create reply for Reply and Reply all. Clean works for
+all of them and for forwards. No writing action sends the email.
 
-Settings save the active provider, each provider's
-model and generation option, and standing instructions. Instructions for one request
-take precedence over those preferences.
+Each result becomes a version beside your original, so you can compare them and go back. A strip
+under the text lists them once there is more than one to choose from. If you edit a version, your
+text is kept as an Edited version before another takes its place. Dismissing a version returns to
+the one before it. If you edit the draft while waiting, the result stays in the strip until you
+choose it.
+
+An email cannot be sent or closed while AI is writing. Stop, or dismissing the version that is still
+being written, ends the wait, and its text is dropped if it still comes. The provider's tool is not
+stopped by this: it finishes on its own or runs into its time limit.
+[`versions.rs`](../../app/crates/kisa-ui/src/compose/versions.rs) holds these rules for all three
+actions.
+
+**Create email** turns rough notes into a finished email. The notes can be in any order, and a
+correction in them overrules what it corrects. The recipients and the text already in the email are not
+sent, so the greeting uses a name only if the notes give one. A subject you wrote stays as it is. One
+that AI wrote may change when you create the email again.
+
+Both Create actions open a panel over the toolbar, with room for notes and a choice of tone: Auto,
+Professional, Friendly, Casual or Direct. Auto leaves the tone to the notes, the conversation and the
+writing preferences. Any other counts as an instruction for one request. While the panel is open, the
+keys that send create the text instead. The panel shows that AI is writing, with a Stop button, and closes
+when the text is there. It keeps your notes and tone, so you can try another tone. Closing it sooner does
+not stop AI: the strip shows the progress then. If creating fails, the panel says why, next to the button
+to try again.
+
+Notes are never saved with a draft. Kisa asks before notes for a new email go that no text was created
+from, whether the email is closed, stashed or replaced, or the app quits. Notes for a reply are kept with
+their account's conversation, in memory only: they are there again when it is opened, until the reply is
+sent or discarded, the account is disconnected, or the app quits.
+
+Settings save the active provider, each provider's model and generation option, and standing
+instructions for replies and for Clean. Create email uses fixed ones. Instructions for one request take
+precedence over those preferences.
 
 [`kisa-ai`](../../app/crates/kisa-ai/src) separates its fixed task and output instructions
 from untrusted message text and label names. It decodes the provider's structured answer

@@ -5,13 +5,13 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use kisa_contracts::{
-    AccountId, AiAnswer, AiCleanedDraft, AiCleanupRequest, AiQuestion, AiQuestionId,
-    AiQuestionStep, AiReplyRequest, AiSearch, AttachmentCapability, AttachmentPreview,
-    AttachmentSummary, Draft, DraftAttachment, DraftChange, DraftId, DraftInput, DraftKind,
-    EmailSignature, FreeformSignature, HtmlAndText, KisaEvent, MailThread, MessageBody, MessageId,
-    NewMessage, OsNotification, PreviewKind, ReferenceId, ReplyAction, SearchField, SearchFilter,
-    SearchRequest, SignatureSnapshot, StructuredSignature, Template, TemplateChange, TemplateId,
-    TemplateInput, ThreadId, ThreadKey, ThreadListChange, ThreadMessage, ThreadReply,
+    AccountId, AiAnswer, AiCleanupRequest, AiEmailRequest, AiQuestion, AiQuestionId,
+    AiQuestionStep, AiReplyRequest, AiSearch, AiWrittenDraft, AttachmentCapability,
+    AttachmentPreview, AttachmentSummary, Draft, DraftAttachment, DraftChange, DraftId, DraftInput,
+    DraftKind, EmailSignature, FreeformSignature, HtmlAndText, KisaEvent, MailThread, MessageBody,
+    MessageId, NewMessage, OsNotification, PreviewKind, ReferenceId, ReplyAction, SearchField,
+    SearchFilter, SearchRequest, SignatureSnapshot, StructuredSignature, Template, TemplateChange,
+    TemplateId, TemplateInput, ThreadId, ThreadKey, ThreadListChange, ThreadMessage, ThreadReply,
     ThreadSummary, UserFile, WindowId,
 };
 
@@ -239,6 +239,13 @@ fn searches_prompts_and_paths_are_not_printed() {
         },
         instructions: Some(private()),
         model: None,
+        tone: None,
+    });
+    hides(&AiEmailRequest {
+        model: None,
+        notes: private(),
+        subject: private(),
+        tone: None,
     });
     hides(&AiCleanupRequest {
         body: private(),
@@ -274,7 +281,7 @@ fn searches_prompts_and_paths_are_not_printed() {
         filters: Vec::new(),
         text: private(),
     }));
-    hides(&AiCleanedDraft {
+    hides(&AiWrittenDraft {
         body: private(),
         subject: private(),
     });

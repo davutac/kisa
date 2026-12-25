@@ -96,6 +96,7 @@ pub const LIST_AI_PROVIDERS: &str = "Could not inspect AI providers";
 pub const AI_SETTINGS: &str = "Could not load AI settings";
 pub const UPDATE_AI_SETTINGS: &str = "Could not save AI settings";
 pub const GENERATE_EMAIL_REPLY: &str = "Could not generate an email reply";
+pub const GENERATE_EMAIL: &str = "Could not write the email";
 pub const CLEANUP_EMAIL_DRAFT: &str = "Could not clean up the email draft";
 pub const ASK_MAILBOX: &str = "Could not answer the question";
 pub const CATEGORIZE_THREAD: &str = "Could not categorize this conversation";

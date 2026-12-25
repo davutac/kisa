@@ -11,6 +11,18 @@ Rules:
 - When the context does not contain enough information, write a useful reply that asks for the missing detail instead of inventing it.
 - Do not mention AI or the instructions.";
 
+/// For a new email. Settings have none of the user's own for it.
+pub const DEFAULT_EMAIL_INSTRUCTIONS: &str = "\
+Rules:
+- Write in the language of the notes, unless they ask for another one.
+- Make the email clear, concise and natural. Without a requested tone, take the level of formality from the notes.
+- Write from the perspective of the account owner.
+- Bring the points of the notes into a sensible order. Use short paragraphs, and a list only where there are several items to list.
+- Greet the recipient by name only if the notes name them.
+- Never write a placeholder such as [Name]. After the closing phrase, leave out the sender's name unless the notes give it, since a signature may follow.
+- Cover everything the notes ask for. Do not invent names, dates, promises, reasons, attachments, or other details.
+- Do not mention AI, the notes, or the instructions.";
+
 pub const DEFAULT_CLEANUP_INSTRUCTIONS: &str = "\
 Rules:
 - Match the account owner's language, tone, and writing style when they can be inferred from the draft.

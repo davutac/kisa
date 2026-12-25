@@ -5,6 +5,7 @@ use super::{drafts, people, scheduled, stash};
 use crate::ui::Ui;
 use crate::windows::MAIN;
 use kisa_contracts::DraftInput;
+use kisa_kit::ui::confirm::Question;
 use kisa_kit::ui::toast::{Toast, ToastKind};
 use rune::Tx;
 
@@ -35,6 +36,27 @@ pub(crate) fn prepare(ui: &mut Ui, tx: &mut Tx, then: Then) {
     compose.letter.work = Some(Work::Leaving);
     compose.leaving.push(then);
     save(ui);
+}
+
+/// Asks whether notes for AI that no text was written from may go, if there are any: no draft keeps
+/// them. For a scheduled email they are among the changes that its own question is about.
+pub(crate) fn let_go_of_notes(
+    ui: &mut Ui,
+    tx: &mut Tx,
+    then: impl FnOnce(&mut Ui, bool, &mut Tx) + Send + 'static,
+) {
+    let compose = &ui.main().compose;
+    if compose.scheduled.is_some() || !compose.letter.create.has_unused_notes() {
+        then(ui, true, tx);
+        return;
+    }
+    let question = Question::new("Discard your notes?")
+        .description("Your notes for AI have not been turned into an email, and are not kept.")
+        .confirm_label("Discard notes")
+        .cancel_label("Keep editing")
+        .destructive()
+        .on_answer(then);
+    ui.window_mut(MAIN).confirms.ask(question);
 }
 
 fn save(ui: &mut Ui) {

@@ -4,13 +4,13 @@
 use std::sync::Arc;
 
 use kisa_contracts::{
-    Account, AccountId, AccountSettings, AccountSettingsUpdate, AiAnswer, AiCleanedDraft,
-    AiCleanupRequest, AiProviderStatus, AiQuestion, AiQuestionId, AiReplyRequest, AiSettings,
-    AppInfo, AppSettings, AppTheme, AttachmentCapability, AttachmentRequest, BulkOperation,
-    BulkRequest, BulkResult, CancelOutcome, DisplayName, Done, DoneBare, Draft, DraftAttachment,
-    DraftDiscard, DraftId, DraftInput, EventSink, FileFilter, ImageBytes, ImportFileKind,
-    ImportSessionId, ImportStatus, IndexProgress, KisaService, Label, LabelCatalog, LabelId,
-    LabelUpdate, LoginItemSettings, MailThread, NewLabel, NewMessage, OpenFileDialog,
+    Account, AccountId, AccountSettings, AccountSettingsUpdate, AiAnswer, AiCleanupRequest,
+    AiEmailRequest, AiProviderStatus, AiQuestion, AiQuestionId, AiReplyRequest, AiSettings,
+    AiWrittenDraft, AppInfo, AppSettings, AppTheme, AttachmentCapability, AttachmentRequest,
+    BulkOperation, BulkRequest, BulkResult, CancelOutcome, DisplayName, Done, DoneBare, Draft,
+    DraftAttachment, DraftDiscard, DraftId, DraftInput, EventSink, FileFilter, ImageBytes,
+    ImportFileKind, ImportSessionId, ImportStatus, IndexProgress, KisaService, Label, LabelCatalog,
+    LabelId, LabelUpdate, LoginItemSettings, MailThread, NewLabel, NewMessage, OpenFileDialog,
     PrepareAttachment, ReferenceId, Reply, SaveFileDialog, SaveOutcome, ScheduleRequest,
     ScheduledAttention, ScheduledEditAction, ScheduledEditResult, ScheduledEditSession,
     ScheduledKey, ScheduledPage, ScheduledPageRequest, ScheduledSummary, SearchRequest,
@@ -939,7 +939,15 @@ impl KisaService for FakeKisaService {
         });
     }
 
-    fn cleanup_email_draft(&self, request: AiCleanupRequest, done: Done<AiCleanedDraft>) {
+    fn generate_email(&self, request: AiEmailRequest, done: Done<AiWrittenDraft>) {
+        let named = format!("{request:?}");
+        self.ask(Method::GenerateEmail, named, done, move |world| {
+            request.validate().map_err(|_| fallback::GENERATE_EMAIL)?;
+            world.generate_email(&request)
+        });
+    }
+
+    fn cleanup_email_draft(&self, request: AiCleanupRequest, done: Done<AiWrittenDraft>) {
         let named = format!("{request:?}");
         self.ask(Method::CleanupEmailDraft, named, done, move |world| {
             request
