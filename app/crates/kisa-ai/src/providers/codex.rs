@@ -32,6 +32,14 @@ const WITHOUT_TOOLS: [&str; 7] = [
     "features.goals=false",
 ];
 
+/// For a question Kisa's instructions take the place of Codex's own. Those are about writing code, are
+/// sent again with every call of a tool, and have the model comment on each of them. The rest is what
+/// Codex adds about the computer, such as its time zone.
+const WITHOUT_CONTEXT: [&str; 2] = [
+    "include_permissions_instructions=false",
+    "include_environment_context=false",
+];
+
 /// How `codex` ends when it does not know an option.
 const UNKNOWN_OPTION: i32 = 2;
 
@@ -76,8 +84,17 @@ impl Providers {
                 Value::from(server.url.as_str())
             )
         });
+        let instructions_file = folder.path().join("instructions.md");
+        let instructions = format!(
+            "model_instructions_file={}",
+            Value::from(instructions_file.to_str().ok_or(NOT_PREPARED)?)
+        );
         if let Some(server) = &server {
-            args.extend(["--config", server]);
+            fs::write(&instructions_file, prompt.system).map_err(|_| NOT_PREPARED)?;
+            args.extend(["--config", server, "--config", &instructions]);
+            for setting in WITHOUT_CONTEXT {
+                args.extend(["--config", setting]);
+            }
         }
         let direct = self.without_proxy().await;
         let variables = mailbox_variables(prompt.mailbox, &direct);
@@ -90,17 +107,13 @@ impl Providers {
             "never",
             "-",
         ]);
-        // Codex has no option for a system prompt here.
-        let input = format!(
-            "SYSTEM INSTRUCTIONS\n\n{}\n\n{}\n\n{}",
-            prompt.system,
-            if prompt.mailbox.is_some() {
-                "QUESTION"
-            } else {
-                "WRITING TASK"
-            },
-            prompt.user
-        );
+        let input = match prompt.mailbox {
+            Some(_) => prompt.user.to_owned(),
+            None => format!(
+                "SYSTEM INSTRUCTIONS\n\n{}\n\nWRITING TASK\n\n{}",
+                prompt.system, prompt.user
+            ),
+        };
 
         let output = self
             .tools

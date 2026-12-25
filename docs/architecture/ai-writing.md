@@ -85,9 +85,14 @@ How the calls reach Kisa depends on the provider:
   picks, and ends with the question. Each question has its own random token, handed over in an
   environment variable because other programs can read a command line. The app keeps the protocol
   library out of its log, since it could write down mail.
+  Kisa's instructions take the place of Codex's own, which are about writing code, and Codex does not
+  add the time zone or folder of the computer.
 - **OpenCode** is asked step by step. Each answer names the next searches and reads, or is the final
   one, for at most 8 steps. OpenCode's own sessions could call tools, but would keep the mail in its
   history.
+
+Kisa turns off Claude Code's side traffic for every AI feature. Otherwise it would send the prompt to a
+second model to name the session, and end later.
 
 OpenCode cannot hold a model to the shape of an answer. For every AI feature, Kisa therefore asks once
 more when an answer cannot be read.

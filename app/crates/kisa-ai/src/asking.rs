@@ -62,8 +62,8 @@ pub(crate) async fn answer_question(
         AiProvider::Opencode => carry(providers, &model, &mailbox, words).await?,
     };
 
-    if given.wants_list {
-        return to_search(&given.filters).map(AiAnswer::List);
+    if let Some(filters) = &given.filters {
+        return to_search(filters).map(AiAnswer::List);
     }
     if !mailbox.was_asked() {
         return Err(DID_NOT_LOOK.into());
@@ -102,8 +102,11 @@ async fn carry(
         let next: QuestionStep = generate(providers, model, QUESTION_STEP_SYSTEM, &prompt).await?;
 
         // A list of words that no mail has would come up empty, so the model hears of it, once.
-        let list = &next.answer.filters;
-        if next.answer.wants_list && !list.text.is_empty() && !has_checked_list && !is_last {
+        if let Some(list) = &next.answer.filters
+            && !list.text.is_empty()
+            && !has_checked_list
+            && !is_last
+        {
             has_checked_list = true;
             let search = MailSearch {
                 text: list.text.clone(),

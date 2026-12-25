@@ -76,8 +76,7 @@ Your entire response is a JSON object with exactly one key: labelIds. Its value 
 /// Filters are shown to the user and run on this computer, so they can list more than a model reads.
 macro_rules! list_rules {
     () => {
-        "- wantsList: true if the user wants to see the emails that the filters below describe, such as \"emails from Anna since March\" or \"photos from the bank\". Then answer and sources are empty, and you need not read any mail. false if the user asks for a fact, a summary, one particular email such as the latest one, or a choice that filters cannot make, such as unpaid invoices. Then every filter is empty.
-- filters: every one narrows the list, so an email is listed only if it matches all of them. A filter you are not sure about hides the very email the user wants, so leave out what the question does not say. Use an empty string or false for what does not apply. A period without a year is the latest one that has already begun.
+        "- filters: only if the user wants to see the emails that these filters describe, such as \"emails from Anna since March\" or \"photos from the bank\". Then answer and sources are empty, and you need not read any mail. null if the user asks for a fact, a summary, one particular email such as the latest one, or a choice that filters cannot make, such as unpaid invoices. Every filter narrows the list, so an email is listed only if it matches all of them. A filter you are not sure about hides the very email the user wants, so leave out what the question does not say. Use an empty string or false for what does not apply. A period without a year is the latest one that has already begun.
   - from: the person or company that sent the email, by the name or address the question gives. Never guess an address or complete a name. A role such as \"my landlord\" or \"the bank\" is not a name, so it belongs nowhere.
   - to: the person or company the email was sent to, in the same way. When the user wrote the email, the recipient belongs here.
   - subject: empty, unless the question itself says that words are in the subject or title.
@@ -133,7 +132,7 @@ The user asks about their email, or for a list of it. Answer the question, using
     mail_answer_rules!(),
     "
 
-Your entire response is a JSON object with exactly these keys: questionLanguage, wantsList, filters, question, answer, answerLanguage, translatedAnswer, sources."
+Your entire response is a JSON object with exactly these keys: questionLanguage, filters, question, answer, answerLanguage, translatedAnswer, sources."
 );
 
 /// For a model that is asked again after each step.
@@ -142,7 +141,7 @@ pub(crate) const QUESTION_STEP_SYSTEM: &str = concat!(
 
 The user asks about their email, or for a list of it. Answer the question by searching and reading mail, one step at a time, or give the filters for the list. You can change nothing. Each response is one step:
 
-- For a list, give wantsList and filters, and leave searches, reads, answer and sources empty.
+- For a list, give filters, and leave searches, reads, answer and sources empty.
 - To look at mail, give searches (at most 3) or reads (at most 4), and leave answer and sources empty.
 - Once the mail you were given is enough, give answer and sources, and leave searches and reads empty.
 
@@ -158,7 +157,7 @@ reads: ids of conversations that a search gave.
     mail_answer_rules!(),
     "
 
-Your entire response is a JSON object with exactly these keys: questionLanguage, searches, reads, wantsList, filters, question, answer, answerLanguage, translatedAnswer, sources."
+Your entire response is a JSON object with these keys, without those that are empty: questionLanguage, searches, reads, filters, question, answer, answerLanguage, translatedAnswer, sources."
 );
 
 /// Tells a model what "tomorrow" means. It leaves out the time of day, which is not needed.

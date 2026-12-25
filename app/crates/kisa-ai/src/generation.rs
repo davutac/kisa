@@ -67,15 +67,15 @@ pub(crate) struct ListFilters {
 #[derive(Default, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub(crate) struct QuestionAnswer {
-    pub wants_list: bool,
-    pub filters: ListFilters,
+    /// There if the user wants a list.
+    pub filters: Option<ListFilters>,
     pub answer: String,
     pub translated_answer: String,
     pub sources: Vec<String>,
 }
 
 impl Answer for QuestionAnswer {
-    const SCHEMA: &'static str = r#"{"type":"object","properties":{"questionLanguage":{"type":"string"},"wantsList":{"type":"boolean"},"filters":{"type":"object","properties":{"after":{"type":"string"},"before":{"type":"string"},"from":{"type":"string"},"hasAttachment":{"type":"boolean"},"isStarred":{"type":"boolean"},"subject":{"type":"string"},"text":{"type":"string"},"to":{"type":"string"}},"required":["after","before","from","hasAttachment","isStarred","subject","text","to"],"additionalProperties":false},"question":{"type":"string"},"answer":{"type":"string"},"answerLanguage":{"type":"string"},"translatedAnswer":{"type":"string"},"sources":{"type":"array","items":{"type":"string"}}},"required":["questionLanguage","wantsList","filters","question","answer","answerLanguage","translatedAnswer","sources"],"additionalProperties":false}"#;
+    const SCHEMA: &'static str = r#"{"type":"object","properties":{"questionLanguage":{"type":"string"},"filters":{"anyOf":[{"type":"object","properties":{"after":{"type":"string"},"before":{"type":"string"},"from":{"type":"string"},"hasAttachment":{"type":"boolean"},"isStarred":{"type":"boolean"},"subject":{"type":"string"},"text":{"type":"string"},"to":{"type":"string"}},"required":["after","before","from","hasAttachment","isStarred","subject","text","to"],"additionalProperties":false},{"type":"null"}]},"question":{"type":"string"},"answer":{"type":"string"},"answerLanguage":{"type":"string"},"translatedAnswer":{"type":"string"},"sources":{"type":"array","items":{"type":"string"}}},"required":["questionLanguage","filters","question","answer","answerLanguage","translatedAnswer","sources"],"additionalProperties":false}"#;
 }
 
 /// One step of a model that cannot call the tools itself: what to look for next, or the answer.
@@ -90,7 +90,7 @@ pub(crate) struct QuestionStep {
 }
 
 impl Answer for QuestionStep {
-    const SCHEMA: &'static str = r#"{"type":"object","properties":{"questionLanguage":{"type":"string"},"searches":{"type":"array","items":{"type":"object","properties":{"text":{"type":"string"},"from":{"type":"string"},"to":{"type":"string"},"after":{"type":"string"},"before":{"type":"string"}},"required":["text","from","to","after","before"],"additionalProperties":false}},"reads":{"type":"array","items":{"type":"string"}},"wantsList":{"type":"boolean"},"filters":{"type":"object","properties":{"after":{"type":"string"},"before":{"type":"string"},"from":{"type":"string"},"hasAttachment":{"type":"boolean"},"isStarred":{"type":"boolean"},"subject":{"type":"string"},"text":{"type":"string"},"to":{"type":"string"}},"required":["after","before","from","hasAttachment","isStarred","subject","text","to"],"additionalProperties":false},"question":{"type":"string"},"answer":{"type":"string"},"answerLanguage":{"type":"string"},"translatedAnswer":{"type":"string"},"sources":{"type":"array","items":{"type":"string"}}},"required":["questionLanguage","searches","reads","wantsList","filters","question","answer","answerLanguage","translatedAnswer","sources"],"additionalProperties":false}"#;
+    const SCHEMA: &'static str = r#"{"type":"object","properties":{"questionLanguage":{"type":"string"},"searches":{"type":"array","items":{"type":"object","properties":{"text":{"type":"string"},"from":{"type":"string"},"to":{"type":"string"},"after":{"type":"string"},"before":{"type":"string"}},"additionalProperties":false}},"reads":{"type":"array","items":{"type":"string"}},"filters":{"anyOf":[{"type":"object","properties":{"after":{"type":"string"},"before":{"type":"string"},"from":{"type":"string"},"hasAttachment":{"type":"boolean"},"isStarred":{"type":"boolean"},"subject":{"type":"string"},"text":{"type":"string"},"to":{"type":"string"}},"required":["after","before","from","hasAttachment","isStarred","subject","text","to"],"additionalProperties":false},{"type":"null"}]},"question":{"type":"string"},"answer":{"type":"string"},"answerLanguage":{"type":"string"},"translatedAnswer":{"type":"string"},"sources":{"type":"array","items":{"type":"string"}}},"required":["questionLanguage"],"additionalProperties":false}"#;
 }
 
 /// One request as the providers see it.

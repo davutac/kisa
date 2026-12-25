@@ -17,6 +17,10 @@ use crate::generation::{Answer, Prompt};
 use crate::mail_server::{READ, SEARCH, SERVER, TOKEN_VARIABLE};
 use crate::process::ToolCommand;
 
+/// Without it Claude Code also sends the prompt to a second model, to name a session that nobody keeps,
+/// and ends only once its telemetry is out.
+const QUIET: (&str, &str) = ("CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC", "1");
+
 /// The answer to `initialize` describes every command and agent the user has, on one line.
 const MAX_LINE_BYTES: usize = 8 * 1024 * 1024;
 
@@ -73,7 +77,8 @@ impl Providers {
         }
         args.extend(["--system-prompt", prompt.system]);
         let direct = self.without_proxy().await;
-        let variables = mailbox_variables(prompt.mailbox, &direct);
+        let mut variables = mailbox_variables(prompt.mailbox, &direct);
+        variables.push(QUIET);
 
         let output = self
             .tools

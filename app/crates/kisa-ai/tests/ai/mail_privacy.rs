@@ -262,7 +262,7 @@ async fn asking_for_a_list_sends_what_was_typed_and_no_mail() {
     let toolbox = Toolbox::new();
     toolbox.install("codex", CODEX_WRITES);
     toolbox.answer(
-        r#"{"wantsList":true,"filters":{"after":"2026-03-01","before":"","from":"Anna","hasAttachment":false,"isStarred":false,"subject":"","text":"invoice","to":""},"answer":"","sources":[]}"#,
+        r#"{"filters":{"after":"2026-03-01","before":"","from":"Anna","hasAttachment":false,"isStarred":false,"subject":"","text":"invoice","to":""},"answer":"","sources":[]}"#,
     );
     let host = FakeHost::that_may_be_asked();
     let service = service(&toolbox, &host);
