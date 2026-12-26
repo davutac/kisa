@@ -4,8 +4,8 @@ use std::sync::Arc;
 
 use kisa_contracts::{
     AccountId, AiAnswer, AiCleanupRequest, AiEmailRequest, AiProviderStatus, AiQuestion,
-    AiQuestionId, AiQuestionStep, AiReplyRequest, AiWrittenDraft, AiWrittenReply, LabelId,
-    LearnStylesRequest, Reply, StyleLessonId, ThreadId, ThreadKey, fallback,
+    AiQuestionId, AiQuestionStep, AiReplyRequest, AiThreadSummary, AiWrittenDraft, AiWrittenReply,
+    LabelId, LearnStylesRequest, Reply, StyleLessonId, ThreadId, ThreadKey, fallback,
 };
 use tokio_util::sync::CancellationToken;
 
@@ -18,6 +18,7 @@ use crate::process::Tools;
 use crate::providers::Providers;
 use crate::queue::Queue;
 use crate::styles::{Lessons, StyleLearned, learn_styles};
+use crate::summary::{Summaries, summarize};
 use crate::writing::{clean_up_draft, write_email, write_reply};
 
 #[derive(Debug)]
@@ -37,6 +38,7 @@ pub struct AiService {
     new_conversations: Queue,
     questions: Questions,
     lessons: Lessons,
+    summaries: Summaries,
 }
 
 impl AiService {
@@ -72,6 +74,7 @@ impl AiService {
             new_conversations,
             questions: Questions::default(),
             lessons: Lessons::default(),
+            summaries: Summaries::default(),
         }
     }
 
@@ -170,6 +173,14 @@ impl AiService {
         self.log_failure("Thread categorization", reply)
     }
 
+    /// Summarizes a conversation. Nothing is saved or changed.
+    pub async fn summarize_thread(&self, key: ThreadKey) -> Reply<AiThreadSummary> {
+        let work = summarize(self.host.as_ref(), &self.providers, &key);
+        let work = self.summaries.unless_disconnected(&key.account_id, work);
+        let reply = self.unless_quitting(fallback::SUMMARIZE_THREAD, work).await;
+        self.log_failure("Thread summary", reply)
+    }
+
     /// Takes conversations that new mail just started, never ones found by a first sync or by
     /// indexing. They are categorized in the background if the user turned that on for the
     /// account. Must be called on the async runtime.
@@ -178,11 +189,12 @@ impl AiService {
     }
 
     /// Drops the account's waiting conversations and ends the running one, and every question about
-    /// its mail and what is being learned from it. Disconnecting waits for
+    /// its mail, every summary of it and what is being learned from it. Disconnecting waits for
     /// this before it deletes the account's mail.
     pub async fn cancel_account(&self, account_id: &AccountId) {
         self.questions.stop_account(account_id);
         self.lessons.stop_account(account_id);
+        self.summaries.stop_account(account_id);
         self.new_conversations.cancel_account(account_id).await;
     }
 

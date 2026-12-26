@@ -5,7 +5,7 @@ use std::sync::{Arc, Mutex};
 
 use kisa_contracts::{
     AiAnswer, AiCleanupRequest, AiEmailRequest, AiProvider, AiQuestion, AiQuestionId,
-    AiReplyRequest, MAX_AI_DRAFT_BODY_LENGTH, MAX_AI_OPERATION_INSTRUCTIONS_LENGTH,
+    AiReplyRequest, AiSummaryLine, MAX_AI_DRAFT_BODY_LENGTH, MAX_AI_OPERATION_INSTRUCTIONS_LENGTH,
     MAX_AI_QUESTION_LENGTH, MAX_SUBJECT_LENGTH, SearchField, SearchFilter, WritingStyleId,
     fallback,
 };
@@ -15,7 +15,7 @@ use tracing_subscriber::filter::LevelFilter;
 use crate::support::host::FakeHost;
 use crate::support::opencode::OpenCode;
 use crate::support::toolbox::{CODEX_WRITES, NEVER_ENDS, Toolbox};
-use crate::support::{ACCOUNT, model, service, style, summary, thread};
+use crate::support::{ACCOUNT, account, model, service, style, summary, thread};
 
 #[derive(Clone, Default)]
 struct Log(Arc<Mutex<Vec<u8>>>);
@@ -257,6 +257,45 @@ async fn a_new_email_is_written_from_the_notes_the_subject_and_the_style_alone()
     gone.expect_err("the style is gone");
 }
 
+/// The user is told that no more than this leaves the computer.
+#[tokio::test]
+async fn a_summary_is_made_of_its_own_conversation_alone() {
+    let toolbox = Toolbox::new();
+    toolbox.install("codex", CODEX_WRITES);
+    toolbox.answer(
+        r##"{"lines":[" Eve **waits**.\n","# Order\n- #4711 at noon","#4711 is late","---",""]}"##,
+    );
+    let mut host = FakeHost::new();
+    let settings = Arc::get_mut(&mut host).map(|host| &mut host.settings);
+    let settings = settings.expect("not shared");
+    settings.reply_user_instructions = "SECRET WISH".into();
+    settings.summary_user_instructions = " In rhymes. ".into();
+    let service = service(&toolbox, &host);
+
+    let summary = service.summarize_thread(thread("1")).await;
+    service.stop().await;
+
+    let summary = summary.expect("a summary");
+    assert_eq!(
+        summary.lines,
+        [
+            AiSummaryLine::Paragraph("Eve waits.".into()),
+            AiSummaryLine::Heading("Order".into()),
+            AiSummaryLine::Point("#4711 at noon".into()),
+            AiSummaryLine::Paragraph("#4711 is late".into()),
+        ]
+    );
+    // The conversation has three messages, and only two are cached.
+    assert!(summary.is_partial);
+    assert_eq!(*host.asked_for.lock().expect("not poisoned"), [thread("1")]);
+    let sent = toolbox.read("codex.stdin").expect("it ran");
+    assert!(sent.contains("First.") && sent.contains(ACCOUNT));
+    assert!(sent.contains("<standing_instructions>\nIn rhymes.\n</standing_instructions>"));
+    for private in ["SECRET WISH", "Be brief", "Food", "TimeZone"] {
+        assert!(!sent.contains(private), "{private:?} is in:\n{sent}");
+    }
+}
+
 /// Codex runs without the user's settings, which also say where its prompts go.
 #[tokio::test]
 async fn codex_sends_mail_to_the_service_its_user_chose() {
@@ -465,6 +504,27 @@ async fn an_answer_given_without_looking_is_refused() {
     service.stop().await;
 
     assert!(answer.is_err());
+}
+
+#[tokio::test]
+async fn a_summary_ends_with_its_account_alone() {
+    let toolbox = Toolbox::new();
+    toolbox.install("codex", NEVER_ENDS);
+    let (started, ended) = toolbox.watch();
+    let service = service(&toolbox, &FakeHost::new());
+
+    let mut summary = std::pin::pin!(service.summarize_thread(thread("1")));
+    tokio::select! {
+        _ = &mut summary => panic!("nothing has stopped it"),
+        started = started => started.expect("it runs"),
+    }
+    service.cancel_account(&account("other@example.com")).await;
+    assert!(futures::poll!(&mut summary).is_pending());
+    service.cancel_account(&thread("1").account_id).await;
+
+    assert_eq!(summary.await, Err(fallback::SUMMARIZE_THREAD.into()));
+    ended.await.expect("every process has ended");
+    service.stop().await;
 }
 
 /// Its account is disconnected, or the user has enough: the tool must not go on with the mail.

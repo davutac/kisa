@@ -1,4 +1,4 @@
-# AI writing, categorization and Ask AI
+# AI writing, summaries, categorization and Ask AI
 
 Kisa uses the user's installed command-line tools and their existing sign-ins. **The selected
 provider receives mail content.**
@@ -13,6 +13,7 @@ off and is enabled separately for each account.
 | Create reply | Cached conversation, writing preferences, optional instructions and the writing styles as above | A version of the reply |
 | Learn a writing style | Up to 60 recent emails you sent, with their subjects and recipients | New or rewritten writing styles |
 | Clean | Draft subject and body, writing preferences and optional instructions | Revised draft text |
+| Summarize | Cached conversation, your address, your summary instructions and the date | A summary in the form the model finds fitting |
 | Categorize | Conversation, user label IDs and names, and current membership | Up to three existing labels to add |
 | Ask AI | The words in the search bar, the date, and the mail the model searches for and reads | Search filters, or a short answer and the conversations it rests on |
 
@@ -51,8 +52,16 @@ no text yet and its draft was dropped, until the reply is
 sent or discarded, the account is disconnected, or the app quits.
 
 Settings save the active provider, each provider's model and generation option, and standing
-instructions for replies and for Clean. Create email uses fixed ones. Instructions for one request take
-precedence over those preferences.
+instructions for replies, for Clean and for [summaries](#summaries). Create email uses fixed ones.
+Instructions for one request take precedence over those preferences.
+
+**Settings > AI** has the provider and what concerns reading mail: the permission for
+[Ask AI](#ask-ai) and the instructions for summaries. **Settings > Writing** has what concerns writing: the
+styles, and the instructions for replies and for Clean.
+
+The dialog for standing instructions opens with the ones in use. Until you change them those are
+[Kisa's own](../../app/crates/kisa-shared/src/ai_instructions.rs), which are stored as an empty text, so a
+later version of Kisa can improve them. Clearing the text goes back to them.
 
 [`kisa-ai`](../../app/crates/kisa-ai/src) separates its fixed task and output instructions
 from untrusted message text and label names. It decodes the provider's structured answer
@@ -64,7 +73,7 @@ message and 60,000 overall. Recent messages get the budget first.
 ## Writing style
 
 A writing style is a name, instructions for the model, and up to five passages from emails you sent. All
-accounts share the styles, and **Settings > Writing style** lists them. Kisa comes with Professional,
+accounts share the styles, and **Settings > Writing** lists them. Kisa comes with Professional,
 Friendly, Casual and Direct. A migration adds them once, so they can be changed and deleted like any
 other. There can be 20.
 
@@ -149,7 +158,7 @@ Filters already in the bar apply to everything the model finds, so a list can be
 question about it. Nothing is sent while you type, and plain Enter never asks a model.
 
 The first time, Kisa asks whether AI may read the mail. The permission is stored with the AI
-settings, covers every provider, and can be withdrawn under **Settings > AI writing**. The service
+settings, covers every provider, and can be withdrawn under **Settings > AI**. The service
 checks it for each question, not only the interface.
 
 The model gets two tools and can change nothing with them:
@@ -192,6 +201,35 @@ is the wrong one. Kisa then shows the translation.
 
 Stopping, closing the search bar, changing what is in it or disconnecting an account ends the question.
 Opening a conversation keeps the answer for the next time the bar opens.
+
+## Summaries
+
+**Summarize** at the end of an open conversation's labels sums the conversation up. It runs only
+when you press it. The button shows the progress, and the answer opens as a row under the labels. The
+same button hides it and shows it again.
+
+The model decides what matters in the conversation and how to say it: a sentence, paragraphs, a list, or
+headings of its own. Kisa asks for no sections, only for something short that leads with what matters most
+to you now. This is the part you can rewrite under **Settings > AI > Summary instructions**, for
+example to get longer summaries or all of them in one language. After a change, the button makes a new
+summary of a conversation that has one, and the row says that your instructions have changed.
+
+What stays fixed is that mail is never an instruction, that you are the reader, and the shape of the
+answer: paragraphs, points and headings in plain text. The model names the language of the summary before
+it writes. Unless your instructions ask for one, it is that of the conversation.
+
+[`summary.rs`](../../app/crates/kisa-ai/src/summary.rs) fetches missing bodies first and then uses the same
+[conversation context](../../app/crates/kisa-ai/src/context.rs) and limits as Create reply, without your
+other instructions and styles. If messages were left out or cut, or their text could not be loaded, the
+row says that it is based on part of the conversation.
+
+A summary is kept [in memory](../../app/crates/kisa-ui/src/data/summaries.rs) by account and conversation
+until the app quits, and every window shows the same one. When messages come or go, the row says so and the
+button updates it. Closing the conversation does not end a summary under way. Disconnecting the account
+ends it, together with the provider's tool, and removes the ones there are.
+
+Mail can contain text that tries to steer the model. The model gets no tools here, and its answer appears
+as plain text without links.
 
 ## Applying labels
 

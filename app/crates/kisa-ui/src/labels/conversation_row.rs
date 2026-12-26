@@ -16,12 +16,13 @@ use rune::{El, Tx, row, text};
 /// Its key, for whoever scrolls it into view.
 pub(super) const ROW: &str = "conversation-labels-row";
 
-/// The whole row. The caller rounds its corners to its place among the conversation's cards.
+/// The whole row. `end` stays in view at its end while the labels scroll. The caller rounds its corners to its place among the conversation's cards.
 pub fn conversation_row(
     ui: &Ui,
     win: WindowId,
     look: Look,
     thread: &MailThread,
+    end: Option<El>,
     layer: &mut Vec<El>,
 ) -> El {
     let key = ThreadKey {
@@ -64,22 +65,29 @@ pub fn conversation_row(
         };
         badge.build(ui, win, look)
     });
-    row()
+    let labels = row()
         .key(ROW)
-        .w_full()
+        .grow(1.0)
+        .shrink()
         .min_w(0.0)
         .items_center()
         .gap(4.0)
         .px(16.0)
         .py(12.0)
-        .fill(look.theme.card)
         .scroll_x()
         .children(badges)
         .children(is_empty.then(|| no_labels(look)))
         .child(picker::conversation_picker(
             ui, win, look, &key, &labels, layer,
         ))
-        .child(categorize::button(ui, win, look, &key, layer))
+        .child(categorize::button(ui, win, look, &key, layer));
+    row()
+        .w_full()
+        .min_w(0.0)
+        .items_center()
+        .fill(look.theme.card)
+        .child(labels)
+        .children(end.map(|end| end.ml(8.0).mr(16.0)))
 }
 
 fn no_labels(look: Look) -> El {

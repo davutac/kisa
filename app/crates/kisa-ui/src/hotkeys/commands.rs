@@ -71,6 +71,7 @@ pub enum Command {
     ThreadToggleMessageColors,
     ThreadDiscardDraft,
     ThreadCategorize,
+    ThreadSummarize,
     ComposerSend,
     ComposerSchedule,
     ComposerClearSchedule,
@@ -225,7 +226,7 @@ pub const USE_ACCOUNT: [Command; 8] = [
 ];
 
 /// In the order of [`Command`], which is what [`Command::spec`] relies on.
-static SPECS: [Spec; 123] = [
+static SPECS: [Spec; 124] = [
     Spec {
         command: Command::AppComposeMessage,
         id: "app.composeMessage",
@@ -810,6 +811,16 @@ static SPECS: [Spec; 123] = [
         command: Command::ThreadCategorize,
         id: "thread.categorize",
         label: "Categorize with AI",
+        keys: &[],
+        mac_keys: None,
+        in_text: false,
+        repeats: false,
+        scope: Scope::Layer(Layer::Thread),
+    },
+    Spec {
+        command: Command::ThreadSummarize,
+        id: "thread.summarize",
+        label: "Summarize with AI",
         keys: &[],
         mac_keys: None,
         in_text: false,

@@ -120,6 +120,7 @@ pub(crate) fn other_names(command: Command) -> &'static str {
         C::MailboxTrashThread | C::ThreadTrashThread => "delete",
         C::SearchAskAi => "question answer plain words natural language",
         C::ThreadClose => "back to list",
+        C::ThreadSummarize => "summary tldr overview",
         C::ThreadToggleAllMessages | C::ThreadToggleMessage => "fold unfold",
         _ => "",
     }

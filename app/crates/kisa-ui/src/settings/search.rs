@@ -67,7 +67,7 @@ const GENERAL: [Row; 7] = [
     ),
 ];
 
-const AI: [Row; 4] = [
+const AI: [Row; 3] = [
     (
         Setting::Provider,
         "AI provider",
@@ -79,6 +79,20 @@ const AI: [Row; 4] = [
         "ask ai questions mailbox search consent privacy allow",
     ),
     (
+        Setting::SummaryInstructions,
+        "Summary instructions",
+        "prompt summarize summaries conversation thread length language",
+    ),
+];
+
+const WRITING: [Row; 4] = [
+    (
+        Setting::LearnStyles,
+        "Make AI sound like you",
+        "learn analyze sent emails",
+    ),
+    (Setting::NewStyle, "Add a style", "new create template"),
+    (
         Setting::ReplyInstructions,
         "Reply instructions",
         "prompt generate write replies",
@@ -88,15 +102,6 @@ const AI: [Row; 4] = [
         "Draft cleanup instructions",
         "prompt clean improve draft",
     ),
-];
-
-const STYLE: [Row; 2] = [
-    (
-        Setting::LearnStyles,
-        "Make AI sound like you",
-        "learn analyze sent emails",
-    ),
-    (Setting::NewStyle, "Add a style", "new create template"),
 ];
 
 const DATA: [Row; 3] = [
@@ -193,9 +198,9 @@ fn items(ui: &Ui) -> Vec<Item> {
     add(Page::General, "", &GENERAL);
     let shortcuts = "keyboard hotkeys keybindings keys customize reset";
     add(Page::Shortcuts, shortcuts, &[]);
-    add(Page::AiWriting, "", &AI);
-    let own_terms = "ai tone voice professional friendly casual direct";
-    add(Page::WritingStyle, own_terms, &STYLE);
+    add(Page::Ai, "", &AI);
+    let own_terms = "ai style tone voice professional friendly casual direct";
+    add(Page::Writing, own_terms, &WRITING);
     add(Page::Data, "", &DATA);
     for account in ui.data.accounts.all() {
         let terms = format!(
@@ -217,7 +222,7 @@ fn items(ui: &Ui) -> Vec<Item> {
     });
     let after_shortcuts = items
         .iter()
-        .position(|item| item.page == Page::AiWriting)
+        .position(|item| item.page == Page::Ai)
         .unwrap_or(items.len());
     items.splice(after_shortcuts..after_shortcuts, commands);
     items

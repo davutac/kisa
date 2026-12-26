@@ -86,6 +86,18 @@ impl Answer for CategorizationAnswer {
     const SCHEMA: &'static str = r#"{"type":"object","properties":{"labelIds":{"type":"array","items":{"type":"string"}}},"required":["labelIds"],"additionalProperties":false}"#;
 }
 
+/// Each line is a paragraph, or a heading or a point by how it starts. As one text, some models end it
+/// with a stray tag and seldom make lines at all. The model names the language first, or it may write in
+/// another one than the conversation is in.
+#[derive(Deserialize)]
+pub(crate) struct SummaryAnswer {
+    pub lines: Vec<String>,
+}
+
+impl Answer for SummaryAnswer {
+    const SCHEMA: &'static str = r#"{"type":"object","properties":{"language":{"type":"string"},"lines":{"type":"array","items":{"type":"string"}}},"required":["language","lines"],"additionalProperties":false}"#;
+}
+
 /// The filters of a list. Blank or `false` for what the question did not ask for, which a model that
 /// is not held to the schema sometimes leaves out.
 #[derive(Default, Deserialize)]

@@ -72,7 +72,8 @@ order. Hold `Mod` alone for 400 ms to reveal available sidebar shortcuts.
 If you pick a future time, it schedules or reschedules the message. Clear the
 selected time before sending a new message with the usual [Undo send delay](undo.md#undo-send).
 
-**Clear selected send time**, **Add account** and **Categorize with AI** start unassigned.
+**Clear selected send time**, **Add account**, **Categorize with AI** and **Summarize with AI** start
+unassigned.
 
 ## Focus and command ownership
 

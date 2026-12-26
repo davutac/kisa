@@ -1,8 +1,10 @@
 use super::bodies::{Part, allows_images, show_images};
 use super::*;
-use crate::data::trusted_senders;
+use crate::data::{summaries, trusted_senders};
 use crate::scenes::{find_thread, started};
-use kisa_contracts::{LabelId, MailboxPlace, ThreadMessage, TrustedImageSender};
+use kisa_contracts::{
+    AiProvider, AiSettings, LabelId, MailboxPlace, ThreadMessage, TrustedImageSender,
+};
 use kisa_fake::{Method, Scenario};
 use kisa_shared::places::place_key;
 
@@ -204,4 +206,51 @@ fn what_was_made_ready_goes_with_a_change_and_with_the_accounts() {
     assert!(is_ready(&ui));
     crate::data::accounts::set(&mut ui, Vec::new(), tx);
     assert!(!is_ready(&ui));
+}
+
+/// What AI said of one account's mail, or still says, must not show in another's or outlive it.
+#[test]
+fn a_summary_stays_with_the_conversation_of_its_account() {
+    let (mut ui, fake) = started(Scenario::CollidingAccounts);
+    let tx = &mut Tx::default();
+    let settings = AiSettings {
+        active_provider: Some(AiProvider::Claude),
+        ..AiSettings::default()
+    };
+    crate::data::ai::save_settings(&mut ui, MAIN, settings, |_, _, _| {});
+    ui.settle(tx);
+    // Both accounts have a conversation with this id.
+    let first = open_first(&mut ui, "", tx);
+    ui.settle(tx);
+    let mut own = ui.data.accounts.ids();
+    own.retain(|account_id| *account_id != first.account_id);
+    let second = ThreadKey {
+        account_id: own.remove(0),
+        ..first.clone()
+    };
+    let thread = |ui: &Ui| {
+        let reader = ui.reader(MAIN).expect("open");
+        reader.thread().expect("loaded").clone()
+    };
+
+    let of_first = thread(&ui);
+    summaries::ask(&mut ui, MAIN, &of_first);
+    ui.settle(tx);
+    assert!(ui.data.summaries.is_shown(&first));
+    assert!(!ui.data.summaries.is_shown(&second));
+
+    open(&mut ui, second.clone(), tx);
+    ui.settle(tx);
+    fake.hold(Method::SummarizeThread);
+    let of_second = thread(&ui);
+    summaries::ask(&mut ui, MAIN, &of_second);
+    ui.settle(tx);
+    assert!(ui.data.summaries.is_asking(&second));
+
+    crate::data::accounts::set(&mut ui, Vec::new(), tx);
+    fake.release(Method::SummarizeThread);
+    ui.settle(tx);
+    for key in [&first, &second] {
+        assert!(ui.data.summaries.get(key).is_none());
+    }
 }

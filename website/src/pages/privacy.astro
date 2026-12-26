@@ -96,13 +96,16 @@ const repositoryUrl = "https://github.com/davutac/kisa";
             <strong>Writing styles</strong> tell AI how your emails should sound. If you let Kisa learn one, it sends up to 60 recent emails you sent, from the accounts you choose, with their subjects and recipients. It leaves out emails in Trash and Spam. It first takes quoted replies, links, addresses, and long numbers out of the text, and skips forwarded emails and emails that still seem to contain a quote. Text you pasted in from someone else can't always be recognized. Kisa stores a few passages from these emails on your computer as examples. They go to your AI provider when AI writes in that style, or picks one for you, also for your other accounts. You can remove them in Settings. Disconnecting an account deletes the passages from its mail.
           </p>
           <p class="mt-3 text-sm leading-6 text-muted-foreground">
+            <strong>Summarize</strong> sends your email address, recent messages in the conversation, your summary instructions, and the current date. Kisa keeps the summary in memory until you quit.
+          </p>
+          <p class="mt-3 text-sm leading-6 text-muted-foreground">
             <strong>Categorize with AI</strong> sends recent messages, the names and IDs of the labels you've created, and which of them already apply. Kisa can add up to three of those labels to the conversation.
           </p>
           <p class="mt-3 text-sm leading-6 text-muted-foreground">
             <strong>Ask AI</strong> in the search bar lets the AI model search the accounts on screen, except Spam and Trash, and read the conversations it picks. It sends the words you typed, the current date, and up to 60,000 characters of mail: the senders, subjects, dates, and previews it finds, and the messages it reads, with their recipients. This can include sign-in codes. It doesn't send attachments. The model can't send, change, or delete mail. Kisa asks for your permission the first time, and you can withdraw it in Settings.
           </p>
           <p class="mt-3 text-sm leading-6 text-muted-foreground">
-            For replies and labels, Kisa sends up to 50 recent messages, including senders, recipients, dates, and subjects. It limits message text to 12,000 characters per message and 60,000 in total.
+            For replies, summaries, and labels, Kisa sends up to 50 recent messages, including senders, recipients, dates, and subjects. It limits message text to 12,000 characters per message and 60,000 in total.
           </p>
           <p class="mt-3 text-sm leading-6 text-muted-foreground">
             By default, Kisa sends mail to an AI provider only when you choose one of these actions. If you turn on <strong>Automatic categorization</strong> for an account, Kisa also requests labels for new conversations as they arrive. It tries once per conversation and doesn't queue failed requests for later.

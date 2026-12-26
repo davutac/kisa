@@ -6,12 +6,12 @@ use std::sync::Arc;
 use kisa_contracts::{
     Account, AccountId, AccountSettings, AccountSettingsUpdate, AiAnswer, AiCleanupRequest,
     AiEmailRequest, AiProviderStatus, AiQuestion, AiQuestionId, AiReplyRequest, AiSettings,
-    AiWrittenDraft, AiWrittenReply, AppInfo, AppSettings, AppTheme, AttachmentRequest,
-    BulkOperation, BulkRequest, BulkResult, CancelOutcome, DisplayName, Done, DoneBare, Draft,
-    DraftAttachment, DraftDiscard, DraftId, DraftInput, EventSink, FileFilter, ImageBytes,
-    ImportFileKind, ImportSessionId, ImportStatus, IndexProgress, KisaService, Label, LabelCatalog,
-    LabelId, LabelUpdate, LearnStylesRequest, LoginItemSettings, MailThread, NewLabel,
-    OpenFileDialog, ReferenceId, Reply, SaveFileDialog, SaveOutcome, ScheduleRequest,
+    AiThreadSummary, AiWrittenDraft, AiWrittenReply, AppInfo, AppSettings, AppTheme,
+    AttachmentRequest, BulkOperation, BulkRequest, BulkResult, CancelOutcome, DisplayName, Done,
+    DoneBare, Draft, DraftAttachment, DraftDiscard, DraftId, DraftInput, EventSink, FileFilter,
+    ImageBytes, ImportFileKind, ImportSessionId, ImportStatus, IndexProgress, KisaService, Label,
+    LabelCatalog, LabelId, LabelUpdate, LearnStylesRequest, LoginItemSettings, MailThread,
+    NewLabel, OpenFileDialog, ReferenceId, Reply, SaveFileDialog, SaveOutcome, ScheduleRequest,
     ScheduledAttention, ScheduledEditAction, ScheduledEditResult, ScheduledEditSession,
     ScheduledKey, ScheduledPage, ScheduledPageRequest, ScheduledSummary, SearchRequest,
     SearchResults, SendResult, SenderSuggestion, SenderSuggestionRequest, SentMailCount,
@@ -982,6 +982,13 @@ impl KisaService for FakeKisaService {
         let request = format!("{key:?}");
         self.ask(Method::CategorizeThread, request, done, move |world| {
             world.categorize(&key)
+        });
+    }
+
+    fn summarize_thread(&self, key: ThreadKey, done: Done<AiThreadSummary>) {
+        let request = format!("{key:?}");
+        self.ask(Method::SummarizeThread, request, done, move |world| {
+            world.summarize(&key)
         });
     }
 

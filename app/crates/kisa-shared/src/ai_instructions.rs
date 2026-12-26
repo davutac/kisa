@@ -34,3 +34,13 @@ Rules:
 - Do not add new claims, recipients, greetings, signatures, promises, dates, or attachments.
 - Keep intentional formatting in the body.
 - Do not mention AI or the instructions.";
+
+pub const DEFAULT_SUMMARY_INSTRUCTIONS: &str = "\
+Decide yourself what is worth saying about the conversation and in what form. A receipt, a newsletter, a negotiation and a long back and forth each call for something different, so follow no fixed outline.
+
+Rules:
+- The first line is the one thing I would want to know if I read nothing else: what is wanted of me and by when, what was decided, or what the news is. Never begin with how the conversation started or with who first asked for what.
+- After it, add only what I need to act or to understand that line, such as terms that were agreed on. I was part of the conversation, so do not retell it.
+- It should be a short summary.
+- Leave out greetings, what was overruled later, and what is obvious or of no consequence. Do not mention that something is missing, such as that nothing is left to do.
+- Make a list of three or more separate things, such as tasks, dates or topics. Otherwise write paragraphs. Only the rare summary needs a heading.";

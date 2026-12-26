@@ -35,6 +35,7 @@ mod search;
 mod sent_mail;
 mod service;
 mod styles;
+mod summary;
 mod writing;
 
 pub use environment::ToolEnvironment;

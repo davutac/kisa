@@ -15,6 +15,7 @@ pub mod label_rows;
 pub mod labels;
 pub mod pending;
 pub mod scheduled;
+pub mod summaries;
 pub mod templates;
 pub mod theme;
 pub mod trusted_senders;
@@ -34,6 +35,7 @@ pub struct Data {
     pub labels: labels::Labels,
     pub pending: pending::Pending,
     pub scheduled: scheduled::Attention,
+    pub summaries: summaries::Summaries,
     pub templates: templates::Templates,
     pub trusted_senders: trusted_senders::TrustedSenders,
     pub unread: unread::Unread,

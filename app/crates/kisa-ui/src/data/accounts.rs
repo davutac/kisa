@@ -60,6 +60,7 @@ pub fn set(ui: &mut Ui, accounts: Vec<Account>, tx: &mut Tx) {
     }
     super::labels::accounts_changed(ui);
     super::unread::accounts_changed(ui);
+    super::summaries::accounts_changed(ui);
     crate::reader::ahead::forget(ui);
     super::scheduled::reload(ui);
     scheduled::accounts_changed(ui, tx);

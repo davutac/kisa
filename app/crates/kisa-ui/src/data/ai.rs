@@ -1,4 +1,4 @@
-//! The AI writing settings and the providers found on this computer.
+//! The AI settings and the providers found on this computer.
 
 use crate::shell::offer_styles;
 use crate::ui::Ui;

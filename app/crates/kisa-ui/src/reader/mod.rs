@@ -9,6 +9,7 @@
 //! - [`conversation`]: which messages are expanded, and which one is selected
 //! - [`bodies`]: the web views, what they show and whether images load
 //! - [`commands`]: what the buttons and keys do
+//! - [`summary`]: what AI has to say about the conversation
 //! - [`skeleton`]: what stands there while it loads
 //! - [`view`], [`header`], [`message`] and the rest: how it looks
 //!
@@ -39,6 +40,7 @@ mod quotes;
 #[cfg(feature = "scenes")]
 pub(crate) mod scenes;
 mod skeleton;
+mod summary;
 #[cfg(test)]
 mod tests;
 mod view;

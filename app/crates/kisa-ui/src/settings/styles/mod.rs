@@ -1,5 +1,5 @@
-//! Writing style: the styles AI writes in, which the user can change, add, and learn from the mail they
-//! sent.
+//! Writing: how AI writes for the user. That is the styles, which they can change, add, and learn from
+//! the mail they sent, and their instructions, which [`ai`] keeps.
 //!
 //! - [`learn`]: the dialog that learns, and says first what is read
 //! - [`editor`]: the dialog for one style
@@ -13,7 +13,7 @@ pub(crate) use learn::learned_in_dialog;
 
 use super::rows::{BUTTON_SIDE, build, busy_icon, quiet};
 use super::target::Setting;
-use super::{Page, choose, state};
+use super::{Page, ai, choose, state};
 use crate::data::writing_styles as data;
 use crate::ui::Ui;
 use kisa_contracts::{MAX_WRITING_STYLES, WritingStyle, WritingStyleId};
@@ -59,7 +59,7 @@ pub(super) fn arrived(ui: &mut Ui) {
 
 /// Shows the page, with the dialog that learns how the user writes.
 pub(crate) fn ask_to_learn(ui: &mut Ui, tx: &mut Tx) {
-    super::open(ui, Some(Page::WritingStyle), tx);
+    super::open(ui, Some(Page::Writing), tx);
     // What is typed in a dialog must not get lost.
     if !styles(ui).is_editing() {
         learn::open(ui, false);
@@ -68,7 +68,7 @@ pub(crate) fn ask_to_learn(ui: &mut Ui, tx: &mut Tx) {
 
 /// Shows the page, with one style open that AI has just made.
 pub(crate) fn review(ui: &mut Ui, learned: Option<&WritingStyleId>, tx: &mut Tx) {
-    super::open(ui, Some(Page::WritingStyle), tx);
+    super::open(ui, Some(Page::Writing), tx);
     // What is typed in a dialog must not get lost.
     if styles(ui).is_editing() {
         return;
@@ -82,7 +82,10 @@ pub(crate) fn review(ui: &mut Ui, learned: Option<&WritingStyleId>, tx: &mut Tx)
 pub(super) fn page(ui: &Ui, look: Look, layer: &mut Vec<El>) -> El {
     let styles = &ui.data.writing_styles;
     if !styles.is_loaded() {
-        return settings_page([settings_rows(look, [unavailable(ui, look)])]);
+        return settings_page([
+            settings_rows(look, [unavailable(ui, look)]),
+            ai::writing_instructions(ui, look, layer),
+        ]);
     }
     match &ui.main().settings.view.styles.open {
         Some(Open::Learn(learn)) => learn::dialog(ui, look, learn, layer),
@@ -103,6 +106,7 @@ pub(super) fn page(ui: &Ui, look: Look, layer: &mut Vec<El>) -> El {
         None,
         settings_rows(look, list),
     ));
+    sections.push(ai::writing_instructions(ui, look, layer));
     settings_page(sections)
 }
 
@@ -156,7 +160,7 @@ fn learn_row(ui: &Ui, look: Look) -> El {
             Button::new("styles-provider")
                 .label("Choose provider")
                 .variant(Variant::Secondary)
-                .on_press(|ui: &mut Ui, tx: &mut Tx| choose(ui, Page::AiWriting, tx))
+                .on_press(|ui: &mut Ui, tx: &mut Tx| choose(ui, Page::Ai, tx))
                 .build(look),
         )
     } else {

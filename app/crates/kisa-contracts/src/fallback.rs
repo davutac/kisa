@@ -103,6 +103,7 @@ pub const DELETE_WRITING_STYLE: &str = "Could not delete the writing style";
 pub const COUNT_SENT_MAIL: &str = "Could not look for sent emails";
 pub const LEARN_STYLES: &str = "Could not learn from your sent emails";
 pub const CATEGORIZE_THREAD: &str = "Could not categorize this conversation";
+pub const SUMMARIZE_THREAD: &str = "Could not summarize this conversation";
 
 // Updates
 pub const CHECK_FOR_UPDATES: &str = "Could not check for updates";

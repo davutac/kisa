@@ -9,20 +9,20 @@ use kisa_ai::StyleLearned;
 use kisa_contracts::{
     Account, AccountId, AccountSettings, AccountSettingsUpdate, AiAnswer, AiCleanupRequest,
     AiEmailRequest, AiProviderStatus, AiQuestion, AiQuestionId, AiReplyRequest, AiSettings,
-    AiWrittenDraft, AiWrittenReply, AppInfo, AppSettings, AppTheme, AttachmentRequest, BulkRequest,
-    BulkResult, CancelOutcome, DisplayName, Done, DoneBare, Draft, DraftAttachment, DraftDiscard,
-    DraftId, DraftInput, EventSink, ImageBytes, ImportFileKind, ImportSessionId, ImportStatus,
-    IndexProgress, KisaEvent, KisaService, Label, LabelCatalog, LabelId, LabelUpdate,
-    LearnStylesRequest, LoginItemSettings, MAX_STYLE_EMAILS, MailThread, NewLabel,
-    NotificationListener, NotificationPort, ReferenceId, Reply, SaveOutcome, ScheduleRequest,
-    ScheduledAttention, ScheduledEditAction, ScheduledEditResult, ScheduledEditSession,
-    ScheduledKey, ScheduledPage, ScheduledPageRequest, ScheduledSummary, SearchRequest,
-    SearchResults, SendResult, SenderSuggestion, SenderSuggestionRequest, SentMailCount, ShellPort,
-    SignatureAssetId, SignaturePreview, SignatureVariant, StagedSignatureImage, StartupReply,
-    StyleLessonId, Subscription, Template, TemplateId, TemplateInput, ThreadKey, ThreadLoadRequest,
-    ThreadPage, ThreadPageRequest, TrustedImageSender, UnreadCounts, UnreadLabels, UpdateStatus,
-    UserFile, WindowId, WritingStyle, WritingStyleId, WritingStyleInput, fallback,
-    validate_attachment_count, validate_scheduled_scope,
+    AiThreadSummary, AiWrittenDraft, AiWrittenReply, AppInfo, AppSettings, AppTheme,
+    AttachmentRequest, BulkRequest, BulkResult, CancelOutcome, DisplayName, Done, DoneBare, Draft,
+    DraftAttachment, DraftDiscard, DraftId, DraftInput, EventSink, ImageBytes, ImportFileKind,
+    ImportSessionId, ImportStatus, IndexProgress, KisaEvent, KisaService, Label, LabelCatalog,
+    LabelId, LabelUpdate, LearnStylesRequest, LoginItemSettings, MAX_STYLE_EMAILS, MailThread,
+    NewLabel, NotificationListener, NotificationPort, ReferenceId, Reply, SaveOutcome,
+    ScheduleRequest, ScheduledAttention, ScheduledEditAction, ScheduledEditResult,
+    ScheduledEditSession, ScheduledKey, ScheduledPage, ScheduledPageRequest, ScheduledSummary,
+    SearchRequest, SearchResults, SendResult, SenderSuggestion, SenderSuggestionRequest,
+    SentMailCount, ShellPort, SignatureAssetId, SignaturePreview, SignatureVariant,
+    StagedSignatureImage, StartupReply, StyleLessonId, Subscription, Template, TemplateId,
+    TemplateInput, ThreadKey, ThreadLoadRequest, ThreadPage, ThreadPageRequest, TrustedImageSender,
+    UnreadCounts, UnreadLabels, UpdateStatus, UserFile, WindowId, WritingStyle, WritingStyleId,
+    WritingStyleInput, fallback, validate_attachment_count, validate_scheduled_scope,
 };
 use kisa_engine::{EngineError, SyncSource};
 use kisa_import::export_recovery_key;
@@ -1291,6 +1291,12 @@ impl KisaService for Kisa {
     fn categorize_thread(&self, key: ThreadKey, done: Done<Vec<LabelId>>) {
         self.ask(fallback::CATEGORIZE_THREAD, done, |kisa| async move {
             kisa.running().ai.categorize_thread(key).await
+        });
+    }
+
+    fn summarize_thread(&self, key: ThreadKey, done: Done<AiThreadSummary>) {
+        self.ask(fallback::SUMMARIZE_THREAD, done, |kisa| async move {
+            kisa.running().ai.summarize_thread(key).await
         });
     }
 

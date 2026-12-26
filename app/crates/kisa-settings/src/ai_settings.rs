@@ -31,8 +31,9 @@ pub async fn save_ai_settings(db: &Db, settings: AiSettings) -> Reply<AiSettings
                 transaction,
                 "INSERT INTO ai_settings (id, active_provider, claude_model, claude_reasoning,
                    cleanup_instructions, codex_model, codex_reasoning, may_read_mailbox,
-                   opencode_model, opencode_reasoning, reply_instructions, updated_at)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)
+                   opencode_model, opencode_reasoning, reply_instructions, summary_instructions,
+                   updated_at)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)
                  ON CONFLICT (id) DO UPDATE SET
                    active_provider = excluded.active_provider,
                    claude_model = excluded.claude_model,
@@ -44,6 +45,7 @@ pub async fn save_ai_settings(db: &Db, settings: AiSettings) -> Reply<AiSettings
                    opencode_model = excluded.opencode_model,
                    opencode_reasoning = excluded.opencode_reasoning,
                    reply_instructions = excluded.reply_instructions,
+                   summary_instructions = excluded.summary_instructions,
                    updated_at = excluded.updated_at",
                 params![
                     ROW_ID,
@@ -57,6 +59,7 @@ pub async fn save_ai_settings(db: &Db, settings: AiSettings) -> Reply<AiSettings
                     settings.provider_models.opencode,
                     settings.provider_reasoning.opencode,
                     settings.reply_user_instructions,
+                    settings.summary_user_instructions,
                     now,
                 ],
             )?;
@@ -73,7 +76,7 @@ fn read(connection: &Connection) -> kisa_db::rusqlite::Result<AiSettings> {
         .prepare_cached(
             "SELECT active_provider, claude_model, claude_reasoning, cleanup_instructions,
                codex_model, codex_reasoning, opencode_model, opencode_reasoning,
-               reply_instructions, may_read_mailbox
+               reply_instructions, may_read_mailbox, summary_instructions
              FROM ai_settings WHERE id = ?1",
         )?
         .query_row([ROW_ID], |row| {
@@ -99,6 +102,7 @@ fn read(connection: &Connection) -> kisa_db::rusqlite::Result<AiSettings> {
                 cleanup_user_instructions: row.get(3)?,
                 may_read_mailbox: row.get(9)?,
                 reply_user_instructions: row.get(8)?,
+                summary_user_instructions: row.get(10)?,
             })
         })
         .optional()?;

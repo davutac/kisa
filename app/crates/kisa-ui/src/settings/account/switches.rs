@@ -42,13 +42,13 @@ pub(super) fn categorization(ui: &Ui, look: Look, settings: &AccountSettings) ->
         look,
         title,
         "Add up to three existing labels when they are a good fit for a new conversation. Kisa \
-         sends bounded email context and this account's label names to the AI provider chosen in \
-         AI writing.",
+         sends bounded email context and this account's label names to the AI provider chosen on \
+         the AI page.",
     );
     if settings.categorization_enabled && model(ui) == Model::Missing {
         row = row.child(
             text(
-                "Choose an available AI provider and model in AI writing. New conversations \
+                "Choose an available AI provider and model on the AI page. New conversations \
                  received while AI is unavailable will not be retried.",
             )
             .font(font::sized(14.0, font::leading::SNUG))
