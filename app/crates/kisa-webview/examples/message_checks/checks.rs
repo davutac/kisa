@@ -1443,6 +1443,9 @@ fn ahead(driver: &mut Driver) {
         LOG.since(start),
     );
 
+    // Time for all of it to be drawn before it has its place. Nothing is left to draw then, so
+    // taking its place is all that can tell that it is on screen.
+    std::thread::sleep(Duration::from_millis(500));
     driver.main(move |state, _| {
         state.view = state.early.take();
         state.height = 401.0;
