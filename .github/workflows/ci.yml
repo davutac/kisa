@@ -94,6 +94,10 @@ jobs:
       - name: Run tests
         timeout-minutes: 45
         run: cargo test --workspace --locked --no-fail-fast
+        env:
+          # Windows' own folder for them is on a slow disk, and the tests make hundreds of databases.
+          TEMP: ${{ runner.temp }}
+          TMP: ${{ runner.temp }}
 
   # Nothing else shows that a system's web view keeps a hostile message in. Beside the tests and not
   # after them: most of its time is spent waiting for requests that must not come.
