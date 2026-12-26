@@ -120,6 +120,7 @@ fn network(driver: &mut Driver, plain_rules: PathBuf) {
     );
     driver.note(format!("{} ways: {}", reached.len(), reached.join(" ")));
     driver.main(|_, _| native::drop_unprotected());
+    driver.warm_up();
 
     for (images, label) in [
         (Images::Blocked, "blocked"),
