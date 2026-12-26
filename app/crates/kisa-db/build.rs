@@ -64,6 +64,12 @@ fn main() {
         build.flag("-DHAVE_LOCALTIME_R");
     }
 
+    // Otherwise a debug build has a debug SQLite: `cc` takes the level of this crate. Every open
+    // derives a key in 64007 rounds, which then took half a second, and the tests open hundreds.
+    if env::var("OPT_LEVEL").as_deref() == Ok("0") {
+        build.opt_level(2);
+    }
+
     // The whole library, since what calls it is linked after it.
     build.link_lib_modifier("+whole-archive");
     build.compile("sqlite3mc");
