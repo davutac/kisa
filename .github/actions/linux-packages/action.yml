@@ -1,8 +1,9 @@
 name: Install what the build needs on Linux
 description: Installs the packages of app/scripts/linux-packages.sh, downloading them only once for each image of the machine
 
-# Ubuntu's mirror was so slow in one run of nine that this took five to sixteen minutes. The packages
-# fit an image of the machine, which is replaced about once a week, and are fetched anew with it.
+# This takes half a minute, but five to sixteen when Ubuntu's mirror is slow, which was one run in
+# ten. The packages fit an image of the machine, which is replaced about once a week, and are fetched
+# anew with it.
 runs:
   using: composite
   steps:
