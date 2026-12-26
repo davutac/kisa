@@ -21,7 +21,7 @@ use crate::support::harness::{
     gmail_message, label_names, message_id, set_thread_read, thread_id, with_flags, with_labels,
     with_text,
 };
-use crate::support::memory_store::BodyState;
+use crate::support::sqlite_store::BodyState;
 
 fn part(section: &str, mime_type: &str, encoding: Option<&str>, size: u64) -> BodyStructureNode {
     BodyStructureNode {

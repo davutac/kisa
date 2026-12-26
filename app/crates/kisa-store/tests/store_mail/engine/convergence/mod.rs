@@ -33,20 +33,19 @@ pub struct Profile {
     pub name: &'static str,
 }
 
-const PROFILES: [Profile; 3] = [
-    Profile {
-        account: Account::gmail,
-        name: "Gmail",
-    },
-    Profile {
-        account: Account::icloud,
-        name: "a server with mod-sequences",
-    },
-    Profile {
-        account: Account::outlook,
-        name: "a server without mod-sequences",
-    },
-];
+const GMAIL: Profile = Profile {
+    account: Account::gmail,
+    name: "Gmail",
+};
+const ICLOUD: Profile = Profile {
+    account: Account::icloud,
+    name: "a server with mod-sequences",
+};
+const OUTLOOK: Profile = Profile {
+    account: Account::outlook,
+    name: "a server without mod-sequences",
+};
+const PROFILES: [Profile; 3] = [GMAIL, ICLOUD, OUTLOOK];
 
 /// The least a server's sequences must have done for their result to count. Without this they
 /// could pass on sequences where every action was refused and nothing was ever compared.
@@ -76,18 +75,36 @@ fn assert_converged(found: &Findings, profile: Profile) {
     }
 }
 
+// A test for each server, because together they take longer than all other tests here.
+
 #[tokio::test]
-async fn random_changes_leave_the_cache_holding_what_the_server_holds() {
-    for profile in PROFILES {
-        assert_converged(&explore(profile, false).await, profile);
-    }
+async fn random_changes_leave_the_cache_holding_what_gmail_holds() {
+    assert_converged(&explore(GMAIL, false).await, GMAIL);
 }
 
 #[tokio::test]
-async fn random_changes_leave_it_so_with_the_drift_repair_on_as_well() {
-    for profile in PROFILES {
-        assert_converged(&explore(profile, true).await, profile);
-    }
+async fn random_changes_leave_the_cache_holding_what_icloud_holds() {
+    assert_converged(&explore(ICLOUD, false).await, ICLOUD);
+}
+
+#[tokio::test]
+async fn random_changes_leave_the_cache_holding_what_outlook_holds() {
+    assert_converged(&explore(OUTLOOK, false).await, OUTLOOK);
+}
+
+#[tokio::test]
+async fn random_changes_on_gmail_leave_it_so_with_the_drift_repair_on_as_well() {
+    assert_converged(&explore(GMAIL, true).await, GMAIL);
+}
+
+#[tokio::test]
+async fn random_changes_on_icloud_leave_it_so_with_the_drift_repair_on_as_well() {
+    assert_converged(&explore(ICLOUD, true).await, ICLOUD);
+}
+
+#[tokio::test]
+async fn random_changes_on_outlook_leave_it_so_with_the_drift_repair_on_as_well() {
+    assert_converged(&explore(OUTLOOK, true).await, OUTLOOK);
 }
 
 // ---------------------------------------------------------------- Single cases

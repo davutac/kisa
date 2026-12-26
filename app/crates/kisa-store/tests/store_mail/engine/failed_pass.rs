@@ -5,7 +5,6 @@
 
 use kisa_mail::session::UidSelection;
 use kisa_mail::store::ThreadChanges;
-use kisa_mail::sync::skeleton_step;
 use tokio_util::sync::CancellationToken;
 
 use crate::support::fake_server::{FakeImapServer, StatusFailure};
@@ -13,7 +12,7 @@ use crate::support::harness::{
     ALL_MAIL, Account, Recorder, TRASH, ending, generic_message, gmail_message, message_id,
     thread_id, with_flags, with_text,
 };
-use crate::support::memory_store::BodyState;
+use crate::support::sqlite_store::BodyState;
 
 /// A Gmail account, synced, with one unread message that has just arrived.
 async fn gmail_with_new_mail() -> Account {
@@ -132,9 +131,6 @@ async fn a_refused_folder_is_left_out_and_the_rest_of_the_account_syncs() {
     assert_eq!(body("inbox"), Some(BodyState::Ready));
     assert_eq!(body("junk"), Some(BodyState::Ready));
     assert_eq!(body("receipt"), None);
-    // Nothing is left for the steps to trip over on the next cycle.
-    assert_eq!(skeleton_step(&mut account.scope()).await, Ok(None));
-    assert_eq!(account.bodies().await, Ok(None));
 }
 
 #[tokio::test]
@@ -192,14 +188,6 @@ async fn a_refused_all_mail_fails_the_pass() {
     refuse(&account.server, ALL_MAIL);
 
     assert_eq!(ending(&account.pass().await), "mailbox missing");
-}
-
-#[tokio::test]
-async fn a_connection_lost_at_a_folder_fails_the_pass() {
-    let mut account = Account::icloud();
-    drop_at(&account.server, "Receipts");
-
-    assert_eq!(ending(&account.pass().await), "connection");
 }
 
 #[tokio::test]

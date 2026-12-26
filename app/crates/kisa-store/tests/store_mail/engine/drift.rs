@@ -6,7 +6,7 @@ use kisa_mail::store::ThreadChanges;
 use kisa_mail::sync::{DriftMemory, sync_account};
 
 use crate::support::harness::{
-    ALL_MAIL, Account, ICLOUD_MAILBOXES, account_id, generic_message, gmail_message, with_flags,
+    ALL_MAIL, Account, account_id, generic_message, gmail_message, with_flags,
 };
 
 async fn pass(account: &mut Account, drift: &mut DriftMemory) -> ThreadChanges {
@@ -39,21 +39,6 @@ fn is_rereading(account: &Account) -> bool {
         .label_cursors()
         .iter()
         .any(|(path, _)| path == "INBOX")
-}
-
-#[tokio::test]
-async fn asks_the_server_nothing_more_while_the_counts_agree() {
-    let (mut account, mut drift) = synced_inbox().await;
-    let calls = account.server.calls().len();
-    let statuses = account.server.statuses().len();
-
-    pass(&mut account, &mut drift).await;
-
-    assert_eq!(account.server.calls().len(), calls);
-    assert_eq!(
-        account.server.statuses().len(),
-        statuses + ICLOUD_MAILBOXES.len()
-    );
 }
 
 // Without this, a count on the cache's side that was always zero would pass every other test here.

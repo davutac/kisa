@@ -9,7 +9,7 @@ use kisa_mail::mutations::ThreadAction;
 use super::compare::{Copies, against_server, server_copies};
 use super::{PROFILES, Profile, mail, synced};
 use crate::support::harness::{Account, account_id, act_on_threads, ending};
-use crate::support::memory_store::BodyState;
+use crate::support::sqlite_store::BodyState;
 
 /// Two mails are cached in one mailbox. Elsewhere the first is deleted and the mailbox is rebuilt,
 /// so the first mail's UID is the second mail now. Returns the first mail's conversation and what

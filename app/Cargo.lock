@@ -1954,7 +1954,6 @@ name = "kisa-mail"
 version = "0.3.3"
 dependencies = [
  "encoding_rs",
- "futures",
  "kisa-contracts",
  "kisa-text",
  "regex",

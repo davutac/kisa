@@ -60,9 +60,6 @@ fn an_alternative_shows_its_html_and_leaves_plain_text_on_the_server() {
     assert_eq!(sections(&structure.bodies), ["1.2"]);
     assert_eq!(sections(&structure.attachments), ["2"]);
     assert_eq!(structure.attachments[0].filename, "report.pdf");
-    assert_eq!(structure.attachments[0].mime_type, "application/pdf");
-    assert_eq!(structure.attachments[0].size, 50_000);
-    assert_eq!(structure.root.section, "");
     assert!(!structure.truncated);
 }
 

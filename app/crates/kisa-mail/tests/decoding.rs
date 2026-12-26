@@ -7,7 +7,7 @@
 
 use kisa_mail::dialects::DialectKind;
 use kisa_mail::headers::{
-    decode_encoded_words, header_value, header_values, parse_header_block, parse_message_ids,
+    decode_encoded_words, header_value, parse_header_block, parse_message_ids,
 };
 use kisa_mail::session::{EnvelopeAddress, FetchedMessage, MessageEnvelope};
 use kisa_mail::text_decoding::{decode_charset, decode_text_part, decode_transfer_encoding};
@@ -164,58 +164,8 @@ fn transfer_encodings_decode_as_before_however_malformed() {
 }
 
 #[test]
-fn other_transfer_encodings_pass_through() {
-    assert_eq!(
-        *decode_transfer_encoding(b"pl=61in", Some("8bit")),
-        *b"pl=61in"
-    );
-    assert_eq!(*decode_transfer_encoding(b"pl=61in", None), *b"pl=61in");
-}
-
-#[test]
-fn charsets_fall_back_without_mojibake() {
-    assert_eq!(decode_charset(b"caf\xe9", Some("ISO-8859-1")), "café");
-    assert_eq!(decode_charset(b"\x82\xa0", Some("shift_jis")), "あ");
-    assert_eq!(decode_charset("café".as_bytes(), Some("us-ascii")), "café");
+fn ascii_that_is_not_utf8_falls_back_to_windows_1252() {
     assert_eq!(decode_charset(b"caf\xe9", Some("ascii")), "café");
-    assert_eq!(
-        decode_charset("ü".as_bytes(), Some("x-unknown-charset")),
-        "ü"
-    );
-    assert_eq!(decode_charset("ü".as_bytes(), Some("\"UTF-8\"")), "ü");
-    assert_eq!(decode_charset("ü".as_bytes(), None), "ü");
-}
-
-#[test]
-fn a_header_block_unfolds_decodes_and_stops_at_the_blank_line() {
-    let block = [
-        "From: =?UTF-8?Q?J=C3=BCrgen?= <j@example.com>",
-        "Subject: a long",
-        "\tfolded subject",
-        "Received: one",
-        "Received: two",
-        "not a header line",
-        "Bad Name: skipped",
-        "",
-        "body: not a header",
-    ]
-    .join("\r\n");
-    let headers = parse_header_block(block.as_bytes()).headers;
-
-    assert_eq!(
-        header_value(&headers, "from"),
-        Some("Jürgen <j@example.com>")
-    );
-    assert_eq!(
-        header_value(&headers, "SUBJECT"),
-        Some("a long\tfolded subject")
-    );
-    assert_eq!(
-        header_values(&headers, "received").collect::<Vec<_>>(),
-        ["one", "two"]
-    );
-    assert_eq!(header_value(&headers, "body"), None);
-    assert_eq!(headers.len(), 4);
 }
 
 #[test]

@@ -1,5 +1,5 @@
-//! The SQLite store with the test methods of `kisa-mail`'s cache in memory: reading rows back, and
-//! damaging the cache in ways only a lost write could.
+//! The SQLite store, and beside its own methods some for tests: reading rows back, and damaging the
+//! cache in ways only a lost write could.
 
 use std::collections::{BTreeMap, HashMap};
 
@@ -53,12 +53,12 @@ pub struct ThreadRow {
     pub places: ConversationPlaces,
 }
 
-pub struct MemoryStore {
+pub struct CachedMail {
     database: TestDb,
     store: SqliteMailStore,
 }
 
-impl Default for MemoryStore {
+impl Default for CachedMail {
     fn default() -> Self {
         let database = TestDb::open();
         // Counts every row of these tables a statement writes, whether or not it changed.
@@ -187,7 +187,7 @@ fn structure(attachments: &str) -> MessageStructure {
     }
 }
 
-impl MemoryStore {
+impl CachedMail {
     pub fn database(&self) -> &TestDb {
         &self.database
     }
@@ -385,7 +385,7 @@ impl MemoryStore {
 /// Every method is the SQLite store's own.
 macro_rules! forward {
     ($($name:ident($($argument:ident: $type:ty),*) -> $answer:ty;)+) => {
-        impl MailStore for MemoryStore {$(
+        impl MailStore for CachedMail {$(
             fn $name<'a>(
                 &'a self,
                 account_id: &'a AccountId,

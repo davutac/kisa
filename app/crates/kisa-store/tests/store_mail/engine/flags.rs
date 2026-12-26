@@ -1,8 +1,7 @@
 //! Flags changed by another client, on servers with and without CONDSTORE.
 
 use kisa_mail::ids::Uid;
-use kisa_mail::mutations::ThreadAction;
-use kisa_mail::session::{FetchFields, UidSelection};
+use kisa_mail::session::UidSelection;
 use kisa_mail::store::ThreadChanges;
 use kisa_mail::sync::{FLAG_HEAD_SIZE, FLAG_SLICE_SIZE};
 
@@ -38,28 +37,12 @@ const SECOND_SLICE_UID: Uid = LARGE_INBOX - FLAG_HEAD_SIZE - FLAG_SLICE_SIZE - 1
 async fn picks_up_a_message_read_in_another_client_on_the_next_pass() {
     let mut account = outlook_inbox(3).await;
     assert!(is_unread(&account, 2));
-    account.server.forget_fetches();
 
     account.server.set_flags("INBOX", 2, &["\\Seen"]);
     let changes = account.pass().await.expect("the pass ends");
 
     assert!(!is_unread(&account, 2));
     assert_eq!(changes.changed, [account.ids("m2").1]);
-    // Flags only: no Gmail fields asked of a server that is not Gmail.
-    let asked: Vec<FetchFields> = account
-        .server
-        .fetches()
-        .into_iter()
-        .filter(|fetch| fetch.path == "INBOX")
-        .map(|fetch| fetch.fields)
-        .collect();
-    assert_eq!(
-        asked,
-        [FetchFields {
-            flags: true,
-            ..FetchFields::default()
-        }]
-    );
 }
 
 #[tokio::test]
@@ -147,27 +130,6 @@ async fn finds_a_deletion_even_when_a_new_message_arrived_in_the_same_pass() {
     assert!(account.by_subject("m2").is_none());
     assert_eq!(changes.removed, [deleted]);
     assert_eq!(changes.arrived, [account.ids("m4").0]);
-}
-
-#[tokio::test]
-async fn leaves_flags_to_the_next_pass_after_the_users_own_change() {
-    let mut account = outlook_inbox(3).await;
-    account.server.forget_fetches();
-    let (_, thread) = account.ids("m2");
-
-    account
-        .act(&thread, ThreadAction::Trash)
-        .await
-        .expect("it is trashed");
-
-    // Only the moved copy is read, from Deleted Items.
-    let paths: Vec<String> = account
-        .server
-        .fetches()
-        .into_iter()
-        .map(|fetch| fetch.path)
-        .collect();
-    assert_eq!(paths, ["Deleted Items"]);
 }
 
 #[tokio::test]

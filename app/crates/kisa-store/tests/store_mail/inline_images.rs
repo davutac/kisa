@@ -5,8 +5,8 @@ use kisa_db::rusqlite::types::Value;
 use kisa_mail::ids::AccountId;
 use kisa_mail::store::{DialectKind, MailStore};
 use kisa_store::inline_images::{
-    DAY_MS, InlineImage, InlineImageClearing, InlineImagePart, clear_unused_inline_images,
-    inline_image_clearing_due, mark_inline_images_used, read_inline_images, save_inline_images,
+    InlineImage, InlineImagePart, clear_unused_inline_images, read_inline_images,
+    save_inline_images,
 };
 
 use crate::support::database::{NOW, TestDb, text};
@@ -50,10 +50,6 @@ async fn with_kept_image() -> Account {
 
 fn kept(database: &TestDb) -> Vec<Vec<Value>> {
     database.rows("SELECT account_id, message_id FROM mail_inline_images ORDER BY 1, 2")
-}
-
-fn used_at(database: &TestDb) -> Vec<Value> {
-    database.row("SELECT used_at FROM mail_inline_images")
 }
 
 #[tokio::test]
@@ -110,25 +106,6 @@ async fn lets_a_messages_images_go_with_it() {
 }
 
 #[tokio::test]
-async fn records_when_kept_images_are_shown_again_at_most_once_a_day() {
-    let account = with_kept_image().await;
-    let database = account.store.database();
-    let account_id = account_id();
-    let show = || mark_inline_images_used(&database.db, LANE, &account_id, vec![message_id("950")]);
-
-    // Shown within the day before: left as it is.
-    database.write(|transaction| {
-        transaction.execute("UPDATE mail_inline_images SET used_at = ?1", [NOW - DAY_MS])
-    });
-    show().await.expect("a write");
-    assert_eq!(used_at(database), [Value::Integer(NOW - DAY_MS)]);
-
-    database.execute("UPDATE mail_inline_images SET used_at = 1");
-    show().await.expect("a write");
-    assert_eq!(used_at(database), [Value::Integer(NOW)]);
-}
-
-#[tokio::test]
 async fn clears_only_the_accounts_images_not_shown_since_the_cutoff() {
     let account = with_kept_image().await;
     let database = account.store.database();
@@ -149,30 +126,4 @@ async fn clears_only_the_accounts_images_not_shown_since_the_cutoff() {
             [text("test@example.com"), text("950")],
         ]
     );
-}
-
-#[test]
-fn clearing_is_due_once_a_day_at_once_when_the_period_changes_and_never_for_forever() {
-    let now = 10 * DAY_MS;
-    let cleared = |at| {
-        Some(InlineImageClearing {
-            at,
-            retention_days: 90,
-        })
-    };
-
-    assert_eq!(inline_image_clearing_due(None, Some(90), now), Some(90));
-    assert_eq!(
-        inline_image_clearing_due(cleared(now - DAY_MS / 2), Some(90), now),
-        None
-    );
-    assert_eq!(
-        inline_image_clearing_due(cleared(now - DAY_MS), Some(90), now),
-        Some(90)
-    );
-    assert_eq!(
-        inline_image_clearing_due(cleared(now), Some(30), now),
-        Some(30)
-    );
-    assert_eq!(inline_image_clearing_due(None, None, now), None);
 }

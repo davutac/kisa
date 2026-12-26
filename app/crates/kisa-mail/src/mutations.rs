@@ -18,9 +18,7 @@ use crate::ids::{
     AccountId, LabelId, MailboxRole, MessageId, SystemLabel, ThreadId, user_label_path,
 };
 use crate::store::{DialectKind, MailStore, ThreadChanges};
-use crate::sync::{
-    MailboxSync, SyncScope, merge_thread_changes, settle, sync_mailbox, to_imap_mailbox,
-};
+use crate::sync::{MailboxSync, SyncScope, settle, sync_mailbox, to_imap_mailbox};
 use copies::{ActionContext, is_own_copy};
 
 pub use saved::{Applied, Found, KnownCopy, SavedAction, apply_saved_action};
@@ -68,30 +66,6 @@ impl ThreadAction {
             _ => false,
         }
     }
-}
-
-/// Applies an action to every cached copy of the given messages, on the server first, so a
-/// refused change leaves the cache as the server has it. The cache then takes what the server
-/// holds: a flag or label change reads its copies back, and a move, copy or expunge reads the
-/// mailboxes it touched.
-///
-/// [`apply_saved_action`] is for one that may have been begun before.
-pub async fn apply_thread_action(
-    scope: &mut SyncScope<'_>,
-    message_ids: &[MessageId],
-    action: &ThreadAction,
-) -> Result<ThreadChanges, MailError> {
-    let mut context = action_context(scope, message_ids).await?;
-    let mut steps = Vec::new();
-
-    if takes_out_of_folder(scope.dialect, action) {
-        steps.push(refresh_mailboxes(scope, &context.holding()).await?);
-        context = action_context(scope, message_ids).await?;
-    }
-
-    steps.push(apply_in(scope, &context, action).await?);
-
-    Ok(merge_thread_changes(steps))
 }
 
 /// Taking a label off that is a folder. Whether another copy survives decides between deleting and
