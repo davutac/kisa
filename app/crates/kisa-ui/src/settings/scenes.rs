@@ -17,22 +17,22 @@ pub(crate) const SCENES: &[Scene] = &[
         open(ui, Some(Page::Shortcuts), tx);
     }),
     Scene::new("settings-ai", |ui, tx| {
-        open(ui, Some(Page::AiWriting), tx);
+        open(ui, Some(Page::Ai), tx);
     }),
     Scene::new("settings-styles", |ui, tx| {
-        open(ui, Some(Page::WritingStyle), tx);
+        open(ui, Some(Page::Writing), tx);
     })
     .scenario(Scenario::Populated),
     Scene::new("settings-styles-no-model", |ui, tx| {
-        open(ui, Some(Page::WritingStyle), tx);
+        open(ui, Some(Page::Writing), tx);
     }),
     Scene::new("settings-learn-styles", |ui, tx| {
-        open(ui, Some(Page::WritingStyle), tx);
+        open(ui, Some(Page::Writing), tx);
         styles::show_dialog(ui, false);
     })
     .scenario(Scenario::Populated),
     Scene::new("settings-new-style", |ui, tx| {
-        open(ui, Some(Page::WritingStyle), tx);
+        open(ui, Some(Page::Writing), tx);
         styles::show_dialog(ui, true);
     })
     .scenario(Scenario::Populated),
@@ -104,7 +104,7 @@ pub(crate) const SCENES: &[Scene] = &[
 ];
 
 fn describe_style(ui: &mut Ui, tx: &mut Tx) {
-    open(ui, Some(Page::WritingStyle), tx);
+    open(ui, Some(Page::Writing), tx);
     ui.settle(tx);
     styles::show_learned(ui, "Friendly professional", tx);
 }

@@ -1,9 +1,10 @@
-//! AI writing: which provider writes, with which model and effort, and the user's instructions.
+//! AI: which provider is used, with which model and effort, and how it reads the user's mail. The
+//! instructions for writing are kept here too, and shown on the Writing page.
 
 mod instructions;
 mod view;
 
-use super::rows::{build, quiet, switch};
+use super::rows::{quiet, switch};
 use super::target::{Setting, findable, is_lit};
 use super::{is_on_page, state};
 use crate::data;
@@ -88,38 +89,7 @@ pub(super) fn page(ui: &Ui, look: Look, layer: &mut Vec<El>) -> El {
     let Some(settings) = current(ui) else {
         return settings_page([settings_rows(look, [unavailable(ui, look)])]);
     };
-    if let Some(editor) = &ui.main().settings.view.ai.editor {
-        instructions::dialog(ui, look, editor, layer);
-    }
-    let instructions = [
-        (
-            Setting::ReplyInstructions,
-            Kind::Reply,
-            "Controls how AI-drafted replies should be written.",
-        ),
-        (
-            Setting::CleanupInstructions,
-            Kind::Cleanup,
-            "Controls how AI should improve a draft.",
-        ),
-    ]
-    .map(|(setting, kind, description)| {
-        build(
-            ui,
-            look,
-            setting,
-            SettingsRow::new(look, kind.title())
-                .description(look, description)
-                .action(
-                    Button::new(format!("{}-edit", setting.key()))
-                        .label("Edit")
-                        .name(format!("Edit {}", kind.title()))
-                        .variant(Variant::Secondary)
-                        .on_press(quiet(move |ui| instructions::open(ui, kind)))
-                        .build(look),
-                ),
-        )
-    });
+    instructions::open_dialog(ui, look, layer);
     let may_read = settings.may_read_mailbox;
     let questions = switch(
         ui,
@@ -140,14 +110,29 @@ pub(super) fn page(ui: &Ui, look: Look, layer: &mut Vec<El>) -> El {
     );
     settings_page([
         providers(ui, look, settings, layer),
-        settings_section(look, "Your mailbox", None, settings_rows(look, [questions])),
         settings_section(
             look,
-            "Instructions",
+            "Reading your mail",
             None,
-            settings_rows(look, instructions),
+            settings_rows(
+                look,
+                [questions, instructions::row(ui, look, Kind::Summary)],
+            ),
         ),
     ])
+}
+
+/// The part of the Writing page that is kept with the AI settings.
+pub(super) fn writing_instructions(ui: &Ui, look: Look, layer: &mut Vec<El>) -> El {
+    let rows = if current(ui).is_some() {
+        instructions::open_dialog(ui, look, layer);
+        [Kind::Reply, Kind::Cleanup]
+            .map(|kind| instructions::row(ui, look, kind))
+            .into()
+    } else {
+        vec![unavailable(ui, look)]
+    };
+    settings_section(look, "Instructions", None, settings_rows(look, rows))
 }
 
 fn unavailable(ui: &Ui, look: Look) -> El {
@@ -210,7 +195,7 @@ fn providers(ui: &Ui, look: Look, settings: &AiSettings, layer: &mut Vec<El>) ->
                 .child(
                     text(
                         "Use an existing CLI subscription for replies, new emails, draft cleanup, \
-                         categorization and Ask AI in the search bar.",
+                         summaries, categorization and Ask AI in the search bar.",
                     )
                     .font(font::SM)
                     .color(theme.muted_foreground)

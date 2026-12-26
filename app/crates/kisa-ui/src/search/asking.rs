@@ -132,7 +132,7 @@ pub(super) fn ask(ui: &mut Ui) {
         .description(format!(
             "To help you, the AI model searches your mail and opens the conversations it picks. \
              What it finds and reads is sent to {provider}. It cannot send, change or delete \
-             anything. You can turn this off in Settings, under AI writing."
+             anything. You can turn this off in Settings, under AI."
         ))
         .confirm_label("Allow")
         .cancel_label("Not now")

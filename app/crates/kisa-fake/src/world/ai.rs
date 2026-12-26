@@ -3,8 +3,8 @@
 use kisa_contracts::{
     AiAnswer, AiAuthentication, AiCleanupRequest, AiEmailRequest, AiModel, AiModelSelection,
     AiProvider, AiProviderStatus, AiQuestion, AiQuestionStep, AiReasoningOption, AiReplyRequest,
-    AiSearch, AiWrittenDraft, AiWrittenReply, KisaEvent, LabelId, Reply, SearchField, SearchFilter,
-    SearchRequest, ThreadKey, UserError, WritingStyleId,
+    AiSearch, AiSummaryLine, AiThreadSummary, AiWrittenDraft, AiWrittenReply, KisaEvent, LabelId,
+    Reply, SearchField, SearchFilter, SearchRequest, ThreadKey, UserError, WritingStyleId,
 };
 use kisa_text::whitespace::trim;
 
@@ -15,6 +15,12 @@ const NOT_CACHED: &str = "This email conversation is not available in the local 
 const ANSWER: &str = "Jonas asked for two changes: prices on the menu boards one size larger, and the mark lower on the cup sleeves so that a hand does not cover it.";
 const REPLY: &str = "Thank you for your message. That works for me.\n\nI will get back to you with the details tomorrow.";
 const EMAIL: &str = "<p>Hi Jonas,</p><p>The menu boards are ready, with the prices one size larger as you asked. Could we go over them on Tuesday morning?</p><p>Best regards,</p>";
+const SUMMARY: &str =
+    "Jonas approved the second round and wants two small changes before the files go to print:";
+const SUMMARY_POINTS: [&str; 2] = [
+    "Prices on the menu boards one size larger",
+    "The mark lower on the cup sleeves, so that a hand does not cover it",
+];
 const EMAIL_SUBJECT: &str = "Menu boards ready for review";
 
 /// Claude Code's effort levels. The newer models also have the fourth.
@@ -230,6 +236,20 @@ impl FakeWorld {
                 ANSWER.to_owned()
             },
             sources: found.threads,
+        })
+    }
+
+    pub fn summarize(&self, key: &ThreadKey) -> Reply<AiThreadSummary> {
+        self.require_model(None)?;
+        if self.conversation(key).is_none() {
+            return Err(NOT_CACHED.into());
+        }
+        let points = SUMMARY_POINTS.map(|point| AiSummaryLine::Point(point.to_owned()));
+        let mut lines = vec![AiSummaryLine::Paragraph(SUMMARY.to_owned())];
+        lines.extend(points);
+        Ok(AiThreadSummary {
+            is_partial: false,
+            lines,
         })
     }
 

@@ -9,7 +9,7 @@ use crate::scenes::{Scene, find_thread, stand_in};
 use crate::ui::Ui;
 use crate::windows::{self, MAIN, WindowId};
 use kisa_contracts::ReplyAction;
-use kisa_fake::Method;
+use kisa_fake::{Method, Scenario};
 use rune::Tx;
 
 pub(crate) const SCENES: &[Scene] = &[
@@ -25,6 +25,18 @@ pub(crate) const SCENES: &[Scene] = &[
         commands::run(ui, MAIN, Command::ThreadToggleAllMessages, tx);
         ui.settle(tx);
     }),
+    Scene::new("thread-summary", |ui, tx| {
+        rebrand(ui, tx);
+        commands::run(ui, MAIN, Command::ThreadSummarize, tx);
+        ui.settle(tx);
+    })
+    .scenario(Scenario::Populated),
+    Scene::new("thread-summarizing", |ui, tx| {
+        rebrand(ui, tx);
+        commands::run(ui, MAIN, Command::ThreadSummarize, tx);
+    })
+    .scenario(Scenario::Populated)
+    .prepare(|fake| fake.hold(Method::SummarizeThread)),
     Scene::new("newsletter", |ui, tx| {
         open(ui, "Type Notes", &[553.0], tx);
     }),

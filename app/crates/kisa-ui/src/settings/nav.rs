@@ -95,8 +95,8 @@ fn tabs(ui: &Ui, look: Look, content: El) -> (El, El) {
     let mut pages: Vec<(Page, El)> = [
         (Page::General, &SETTINGS_2),
         (Page::Shortcuts, &KEYBOARD),
-        (Page::AiWriting, &SPARKLES),
-        (Page::WritingStyle, &PENCIL),
+        (Page::Ai, &SPARKLES),
+        (Page::Writing, &PENCIL),
         (Page::Data, &DATABASE),
     ]
     .into_iter()

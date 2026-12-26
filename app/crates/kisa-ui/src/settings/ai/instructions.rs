@@ -1,20 +1,25 @@
-//! The dialogs for the user's own instructions to the AI.
+//! The user's own instructions to the AI: a row for each kind, and the dialog to edit them.
 
-use super::super::rows::{FieldLook, field};
+use super::super::rows::{FieldLook, build, field, quiet};
+use super::super::target::Setting;
 use super::{ai, change, current};
 use crate::ui::Ui;
 use kisa_contracts::{AiSettings, MAX_AI_INSTRUCTIONS_LENGTH};
 use kisa_kit::ui::button::{Button, Variant};
 use kisa_kit::ui::dialog::Dialog;
 use kisa_kit::ui::input::Input;
+use kisa_kit::ui::settings::SettingsRow;
 use kisa_kit::{Look, font};
-use kisa_shared::ai_instructions::{DEFAULT_CLEANUP_INSTRUCTIONS, DEFAULT_REPLY_INSTRUCTIONS};
+use kisa_shared::ai_instructions::{
+    DEFAULT_CLEANUP_INSTRUCTIONS, DEFAULT_REPLY_INSTRUCTIONS, DEFAULT_SUMMARY_INSTRUCTIONS,
+};
 use rune::{El, TextEdit, Tx};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(super) enum Kind {
     Reply,
     Cleanup,
+    Summary,
 }
 
 pub(super) struct Editor {
@@ -23,10 +28,27 @@ pub(super) struct Editor {
 }
 
 impl Kind {
-    pub fn title(self) -> &'static str {
+    fn title(self) -> &'static str {
         match self {
             Self::Reply => "Reply instructions",
             Self::Cleanup => "Draft cleanup instructions",
+            Self::Summary => "Summary instructions",
+        }
+    }
+
+    fn setting(self) -> Setting {
+        match self {
+            Self::Reply => Setting::ReplyInstructions,
+            Self::Cleanup => Setting::CleanupInstructions,
+            Self::Summary => Setting::SummaryInstructions,
+        }
+    }
+
+    fn summary(self) -> &'static str {
+        match self {
+            Self::Reply => "Controls how AI-drafted replies should be written.",
+            Self::Cleanup => "Controls how AI should improve a draft.",
+            Self::Summary => "Controls what a summary of a conversation says, and how.",
         }
     }
 
@@ -34,11 +56,15 @@ impl Kind {
         match self {
             Self::Reply => {
                 "Set user instructions for writing replies. Kisa's task and output format are \
-                 fixed system instructions."
+                 fixed system instructions. Clear the text to go back to Kisa's own."
             }
             Self::Cleanup => {
                 "Set user instructions for cleaning up drafts. Kisa's task and output format are \
-                 fixed system instructions."
+                 fixed system instructions. Clear the text to go back to Kisa's own."
+            }
+            Self::Summary => {
+                "Set user instructions for summarizing conversations. Kisa's task and output \
+                 format are fixed system instructions. Clear the text to go back to Kisa's own."
             }
         }
     }
@@ -47,6 +73,7 @@ impl Kind {
         match self {
             Self::Reply => DEFAULT_REPLY_INSTRUCTIONS,
             Self::Cleanup => DEFAULT_CLEANUP_INSTRUCTIONS,
+            Self::Summary => DEFAULT_SUMMARY_INSTRUCTIONS,
         }
     }
 
@@ -54,6 +81,7 @@ impl Kind {
         match self {
             Self::Reply => &settings.reply_user_instructions,
             Self::Cleanup => &settings.cleanup_user_instructions,
+            Self::Summary => &settings.summary_user_instructions,
         }
     }
 
@@ -61,13 +89,40 @@ impl Kind {
         match self {
             Self::Reply => settings.reply_user_instructions = instructions,
             Self::Cleanup => settings.cleanup_user_instructions = instructions,
+            Self::Summary => settings.summary_user_instructions = instructions,
         }
     }
 }
 
-pub(super) fn open(ui: &mut Ui, kind: Kind) {
+impl Editor {
+    /// What to save. Kisa's own instructions are saved as none, so that they stay the current ones.
+    fn instructions(&self) -> &str {
+        match self.edit.text.trim() {
+            text if text == self.kind.defaults() => "",
+            text => text,
+        }
+    }
+}
+
+pub(super) fn row(ui: &Ui, look: Look, kind: Kind) -> El {
+    let setting = kind.setting();
+    let edit = Button::new(format!("{}-edit", setting.key()))
+        .label("Edit")
+        .name(format!("Edit {}", kind.title()))
+        .variant(Variant::Secondary)
+        .on_press(quiet(move |ui| open(ui, kind)))
+        .build(look);
+    let row = SettingsRow::new(look, kind.title())
+        .description(look, kind.summary())
+        .action(edit);
+    build(ui, look, setting, row)
+}
+
+fn open(ui: &mut Ui, kind: Kind) {
     if let Some(settings) = current(ui) {
-        let edit = TextEdit::new(kind.of(settings));
+        let own = kind.of(settings);
+        let is_blank = own.trim().is_empty();
+        let edit = TextEdit::new(if is_blank { kind.defaults() } else { own });
         ai(ui).editor = Some(Editor { kind, edit });
     }
 }
@@ -77,17 +132,21 @@ fn close(ui: &mut Ui, _: &mut Tx) {
 }
 
 fn save(ui: &mut Ui, _: &mut Tx) {
-    if let Some(Editor { kind, edit }) = ai(ui).editor.take() {
+    if let Some(editor) = ai(ui).editor.take() {
         change(ui, |settings| {
-            kind.set(settings, edit.text.trim().to_owned());
+            editor.kind.set(settings, editor.instructions().to_owned());
         });
     }
 }
 
-pub(super) fn dialog(ui: &Ui, look: Look, editor: &Editor, layer: &mut Vec<El>) {
+/// The dialog, if one is being edited.
+pub(super) fn open_dialog(ui: &Ui, look: Look, layer: &mut Vec<El>) {
+    let Some(editor) = &ui.main().settings.view.ai.editor else {
+        return;
+    };
     let kind = editor.kind;
     let is_changed =
-        current(ui).is_some_and(|settings| kind.of(settings) != editor.edit.text.trim());
+        current(ui).is_some_and(|settings| kind.of(settings).trim() != editor.instructions());
     let input = Input::new("ai-instructions-text", &editor.edit)
         .name(kind.title())
         .spellcheck()

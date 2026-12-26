@@ -101,8 +101,7 @@ pub(super) fn page(ui: &Ui, look: Look, layer: &mut Vec<El>) -> El {
     settings_page([
         settings_section(look, "Appearance", None, appearance),
         settings_section(look, "System", None, settings_rows(look, system)),
-        settings_section(look, "Conversations", None, settings_rows(look, [threads])),
-        settings_section(look, "Sending", None, settings_rows(look, [sending])),
+        settings_section(look, "Mail", None, settings_rows(look, [threads, sending])),
         versions(ui, look),
     ])
 }

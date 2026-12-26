@@ -60,6 +60,7 @@ pub const MIGRATIONS: &[Migration] = migrations![
     "20261225200000_mail_changes",
     "20261225210000_messages_on_their_way",
     "20261225220000_what_a_change_found",
+    "20261226003000_ai_summary_instructions",
 ];
 
 #[derive(Debug, thiserror::Error)]

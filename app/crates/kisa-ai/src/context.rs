@@ -18,6 +18,9 @@ pub(crate) struct ThreadContext {
     pub messages: Vec<ContextMessage>,
     pub omitted_earlier_messages: bool,
     pub subject: String,
+    /// Whether the text of a message is not cached.
+    #[serde(skip)]
+    pub lacks_text: bool,
 }
 
 #[derive(Serialize)]
@@ -55,6 +58,11 @@ pub(crate) fn bounded(conversation: CachedConversation, characters: usize) -> Th
         || lengths().any(|length| length > MAX_MESSAGE_CHARACTERS)
         || lengths().sum::<usize>() > characters;
 
+    let lacks_text = conversation
+        .messages
+        .iter()
+        .any(|message| message.body.is_none());
+
     let mut messages = Vec::new();
     let mut remaining = characters;
 
@@ -80,6 +88,7 @@ pub(crate) fn bounded(conversation: CachedConversation, characters: usize) -> Th
         messages,
         omitted_earlier_messages,
         subject: conversation.subject,
+        lacks_text,
     }
 }
 

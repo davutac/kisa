@@ -93,6 +93,7 @@ named_enum! {
         LearnWritingStyles = "learn_writing_styles",
         StopLearningStyles = "stop_learning_styles",
         CategorizeThread = "categorize_thread",
+        SummarizeThread = "summarize_thread",
         UpdateStatus = "update_status",
         CheckForUpdates = "check_for_updates",
         DownloadUpdate = "download_update",

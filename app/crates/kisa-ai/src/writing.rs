@@ -135,7 +135,7 @@ fn written(answer: &DraftAnswer, style: Option<WritingStyleId>) -> AiWrittenDraf
     }
 }
 
-fn or_default<'a>(instructions: &'a str, default: &'a str) -> &'a str {
+pub(crate) fn or_default<'a>(instructions: &'a str, default: &'a str) -> &'a str {
     match whitespace::trim(instructions) {
         "" => default,
         instructions => instructions,

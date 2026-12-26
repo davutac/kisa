@@ -2,7 +2,7 @@
 
 use super::message::{SIDE, message};
 use super::message_actions::message_actions;
-use super::{bodies, commands, header, skeleton};
+use super::{bodies, commands, header, skeleton, summary};
 use crate::hotkeys::{self, Command};
 use crate::preview::classic_bar::LANE;
 use crate::shell::back_label;
@@ -57,7 +57,8 @@ fn loaded(
     bodies::check(ui, win, look.theme.dark);
 
     let width = reader.viewport[2];
-    let labels = labels::conversation_row(ui, win, look, thread, layer);
+    let summarize = summary::button(ui, win, look, thread, layer);
+    let labels = labels::conversation_row(ui, win, look, thread, summarize, layer);
     let mut page = col()
         .w_full()
         .min_w(0.0)
@@ -83,7 +84,13 @@ fn loaded(
                 .py(64.0),
         )
     } else {
-        page.child(messages(ui, win, look, thread))
+        // One child, since the page leaves a line between two, also where the summary's place is shut.
+        let messages = col()
+            .w_full()
+            .items_stretch()
+            .child(summary::place(ui, win, look, thread))
+            .child(messages(ui, win, look, thread));
+        page.child(messages)
             .children(
                 // A draft, open or closed, has the place of these.
                 (!reply::has_draft(ui, win))

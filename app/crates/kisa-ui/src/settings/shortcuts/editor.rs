@@ -562,6 +562,9 @@ fn command_note(ui: &Ui, command: Command) -> Option<String> {
             "In Spam or Trash, this asks for confirmation before deleting permanently."
         }
         C::ThreadCategorize => "Uses your configured AI provider to suggest and apply labels.",
+        C::ThreadSummarize => {
+            "Sends the conversation to your configured AI provider, then shows or hides its summary."
+        }
         C::ThreadCopyMessage => "Copies the selected message when it’s expanded.",
         C::ThreadToggleMessageColors => {
             "Switches the selected message between its original colors and dark mode when available."

@@ -5,7 +5,7 @@ use crate::accounts::{
 };
 use crate::ai::{
     AiAnswer, AiCleanupRequest, AiEmailRequest, AiProviderStatus, AiQuestion, AiQuestionId,
-    AiReplyRequest, AiSettings, AiWrittenDraft, AiWrittenReply,
+    AiReplyRequest, AiSettings, AiThreadSummary, AiWrittenDraft, AiWrittenReply,
 };
 use crate::app::{AppInfo, AppSettings, AppTheme, LoginItemSettings, StartupReply};
 use crate::events::{EventSink, Subscription};
@@ -301,6 +301,8 @@ pub trait KisaService: Send + Sync + 'static {
     fn stop_learning_styles(&self, id: StyleLessonId, done: Done<()>);
     /// Answers the labels it applied.
     fn categorize_thread(&self, key: ThreadKey, done: Done<Vec<LabelId>>);
+    /// Lets a model read a conversation and sum it up. Changes nothing.
+    fn summarize_thread(&self, key: ThreadKey, done: Done<AiThreadSummary>);
 
     // ------------------------------------------------------------ Updates
 

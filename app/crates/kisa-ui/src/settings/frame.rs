@@ -126,8 +126,8 @@ fn content(ui: &Ui, look: Look, layer: &mut Vec<El>) -> El {
         Page::General => general::page(ui, look, layer),
         // It has a bar that stays over what scrolls.
         Page::Shortcuts => return shortcuts::page(ui, look, layer),
-        Page::AiWriting => ai::page(ui, look, layer),
-        Page::WritingStyle => styles::page(ui, look, layer),
+        Page::Ai => ai::page(ui, look, layer),
+        Page::Writing => styles::page(ui, look, layer),
         Page::Data => data::page(ui, look, layer),
         Page::Account(account_id) => account::page(ui, look, account_id, layer),
     };

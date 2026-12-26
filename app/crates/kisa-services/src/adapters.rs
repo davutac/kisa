@@ -168,7 +168,7 @@ impl AiHost for MailForAi {
     fn fetch_bodies<'a>(&'a self, key: &'a ThreadKey) -> BoxFuture<'a, ()> {
         async move {
             if let Err(error) = self.engine.ensure_thread_bodies(key).await {
-                tracing::debug!(%error, "a new conversation is categorized without all its text");
+                tracing::debug!(%error, "AI reads a conversation without all its text");
             }
         }
         .boxed()

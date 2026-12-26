@@ -120,6 +120,7 @@ pub struct AiSettings {
     pub provider_models: AiProviderModels,
     pub provider_reasoning: AiProviderReasoning,
     pub reply_user_instructions: String,
+    pub summary_user_instructions: String,
 }
 
 redacted_debug!(AiSettings {
@@ -133,6 +134,7 @@ impl AiSettings {
     pub fn validate(&self) -> Validity {
         at_most(&self.cleanup_user_instructions, MAX_AI_INSTRUCTIONS_LENGTH)?;
         at_most(&self.reply_user_instructions, MAX_AI_INSTRUCTIONS_LENGTH)?;
+        at_most(&self.summary_user_instructions, MAX_AI_INSTRUCTIONS_LENGTH)?;
         not_empty(&self.provider_models.claude)?;
         not_empty(&self.provider_models.codex)?;
         not_empty_if_given(self.provider_models.opencode.as_deref())?;
@@ -226,6 +228,35 @@ impl AiWrittenDraft {
     /// What a provider answers is checked like a request.
     pub fn validate(&self) -> Validity {
         at_most(&self.subject, MAX_SUBJECT_LENGTH)
+    }
+}
+
+/// What a model has to say about a conversation, in whatever form it found fitting. All of it is plain
+/// text. Mail a stranger wrote may speak through it, so nothing in it is made a link.
+#[derive(Clone, PartialEq, Eq)]
+pub struct AiThreadSummary {
+    /// Whether some of the conversation's text was too long or could not be loaded.
+    pub is_partial: bool,
+    pub lines: Vec<AiSummaryLine>,
+}
+
+redacted_debug!(AiThreadSummary { is_partial });
+
+#[derive(Clone, PartialEq, Eq)]
+pub enum AiSummaryLine {
+    Heading(String),
+    Paragraph(String),
+    /// Of a list.
+    Point(String),
+}
+
+impl std::fmt::Debug for AiSummaryLine {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(match self {
+            Self::Heading(_) => "Heading(..)",
+            Self::Paragraph(_) => "Paragraph(..)",
+            Self::Point(_) => "Point(..)",
+        })
     }
 }
 

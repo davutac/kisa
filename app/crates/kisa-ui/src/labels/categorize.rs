@@ -24,7 +24,7 @@ pub enum Model {
 }
 
 impl Model {
-    fn label(&self) -> &str {
+    pub(crate) fn label(&self) -> &str {
         match self {
             Self::Loading => "Loading AI provider…",
             Self::Missing => "Choose an AI provider in Settings",

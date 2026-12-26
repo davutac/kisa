@@ -3,7 +3,7 @@
 
 use super::bodies::{self, BodyId, Part};
 use super::conversation::Step;
-use super::{close, message, pop_out};
+use super::{close, message, pop_out, summary};
 use crate::compose::people::headers_of;
 use crate::data::label_names::{STARRED, UNREAD, has};
 use crate::hotkeys::Command;
@@ -108,6 +108,7 @@ pub fn enabled(ui: &Ui, win: WindowId, command: Command) -> bool {
             .is_some_and(bodies::Body::can_choose_colors),
         Command::ThreadManageLabels => true,
         Command::ThreadCategorize => labels::can_categorize(ui, win),
+        Command::ThreadSummarize => summary::next(ui, thread).is_some(),
         // Of the draft that is kept while its form is closed.
         Command::ThreadDiscardDraft => reply::has_draft(ui, win) && !reader.reply.letter.is_busy(),
         _ => false,
@@ -148,6 +149,7 @@ pub fn run(ui: &mut Ui, win: WindowId, command: Command, tx: &mut Tx) {
                 labels::categorize(ui, win, key);
             }
         }
+        Command::ThreadSummarize => summary::run(ui, win),
         Command::ThreadDiscardDraft => reply::discard(ui, win),
         _ => act_on_thread(ui, win, command, tx),
     }

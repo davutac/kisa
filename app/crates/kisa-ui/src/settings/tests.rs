@@ -192,7 +192,7 @@ fn sent_mail_is_read_only_when_asked_and_only_from_the_chosen_accounts() {
     crate::shell::offer_styles(&mut ui);
     ui.settle(&mut tx);
 
-    open(&mut ui, Some(Page::WritingStyle), &mut tx);
+    open(&mut ui, Some(Page::Writing), &mut tx);
     ui.settle(&mut tx);
     let ids = ui.data.accounts.ids();
     styles::testing::open_and_leave_out(&mut ui, &ids[0]);
@@ -221,7 +221,7 @@ fn the_offer_in_the_sidebar_asks_before_mail_is_read() {
 fn learning_goes_on_without_its_dialog_until_it_is_stopped() {
     let (mut ui, fake) = started(Scenario::Populated);
     let mut tx = Tx::default();
-    open(&mut ui, Some(Page::WritingStyle), &mut tx);
+    open(&mut ui, Some(Page::Writing), &mut tx);
     ui.settle(&mut tx);
     fake.hold(Method::LearnWritingStyles);
     let ids = ui.data.accounts.ids();

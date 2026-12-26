@@ -44,8 +44,8 @@ pub enum Page {
     #[default]
     General,
     Shortcuts,
-    AiWriting,
-    WritingStyle,
+    Ai,
+    Writing,
     Data,
     Account(AccountId),
 }
@@ -55,8 +55,8 @@ impl Page {
         match self {
             Self::General => "General",
             Self::Shortcuts => "Shortcuts",
-            Self::AiWriting => "AI writing",
-            Self::WritingStyle => "Writing style",
+            Self::Ai => "AI",
+            Self::Writing => "Writing",
             Self::Data => "Data",
             Self::Account(account_id) => account_id.as_str(),
         }
@@ -67,8 +67,8 @@ impl Page {
         match self {
             Self::General => "general".to_owned(),
             Self::Shortcuts => "shortcuts".to_owned(),
-            Self::AiWriting => "ai".to_owned(),
-            Self::WritingStyle => "style".to_owned(),
+            Self::Ai => "ai".to_owned(),
+            Self::Writing => "writing".to_owned(),
             Self::Data => "data".to_owned(),
             Self::Account(account_id) => format!("account:{}", account_id.as_str()),
         }
@@ -79,8 +79,8 @@ impl Page {
         [
             Self::General,
             Self::Shortcuts,
-            Self::AiWriting,
-            Self::WritingStyle,
+            Self::Ai,
+            Self::Writing,
             Self::Data,
         ]
         .into_iter()
@@ -211,8 +211,11 @@ fn go_to_found(ui: &mut Ui, page: &Page, setting: Option<Setting>, tx: &mut Tx) 
 fn arrived(ui: &mut Ui) {
     state(ui).visit += 1;
     match page(ui) {
-        Page::AiWriting => ai::arrived(ui),
-        Page::WritingStyle => styles::arrived(ui),
+        Page::Ai => ai::arrived(ui),
+        Page::Writing => {
+            styles::arrived(ui);
+            ai::arrived(ui);
+        }
         Page::Data => data::arrived(ui),
         Page::Account(_) => account::arrived(ui),
         Page::General | Page::Shortcuts => {}
