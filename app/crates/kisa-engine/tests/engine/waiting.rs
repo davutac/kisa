@@ -2,8 +2,9 @@ use std::time::Duration;
 
 use kisa_contracts::KisaEvent;
 use kisa_demo::MemoryServer;
+use kisa_demo::server::Command;
 use kisa_mail::ids::Uid;
-use kisa_mail::session::FetchFields;
+use kisa_mail::session::{FetchFields, WatchOutcome};
 use tokio::time::Instant;
 
 use crate::support::mail::{ALL_MAIL, Mail, live_gmail};
@@ -73,6 +74,37 @@ async fn the_users_change_goes_through_at_once_while_the_loop_waits() {
     settle().await;
 
     assert!(world.inbox(&me).await.is_empty());
+}
+
+/// A server whose waits all end with news would otherwise keep the account syncing for ever.
+#[tokio::test(start_paused = true)]
+async fn a_server_that_always_has_news_starts_a_pass_every_five_seconds() {
+    let world = waiting_world().await;
+    let me = account("me@example.com");
+    let server = world.server(&me).clone();
+    server.record_commands();
+    let reporting = server.clone();
+    let task = tokio::spawn(async move {
+        loop {
+            reporting.next_watch().await;
+            reporting.report("INBOX", WatchOutcome::Arrived);
+        }
+    });
+    // Ends the wait that began before the reports did.
+    server.report("INBOX", WatchOutcome::Arrived);
+    let began = Instant::now();
+
+    while began.elapsed() < Duration::from_secs(60) {
+        tokio::time::sleep(Duration::from_secs(1)).await;
+    }
+    task.abort();
+
+    let passes = server
+        .commands()
+        .iter()
+        .filter(|command| matches!(command, Command::List))
+        .count();
+    assert!((6..=13).contains(&passes), "{passes} passes in a minute");
 }
 
 fn uid_of(server: &MemoryServer) -> Uid {

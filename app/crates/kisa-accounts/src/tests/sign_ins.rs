@@ -182,7 +182,7 @@ async fn an_account_removed_during_a_renewal_does_not_come_back() {
 
     assert_eq!(world.stored(OUTLOOK).await, None);
     let error = resolve(&world, OUTLOOK).await.unwrap_err();
-    assert_eq!(message(&error).1, "This account is not connected");
+    assert_eq!(message(&error), ("auth", "This account is not connected"));
 }
 
 #[tokio::test]
