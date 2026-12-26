@@ -30,8 +30,11 @@ const BUNDLED: &[&str] = &[
     "-D_POSIX_THREAD_SAFE_FUNCTIONS", // for MinGW
 ];
 
-/// Options that change behaviour, as the Electron app's SQLite had them.
+/// Options as the Electron app's SQLite had them. All but the first change behaviour.
 const AS_THE_ELECTRON_APP: &[&str] = &[
+    // Counts no memory. Counting takes one lock for the whole process at every allocation, and
+    // connections that work at the same time spent most of it waiting there.
+    "-DSQLITE_DEFAULT_MEMSTATUS=0",
     "-DSQLITE_DQS=0",
     "-DSQLITE_LIKE_DOESNT_MATCH_BLOBS",
     "-DSQLITE_DEFAULT_WAL_SYNCHRONOUS=1",
