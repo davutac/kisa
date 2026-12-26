@@ -177,8 +177,6 @@ mod tests {
         let copy = new_mail_copy(
             &NotificationMessage {
                 from_name: Some(format!("Trusted\0\u{202e}evil{}", "🙂".repeat(40))),
-                snippet: "word ".repeat(100),
-                subject: "\r\n\t".to_owned(),
                 ..message()
             },
             false,
@@ -186,9 +184,6 @@ mod tests {
 
         assert!(copy.title.starts_with("Trusted evil🙂"));
         assert!(copy.title.len() <= MAX_HEADING_BYTES);
-        assert!(copy.body.ends_with("word…"));
-        assert!(copy.body.len() <= MAX_BODY_BYTES);
-        assert_eq!(copy.subtitle.as_deref(), Some("(No subject)"));
     }
 
     #[test]

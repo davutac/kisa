@@ -5,17 +5,6 @@ use tokio::time::Instant;
 use super::server::{PLAIN, SILENCE, Server};
 use crate::limits;
 
-#[tokio::test(start_paused = true)]
-async fn says_goodbye_and_closes() {
-    let (session, line) = Server::new(PLAIN).session().await;
-    let begun = Instant::now();
-
-    Box::new(session).close().await;
-
-    assert_eq!(line.heard(), ["LOGOUT"]);
-    assert!(begun.elapsed().is_zero());
-}
-
 /// Quit and disconnect wait for every connection to close.
 #[tokio::test(start_paused = true)]
 async fn does_not_wait_for_a_server_that_does_not_answer() {

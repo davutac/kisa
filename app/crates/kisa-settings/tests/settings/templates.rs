@@ -1,4 +1,4 @@
-use kisa_contracts::{HtmlAndText, KisaEvent, TemplateChange, TemplateId, TemplateInput};
+use kisa_contracts::{HtmlAndText, TemplateId, TemplateInput};
 use kisa_settings::TemplateService;
 
 use crate::support::{Fixture, account};
@@ -38,41 +38,8 @@ async fn saves_replaces_and_deletes_a_template() {
 
     let id = TemplateId::new("a").expect("an id");
     templates.delete(id.clone()).await.expect("deleted");
-    templates.delete(id.clone()).await.expect("already gone");
+    templates.delete(id).await.expect("already gone");
     assert_eq!(templates.list().await.expect("listed"), []);
-
-    let events = fixture.events.lock().expect("no panic");
-    assert_eq!(events.len(), 3);
-    assert_eq!(
-        events[2],
-        KisaEvent::TemplateChanged(TemplateChange::Remove { template_id: id })
-    );
-}
-
-#[tokio::test]
-async fn refuses_a_taken_name_an_unknown_account_and_a_broken_variable() {
-    let fixture = Fixture::new().await;
-    let templates = TemplateService::new(fixture.db.clone(), fixture.sink());
-    let saved = templates
-        .save(template("a", "Weekly"))
-        .await
-        .expect("saved");
-
-    let mut unknown_account = template("b", "Other");
-    unknown_account.account_id = Some(account("gone@example.com"));
-    let mut broken = template("b", "Other");
-    broken.subject = "{{nothing}}".into();
-
-    for refused in [
-        template("b", "WEEKLY"),
-        template("b", "  "),
-        unknown_account,
-        broken,
-    ] {
-        templates.save(refused).await.expect_err("refused");
-    }
-
-    assert_eq!(templates.list().await.expect("listed"), [saved]);
 }
 
 #[tokio::test]

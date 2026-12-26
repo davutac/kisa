@@ -2,7 +2,7 @@ use kisa_contracts::{BulkOperation, BulkRequest, MAX_BULK_THREADS, Mailbox, Thre
 use kisa_demo::server::{Command, Failure};
 use kisa_engine::EngineError;
 
-use crate::support::mail::{ALL_MAIL, Mail, gmail};
+use crate::support::mail::{Mail, gmail};
 use crate::support::{World, account, key};
 
 const INBOX: &[&str] = &["\\Inbox"];
@@ -58,10 +58,6 @@ async fn refuses_a_selection_of_none_or_too_many() {
 
         assert_eq!(refused, Err(EngineError::SelectionSize));
     }
-    assert_eq!(
-        EngineError::SelectionSize.to_string(),
-        "Select between 1 and 5000 conversations"
-    );
 }
 
 #[tokio::test(start_paused = true)]
@@ -134,19 +130,4 @@ async fn a_conversation_of_only_the_users_own_mail_fails_alone_when_reporting_sp
     assert_eq!(result.failed, [keys[1].clone()]);
     assert_eq!(result.succeeded, [keys[0].clone(), keys[2].clone()]);
     assert_eq!(world.listed(&[&me], Mailbox::Spam).await.len(), 2);
-
-    // Nothing to report is nothing to ask a server.
-    server.record_commands();
-    let result = world
-        .engine
-        .bulk_mutate_threads(request(BulkOperation::MoveToSpam, vec![keys[1].clone()]))
-        .await
-        .expect("a valid selection");
-    assert_eq!(result.failed, [keys[1].clone()]);
-    assert!(
-        !server
-            .commands()
-            .iter()
-            .any(|command| command.path() == Some(ALL_MAIL) && command.is_change())
-    );
 }

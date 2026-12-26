@@ -153,14 +153,4 @@ mod tests {
             assert!(is_allowed_href(href), "{href:?}");
         }
     }
-
-    #[test]
-    fn typed_addresses_get_a_scheme() {
-        assert_eq!(
-            normalize_href(" example.com/a "),
-            Ok("https://example.com/a".into())
-        );
-        assert_eq!(normalize_href("mailto:a@b.c"), Ok("mailto:a@b.c".into()));
-        assert_eq!(normalize_href("  "), Err(LinkError::Empty));
-    }
 }

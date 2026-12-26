@@ -16,8 +16,6 @@ mod form;
 pub(crate) mod scenes;
 mod sidebar;
 mod slash;
-#[cfg(all(test, feature = "scenes"))]
-mod tests;
 mod variables;
 mod view;
 

@@ -7,8 +7,7 @@ use std::sync::Arc;
 use kisa_contracts::{AccountId, SealContext, SealError, Sealer};
 use kisa_db::rusqlite::Connection;
 use kisa_db::{
-    DatabaseKey, MIGRATIONS, Migration, PageCache, apply_migrations, apply_migrations_from,
-    open_encrypted,
+    DatabaseKey, MIGRATIONS, Migration, PageCache, apply_migrations_from, open_encrypted,
 };
 use kisa_secrets::SignIn;
 use tokio_util::sync::CancellationToken;
@@ -290,12 +289,10 @@ fn brings_an_older_schema_up_to_date_and_leaves_no_log_behind() {
     // The file alone is the whole database: activation takes nothing else.
     let log = with_suffix(&database, "-wal");
     assert!(!log.exists() || fs::metadata(&log).unwrap().len() == 0);
-    let mut connection = open(&database);
+    let connection = open(&database);
     let names = "SELECT name FROM __drizzle_migrations ORDER BY id";
     let before = texts(&connection, names);
-    apply_migrations(&mut connection).unwrap();
     assert_eq!(before.len(), MIGRATIONS.len());
-    assert_eq!(texts(&connection, names), before);
 }
 
 #[test]

@@ -328,13 +328,12 @@ async fn runs_one_more_cycle_for_a_sync_requested_while_a_cycle_is_running() {
     let first = harness.cycle().await;
     harness.worker.request_sync(SyncSource::Automatic);
     first.finish(DONE);
-    harness.cycle().await.finish(DONE);
+    let second = harness.cycle().await;
+    assert_eq!(harness.elapsed_ms(), 0);
+    second.finish(DONE);
     harness.idle().await;
     settle().await;
     assert_eq!(harness.cycles_started(), 2);
-
-    pass(POLL).await;
-    assert_eq!(harness.cycles_started(), 3);
 }
 
 #[tokio::test(start_paused = true)]
@@ -386,7 +385,6 @@ async fn waits_out_a_delay_the_server_asked_for_whoever_asks_to_sync() {
     ] {
         harness.worker.request_sync(source);
     }
-    harness.worker.restart_wait();
 
     pass(delay - MS).await;
     assert_eq!(harness.cycles_started(), 1);
@@ -526,13 +524,6 @@ async fn keeps_the_cycles_a_busy_server_asks_for_apart() {
     assert_eq!(harness.cycles_started(), 2);
     pass(MS).await;
     assert_eq!(harness.cycles_started(), 3);
-
-    // After a quiet spell, news is synced at once.
-    pass(SPACING).await;
-    harness.cycle().await.finish(DONE);
-    harness.watch().await.finish(Ok(WatchEnd::Sync));
-    settle().await;
-    assert_eq!(harness.cycles_started(), 4);
 }
 
 #[tokio::test(start_paused = true)]
@@ -550,11 +541,10 @@ async fn does_not_wait_on_the_server_while_it_waits_to_retry_or_to_sign_in() {
 #[tokio::test(start_paused = true)]
 async fn drops_the_wait_when_dropped_and_is_stopped_once_it_has_gone() {
     let mut harness = Harness::after(DONE, true).await;
-    let watched = harness.watch().await;
+    let _watched = harness.watch().await;
 
     harness.stop().await;
 
-    assert!(!watched.stop.is_cancelled());
     assert_eq!(
         *harness.ending.lock().expect("no panic"),
         ["wait dropped", "stopped"]

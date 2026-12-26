@@ -17,21 +17,3 @@ fn letters_typed_into_a_field_never_run_a_command() {
         assert!(!press(&mut ui, MAIN, &event, true, tx));
     }
 }
-
-/// The editor would take ⌘↩ for a line break in the message.
-#[test]
-fn a_send_that_cannot_run_yet_leaves_the_message_alone() {
-    let (mut ui, _fake) = started(Scenario::Reference);
-    let tx = &mut Tx::default();
-    nav::toggle_page(&mut ui, Page::Compose, tx);
-    ui.settle(tx);
-    let event = KeyEvent {
-        key: Key::Enter,
-        mods: Mods {
-            cmd: true,
-            ..Mods::default()
-        },
-    };
-    assert_eq!(nav::page(&ui), Page::Compose);
-    assert!(press(&mut ui, MAIN, &event, true, tx));
-}

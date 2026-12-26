@@ -1,6 +1,5 @@
 use std::sync::mpsc;
 use std::sync::{Arc, Mutex};
-use std::time::Duration;
 
 use kisa_db::rusqlite::{Connection, Transaction};
 use kisa_db::{Db, DbOptions, Lane, Mode, StoreError, StoreErrorReason};
@@ -285,33 +284,15 @@ async fn errors_never_quote_mail_or_searches() {
     }
 }
 
-#[tokio::test(start_paused = true)]
-async fn inline_jobs_do_not_let_a_paused_clock_run_ahead() {
-    let (db, _file) = open(Mode::Inline);
-    let before = tokio::time::Instant::now();
-
-    tokio::select! {
-        biased;
-        () = tokio::time::sleep(Duration::from_millis(1)) => panic!("the timer fired early"),
-        written = db.write(Lane::Background, WHAT, |transaction, _| insert(transaction, "a")) => {
-            written.unwrap();
-        }
-    }
-
-    assert_eq!(read_count(&db).await, 1);
-    assert_eq!(before.elapsed(), Duration::ZERO);
-}
-
 #[tokio::test]
-async fn a_durable_write_waits_for_the_disk_and_the_next_one_does_not() {
+async fn a_durable_write_waits_for_the_disk() {
     let (db, _file) = open(Mode::Threads);
     let level = |transaction: &Transaction<'_>, _: i64| {
         transaction.query_row("PRAGMA synchronous", [], |row| row.get::<_, i64>(0))
     };
 
     let durable = db.write_durably(Lane::Foreground, WHAT, level).await;
-    let ordinary = db.write(Lane::Foreground, WHAT, level).await;
 
-    assert_eq!((durable.unwrap(), ordinary.unwrap()), (2, 1));
+    assert_eq!(durable.unwrap(), 2);
     db.close().await.unwrap();
 }

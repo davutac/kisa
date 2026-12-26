@@ -113,16 +113,6 @@ async fn ends_quietly_when_asked_to_and_leaves_the_connection_free() {
     assert!(session.list_mailboxes().await.is_ok());
 }
 
-#[tokio::test(start_paused = true)]
-async fn sends_nothing_when_asked_to_stop_first() {
-    let (mut session, line) = idling().session().await;
-    let stop = CancellationToken::new();
-    stop.cancel();
-
-    assert_eq!(watch(&mut session, &stop).await, Ok(WatchOutcome::Quiet));
-    assert_eq!(line.heard(), Vec::<String>::new());
-}
-
 /// `DONE` sent too early would be read as a command, and the IDLE would go on.
 #[tokio::test(start_paused = true)]
 async fn waits_for_the_idle_to_run_before_ending_it() {

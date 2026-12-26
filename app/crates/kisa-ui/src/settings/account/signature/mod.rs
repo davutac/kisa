@@ -494,29 +494,6 @@ pub(in crate::settings) mod testing {
         edit(ui, |draft| draft.name = rune::TextEdit::new(name));
     }
 
-    pub fn typed_name(ui: &mut Ui) -> String {
-        editor(ui).draft.name.text.clone()
-    }
-
-    pub fn show_freeform(ui: &mut Ui, is_freeform: bool) {
-        edit(ui, |draft| {
-            draft.mode = if is_freeform {
-                Mode::Freeform
-            } else {
-                Mode::Card
-            };
-        });
-    }
-
-    pub fn type_freeform(ui: &mut Ui, html: &str) {
-        editor(ui).draft.doc.replace_content(html);
-        freeform::changed(ui);
-    }
-
-    pub fn typed_freeform(ui: &mut Ui) -> String {
-        editor(ui).draft.html.clone()
-    }
-
     pub fn is_open(ui: &mut Ui) -> bool {
         editor(ui).is_open
     }

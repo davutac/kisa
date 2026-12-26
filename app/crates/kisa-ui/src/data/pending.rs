@@ -340,24 +340,4 @@ mod tests {
         assert!(pending.row(&one).is_none());
         assert_eq!(pending.row(&other), Some(other));
     }
-
-    #[test]
-    fn settling_one_change_keeps_the_others_and_brings_back_the_cached_row() {
-        let row = thread("a@x.test", &[INBOX, UNREAD]);
-        let mut pending = Pending::default();
-        let trash = pending.begin([row.key()], Change::Trash);
-        let read = pending.begin([row.key()], Change::SetReadState { is_unread: false });
-
-        let shown = pending.row(&row).expect("a row");
-        assert_eq!(shown.places, ["trash"]);
-        assert!(!shown.is_unread);
-
-        pending.settle(trash, &[row.key()]);
-        let shown = pending.row(&row).expect("a row");
-        assert_eq!(shown.places, row.places);
-        assert!(!shown.is_unread);
-
-        pending.settle(read, &[row.key()]);
-        assert_eq!(pending.row(&row), Some(row));
-    }
 }

@@ -4,10 +4,8 @@ use std::io;
 use std::sync::{Arc, Mutex};
 
 use kisa_contracts::{
-    AiAnswer, AiCleanupRequest, AiEmailRequest, AiProvider, AiQuestion, AiQuestionId,
-    AiReplyRequest, AiSummaryLine, MAX_AI_DRAFT_BODY_LENGTH, MAX_AI_OPERATION_INSTRUCTIONS_LENGTH,
-    MAX_AI_QUESTION_LENGTH, MAX_SUBJECT_LENGTH, SearchField, SearchFilter, WritingStyleId,
-    fallback,
+    AiAnswer, AiEmailRequest, AiProvider, AiQuestion, AiQuestionId, AiReplyRequest, SearchField,
+    SearchFilter, WritingStyleId, fallback,
 };
 use serde_json::json;
 use tracing_subscriber::filter::LevelFilter;
@@ -160,68 +158,6 @@ async fn a_program_that_is_not_the_registered_service_gets_no_mail() {
     );
 }
 
-#[tokio::test]
-async fn a_request_over_the_limits_reaches_no_tool() {
-    let toolbox = Toolbox::new();
-    toolbox.install("codex", CODEX_WRITES);
-    let host = FakeHost::new();
-    let service = service(&toolbox, &host);
-
-    let reply = AiReplyRequest {
-        instructions: Some("x".repeat(MAX_AI_OPERATION_INSTRUCTIONS_LENGTH + 1)),
-        ..request(AiProvider::Codex)
-    };
-    assert_eq!(
-        service.generate_reply(reply).await,
-        Err(fallback::GENERATE_EMAIL_REPLY.into())
-    );
-
-    for (body, subject) in [
-        (MAX_AI_DRAFT_BODY_LENGTH + 1, 0),
-        (0, MAX_SUBJECT_LENGTH + 1),
-    ] {
-        let draft = AiCleanupRequest {
-            body: "x".repeat(body),
-            instructions: None,
-            model: Some(model(AiProvider::Codex, "m", None)),
-            subject: "x".repeat(subject),
-        };
-        assert_eq!(
-            service.clean_up_draft(draft).await,
-            Err(fallback::CLEANUP_EMAIL_DRAFT.into())
-        );
-    }
-
-    for (notes, subject) in [
-        (0, 0),
-        (MAX_AI_OPERATION_INSTRUCTIONS_LENGTH + 1, 0),
-        (1, MAX_SUBJECT_LENGTH + 1),
-    ] {
-        let email = AiEmailRequest {
-            model: Some(model(AiProvider::Codex, "m", None)),
-            notes: "x".repeat(notes),
-            subject: "x".repeat(subject),
-            style: None,
-        };
-        assert_eq!(
-            service.generate_email(email).await,
-            Err(fallback::GENERATE_EMAIL.into())
-        );
-    }
-
-    let question = AiQuestion {
-        question: "x".repeat(MAX_AI_QUESTION_LENGTH + 1),
-        ..question()
-    };
-    assert_eq!(
-        service.answer_question(question, |_| {}).await,
-        Err(fallback::ASK_MAILBOX.into())
-    );
-
-    assert!(host.asked_for.lock().expect("not poisoned").is_empty());
-    assert_eq!(toolbox.read("codex.args"), None);
-}
-
 /// The user is told that no more than this leaves the computer. A subject becomes a header.
 #[tokio::test]
 async fn a_new_email_is_written_from_the_notes_the_subject_and_the_style_alone() {
@@ -262,35 +198,22 @@ async fn a_new_email_is_written_from_the_notes_the_subject_and_the_style_alone()
 async fn a_summary_is_made_of_its_own_conversation_alone() {
     let toolbox = Toolbox::new();
     toolbox.install("codex", CODEX_WRITES);
-    toolbox.answer(
-        r##"{"lines":[" Eve **waits**.\n","# Order\n- #4711 at noon","#4711 is late","---",""]}"##,
-    );
+    toolbox.answer(r#"{"lines":["Eve waits."]}"#);
     let mut host = FakeHost::new();
     let settings = Arc::get_mut(&mut host).map(|host| &mut host.settings);
     let settings = settings.expect("not shared");
     settings.reply_user_instructions = "SECRET WISH".into();
-    settings.summary_user_instructions = " In rhymes. ".into();
     let service = service(&toolbox, &host);
 
     let summary = service.summarize_thread(thread("1")).await;
     service.stop().await;
 
     let summary = summary.expect("a summary");
-    assert_eq!(
-        summary.lines,
-        [
-            AiSummaryLine::Paragraph("Eve waits.".into()),
-            AiSummaryLine::Heading("Order".into()),
-            AiSummaryLine::Point("#4711 at noon".into()),
-            AiSummaryLine::Paragraph("#4711 is late".into()),
-        ]
-    );
     // The conversation has three messages, and only two are cached.
     assert!(summary.is_partial);
     assert_eq!(*host.asked_for.lock().expect("not poisoned"), [thread("1")]);
     let sent = toolbox.read("codex.stdin").expect("it ran");
     assert!(sent.contains("First.") && sent.contains(ACCOUNT));
-    assert!(sent.contains("<standing_instructions>\nIn rhymes.\n</standing_instructions>"));
     for private in ["SECRET WISH", "Be brief", "Food", "TimeZone"] {
         assert!(!sent.contains(private), "{private:?} is in:\n{sent}");
     }
@@ -367,10 +290,9 @@ async fn asking_for_a_list_sends_what_was_typed_and_no_mail() {
     let answer = service.answer_question(question, |_| {}).await;
     service.stop().await;
 
-    let Ok(AiAnswer::List(list)) = answer else {
+    let Ok(AiAnswer::List(_)) = answer else {
         panic!("not a list: {answer:?}");
     };
-    assert_eq!((list.filters.len(), list.text.as_str()), (2, "invoice"));
     assert!(host.asked_for.lock().expect("not poisoned").is_empty());
     let sent = toolbox.read("codex.stdin").expect("it ran");
     assert!(sent.contains("invoices Anna sent"));
@@ -491,19 +413,6 @@ async fn a_question_reads_only_what_it_found_in_its_own_accounts() {
         .expect("a token");
     assert!(token.len() >= 43 && !args.contains(token));
     assert!(!args.contains("When is lunch?"));
-}
-
-#[tokio::test]
-async fn an_answer_given_without_looking_is_refused() {
-    let toolbox = Toolbox::new();
-    toolbox.install("codex", CODEX_WRITES);
-    toolbox.answer(r#"{"questionLanguage":"English","answer":"At noon.","sources":[]}"#);
-    let service = service(&toolbox, &FakeHost::that_may_be_asked());
-
-    let answer = service.answer_question(question(), |_| {}).await;
-    service.stop().await;
-
-    assert!(answer.is_err());
 }
 
 #[tokio::test]

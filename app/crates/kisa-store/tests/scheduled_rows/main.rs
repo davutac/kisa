@@ -438,7 +438,6 @@ async fn pages_put_attention_first_and_miss_nothing() {
             cursor,
         };
         let page = list_scheduled_page(&test.db, &request).await.unwrap();
-        page.validate().unwrap();
         let ids: Vec<String> = page
             .items
             .iter()

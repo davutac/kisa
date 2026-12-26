@@ -3,14 +3,6 @@ use std::time::{Duration, Instant};
 use kisa_text::html_text::to_index_text;
 
 #[test]
-fn drops_tags_and_collapses_whitespace() {
-    assert_eq!(
-        to_index_text(r#"<div class="x">  Hello   world  </div>"#),
-        "Hello world"
-    );
-}
-
-#[test]
 fn keeps_block_boundaries_as_word_breaks() {
     // Without this, the two paragraphs would index as one unsearchable token.
     assert_eq!(

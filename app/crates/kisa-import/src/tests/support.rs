@@ -25,8 +25,6 @@ pub struct FakeShell {
     pub answers: Mutex<VecDeque<bool>>,
     pub chosen_files: Mutex<VecDeque<Option<PathBuf>>>,
     pub save_path: Mutex<Option<PathBuf>>,
-    pub questions: Mutex<Vec<ConfirmDialog>>,
-    pub file_dialogs: AtomicUsize,
     pub save_dialogs: Mutex<Vec<SaveFileDialog>>,
     pub held: Mutex<Option<Done<bool>>>,
     /// A question is being held.
@@ -49,8 +47,7 @@ impl FakeShell {
 }
 
 impl ShellPort for FakeShell {
-    fn confirm(&self, dialog: ConfirmDialog, done: Done<bool>) {
-        self.questions.lock().unwrap().push(dialog);
+    fn confirm(&self, _: ConfirmDialog, done: Done<bool>) {
         let answer = self.answers.lock().unwrap().pop_front();
 
         match answer {
@@ -63,7 +60,6 @@ impl ShellPort for FakeShell {
     }
 
     fn choose_file(&self, _: OpenFileDialog, done: Done<Option<UserFile>>) {
-        self.file_dialogs.fetch_add(1, Ordering::SeqCst);
         let chosen = self.chosen_files.lock().unwrap().pop_front().unwrap();
         done(Ok(chosen.map(|path| user_file(&path))));
     }

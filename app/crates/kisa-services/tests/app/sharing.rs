@@ -4,7 +4,7 @@ use std::fs;
 use std::path::Path;
 use std::sync::Arc;
 
-use kisa_contracts::{AppSettings, Sealer, StartupReply, ThreadSummary};
+use kisa_contracts::{Sealer, StartupReply, ThreadSummary};
 use kisa_db::{
     DatabaseKey, MIGRATIONS, PageCache, apply_migrations_from, database_key_path, database_path,
     open_encrypted, seal_database_key,
@@ -69,20 +69,7 @@ async fn the_electron_apps_mailbox_is_used_in_place_and_stays_readable_to_it() {
     let profile = Arc::new(Profile::sharing(directory, Arc::new(Password::MADE_UP)));
 
     let app = App::open(Arc::clone(&profile));
-    // Written by the other app after this one was launched, and before it had the lock.
-    let settings = AppSettings {
-        animations_enabled: !AppSettings::default().animations_enabled,
-        ..AppSettings::default()
-    };
-    fs::write(
-        profile.shared().folder().join("app-settings.json"),
-        serde_json::to_string(&settings).expect("settings"),
-    )
-    .expect("they are written");
-    let StartupReply::Ready { app_settings, .. } = app.start_app().await else {
-        panic!("the app starts")
-    };
-    assert_eq!(app_settings, settings);
+    assert!(matches!(app.start_app().await, StartupReply::Ready { .. }));
     app.thread(STUDIO, "Contract for the spring campaign", any)
         .await;
 

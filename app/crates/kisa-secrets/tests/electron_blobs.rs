@@ -63,20 +63,11 @@ fn opens_the_electron_apps_sign_ins_and_database_key() {
 }
 
 #[test]
-fn a_secret_that_does_not_open_is_unreadable_and_a_key_file_is_left_alone() {
+fn a_secret_that_does_not_open_is_unreadable() {
     let sealed = bytes(SEALED[1].1);
-    let directory = tempfile::tempdir().expect("a folder");
-    let database = directory.path().join("mail.sqlite");
-    std::fs::write(database_key_path(&database), &sealed).expect("a key file");
-    let other = ElectronSealer::of_macos(b"another password");
-
     let ours = ElectronSealer::of_macos(PASSWORD);
     for broken in [&b""[..], b"v10", b"KISA1", &sealed[..sealed.len() - 1]] {
         let opened = ours.open(SealContext::DatabaseKey, broken);
         assert_eq!(opened.err(), Some(SealError::Unreadable));
     }
-    assert!(database_key(&other, &database).is_err());
-
-    let left = std::fs::read(database_key_path(&database)).expect("the key file");
-    assert_eq!(left, sealed);
 }

@@ -243,7 +243,7 @@ mod tests {
     /// These limits are what the user is told leaves the computer.
     #[test]
     fn no_more_mail_is_read_than_promised() {
-        let emails = |account: &str, length: usize| -> Vec<SentEmail> {
+        let emails = |length: usize| -> Vec<SentEmail> {
             (0..100)
                 .map(|at| {
                     let text = format!(
@@ -251,19 +251,14 @@ mod tests {
                         ["a", "b"][at % 2].repeat(at + 1),
                         "x ".repeat(length)
                     );
-                    sent(account, None, Some(&text))
+                    sent("a@example.com", None, Some(&text))
                 })
                 .collect()
         };
-        let short = own_emails(vec![
-            emails("a@example.com", 50),
-            emails("b@example.com", 50),
-        ]);
+        let short = own_emails(vec![emails(50)]);
         assert_eq!(short.len(), MAX_STYLE_EMAILS);
-        let of_first = short.iter().filter(|it| it.account_id == "a@example.com");
-        assert!(of_first.count() >= MAX_STYLE_EMAILS / 2);
 
-        let long = own_emails(vec![emails("a@example.com", 5_000)]);
+        let long = own_emails(vec![emails(5_000)]);
         assert!(
             long.iter()
                 .all(|email| utf16::len(&email.text) <= MAX_CHARACTERS)

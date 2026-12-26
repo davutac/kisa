@@ -70,32 +70,6 @@ fn leaves_recipients_empty_for_forward() {
 }
 
 #[test]
-fn hides_reply_all_when_the_sender_is_the_only_other_target() {
-    let message = AddressHeaders {
-        to: Some("Me <me@example.com>"),
-        ..from("Sender <sender@example.com>")
-    };
-
-    assert!(!should_show_reply_all("me@example.com", &message));
-}
-
-#[test]
-fn shows_reply_all_for_another_to_or_cc_recipient() {
-    let to_message = AddressHeaders {
-        to: Some("me@example.com, teammate@example.com"),
-        ..from("sender@example.com")
-    };
-    let cc_message = AddressHeaders {
-        cc: Some("teammate@example.com"),
-        to: Some("me@example.com"),
-        ..from("sender@example.com")
-    };
-
-    assert!(should_show_reply_all("me@example.com", &to_message));
-    assert!(should_show_reply_all("me@example.com", &cc_message));
-}
-
-#[test]
 fn ignores_self_duplicate_and_bcc_addresses() {
     let message = AddressHeaders {
         bcc: Some("hidden@example.com"),

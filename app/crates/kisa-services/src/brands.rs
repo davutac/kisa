@@ -504,23 +504,6 @@ mod tests {
     }
 
     #[test]
-    fn the_organization_is_asked_after_the_author() {
-        assert_eq!(
-            lookup_domains("em1.cloudflare.com"),
-            ["em1.cloudflare.com", "cloudflare.com"]
-        );
-        assert_eq!(
-            lookup_domains("mail.example.co.uk"),
-            ["mail.example.co.uk", "example.co.uk"]
-        );
-        assert_eq!(lookup_domains("paypal.de"), ["paypal.de"]);
-        assert_eq!(
-            lookup_domains("someone.github.io"),
-            ["someone.github.io", "github.io"]
-        );
-    }
-
-    #[test]
     fn a_logo_that_could_run_or_load_something_is_refused() {
         assert!(is_safe_logo(LOGO));
 

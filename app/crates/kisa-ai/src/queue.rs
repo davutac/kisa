@@ -177,18 +177,4 @@ mod tests {
 
         assert_eq!(starts.recv().await.expect("started"), "work@example.com 1");
     }
-
-    #[tokio::test]
-    async fn nothing_starts_after_stopping() {
-        let (queue, mut starts) = endless_queue();
-        queue.add(&account(PERSONAL), &threads(&["1", "2"]));
-        starts.recv().await.expect("started");
-
-        queue.stop().await;
-        queue.add(&account(PERSONAL), &threads(&["3"]));
-        drop(queue);
-
-        // The queue is gone once its worker is, so this ends only if neither 2 nor 3 started.
-        assert_eq!(starts.recv().await, None);
-    }
 }

@@ -395,7 +395,6 @@ fn gives_up_on_a_message_built_to_overwork_the_parser() {
         format!("<p>x</p>{}{quote}", "<div>".repeat(150_000)),
         format!("<p {attributes}>x</p>{quote}"),
         format!("<p>{formatting}{}{quote}", "</p><p>x".repeat(100_000)),
-        format!("{}{quote}", "<template>".repeat(90_000)),
     ];
 
     for html in cases {

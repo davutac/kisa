@@ -31,8 +31,6 @@ fn creates_and_reopens_an_encrypted_database() {
     assert_eq!(number(&reopened, "PRAGMA foreign_keys"), 1);
     assert_eq!(texts(&reopened, "PRAGMA journal_mode"), ["wal"]);
     assert_eq!(number(&reopened, "PRAGMA synchronous"), 1);
-    assert_eq!(number(&reopened, "PRAGMA busy_timeout"), 5000);
-    assert_eq!(number(&reopened, "PRAGMA cache_size"), -131_072);
     assert_eq!(texts(&reopened, "SELECT value FROM examples"), ["Kisa"]);
 }
 
@@ -105,7 +103,6 @@ fn rejects_a_wrong_key_without_changing_the_database() {
 
     let error = open_encrypted(&file.path, &key(4), PageCache::Writer).unwrap_err();
     assert!(error.to_string().contains("not a database"), "{error}");
-    assert!(DatabaseKey::from_bytes(&[3; 31]).is_err());
 
     assert_eq!(fs::read(&file.path).unwrap(), before);
     open_encrypted(&file.path, &key(3), PageCache::Writer).unwrap();

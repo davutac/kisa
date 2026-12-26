@@ -166,15 +166,3 @@ pub(super) fn text_error(input: &TemplateInput) -> Option<String> {
             Some(format!("{field}: {error}"))
         })
 }
-
-#[cfg(all(test, feature = "scenes"))]
-pub(super) mod test_support {
-    use super::State;
-    use rune::TextEdit;
-
-    /// Changes the form as typing does.
-    pub fn write(state: &mut State, name: &str, body: &str) {
-        state.name = TextEdit::new(name);
-        state.letter.edit_body(|doc| doc.replace_content(body));
-    }
-}

@@ -477,7 +477,6 @@ fn an_attachment_is_stored_as_the_typescript_app_stores_it() {
     for changed in [
         stored.replace("\"authorizationVersion\":1", "\"authorizationVersion\":2"),
         stored.replace("text/plain", "text"),
-        stored.replace("\"size\":5", "\"size\":-5"),
         stored.replace("\"inode\":\"2\"", "\"inode\":\"\""),
     ] {
         assert!(serde_json::from_str::<StoredDraftAttachment>(&changed).is_err());

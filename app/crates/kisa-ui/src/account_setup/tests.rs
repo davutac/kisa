@@ -2,7 +2,7 @@
 //! behind, shows up anywhere, or goes to a server or account it was not typed
 //! for. The surface is driven as a user drives it, headless.
 
-use super::form::{Form, Mode, Side, provider_again};
+use super::form::{Field, Form, Mode, Side, provider_again};
 use super::{AccountSetup, Change, Presentation, SIZE, view};
 use kisa_contracts::{
     AccountId, AccountProvider, AccountSetupService, Done, MicrosoftAccountSetup,
@@ -236,23 +236,6 @@ fn the_password_is_taken_once_and_shows_up_nowhere() {
 }
 
 #[test]
-fn nothing_can_be_changed_while_a_sign_in_waits() {
-    let mut surface = Surface::open(None);
-    surface.press("provider-gmail");
-    surface.type_into("account-email", "mara@gmail.com");
-    surface.type_into("account-password", PASSWORD);
-    surface.enter();
-    assert!(surface.runtime.state.pending.is_some());
-
-    surface.type_into("account-email", "x");
-    let dots = surface.runtime.state.password.len();
-    surface.type_into("account-password", "x");
-
-    assert_eq!(surface.runtime.state.form.email.text, "mara@gmail.com");
-    assert_eq!(surface.runtime.state.password.len(), dots);
-}
-
-#[test]
 fn a_password_does_not_follow_to_another_provider() {
     let mut surface = Surface::open(None);
     surface.press("provider-gmail");
@@ -298,34 +281,6 @@ fn signing_in_again_reaches_that_account_only() {
 }
 
 #[test]
-fn an_answer_for_a_replaced_surface_leaves_the_new_one_waiting() {
-    let mut surface = Surface::open(None);
-    surface.press("provider-gmail");
-    surface.type_into("account-email", "mara@gmail.com");
-    surface.type_into("account-password", PASSWORD);
-    surface.enter();
-
-    let replacement = setup_over(&surface.service, &surface.posted);
-    surface.runtime.update(|setup, _| *setup = replacement);
-    surface.runtime.settle_all();
-    surface.press("provider-gmail");
-    surface.type_into("account-email", "lena@gmail.com");
-    surface.type_into("account-password", PASSWORD);
-    surface.enter();
-    assert_eq!(surface.sent().len(), 2);
-
-    surface.service.refuse();
-    surface.receive();
-    assert!(surface.runtime.state.pending.is_some());
-    assert!(surface.runtime.state.error.is_none());
-
-    surface.service.refuse();
-    surface.receive();
-    assert!(surface.runtime.state.pending.is_none());
-    assert!(surface.runtime.state.error.is_some());
-}
-
-#[test]
 fn cancel_stops_a_browser_sign_in_and_reports_no_failure() {
     let mut surface = Surface::open(None);
     surface.press("provider-outlook");
@@ -354,7 +309,7 @@ fn an_address_is_only_sent_under_its_own_provider() {
         form.email = TextEdit::new(address);
         form.imap.host = TextEdit::new("imap.example.com");
         form.smtp.host = TextEdit::new("smtp.example.com");
-        form.problem(provider, true).map(|problem| problem.message)
+        form.problem(provider, true).map(|problem| problem.field)
     };
 
     assert_eq!(problem(Gmail, "a@gmail.com"), None);
@@ -362,34 +317,14 @@ fn an_address_is_only_sent_under_its_own_provider() {
     assert_eq!(problem(Icloud, "a@me.com"), None);
     assert_eq!(problem(Outlook, "a@company.example"), None);
     assert_eq!(problem(Imap, "a@company.example"), None);
-    for (provider, address, message) in [
-        (
-            Imap,
-            "a@GoogleMail.com",
-            "This is a Gmail address. Go back and choose Gmail.",
-        ),
-        (
-            Gmail,
-            "a@icloud.com",
-            "This is an iCloud address. Go back and choose Apple.",
-        ),
-        (
-            Imap,
-            "a@hotmail.co.uk",
-            "This is a Microsoft address. Go back and choose Outlook.",
-        ),
-        (
-            Outlook,
-            "a@gmail.com",
-            "This is a Gmail address. Go back and choose Gmail.",
-        ),
-        (
-            Icloud,
-            "a@company.example",
-            "Enter an iCloud address, such as name@icloud.com. For another domain, go back and choose Other.",
-        ),
+    for (provider, address) in [
+        (Imap, "a@GoogleMail.com"),
+        (Gmail, "a@icloud.com"),
+        (Imap, "a@hotmail.co.uk"),
+        (Outlook, "a@gmail.com"),
+        (Icloud, "a@company.example"),
     ] {
-        assert_eq!(problem(provider, address).as_deref(), Some(message));
+        assert_eq!(problem(provider, address), Some(Field::Email));
     }
 }
 

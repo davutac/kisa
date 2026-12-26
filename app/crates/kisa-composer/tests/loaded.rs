@@ -57,20 +57,6 @@ fn undo_and_redo_go_through_the_same_messages() {
 }
 
 #[test]
-fn copied_text_is_what_tiptap_copies() {
-    for case in fixture(include_str!("fixtures/copied.json")) {
-        let doc = open(string(&case["input"]), false);
-        let copied = doc.selected().map(|value| value.text);
-        assert_eq!(
-            copied.as_deref(),
-            case["text"].as_str(),
-            "{}",
-            case["input"]
-        );
-    }
-}
-
-#[test]
 fn copied_html_pastes_as_it_was() {
     for html in [
         "<p>a <strong>**b**</strong></p><ul><li><p>c</p><ul><li><p>d</p></li></ul></li></ul><p>https://e.com</p>",

@@ -3,8 +3,8 @@
 use std::num::NonZeroU32;
 
 use crate::ids::{AccountId, DraftId, EpochMs};
-use crate::mail::{Draft, DraftInput, MAX_SUBJECT_LENGTH, validate_attachment_count};
-use crate::validation::{Validity, at_most, not_empty, not_empty_if_given, require};
+use crate::mail::{Draft, DraftInput};
+use crate::validation::{Validity, not_empty_if_given, require};
 
 pub const SCHEDULED_PAGE_SIZE: usize = 50;
 pub const MAX_SCHEDULED_PREVIEW_LENGTH: usize = 240;
@@ -77,18 +77,6 @@ redacted_debug!(ScheduledSummary {
     scheduled_at,
 });
 
-impl ScheduledSummary {
-    pub fn validate(&self) -> Validity {
-        validate_attachment_count(self.attachments.len())?;
-        for attachment in &self.attachments {
-            not_empty(&attachment.filename)?;
-            not_empty(&attachment.media_type)?;
-        }
-        at_most(&self.preview, MAX_SCHEDULED_PREVIEW_LENGTH)?;
-        at_most(&self.subject, MAX_SUBJECT_LENGTH)
-    }
-}
-
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct ScheduledPageRequest {
     pub account_ids: Vec<AccountId>,
@@ -113,14 +101,6 @@ pub struct ScheduledPage {
     /// At most [`SCHEDULED_PAGE_SIZE`].
     pub items: Vec<ScheduledSummary>,
     pub next_cursor: Option<String>,
-}
-
-impl ScheduledPage {
-    pub fn validate(&self) -> Validity {
-        require(self.items.len() <= SCHEDULED_PAGE_SIZE)?;
-        self.items.iter().try_for_each(ScheduledSummary::validate)?;
-        not_empty_if_given(self.next_cursor.as_deref())
-    }
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]

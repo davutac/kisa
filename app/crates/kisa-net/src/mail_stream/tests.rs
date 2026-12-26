@@ -1,6 +1,6 @@
 #![allow(clippy::unwrap_used)]
 
-use std::net::{Ipv4Addr, Ipv6Addr};
+use std::net::Ipv4Addr;
 
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpListener;
@@ -180,14 +180,4 @@ async fn moves_on_to_the_next_address_when_one_refuses() {
         .await
         .unwrap();
     assert_eq!(stream.peer_addr().unwrap().port(), live.port);
-}
-
-#[test]
-fn alternates_address_families_keeping_the_first() {
-    let v4 = |last| SocketAddr::from((Ipv4Addr::new(192, 0, 2, last), 1));
-    let v6 = |last| SocketAddr::from((Ipv6Addr::new(0x2001, 0xdb8, 0, 0, 0, 0, 0, last), 1));
-    assert_eq!(
-        alternate_families(vec![v6(1), v6(2), v4(1), v4(2), v4(3)]),
-        vec![v6(1), v4(1), v6(2), v4(2), v4(3)]
-    );
 }

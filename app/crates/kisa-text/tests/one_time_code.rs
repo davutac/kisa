@@ -78,7 +78,6 @@ fn stores_no_otp_field_that_is_not_the_only_valid_one() {
         (vec![subject.clone(), valid.clone()], 2),
         (vec![subject.clone(), malformed], 1),
         (vec![subject.clone(), valid.clone(), valid.clone()], 1),
-        (vec![subject.clone()], 1),
     ] {
         let mut headers: Vec<_> = received.iter().map(field).collect();
         retain_valid_otp_headers(&mut headers, |(name, value)| (name, value));

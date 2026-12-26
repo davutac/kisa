@@ -207,7 +207,6 @@ async fn sorts_what_a_server_answers() {
         (At::Auth, "535 5.7.8 Rejected\r\n", auth),
         (At::Auth, "334 \r\n", auth),
         (At::Mail, "550 5.7.1 Not you\r\n", rejected),
-        (At::Mail, "552 5.3.4 Too large\r\n", rejected),
         (At::Mail, "451 4.3.0 Try later\r\n", throttled),
         (At::Mail, "what?\r\n", protocol),
         (

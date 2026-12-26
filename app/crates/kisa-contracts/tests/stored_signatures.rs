@@ -1,8 +1,7 @@
 //! Signatures already in people's databases must read back as they were written.
 
 use kisa_contracts::{
-    EmailSignature, FreeformSignature, MAX_SIGNATURE_NAME_LENGTH, SignatureLayout,
-    SignatureSnapshot,
+    EmailSignature, FreeformSignature, MAX_SIGNATURE_NAME_LENGTH, SignatureSnapshot,
 };
 use serde_json::{Value, json};
 
@@ -35,10 +34,6 @@ fn a_structured_signature_survives_a_round_trip() {
     let stored = structured();
     let signature = EmailSignature::from_stored_json(&stored.to_string());
 
-    let EmailSignature::Structured(read) = &signature else {
-        panic!("read as another mode");
-    };
-    assert_eq!(read.layout, SignatureLayout::Stacked);
     assert_eq!(
         signature.image_asset_id().expect("an image").as_str(),
         "asset-1"

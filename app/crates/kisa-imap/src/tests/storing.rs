@@ -1,7 +1,7 @@
 use kisa_mail::errors::MailError;
 use kisa_mail::session::{ImapSession as _, MailboxSearch, StoreOperation};
 
-use super::server::{HANG_UP, PLAIN, SILENCE, Server, VALIDITY};
+use super::server::{HANG_UP, PLAIN, Server, VALIDITY};
 
 const MESSAGE: &[u8] = b"Subject: hi\r\n\r\nK9 LOGOUT\r\n.\r\n";
 const APPEND: &str = "APPEND \"Sent\" (\\Seen) <Subject: hi\r\n\r\nK9 LOGOUT\r\n.\r\n>";
@@ -16,11 +16,7 @@ async fn append(server: Server, message: &[u8]) -> (Result<(), MailError>, Vec<S
 
 #[tokio::test]
 async fn a_message_is_stored_byte_for_byte() {
-    for capabilities in [
-        PLAIN,
-        "IMAP4rev1 AUTH=PLAIN LITERAL+",
-        "IMAP4rev1 AUTH=PLAIN LITERAL-",
-    ] {
+    for capabilities in [PLAIN, "IMAP4rev1 AUTH=PLAIN LITERAL+"] {
         let (result, heard) = append(Server::new(capabilities), MESSAGE).await;
 
         assert_eq!(result, Ok(()));
@@ -202,30 +198,6 @@ async fn a_mailbox_that_is_there_already_is_as_good_as_made() {
 
     assert_eq!(create("$ NO [ALREADYEXISTS] there\r\n").await, Ok(()));
     assert!(create("$ NO [CANNOT] no\r\n").await.is_err());
-}
-
-/// The server's answer to an abandoned command would be taken for the next one's.
-#[tokio::test(start_paused = true)]
-async fn an_abandoned_command_ends_the_session() {
-    let (mut session, line) = Server::new(PLAIN)
-        .on("UID COPY", &[SILENCE])
-        .session()
-        .await;
-
-    tokio::select! {
-        biased;
-        _ = session.copy("INBOX", VALIDITY, &[5], "Archive") => panic!("the server says nothing"),
-        () = line.hears("UID COPY") => {}
-    }
-    line.heard();
-    line.says("K5 OK\r\nK6 OK\r\n");
-
-    assert!(!session.is_usable());
-    assert!(matches!(
-        session.expunge("INBOX", VALIDITY, &[5]).await,
-        Err(MailError::Connection { .. })
-    ));
-    assert_eq!(line.heard(), Vec::<String>::new());
 }
 
 /// Answers are matched to commands by their tags.

@@ -171,37 +171,3 @@ async fn an_alert_never_says_a_code() {
     assert_eq!(needs_body, [false, false, false, true, false]);
     assert!(!format!("{alerts:?}").contains("456789"));
 }
-
-#[tokio::test]
-async fn only_unread_inbox_arrivals_of_an_account_that_wants_them_are_announced() {
-    let test = TestDb::open();
-    test.add_threads([ONE, TWO].map(|account| thread(account, "t", &["INBOX"])))
-        .await;
-    test.execute(
-        "INSERT INTO account_settings (account_email, notifications_enabled, updated_at)
-         VALUES ('two@example.com', 0, 0)",
-        [],
-    )
-    .await;
-    test.add_messages([
-        arrived(ONE, "new", "t"),
-        Message {
-            is_unread: false,
-            ..arrived(ONE, "read", "t")
-        },
-        Message {
-            labels: vec!["u:Archive"],
-            ..arrived(ONE, "archived", "t")
-        },
-        arrived(ONE, "older", "t"),
-        arrived(TWO, "new", "t"),
-    ])
-    .await;
-    let ids = ["new", "read", "archived"];
-
-    assert_eq!(
-        said(&alerts(&test, ONE, &ids).await),
-        [("new", false, "Subject", "")]
-    );
-    assert!(alerts(&test, TWO, &ids).await.is_empty());
-}

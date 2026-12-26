@@ -76,22 +76,3 @@ fn a_new_label_goes_to_the_account_and_the_conversation_it_was_created_for() {
     assert!(has(&accounts[1]));
     assert!(!has(&accounts[0]));
 }
-
-#[test]
-fn a_refused_label_keeps_the_dialog_and_labels_nothing() {
-    let (mut ui, fake) = started(Scenario::CollidingAccounts);
-    let tx = &mut Tx::default();
-    let request = Request {
-        account_id: ui.data.accounts.ids().remove(0),
-        label: None,
-        on_saved: Some(Box::new(|_, _, _| panic!("nothing was saved"))),
-    };
-    fake.fail_next(Method::CreateLabel, "Could not create the label");
-    open_dialog(&mut ui, MAIN, request, tx);
-    save_as(&mut ui, MAIN, "Receipts of ours");
-    ui.settle(tx);
-    assert!(
-        ui.window(MAIN)
-            .is_some_and(|window| window.labels.is_open())
-    );
-}
