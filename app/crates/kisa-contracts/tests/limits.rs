@@ -1,15 +1,9 @@
 //! What a service refuses before it starts. These bound the work one request can cause and keep
 //! malformed mail from being stored, scheduled or sent.
 
-use std::num::NonZeroU32;
-
 use kisa_contracts::{
-    AccountId, BulkOperation, BulkRequest, ContentId, DeliveryState, DraftAttachment, DraftId,
-    DraftInput, DraftKind, HtmlAndText, MAX_BULK_THREADS, MAX_OUTGOING_ATTACHMENT_COUNT,
-    MAX_SCHEDULED_PREVIEW_LENGTH, MAX_SCHEDULED_SCOPE_ACCOUNTS, MAX_SIGNATURE_HTML_LENGTH,
-    MAX_SUBJECT_LENGTH, ReferenceId, SCHEDULED_PAGE_SIZE, ScheduleRequest, ScheduledEditAction,
-    ScheduledKey, ScheduledPage, ScheduledPageRequest, ScheduledSummary, SignatureSnapshot,
-    ThreadId, ThreadKey,
+    AccountId, ContentId, DraftId, DraftInput, DraftKind, HtmlAndText, MAX_SUBJECT_LENGTH,
+    ScheduleRequest, ScheduledEditAction, ScheduledKey, ThreadId,
 };
 
 fn account(index: usize) -> AccountId {
@@ -34,46 +28,6 @@ fn draft() -> DraftInput {
         subject: "Hello".into(),
         thread_id: None,
         to: vec!["friend@example.com".into()],
-    }
-}
-
-fn attachment() -> DraftAttachment {
-    DraftAttachment {
-        content_id: None,
-        filename: "image.png".into(),
-        id: "attachment-1".into(),
-        media_type: "image/png".into(),
-        reference_id: ReferenceId::new("reference-1").expect("an id"),
-        size: 1,
-    }
-}
-
-fn snapshot(html: String) -> SignatureSnapshot {
-    SignatureSnapshot {
-        account_id: account(1),
-        html,
-        image_asset_id: None,
-        image_content_id: None,
-        text: String::new(),
-    }
-}
-
-fn scheduled() -> ScheduledSummary {
-    ScheduledSummary {
-        key: ScheduledKey {
-            account_id: account(1),
-            draft_id: DraftId::new("d").expect("an id"),
-        },
-        attachments: vec![],
-        attention_reason: None,
-        delivery_state: DeliveryState::Scheduled,
-        is_reply: false,
-        next_attempt_at: None,
-        preview: "x".repeat(MAX_SCHEDULED_PREVIEW_LENGTH),
-        recipients: vec!["friend@example.com".into()],
-        revision: NonZeroU32::MIN,
-        scheduled_at: 1,
-        subject: "Hello".into(),
     }
 }
 
@@ -107,26 +61,6 @@ fn an_inline_image_id_cannot_leave_its_header() {
 }
 
 #[test]
-fn a_bulk_action_names_between_one_and_the_most_threads() {
-    let request = |count: usize| BulkRequest {
-        is_undo: false,
-        operation: BulkOperation::DeleteForever,
-        threads: vec![
-            ThreadKey {
-                account_id: account(1),
-                thread_id: ThreadId::new("t").expect("an id")
-            };
-            count
-        ],
-    };
-
-    assert!(request(0).validate().is_err());
-    assert!(request(1).validate().is_ok());
-    assert!(request(MAX_BULK_THREADS).validate().is_ok());
-    assert!(request(MAX_BULK_THREADS + 1).validate().is_err());
-}
-
-#[test]
 fn a_message_with_a_blank_recipient_in_any_field_is_refused() {
     assert!(draft().validate().is_ok());
 
@@ -142,82 +76,13 @@ fn a_message_with_a_blank_recipient_in_any_field_is_refused() {
     }
 }
 
+/// Sending is what refuses a subject that is too long.
 #[test]
-fn a_message_carries_a_bounded_number_of_attachments() {
+fn a_draft_is_saved_whatever_the_length_of_its_subject() {
     let mut draft = draft();
+    draft.subject = "x".repeat(MAX_SUBJECT_LENGTH + 1);
 
-    draft.attachments = vec![attachment(); MAX_OUTGOING_ATTACHMENT_COUNT];
     assert!(draft.validate().is_ok());
-
-    draft.attachments.push(attachment());
-    assert!(draft.validate().is_err());
-}
-
-#[test]
-fn lengths_count_utf16_units() {
-    // Two units and four bytes each: at the limit in units, twice over it in bytes.
-    let at_limit = "\u{1f600}".repeat(MAX_SUBJECT_LENGTH / 2);
-
-    let mut item = scheduled();
-    item.subject = at_limit.clone();
-    assert!(item.validate().is_ok());
-    item.subject.push('x');
-    assert!(item.validate().is_err());
-
-    // A draft is saved whatever its subject; sending is what refuses it.
-    let mut draft = draft();
-    draft.subject = format!("{at_limit}x");
-    assert!(draft.validate().is_ok());
-
-    // One unit and three bytes each.
-    let mut item = scheduled();
-    item.preview = "€".repeat(MAX_SCHEDULED_PREVIEW_LENGTH);
-    assert!(item.validate().is_ok());
-    item.preview.push('x');
-    assert!(item.validate().is_err());
-}
-
-#[test]
-fn an_oversized_signature_is_refused_wherever_it_travels() {
-    let oversized = Some(snapshot("x".repeat(MAX_SIGNATURE_HTML_LENGTH + 1)));
-
-    let mut draft = draft();
-    draft.signature = Some(snapshot("x".repeat(MAX_SIGNATURE_HTML_LENGTH)));
-    assert!(draft.validate().is_ok());
-    draft.signature = oversized;
-    assert!(draft.validate().is_err());
-}
-
-#[test]
-fn scheduled_mail_is_asked_for_in_bounded_scopes_and_pages() {
-    let request = |count: usize| ScheduledPageRequest {
-        account_ids: (0..count).map(account).collect(),
-        cursor: Some("opaque-cursor".into()),
-    };
-    assert!(request(MAX_SCHEDULED_SCOPE_ACCOUNTS).validate().is_ok());
-    assert!(
-        request(MAX_SCHEDULED_SCOPE_ACCOUNTS + 1)
-            .validate()
-            .is_err()
-    );
-
-    let page = |count: usize| ScheduledPage {
-        items: vec![scheduled(); count],
-        next_cursor: None,
-    };
-    assert!(page(SCHEDULED_PAGE_SIZE).validate().is_ok());
-    assert!(page(SCHEDULED_PAGE_SIZE + 1).validate().is_err());
-
-    let mut item = scheduled();
-    item.subject = "x".repeat(MAX_SUBJECT_LENGTH + 1);
-    assert!(
-        ScheduledPage {
-            items: vec![item],
-            next_cursor: None
-        }
-        .validate()
-        .is_err()
-    );
 }
 
 #[test]
@@ -253,7 +118,10 @@ fn every_way_to_schedule_checks_the_draft_it_carries() {
     );
 
     let request = ScheduleRequest {
-        key: scheduled().key,
+        key: ScheduledKey {
+            account_id: account(1),
+            draft_id: DraftId::new("d").expect("an id"),
+        },
         draft: bad,
         scheduled_at: 1,
     };

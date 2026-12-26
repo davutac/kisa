@@ -428,6 +428,10 @@ impl Hosted for View {
         if !self.arrange() {
             tx.live_only();
         }
+
+        // All of it may have been drawn before it got this place, and the program then has nothing
+        // more to report.
+        self.check_drawn();
     }
 
     fn point(&self, pointed: Pointed) {

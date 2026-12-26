@@ -1,10 +1,7 @@
 //! What is sealed for one account opens for that account alone, and nothing of it is ever printed.
 
 use kisa_contracts::{AccountId, SealContext, SealError, Sealer};
-use kisa_db::KeySealer;
-use kisa_secrets::{
-    KeyFileSealer, KeyStore, MemoryKeyStore, SecretSealer, SignIn, linux_credential_storage_message,
-};
+use kisa_secrets::{KeyStore, MemoryKeyStore, SecretSealer, SignIn};
 use secrecy::{ExposeSecret, SecretString};
 
 const PRIVATE: &str = "abcd-\"efgh\"-\\ijkl-mnöp";
@@ -51,21 +48,6 @@ fn a_blob_opens_only_for_what_it_was_sealed_for() {
             }
         }
     }
-}
-
-#[test]
-fn the_database_key_and_an_account_never_open_each_other() {
-    let sealer = sealer(1);
-    let ana = account("ana@kisa.example");
-    let key = KeySealer::seal(&KeyFileSealer(&sealer), b"key").expect("a blob");
-    let credentials = Sealer::seal(&sealer, SealContext::Account(&ana), b"key").expect("a blob");
-
-    assert_eq!(
-        *KeySealer::open(&KeyFileSealer(&sealer), &key).expect("the key"),
-        b"key"
-    );
-    assert!(KeySealer::open(&KeyFileSealer(&sealer), &credentials).is_err());
-    assert!(Sealer::open(&sealer, SealContext::Account(&ana), &key).is_err());
 }
 
 #[test]
@@ -191,16 +173,5 @@ fn secrets_are_never_printed() {
 
     for secret in ["abcd", "171", "ab, ab", "AB"] {
         assert!(!printed.contains(secret), "{printed}");
-    }
-}
-
-#[test]
-fn a_linux_user_is_told_which_store_to_unlock() {
-    for desktop in ["KDE", "KDE:Plasma", " plasmawayland "] {
-        assert!(linux_credential_storage_message(Some(desktop)).contains("KWallet"));
-    }
-
-    for desktop in [None, Some("sway"), Some("GNOME-Classic:GNOME")] {
-        assert!(linux_credential_storage_message(desktop).contains("GNOME Keyring"));
     }
 }

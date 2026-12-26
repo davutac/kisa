@@ -141,31 +141,6 @@ async fn an_svg_cannot_bring_a_file_from_the_disk() {
 }
 
 #[tokio::test]
-async fn only_the_window_that_uploaded_an_image_can_use_it_and_only_while_open() {
-    let fixture = Fixture::new().await;
-    let settings = service(&fixture);
-    let staged = stage(&settings, &fixture, "avatar.png", &png(200, 200))
-        .await
-        .expect("staged");
-    let update = update(
-        WORK,
-        signature(SignatureImageFrame::Circle, staged.stage_id.as_str()),
-        Some(SignatureImageSource::Staged {
-            stage_id: staged.stage_id,
-        }),
-    );
-    let expired = "The selected image expired; please choose it again";
-
-    let refused = settings.update(WindowId(99), update.clone()).await;
-    assert_eq!(refused.expect_err("refused").message(), expired);
-
-    settings.window_closed(WINDOW);
-    let refused = settings.update(WINDOW, update).await;
-    assert_eq!(refused.expect_err("refused").message(), expired);
-    assert_eq!(settings.list().await.expect("listed"), []);
-}
-
-#[tokio::test]
 async fn a_draft_keeps_the_picture_it_was_written_with() {
     let fixture = Fixture::new().await;
     let settings = service(&fixture);

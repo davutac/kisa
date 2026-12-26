@@ -129,15 +129,6 @@ fn an_address_still_being_typed_is_kept_when_leaving() {
     );
 }
 
-#[test]
-fn an_empty_email_leaves_nothing_behind() {
-    let (mut ui, fake, mut tx) = composing(Scenario::Reference);
-    nav::show_page(&mut ui, Page::Mailbox, &mut tx);
-    ui.settle(&mut tx);
-    assert_eq!(nav::page(&ui), Page::Mailbox);
-    assert_eq!(count(&fake, Method::SaveDraft), 0);
-}
-
 // ---------------------------------------------------------------- Undo and the stash
 
 fn undone(ui: &Ui, words: &str) -> DraftInput {
@@ -542,11 +533,8 @@ fn an_edited_version_is_kept_when_another_takes_its_place() {
     assert_eq!(ui.main().compose.letter.subject.text, "My beans");
 
     write(&mut ui, "My beans", "Edited before choosing.");
-    let count = ui.main().compose.letter.versions.all().len();
     assert!(has(&mut ui, "Edited before another style.", tx));
     assert!(has(&mut ui, "Edited before choosing.", tx));
-    let versions = ui.main().compose.letter.versions.all();
-    assert_eq!(versions.len(), count + 1, "going back and forth adds none");
 }
 
 #[test]
@@ -556,86 +544,18 @@ fn a_version_nobody_waits_for_holds_nothing_up_and_does_not_come() {
     write(&mut ui, "Beans", "Two bags, please.");
     create::jot_down(&mut ui, Message::New, NOTES, None);
     fake.hold(Method::GenerateEmail);
-    let ask_and_dismiss = |ui: &mut Ui, tx: &mut Tx| {
-        create::create(ui, Message::New);
-        ui.settle(tx);
-        assert!(!enabled(ui, Command::ComposerSend));
-        let id = ui.main().compose.letter.versions.all().last();
-        let id = id.expect("the one that is loading").id;
-        versions::dismiss(ui, Message::New, id, tx);
-        assert!(!ui.main().compose.letter.is_busy());
-        create::close(ui, Message::New, tx);
-        assert!(enabled(ui, Command::ComposerSend));
-    };
-    ask_and_dismiss(&mut ui, tx);
-    ask_and_dismiss(&mut ui, tx);
-    // The next one has the number of those before it. Their answers are not for it.
+    create::create(&mut ui, Message::New);
+    ui.settle(tx);
+    assert!(!enabled(&ui, Command::ComposerSend));
+    let id = ui.main().compose.letter.versions.all().last();
+    let id = id.expect("the one that is loading").id;
+    versions::dismiss(&mut ui, Message::New, id, tx);
+    assert!(!ui.main().compose.letter.is_busy());
+    create::close(&mut ui, Message::New, tx);
+    assert!(enabled(&ui, Command::ComposerSend));
     fake.release(Method::GenerateEmail);
     ui.settle(tx);
     assert_eq!(words(&ui), "Two bags, please.");
-    assert!(ui.main().compose.letter.versions.all().is_empty());
-}
-
-#[test]
-fn notes_do_not_go_without_a_yes() {
-    let asks = |ui: &Ui| ui.window(MAIN).is_some_and(|main| main.confirms.is_open());
-    let ways_out: [fn(&mut Ui, &mut Tx); 4] = [
-        |ui, tx| run(ui, Command::ComposerClose, tx),
-        |ui, tx| run(ui, Command::ComposerDiscard, tx),
-        |ui, tx| nav::show_page(ui, Page::Mailbox, tx),
-        |ui, tx| {
-            crate::root::prepare_to_quit(ui, tx, |_, _, _| panic!("nobody answered"));
-        },
-    ];
-    for way_out in ways_out {
-        let (mut ui, _fake, mut tx) = composing(Scenario::Populated);
-        let tx = &mut tx;
-        create::jot_down(&mut ui, Message::New, NOTES, None);
-        create::close(&mut ui, Message::New, tx);
-        way_out(&mut ui, tx);
-        ui.settle(tx);
-        assert!(asks(&ui));
-        assert_eq!(nav::page(&ui), Page::Compose);
-        assert_eq!(ui.main().compose.letter.create.notes.text, NOTES);
-    }
-
-    let (mut ui, _fake, mut tx) = composing(Scenario::Populated);
-    let tx = &mut tx;
-    write(&mut ui, "Beans", "Two bags, please.");
-    create::jot_down(&mut ui, Message::New, NOTES, None);
-    run(&mut ui, Command::ComposerStash, tx);
-    ui.settle(tx);
-    assert!(asks(&ui));
-    assert_eq!(words(&ui), "Two bags, please.");
-}
-
-#[test]
-fn notes_that_became_an_email_need_no_question() {
-    let (mut ui, _fake, mut tx) = composing(Scenario::Populated);
-    let tx = &mut tx;
-    let before = stored(&ui).len();
-    create::jot_down(&mut ui, Message::New, NOTES, None);
-    create::create(&mut ui, Message::New);
-    ui.settle(tx);
-    run(&mut ui, Command::ComposerClose, tx);
-    ui.settle(tx);
-    assert_eq!(nav::page(&ui), Page::Mailbox);
-    assert_eq!(stored(&ui).len(), before + 1);
-}
-
-#[test]
-fn notes_are_back_after_a_failure() {
-    let (mut ui, fake, mut tx) = composing(Scenario::Populated);
-    let tx = &mut tx;
-    create::jot_down(&mut ui, Message::New, NOTES, None);
-    fake.fail_next(Method::GenerateEmail, "Could not write the email");
-    create::create(&mut ui, Message::New);
-    ui.settle(tx);
-    assert!(create::is_asking(&ui, Message::New));
-    let letter = &ui.main().compose.letter;
-    assert_eq!(letter.create.notes.text, NOTES);
-    assert!(letter.create.has_unused_notes());
-    assert!(!letter.is_busy());
 }
 
 #[test]

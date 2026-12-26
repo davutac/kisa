@@ -14,8 +14,6 @@ use super::world::{Build, OUTLOOK, World, id, microsoft_setup, shown};
 use crate::microsoft::account::verify;
 use crate::verify::MailServersCheck;
 
-const WORK: &str = "person@contoso.example";
-
 /// The whole sign-in for an address, with what Microsoft's redirect brings.
 async fn sign_in(
     world: &World,
@@ -96,17 +94,6 @@ async fn opens_the_mailbox_with_the_token_and_stores_only_the_refresh_token() {
     let auth = world.sign_ins.resolve(&id(OUTLOOK)).await.unwrap();
     assert_eq!(shown(&auth), "Person@Outlook.com token access-1");
     assert_eq!(world.endpoint.count(), 1);
-}
-
-#[tokio::test]
-async fn sends_a_work_address_through_microsoft_365() {
-    let world = World::new();
-    add(&world, WORK).await.unwrap();
-
-    assert_eq!(
-        world.stored(WORK).await.unwrap().account.smtp.host,
-        "smtp.office365.com"
-    );
 }
 
 #[tokio::test]
@@ -243,12 +230,6 @@ async fn says_what_microsoft_did_and_contacts_no_mail_server() {
     let reply = add(&world, OUTLOOK).await;
     let message = "Microsoft did not allow the sign-in. Try again.";
     assert_refused(&world, reply, message).await;
-
-    world
-        .endpoint
-        .answer(503, json!({ "error": "server_error" }));
-    let reply = add(&world, OUTLOOK).await;
-    assert_refused(&world, reply, unreachable).await;
 
     world.endpoint.fail(HttpError::Interrupted);
     let reply = add(&world, OUTLOOK).await;

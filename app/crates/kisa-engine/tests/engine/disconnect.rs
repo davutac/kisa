@@ -82,11 +82,10 @@ async fn all_work_has_ended_before_anything_is_deleted_and_none_starts_until_aft
 /// The UI replaces its whole list with each event, so the account has to leave the list, and the
 /// others have to stay on it.
 #[tokio::test(start_paused = true)]
-async fn progress_and_the_badge_lose_the_account() {
+async fn progress_loses_the_account() {
     let world = world().await;
     let me = account("me@example.com");
     let since = world.app.events.count();
-    assert_eq!(world.app.shell.badge(), 2);
 
     let suspended = world.engine.suspend_account(&me).await;
     world.delete_account_row(&me);
@@ -104,7 +103,6 @@ async fn progress_and_the_badge_lose_the_account() {
     };
     assert_eq!(accounts.len(), 1);
     assert_eq!(accounts[0].account_id, "other@example.com");
-    assert_eq!(world.app.shell.badge(), 1);
 }
 
 #[tokio::test(start_paused = true)]

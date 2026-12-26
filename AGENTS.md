@@ -111,10 +111,10 @@ Start with the smallest proof that exercises the changed behavior, then widen ve
 
 ## Testing and Verification
 
-- Behavior changes below the interface require focused tests in the owning crate. Prefer testing through the ports, with the in-memory servers of `kisa-demo`.
+- Behavior changes below the interface require focused tests in the owning crate. Prefer testing through the ports, with the in-memory servers of `kisa-demo`. The rules of `kisa-mail` are tested on the real store, in `kisa-store/tests/store_mail/engine`.
 - Database tests use temporary directories and exercise migrations from an older schema when compatibility is involved. Check insert, update, delete, restart, and account isolation for cache/index changes.
 - Mail synchronization tests must cover partial pages, duplicate/replayed work, cancellation or disconnect, rate-limit/reauth paths, and events when those behaviors change.
-- Tests cover only what can lose, duplicate or mis-send mail, corrupt or mis-migrate the store, cross accounts, leak credentials and message content, or hide what a sender wrote: the mail engine, IMAP and SMTP, sending and scheduled sending, the database, sign-in and credentials, message privacy, and the splitting of a message from the earlier messages it quotes. Do not add tests for screens, their state, or the behavior behind settings, AI, updates or window chrome, and do not add a test that cannot fail. Avoid timers or arbitrary sleeps as a way to make asynchronous tests pass.
+- Tests cover only what can lose, duplicate or mis-send mail, corrupt or mis-migrate the store, cross accounts, leak credentials and message content, or hide what a sender wrote: the mail engine, IMAP and SMTP, sending and scheduled sending, the database, sign-in and credentials, message privacy, and the splitting of a message from the earlier messages it quotes. Do not add tests for screens, their state, or the behavior behind settings, AI, updates or window chrome, and do not add a test that cannot fail or that fails only when another one does. Avoid timers or arbitrary sleeps as a way to make asynchronous tests pass.
 - For a user-visible change, manually exercise the real app only when the developer requests or approves it. Report which account, lifecycle, and interaction paths were not exercised.
 
 ## Tooling, Documentation, and Releases

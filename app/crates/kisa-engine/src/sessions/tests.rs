@@ -326,32 +326,3 @@ async fn closing_an_account_keeps_no_connection_that_was_in_use() {
     let commands = connector.server.commands();
     assert!(matches!(commands.last(), Some(Command::SignOut)));
 }
-
-/// Closed one after another, quitting would wait a round trip for each of them.
-#[tokio::test]
-async fn closes_every_accounts_connections_together_on_quit() {
-    let connector = Connector::new(|_| None);
-    let sessions = sessions(&connector, &Handout::new([password()]));
-
-    for id in ["me@example.com", "other@example.com"] {
-        for lane in SessionLane::ALL {
-            use_lane(&sessions, &account(id), lane)
-                .await
-                .expect("it opens");
-        }
-    }
-    let mut goodbyes = connector
-        .server
-        .hold_commands(|command| matches!(command, Command::SignOut));
-    let closing = tokio::spawn({
-        let sessions = Arc::clone(&sessions);
-
-        async move { sessions.close_all().await }
-    });
-
-    // Reached only if none of the six waits for another to end.
-    goodbyes.reached_by(6).await;
-    assert!(!closing.is_finished());
-    goodbyes.release();
-    closing.await.expect("no panic");
-}

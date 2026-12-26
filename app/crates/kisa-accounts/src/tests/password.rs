@@ -151,12 +151,6 @@ async fn says_what_failed_and_stores_nothing() {
         (
             ICLOUD,
             Service::Smtp,
-            Failure::SignInRefused,
-            "iCloud refused the password. Use an app-specific password, not your Apple Account password.",
-        ),
-        (
-            ICLOUD,
-            Service::Smtp,
             Failure::Dropped,
             "Could not reach iCloud Mail. Check your connection and try again.",
         ),

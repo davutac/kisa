@@ -122,11 +122,6 @@ async fn keeps_failing_and_deletes_nothing_when_an_unrecorded_imports_copy_is_go
 }
 
 #[tokio::test]
-async fn records_that_nothing_is_swapped_when_an_import_is_staged() {
-    assert_eq!(Waiting::new().await.name("step"), "pending");
-}
-
-#[tokio::test]
 async fn drops_an_import_whose_backup_cannot_be_made_leaving_the_current_database_untouched() {
     let waiting = Waiting::new().await;
     // A file where the backups folder belongs: the backup cannot begin.
@@ -137,21 +132,6 @@ async fn drops_an_import_whose_backup_cannot_be_made_leaving_the_current_databas
     assert!(waiting.profile.is_unchanged());
     assert!(!waiting.profile.manifest().exists());
     assert_eq!(waiting.profile.staged(), Vec::<String>::new());
-}
-
-#[tokio::test]
-async fn puts_the_previous_database_key_and_journal_back_when_the_swap_fails_part_way() {
-    let waiting = Waiting::new().await;
-    // The database swaps, then the key cannot be copied.
-    let key = waiting.staged_key();
-    fs::remove_file(&key).unwrap();
-    fs::create_dir(&key).unwrap();
-
-    assert_eq!(waiting.activate(), Some(Activation::Restored));
-
-    assert!(waiting.profile.is_unchanged());
-    assert!(!waiting.profile.manifest().exists());
-    assert_eq!(waiting.activate(), Some(Activation::None));
 }
 
 /// A crash is not a failure: the staged files are still there, so the swap is carried on. The

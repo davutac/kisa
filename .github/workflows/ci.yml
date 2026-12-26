@@ -11,6 +11,7 @@ on:
     paths:
       - app/**
       - .gitmodules
+      - .github/actions/**
       - .github/workflows/ci.yml
     # Without this, a release's tag would start these checks too.
     branches:
@@ -19,6 +20,7 @@ on:
     paths:
       - app/**
       - .gitmodules
+      - .github/actions/**
       - .github/workflows/ci.yml
   workflow_dispatch:
     inputs:
@@ -49,11 +51,11 @@ jobs:
   app:
     name: ${{ matrix.system.name }}
     # The push already checked a pull request from this repository. Only one from a fork is new.
-    if: ${{ !inputs.windows_package && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository) }}
+    if: ${{ !inputs.only_messages && !inputs.windows_package && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository) }}
     strategy:
       fail-fast: false
       matrix:
-        system: ${{ fromJSON(inputs.only_messages && '[{"name":"Linux","runner":"ubuntu-22.04"},{"name":"Windows","runner":"windows-2025"}]' || (github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch') && '[{"name":"Linux","runner":"ubuntu-22.04"},{"name":"macOS","runner":"macos-latest"},{"name":"Windows","runner":"windows-2025"}]' || '[{"name":"Linux","runner":"ubuntu-22.04"}]') }}
+        system: ${{ fromJSON((github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch') && '[{"name":"Linux","runner":"ubuntu-22.04"},{"name":"macOS","runner":"macos-latest"},{"name":"Windows","runner":"windows-2025"}]' || '[{"name":"Linux","runner":"ubuntu-22.04"}]') }}
     runs-on: ${{ matrix.system.runner }}
     defaults:
       run:
@@ -67,7 +69,7 @@ jobs:
 
       - name: Install what the build needs
         if: runner.os == 'Linux'
-        run: scripts/linux-packages.sh
+        uses: ./.github/actions/linux-packages
 
       - name: Install Rust
         run: rustup toolchain install
@@ -78,60 +80,105 @@ jobs:
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: app
-          key: ${{ matrix.system.name }}
+          shared-key: ${{ matrix.system.name }}-app
           cache-on-failure: true
-          save-if: ${{ github.ref == 'refs/heads/main' || (github.event_name == 'workflow_dispatch' && !inputs.only_messages) }}
+          save-if: ${{ github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch' }}
 
       - name: Check formatting
-        if: runner.os == 'Linux' && !inputs.only_messages
+        if: runner.os == 'Linux'
         run: cargo fmt --all --check
 
       - name: Check code quality
-        id: quality
-        if: ${{ !inputs.only_messages }}
         run: cargo clippy --workspace --all-targets --locked -- -D warnings
 
       - name: Run tests
-        if: ${{ !inputs.only_messages }}
         timeout-minutes: 45
         run: cargo test --workspace --locked --no-fail-fast
+        env:
+          # Windows' own folder for them is on a slow disk, and the tests make hundreds of databases.
+          TEMP: ${{ runner.temp }}
+          TMP: ${{ runner.temp }}
 
-      # Nothing else shows that a system's web view keeps a hostile message in. Built for the whole
-      # workspace, as the tests are: for one package, Cargo would build what they share once more.
-      - name: Build the checks of how messages are shown
-        id: messages
-        if: ${{ !cancelled() && steps.quality.outcome != 'failure' && runner.os != 'macOS' }}
+  # Nothing else shows that a system's web view keeps a hostile message in. Beside the tests and not
+  # after them: most of its time is spent waiting for requests that must not come.
+  messages:
+    name: Messages on ${{ matrix.system.name }}
+    if: ${{ !inputs.windows_package && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository) }}
+    strategy:
+      fail-fast: false
+      matrix:
+        system: ${{ fromJSON((github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch') && '[{"name":"Linux","runner":"ubuntu-22.04"},{"name":"Windows","runner":"windows-2025"}]' || '[{"name":"Linux","runner":"ubuntu-22.04"}]') }}
+    runs-on: ${{ matrix.system.runner }}
+    defaults:
+      run:
+        working-directory: app
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          submodules: true
+
+      - name: Install what the build needs
+        if: runner.os == 'Linux'
+        uses: ./.github/actions/linux-packages
+
+      - name: Install Rust
+        run: rustup toolchain install
+
+      # What the job above saves.
+      - name: Restore built packages
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: app
+          shared-key: ${{ matrix.system.name }}-app
+          save-if: false
+
+      # For the whole workspace, as the tests are built: for one package, Cargo would build what they
+      # share once more.
+      - name: Build the checks
         run: cargo build --workspace --locked --bin kisa-message-view --example message_checks
 
+      # Once with WebKit's sandbox, and once as on Ubuntu 24.04, which lets no program make the one
+      # it wants. Each has a display and a clipboard of its own.
       - name: Check how messages are shown on Linux
-        if: ${{ !cancelled() && steps.messages.outcome == 'success' && runner.os == 'Linux' }}
-        timeout-minutes: 10
-        run: xvfb-run --auto-servernum --server-args "-screen 0 1280x800x24" target/debug/examples/message_checks pictures
-
-      # As on Ubuntu 24.04, which lets no program make the sandbox WebKit wants.
-      - name: Check the same without WebKit's sandbox
-        if: ${{ !cancelled() && steps.messages.outcome == 'success' && runner.os == 'Linux' }}
+        if: runner.os == 'Linux'
         timeout-minutes: 10
         shell: bash
         run: |
-          mkdir -p "$RUNNER_TEMP/forbidden"
-          ln -sf /bin/false "$RUNNER_TEMP/forbidden/bwrap"
-          export PATH="$RUNNER_TEMP/forbidden:$PATH"
-          xvfb-run --auto-servernum --server-args "-screen 0 1280x800x24" target/debug/examples/message_checks pictures | tee "$RUNNER_TEMP/fenced.log"
-          grep --quiet "kept in by Some(Fence)" "$RUNNER_TEMP/fenced.log"
+          forbidden="$RUNNER_TEMP/forbidden"
+          mkdir -p "$forbidden"
+          ln -sf /bin/false "$forbidden/bwrap"
+
+          checks() {
+            xvfb-run --server-num "$1" --server-args "-screen 0 1280x800x24" \
+              target/debug/examples/message_checks "$2" > "$2.log" 2>&1
+          }
+
+          checks 90 pictures & sandboxed=$!
+          PATH="$forbidden:$PATH" checks 91 pictures-fenced & fenced=$!
+
+          failed=0
+          wait "$sandboxed" || failed=1
+          wait "$fenced" || failed=1
+          echo "::group::With WebKit's sandbox"; cat pictures.log; echo "::endgroup::"
+          echo "::group::Without it"; cat pictures-fenced.log; echo "::endgroup::"
+          grep --no-filename "^FAIL" pictures.log pictures-fenced.log || true
+          grep --quiet "kept in by Some(Fence)" pictures-fenced.log || failed=1
+          exit "$failed"
 
       - name: Check how messages are shown on Windows
-        if: ${{ !cancelled() && steps.messages.outcome == 'success' && runner.os == 'Windows' }}
+        if: runner.os == 'Windows'
         timeout-minutes: 10
         run: target\debug\examples\message_checks.exe pictures
 
       # Of made-up messages only.
       - name: Keep the pictures of failed checks
-        if: ${{ failure() && steps.messages.outcome == 'success' }}
+        if: failure()
         uses: actions/upload-artifact@v7
         with:
           name: messages-${{ matrix.system.name }}
-          path: app/pictures
+          path: app/pictures*
           if-no-files-found: ignore
           retention-days: 7
 

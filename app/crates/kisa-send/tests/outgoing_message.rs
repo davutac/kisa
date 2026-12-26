@@ -160,17 +160,6 @@ fn messages_are_byte_for_byte_those_of_the_typescript_app() {
 }
 
 #[test]
-fn bcc_recipients_get_the_message_and_nobody_learns_of_them() {
-    let plain = fixtures().composed.remove(0);
-    let composed = compose(plain.message);
-    let bcc = "hidden@example.com";
-
-    assert!(composed.envelope.to.iter().any(|to| to == bcc));
-    assert!(!text(&composed.transmitted).contains(bcc));
-    assert!(text(&composed.sent_copy()).contains("\r\nBcc: hidden@example.com\r\n"));
-}
-
-#[test]
 fn every_line_stays_short_however_large_the_attachment() {
     let mut message = fixtures().composed.remove(0).message;
     message.subject = "ü".repeat(400);

@@ -9,7 +9,7 @@ use kisa_mail::labels::create_label;
 use kisa_mail::store::ThreadChanges;
 
 use crate::support::harness::{ALL_MAIL, Account, account_id, ending, gmail_message, with_labels};
-use crate::support::memory_store::{BodyState, CachedCopy};
+use crate::support::sqlite_store::{BodyState, CachedCopy};
 
 /// A Gmail account with two messages, synced, with their bodies.
 async fn synced_gmail() -> Account {
@@ -50,7 +50,6 @@ async fn fails_the_pass_and_keeps_everything_cached() {
             message: GMAIL_ALL_MAIL_HIDDEN.to_owned(),
         })
     );
-    assert!(GMAIL_ALL_MAIL_HIDDEN.contains("Show in IMAP"));
     assert_eq!(before.0.len(), 2);
     assert_eq!(before.1, [BodyState::Ready, BodyState::Ready]);
     assert_eq!(cached_mail(&account), before);

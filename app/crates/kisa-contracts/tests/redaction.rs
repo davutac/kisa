@@ -6,12 +6,12 @@ use std::sync::Arc;
 
 use kisa_contracts::{
     AccountId, AiAnswer, AiCleanupRequest, AiEmailRequest, AiQuestion, AiQuestionId,
-    AiQuestionStep, AiReplyRequest, AiSearch, AiSummaryLine, AiThreadSummary, AiWrittenDraft,
-    AiWrittenReply, AttachmentPreview, AttachmentSummary, Draft, DraftAttachment, DraftChange,
-    DraftId, DraftInput, DraftKind, EmailSignature, FreeformSignature, HtmlAndText, KisaEvent,
-    LearnStylesRequest, MailThread, MessageBody, MessageId, OsNotification, PreviewKind,
-    ReferenceId, SearchField, SearchFilter, SearchRequest, SignatureSnapshot, StructuredSignature,
-    StyleExample, StyleExampleId, StyleLesson, StyleLessonId, Template, TemplateChange, TemplateId,
+    AiQuestionStep, AiReplyRequest, AiSearch, AiSummaryLine, AiWrittenDraft, AiWrittenReply,
+    AttachmentPreview, AttachmentSummary, Draft, DraftAttachment, DraftChange, DraftId, DraftInput,
+    DraftKind, EmailSignature, FreeformSignature, HtmlAndText, KisaEvent, LearnStylesRequest,
+    MailThread, MessageBody, MessageId, OsNotification, PreviewKind, ReferenceId, SearchField,
+    SearchFilter, SearchRequest, SignatureSnapshot, StructuredSignature, StyleExample,
+    StyleExampleId, StyleLesson, StyleLessonId, Template, TemplateChange, TemplateId,
     TemplateInput, ThreadId, ThreadKey, ThreadListChange, ThreadMessage, ThreadSummary, UserFile,
     WindowId, WritingStyle, WritingStyleId,
 };
@@ -273,10 +273,6 @@ fn searches_prompts_and_paths_are_not_printed() {
         filters: Vec::new(),
         text: private(),
     }));
-    hides(&AiThreadSummary {
-        is_partial: false,
-        lines: vec![AiSummaryLine::Point(private())],
-    });
     hides(&AiSummaryLine::Heading(private()));
     hides(&AiSummaryLine::Paragraph(private()));
     hides(&AiSummaryLine::Point(private()));

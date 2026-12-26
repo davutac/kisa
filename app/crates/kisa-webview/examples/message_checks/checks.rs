@@ -120,6 +120,7 @@ fn network(driver: &mut Driver, plain_rules: PathBuf) {
     );
     driver.note(format!("{} ways: {}", reached.len(), reached.join(" ")));
     driver.main(|_, _| native::drop_unprotected());
+    driver.warm_up();
 
     for (images, label) in [
         (Images::Blocked, "blocked"),
@@ -1443,6 +1444,9 @@ fn ahead(driver: &mut Driver) {
         LOG.since(start),
     );
 
+    // Time for all of it to be drawn before it has its place. Nothing is left to draw then, so
+    // taking its place is all that can tell that it is on screen.
+    std::thread::sleep(Duration::from_millis(500));
     driver.main(move |state, _| {
         state.view = state.early.take();
         state.height = 401.0;

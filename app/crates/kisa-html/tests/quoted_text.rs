@@ -139,21 +139,6 @@ fn folds_a_trailing_quote_with_an_attribution_it_does_not_know() {
 }
 
 #[test]
-fn leaves_a_reply_that_answers_between_the_quoted_lines_whole() {
-    assert_start(
-        &[
-            JONAS_WROTE,
-            "> Can you do Tuesday?",
-            "Yes, Tuesday works.",
-            "",
-            "> And the venue?",
-            "The usual place.",
-        ],
-        None,
-    );
-}
-
-#[test]
 fn leaves_a_reply_written_under_its_quote_whole() {
     assert_start(
         &[

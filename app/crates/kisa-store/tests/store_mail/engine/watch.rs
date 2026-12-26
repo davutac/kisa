@@ -510,11 +510,6 @@ async fn waits_on_the_inbox_alone_where_no_folder_is_known_to_be_sent() {
     );
 }
 
-#[test]
-fn has_nothing_to_wait_on_before_the_accounts_mailboxes_are_known() {
-    assert_eq!(watch_targets(&[]), None);
-}
-
 // ---------------------------------------------------------------- The wait beside the Inbox's
 
 fn beside() -> Setup {

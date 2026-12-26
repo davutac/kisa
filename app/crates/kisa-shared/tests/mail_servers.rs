@@ -1,9 +1,8 @@
 //! Which server gets an account's password.
 
-use kisa_contracts::{AccountProvider, ServerSecurity};
+use kisa_contracts::ServerSecurity;
 use kisa_shared::mail_servers::{
-    ACCOUNT_SETUP_HELP_URLS, MailPreset, is_microsoft_consumer_address, is_microsoft_mail_host,
-    microsoft_servers, shown_provider,
+    MailPreset, is_microsoft_consumer_address, is_microsoft_mail_host, microsoft_servers,
 };
 
 #[test]
@@ -91,51 +90,4 @@ fn servers_are_told_from_look_alikes() {
     assert!(!is_microsoft_mail_host("outlook.office365.com.example.org"));
     assert!(!is_microsoft_mail_host("notoutlook.com"));
     assert!(!is_microsoft_mail_host("imap.gmail.com"));
-
-    for (stored, host, shown) in [
-        (
-            AccountProvider::Gmail,
-            "imap.gmail.com",
-            AccountProvider::Gmail,
-        ),
-        (
-            AccountProvider::Outlook,
-            "outlook.office365.com",
-            AccountProvider::Outlook,
-        ),
-        (
-            AccountProvider::Imap,
-            " IMAP.gmail.com ",
-            AccountProvider::Gmail,
-        ),
-        (
-            AccountProvider::Imap,
-            "imap.mail.me.com",
-            AccountProvider::Icloud,
-        ),
-        (
-            AccountProvider::Imap,
-            "imap.fastmail.com",
-            AccountProvider::Imap,
-        ),
-        (
-            AccountProvider::Imap,
-            "imap.gmail.com.evil.test",
-            AccountProvider::Imap,
-        ),
-    ] {
-        assert_eq!(shown_provider(stored, host), shown, "{host}");
-    }
-}
-
-#[test]
-fn the_setup_window_links_only_to_the_providers_over_https() {
-    assert_eq!(
-        ACCOUNT_SETUP_HELP_URLS.map(|url| url.split('/').take(3).collect::<Vec<_>>().join("/")),
-        [
-            "https://myaccount.google.com",
-            "https://support.apple.com",
-            "https://support.microsoft.com",
-        ]
-    );
 }

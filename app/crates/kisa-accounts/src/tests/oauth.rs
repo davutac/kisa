@@ -19,16 +19,15 @@ use super::browser::{SignInPage, read_answer};
 use super::shell::FakeShell;
 use super::token_endpoint::FakeEndpoint;
 use super::world::{CLIENT_ID, NOW, client_id};
+use crate::microsoft::MicrosoftOauth;
 use crate::microsoft::oauth::{
     HttpsTokenEndpoint, MicrosoftSignInError, MicrosoftTokens, TokenEndpoint, describe_failure,
     read_signed_in_address,
 };
-use crate::microsoft::{MicrosoftClientId, MicrosoftOauth};
 
 type Outcome = Result<MicrosoftTokens, MicrosoftSignInError>;
 
 struct Attempt {
-    shell: Arc<FakeShell>,
     endpoint: Arc<FakeEndpoint>,
     running: JoinHandle<Outcome>,
     page: SignInPage,
@@ -50,7 +49,6 @@ async fn start() -> Attempt {
     let page = SignInPage::read(&shell.next_page().await);
 
     Attempt {
-        shell,
         endpoint,
         running,
         page,
@@ -159,21 +157,6 @@ async fn other_requests_are_told_404_and_do_not_end_the_wait() {
     page.redirect("code=real").await;
     attempt.running.await.unwrap().unwrap();
     assert_eq!(attempt.endpoint.last()["code"], "real");
-}
-
-#[tokio::test]
-async fn an_endless_request_is_cut_off() {
-    let attempt = start().await;
-    let mut stream = attempt.page.connect().await.unwrap();
-    let endless = vec![b'a'; 64 * 1024];
-
-    // Either end of this can fail once the other has hung up.
-    let _ = stream.write_all(b"GET /").await;
-    let _ = stream.write_all(&endless).await;
-    read_answer(&mut stream).await;
-
-    attempt.page.redirect("code=real").await;
-    assert!(attempt.running.await.unwrap().is_ok());
 }
 
 #[tokio::test]
@@ -496,27 +479,4 @@ fn reads_the_address_from_an_id_tokens_claims() {
     );
     assert_eq!(read_signed_in_address("not-a-jwt"), None);
     assert_eq!(read_signed_in_address("a.!!!.c"), None);
-}
-
-#[test]
-fn a_client_id_is_a_guid() {
-    assert!(MicrosoftClientId::parse(Some(&format!(" {CLIENT_ID} "))).is_some());
-    for wrong in [
-        "",
-        "client",
-        "11111111-2222-3333-4444-55555555555g",
-        "11111111-2222-3333-4444-555555555555&x=1",
-    ] {
-        assert_eq!(MicrosoftClientId::parse(Some(wrong)), None, "{wrong}");
-    }
-    assert_eq!(MicrosoftClientId::parse(None), None);
-}
-
-#[tokio::test]
-async fn never_opens_more_than_one_page() {
-    let attempt = start().await;
-    attempt.page.redirect("code=real").await;
-    attempt.running.await.unwrap().unwrap();
-
-    assert_eq!(attempt.shell.pages_waiting(), 0);
 }

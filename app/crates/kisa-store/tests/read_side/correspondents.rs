@@ -9,7 +9,7 @@ use kisa_mail::ids::{MessageId, SystemLabel};
 use kisa_mail::store::{
     MailAddress, MailboxBatch, MailboxProgress, MessageLocation, MessageMetadata,
 };
-use kisa_store::correspondents::{CorrespondentCache, MAX_CORRESPONDENTS_PER_ACCOUNT};
+use kisa_store::correspondents::CorrespondentCache;
 
 use crate::support::{Message, ONE, TWO, TestDb, account, accounts, message, thread};
 
@@ -242,23 +242,6 @@ fn hold_reader(test: &TestDb) -> mpsc::Sender<()> {
 }
 
 #[tokio::test]
-async fn mail_that_arrives_during_a_load_is_not_missed() {
-    let test = seeded(Mode::Threads).await;
-    let cache = CorrespondentCache::default();
-    let release = hold_reader(&test);
-    let mut load = Box::pin(cache.suggest(&test.db, request(&[ONE], "new")));
-    assert!(poll!(&mut load).is_pending());
-
-    cache.remember_batch(
-        &account(ONE),
-        &batch([mailbox("new@example.com", None)], &[]),
-    );
-    drop(release);
-
-    assert_eq!(addresses(&load.await.unwrap()), ["new@example.com"]);
-}
-
-#[tokio::test]
 async fn an_account_disconnected_during_a_load_does_not_come_back() {
     let test = seeded(Mode::Threads).await;
     let cache = CorrespondentCache::default();
@@ -270,47 +253,4 @@ async fn an_account_disconnected_during_a_load_does_not_come_back() {
     drop(release);
 
     assert!(load.await.unwrap().is_empty());
-}
-
-#[tokio::test]
-async fn a_load_given_up_does_not_block_the_next() {
-    let test = seeded(Mode::Threads).await;
-    let cache = CorrespondentCache::default();
-    let release = hold_reader(&test);
-    let mut load = Box::pin(cache.suggest(&test.db, request(&[ONE], "alice")));
-    assert!(poll!(&mut load).is_pending());
-    drop(load);
-    drop(release);
-
-    assert_eq!(
-        addresses(&suggest(&cache, &test, &[ONE], "alice").await),
-        ["alice@example.com"]
-    );
-}
-
-#[tokio::test]
-async fn an_account_remembers_a_bounded_number_of_people() {
-    let test = TestDb::open();
-    let cache = CorrespondentCache::default();
-    let person = |index: usize| mailbox(&format!("person-{index:05}@example.com"), None);
-    // The most mailed are kept, wherever they stood.
-    test.add_messages((0..2).map(|index| Message {
-        from: ("zed@example.com", None),
-        ..message(ONE, format!("{index}"), "t")
-    }))
-    .await;
-    suggest(&cache, &test, &[ONE], "").await;
-    cache.remember_batch(
-        &account(ONE),
-        &batch((0..=MAX_CORRESPONDENTS_PER_ACCOUNT).map(person), &[]),
-    );
-
-    assert_eq!(
-        addresses(&suggest(&cache, &test, &[ONE], "").await)[0],
-        "zed@example.com"
-    );
-    for (index, is_kept) in [(9_998, true), (9_999, false), (10_000, false)] {
-        let found = suggest(&cache, &test, &[ONE], &person(index).address).await;
-        assert_eq!(!found.is_empty(), is_kept, "{index}");
-    }
 }

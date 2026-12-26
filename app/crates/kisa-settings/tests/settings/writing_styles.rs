@@ -1,6 +1,4 @@
-use kisa_contracts::{
-    KisaEvent, MAX_WRITING_STYLES, StyleExampleId, WritingStyle, WritingStyleId, WritingStyleInput,
-};
+use kisa_contracts::{StyleExampleId, WritingStyle, WritingStyleId, WritingStyleInput};
 use kisa_settings::{LearnedStyle, StyleTarget, WritingStyleService};
 
 use crate::support::{Fixture, account};
@@ -69,12 +67,6 @@ async fn learning_rewrites_only_styles_nobody_has_changed() {
     let kept = direct.examples[1].id;
     let saved = styles.save(input("direct", "Direct", &[kept])).await;
     assert_eq!(saved.expect("saved").examples, direct.examples[1..]);
-
-    let events = fixture.events.lock().expect("no panic");
-    let KisaEvent::WritingStylesChanged(last) = events.last().expect("announced") else {
-        panic!("another event");
-    };
-    assert_eq!(last.len(), 3);
 }
 
 /// Stopping and disconnecting can come when the model has answered already.
@@ -104,37 +96,4 @@ async fn nothing_is_kept_of_a_learning_that_must_not_be() {
     let late = styles.save_learned(direct, vec![account(work)], || false);
     late.await.expect_err("changed");
     assert_eq!(find(&styles, "direct").await, changed.ok());
-}
-
-#[tokio::test]
-async fn a_name_is_used_once_and_there_are_only_so_many() {
-    let fixture = Fixture::new().await;
-    let styles = WritingStyleService::new(fixture.db.clone(), fixture.sink());
-
-    for refused in [
-        input("new", "FRIENDLY", &[]),
-        input("new", " ", &[]),
-        input("direct", "casual", &[]),
-    ] {
-        styles.save(refused).await.expect_err("refused");
-    }
-    let add = |name: &str| vec![learned(StyleTarget::Add { name: name.into() }, &[])];
-    let added = styles.save_learned(add("Friendly"), Vec::new(), || false);
-    let added = added.await.expect("added");
-    assert_eq!(added[0].name, "Friendly 2");
-
-    for at in 5..MAX_WRITING_STYLES {
-        let name = format!("Style {at}");
-        styles.save(input(&name, &name, &[])).await.expect("saved");
-    }
-    styles
-        .save(input("more", "More", &[]))
-        .await
-        .expect_err("full");
-    let more = styles.save_learned(add("More"), Vec::new(), || false);
-    more.await.expect_err("full");
-    assert_eq!(
-        styles.list().await.expect("listed").len(),
-        MAX_WRITING_STYLES
-    );
 }

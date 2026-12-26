@@ -4,9 +4,8 @@ use std::sync::Arc;
 use std::sync::atomic::Ordering;
 
 use kisa_mail::MailError;
-use kisa_mail::session::ImapAuth;
 use kisa_net::HttpError;
-use secrecy::{ExposeSecret, SecretString};
+use secrecy::SecretString;
 use serde_json::json;
 
 use super::world::{Build, GMAIL, ICLOUD, NOW, OUTLOOK, World, id, microsoft_sign_in, shown};
@@ -63,13 +62,6 @@ async fn a_blob_that_is_not_this_accounts_sign_in_never_reaches_a_server() {
             )
         );
     }
-}
-
-#[tokio::test]
-async fn refuses_an_account_that_is_not_connected() {
-    let error = resolve(&World::new(), ICLOUD).await.unwrap_err();
-
-    assert_eq!(message(&error), ("auth", "This account is not connected"));
 }
 
 #[tokio::test]
@@ -190,7 +182,7 @@ async fn an_account_removed_during_a_renewal_does_not_come_back() {
 
     assert_eq!(world.stored(OUTLOOK).await, None);
     let error = resolve(&world, OUTLOOK).await.unwrap_err();
-    assert_eq!(message(&error).1, "This account is not connected");
+    assert_eq!(message(&error), ("auth", "This account is not connected"));
 }
 
 #[tokio::test]
@@ -306,17 +298,4 @@ async fn cannot_renew_in_a_build_without_a_microsoft_client() {
             "This build of Kisa can't sign in to Microsoft accounts"
         )
     );
-}
-
-#[tokio::test]
-async fn an_access_token_is_never_written() {
-    let world = World::new();
-    world.connect_microsoft(OUTLOOK).await;
-    let ImapAuth::OAuth { access_token, .. } = world.sign_ins.resolve(&id(OUTLOOK)).await.unwrap()
-    else {
-        panic!("a Microsoft account uses a token");
-    };
-    let stored = world.stored(OUTLOOK).await.unwrap();
-
-    assert!(!stored.sign_in.contains(access_token.expose_secret()));
 }

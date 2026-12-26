@@ -289,9 +289,7 @@ pub struct DesktopState {
     pub focused_main: usize,
     pub is_main_visible: bool,
     pub notifications: Vec<OsNotification>,
-    pub opened_threads: Vec<ThreadKey>,
     pub refuses_copies: bool,
-    pub refuses_windows: bool,
     pub save_to: Option<PathBuf>,
 }
 
@@ -336,14 +334,8 @@ impl NotificationPort for Desktop {
 }
 
 impl ShellPort for Desktop {
-    fn open_thread_window(&self, key: ThreadKey, done: Done<()>) {
-        let is_refused = self.state().refuses_windows;
-        self.change(|state| state.opened_threads.push(key));
-        done(if is_refused {
-            Err("private failure".into())
-        } else {
-            Ok(())
-        });
+    fn open_thread_window(&self, _: ThreadKey, _: Done<()>) {
+        unreachable!()
     }
 
     fn open_attachment_preview(

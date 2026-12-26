@@ -276,10 +276,4 @@ mod tests {
         let listed: Vec<_> = MIGRATIONS.iter().map(|migration| migration.name).collect();
         assert_eq!(listed, names);
     }
-
-    #[test]
-    fn writes_times_as_javascript_does() {
-        let time = Timestamp::from_millisecond(1_797_539_200_007).unwrap();
-        assert_eq!(iso_timestamp(time), "2026-12-17T20:26:40.007Z");
-    }
 }

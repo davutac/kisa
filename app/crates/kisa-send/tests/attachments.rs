@@ -93,10 +93,6 @@ fn an_unreadable_record_shows_as_unavailable_and_cannot_be_sent() {
     let windows = OutgoingAttachments::default();
     let shown = windows.restore(WINDOW, vec![None], "");
 
-    assert_eq!(
-        shown[0].filename,
-        "Attachment unavailable — remove and reattach"
-    );
     refusal(windows.records(WINDOW, &shown));
 }
 

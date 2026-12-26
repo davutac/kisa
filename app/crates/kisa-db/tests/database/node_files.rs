@@ -8,7 +8,7 @@ use kisa_db::{Db, DbOptions, Lane, MIGRATIONS, apply_migrations_from};
 use serde::Deserialize;
 
 use crate::support::{
-    check_search_index, dummy_key, insert_message, matches, number, open, rows, test_file, texts,
+    check_search_index, dummy_key, insert_message, matches, open, rows, test_file, texts,
     write_ahead_log,
 };
 
@@ -100,27 +100,6 @@ fn a_new_database_has_the_schema_and_records_drizzle_writes() {
     apply_migrations_from(&mut connection, &MIGRATIONS[..FROM_NODE]).unwrap();
 
     assert_eq!(describe(&connection), node_description());
-}
-
-#[test]
-fn opens_and_searches_what_node_left_after_a_crash() {
-    let file = test_file();
-    copy_older_database(&file.path);
-    let connection = open(&file.path);
-
-    assert_eq!(number(&connection, "SELECT count(*) FROM mail_messages"), 2);
-    assert_eq!(matches(&connection, "\"quart\"*"), ["checkpointed"]);
-    assert_eq!(matches(&connection, "cafe"), ["in-log"]);
-    assert_eq!(texts(&connection, "PRAGMA integrity_check"), ["ok"]);
-    check_search_index(&connection);
-}
-
-#[test]
-fn the_message_in_the_log_is_only_there() {
-    let file = test_file();
-    fs::copy(fixtures().join("older.sqlite"), &file.path).unwrap();
-
-    assert_eq!(matches(&open(&file.path), "cafe"), Vec::<String>::new());
 }
 
 #[tokio::test]

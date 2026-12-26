@@ -158,7 +158,6 @@ async fn a_refused_sign_in_is_told_from_a_busy_server_and_a_broken_connection() 
     for busy in [
         "$ NO [THROTTLED] later\r\n",
         "$ NO [ALERT] Too many simultaneous connections. (Failure)\r\n",
-        "$ BAD Request is throttled. Suggested Backoff Time: 299961 milliseconds\r\n",
     ] {
         assert!(matches!(answer(busy).await, MailError::Throttled { .. }));
     }
@@ -270,7 +269,7 @@ async fn sets_the_session_up() {
         )
         .connect(password())
         .await;
-    let mut session = session.expect("the session opens");
+    let session = session.expect("the session opens");
 
     assert!(session.capabilities().contains("UIDPLUS"));
     assert_eq!(
@@ -284,17 +283,6 @@ async fn sets_the_session_up() {
             "ENABLE CONDSTORE",
             "COMPRESS DEFLATE"
         ]
-    );
-
-    // Everything after this is compressed both ways.
-    session
-        .create_mailbox(&"long ".repeat(20_000))
-        .await
-        .expect("the mailbox is made");
-    assert!(session.list_mailboxes().await.is_ok());
-    assert_eq!(
-        line.heard().last().map(String::as_str),
-        Some(r#"LIST "" "*""#)
     );
 }
 

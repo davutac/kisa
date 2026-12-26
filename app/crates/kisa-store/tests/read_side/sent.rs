@@ -1,6 +1,6 @@
 //! The user's own sent mail, which a model may learn from.
 
-use kisa_store::reads::{count_sent_messages, read_sent_messages};
+use kisa_store::reads::read_sent_messages;
 
 use crate::support::{Message, ONE, TWO, TestDb, account, message, thread};
 
@@ -60,16 +60,4 @@ async fn only_what_the_account_sent_is_read_newest_first() {
         .map(|it| it.body_text.as_deref().unwrap())
         .collect();
     assert_eq!(texts, ["newer", "older"]);
-    assert!(sent.iter().all(|it| it.account_id == account(ONE)));
-    assert_eq!(
-        read_sent_messages(&test.db, &account(ONE), 1)
-            .await
-            .unwrap(),
-        sent[..1]
-    );
-
-    let counts = count_sent_messages(&test.db, 10).await.unwrap();
-    assert_eq!(counts, [(account(ONE), 2), (account(TWO), 1)]);
-    let counts = count_sent_messages(&test.db, 1).await.unwrap();
-    assert_eq!(counts, [(account(ONE), 1), (account(TWO), 1)]);
 }

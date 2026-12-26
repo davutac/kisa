@@ -153,7 +153,16 @@ impl Log {
 
     /// The first event from `start` on that `pick` accepts, waiting for it if need be.
     pub fn wait<T>(&self, start: usize, pick: impl Fn(&Event) -> Option<T>) -> Option<T> {
-        let deadline = Instant::now() + Duration::from_secs(10);
+        self.wait_for(Duration::from_secs(10), start, pick)
+    }
+
+    pub fn wait_for<T>(
+        &self,
+        patience: Duration,
+        start: usize,
+        pick: impl Fn(&Event) -> Option<T>,
+    ) -> Option<T> {
+        let deadline = Instant::now() + patience;
         let mut events = self.events.lock().expect("events");
 
         loop {
@@ -233,6 +242,17 @@ impl Driver {
         self.main(move |state, _| state.view.as_ref().expect("a view").load(document));
         LOG.wait(start, |event| (*event == Event::Ready).then_some(()))?;
         self.settle(start)
+    }
+
+    /// Has the programs that show messages started, which a new machine may take long for, so that
+    /// no check has to be done within that time.
+    pub fn warm_up(&self) {
+        let start = LOG.len();
+        let document = message("<p>first</p>", Images::Blocked);
+        self.main(move |state, _| state.view.as_ref().expect("a view").load(document));
+        LOG.wait_for(Duration::from_secs(120), start, |event| {
+            (*event == Event::Ready).then_some(())
+        });
     }
 
     /// Gives the message the last height it reported since `start`.

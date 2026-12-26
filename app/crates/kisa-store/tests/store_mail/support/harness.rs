@@ -4,7 +4,9 @@ use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex};
 
 use kisa_mail::ids::{AccountId, LabelId, MessageId, ThreadId, Uid};
-use kisa_mail::mutations::{ThreadAction, apply_thread_action};
+use kisa_mail::mutations::{
+    Applied, Found, KnownCopy, SavedAction, ThreadAction, apply_saved_action,
+};
 use kisa_mail::session::{BodyStructureNode, EnvelopeAddress, MessageEnvelope};
 use kisa_mail::store::{DialectKind, ThreadChanges};
 use kisa_mail::sync::{
@@ -14,7 +16,7 @@ use kisa_mail::sync::{
 use kisa_mail::{Fut, MailError};
 
 use super::fake_server::{FakeImapServer, FakeMessage, FakeSession, MailboxSeed, strings};
-use super::memory_store::{CachedCopy, CachedMessage, MemoryStore, ThreadRow};
+use super::sqlite_store::{CachedCopy, CachedMail, CachedMessage, ThreadRow};
 
 /// An action on what the cache holds of these conversations now.
 pub async fn act_on_threads(
@@ -24,7 +26,40 @@ pub async fn act_on_threads(
 ) -> Result<ThreadChanges, MailError> {
     let message_ids = messages_of(scope, threads).await?;
 
-    apply_thread_action(scope, &message_ids, action).await
+    act_on_messages(scope, &message_ids, action).await
+}
+
+pub async fn act_on_messages(
+    scope: &mut SyncScope<'_>,
+    message_ids: &[MessageId],
+    action: &ThreadAction,
+) -> Result<ThreadChanges, MailError> {
+    match carry_out(scope, message_ids, action).await? {
+        Applied::Done(changes) => Ok(changes),
+        waits => panic!("the action was not carried out: {waits:?}"),
+    }
+}
+
+/// An action as the app carries it out the first time it asks the server.
+pub async fn carry_out(
+    scope: &mut SyncScope<'_>,
+    message_ids: &[MessageId],
+    action: &ThreadAction,
+) -> Result<Applied, MailError> {
+    let copies = scope
+        .store
+        .message_locations(&scope.account_id, message_ids)
+        .await?;
+    let known: Vec<_> = copies.iter().map(KnownCopy::from).collect();
+    let saved = SavedAction {
+        action,
+        found: &Found::default(),
+        known: &known,
+        message_ids,
+        was_begun: false,
+    };
+
+    apply_saved_action(scope, saved, |_, _| async { Ok(true) }).await
 }
 
 pub async fn messages_of(
@@ -139,7 +174,7 @@ pub struct Account {
     pub dialect: DialectKind,
     pub server: FakeImapServer,
     pub session: FakeSession,
-    pub store: Arc<MemoryStore>,
+    pub store: Arc<CachedMail>,
 }
 
 impl Account {
@@ -148,7 +183,7 @@ impl Account {
             dialect,
             session: server.session(),
             server,
-            store: Arc::new(MemoryStore::default()),
+            store: Arc::new(CachedMail::default()),
         }
     }
 

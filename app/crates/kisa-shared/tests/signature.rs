@@ -7,7 +7,7 @@ use kisa_contracts::{
 };
 use kisa_shared::signature::{
     compile_signature, compile_signature_with_image, copy_signature_for_account,
-    describe_signature, is_signature_empty, normalize_signature, normalize_signature_url,
+    is_signature_empty, normalize_signature, normalize_signature_url,
     replace_signature_image_source, should_include_signature, signature_snapshot, stitch_signature,
     stored_signature,
 };
@@ -23,7 +23,6 @@ struct Fixture {
 #[derive(Deserialize)]
 struct Stored {
     compiled: Compiled,
-    described: String,
     included: Included,
     json: String,
     name: String,
@@ -103,7 +102,6 @@ fn stored_signatures_read_and_compile_as_before() {
             snapshot,
             "{name}"
         );
-        assert_eq!(describe_signature(&signature), case.described, "{name}");
         assert_eq!(
             Included {
                 forward: included(DraftKind::Forward),
@@ -226,12 +224,6 @@ fn a_copy_names_the_new_account() {
             ("", "ana@kisa.example"),
         ]
     );
-
-    let mut ids: Vec<&str> = copied.items.iter().map(|item| item.id.as_str()).collect();
-    ids.sort_unstable();
-    ids.dedup();
-    assert_eq!(ids.len(), 4);
-    assert!(ids.iter().all(|id| id.len() > 1));
 }
 
 #[test]

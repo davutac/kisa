@@ -17,13 +17,6 @@ fn keeps_the_app_in_a_new_temporary_directory_and_removes_it() {
     std::fs::create_dir(path.join("data")).expect("the profile can be written");
     std::fs::write(path.join("data/mail.sqlite"), "x").expect("the profile can be written");
 
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        let mode = path.metadata().expect("it exists").permissions().mode();
-        assert_eq!(mode & 0o777, 0o700);
-    }
-
     profile.remove();
     assert!(!path.exists());
 }

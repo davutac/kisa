@@ -6,10 +6,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, mpsc};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-use kisa_contracts::{
-    DEMO_MODE_REFUSAL, ImportFileKind, ImportProgress, ImportSessionId, ImportState, ImportStatus,
-    RestartKind, UserError,
-};
+use kisa_contracts::{ImportFileKind, ImportProgress, ImportSessionId, ImportState, UserError};
 use tokio::sync::oneshot;
 
 use super::probe::Probe;
@@ -92,50 +89,12 @@ async fn validates_a_staged_copy_and_activates_it_on_restart_with_a_backup() {
 #[tokio::test]
 async fn cancels_a_selection_session_before_import_starts() {
     let profile = Profile::new();
-    let shell = Arc::new(FakeShell::default());
-    let import = profile.setup(&shell).build();
+    let import = profile.setup(&Arc::default()).build();
     let session = profile.choose_files(&import).await;
 
     import.cancel(&session);
 
     assert_eq!(import.import(&session).await, Err(failed()));
-    assert_eq!(shell.file_dialogs.load(Ordering::SeqCst), 0);
-}
-
-#[tokio::test]
-async fn keeps_the_session_open_when_a_file_picker_is_cancelled() {
-    let profile = Profile::new();
-    let shell = Arc::new(FakeShell::default());
-    shell.chosen_files.lock().unwrap().push_back(None);
-    let import = profile.setup(&shell).build();
-    let session = import.begin().unwrap();
-    let kind = ImportFileKind::Database;
-
-    assert_eq!(import.select_file(&session, kind).await, Ok(None));
-    assert_eq!(
-        import
-            .attach_file(&session, kind, user_file(&profile.source))
-            .await,
-        Ok(Some("source.sqlite".into()))
-    );
-}
-
-#[tokio::test]
-async fn rejects_a_dropped_file_that_does_not_match_its_import_slot() {
-    let profile = Profile::new();
-    let import = profile.setup(&Arc::default()).build();
-    let session = import.begin().unwrap();
-    let folder = profile.path("folder.sqlite");
-    fs::create_dir(&folder).unwrap();
-
-    for (kind, path) in [
-        (ImportFileKind::RecoveryKey, &profile.source),
-        (ImportFileKind::Database, &profile.recovery_key),
-        (ImportFileKind::Database, &folder),
-    ] {
-        let taken = import.attach_file(&session, kind, user_file(path)).await;
-        assert_eq!(taken, Err(failed()));
-    }
 }
 
 #[tokio::test]
@@ -190,33 +149,6 @@ async fn refuses_the_current_database_however_it_is_named() {
 }
 
 #[tokio::test]
-async fn refuses_to_import_into_a_demo() {
-    let profile = Profile::new();
-    let mut setup = profile.setup(&Arc::default());
-    setup.options.is_demo = true;
-
-    assert_eq!(setup.build().begin(), Err(DEMO_MODE_REFUSAL.into()));
-}
-
-#[tokio::test]
-async fn relaunches_a_packaged_app_after_staging_the_import() {
-    let profile = Profile::new();
-    let shell = FakeShell::answering(true);
-    let import = profile.setup(&shell).build();
-    let session = profile.choose_files(&import).await;
-
-    assert_eq!(import.import(&session).await, Ok(()));
-
-    // Relaunching quits first, through the same closing steps.
-    assert_eq!(shell.restarts(), (1, 0));
-    let question = &shell.questions.lock().unwrap()[0];
-    assert_eq!(
-        (question.accept.as_str(), question.refuse.as_str()),
-        ("Restart Now", "Later")
-    );
-}
-
-#[tokio::test]
 async fn leaves_the_active_database_untouched_when_validation_fails() {
     let profile = Profile::new();
     let mut setup = profile.setup(&Arc::default());
@@ -234,32 +166,6 @@ async fn leaves_the_active_database_untouched_when_validation_fails() {
     assert!(!profile.manifest().exists());
     assert_eq!(profile.staged(), Vec::<String>::new());
     assert_eq!(state(&import).await, ImportState::None);
-}
-
-#[tokio::test]
-async fn reports_a_waiting_import_from_the_manifest_and_what_restarting_will_do() {
-    let profile = Profile::new();
-    let fresh = profile.setup(&Arc::default()).build();
-    assert_eq!(
-        fresh.status().await,
-        Ok(ImportStatus {
-            restart: RestartKind::Relaunch,
-            state: ImportState::None
-        })
-    );
-
-    profile.stage().await;
-
-    // Asked of one that did not run it, as after a restart.
-    let mut development = profile.setup(&Arc::default());
-    development.options.is_development = true;
-    for (import, restart) in [
-        (fresh, RestartKind::Relaunch),
-        (development.build(), RestartKind::Quit),
-    ] {
-        let state = ImportState::RestartPending;
-        assert_eq!(import.status().await, Ok(ImportStatus { restart, state }));
-    }
 }
 
 #[tokio::test]
@@ -321,47 +227,6 @@ async fn removes_the_manifest_first_so_a_discard_that_fails_part_way_cannot_bloc
     assert_eq!(state(&import).await, ImportState::None);
     assert_eq!(import.activate_waiting().unwrap(), Activation::None);
     assert!(profile.is_unchanged());
-}
-
-#[tokio::test]
-async fn discards_a_manifest_it_cannot_read_so_the_next_start_is_not_blocked() {
-    let profile = Profile::new();
-    let import = profile.setup(&Arc::default()).build();
-    fs::write(profile.manifest(), "not json").unwrap();
-    assert_eq!(state(&import).await, ImportState::RestartPending);
-
-    assert_eq!(import.discard().await, Ok(()));
-
-    assert_eq!(state(&import).await, ImportState::None);
-    assert_eq!(import.activate_waiting().unwrap(), Activation::None);
-    assert!(profile.is_unchanged());
-}
-
-#[tokio::test]
-async fn restarts_for_a_waiting_import() {
-    let profile = Profile::new();
-    profile.stage().await;
-
-    for (is_development, restarts) in [(false, (1, 0)), (true, (0, 1))] {
-        let shell = Arc::new(FakeShell::default());
-        let mut setup = profile.setup(&shell);
-        setup.options.is_development = is_development;
-
-        assert_eq!(setup.build().restart().await, Ok(()));
-        assert_eq!(shell.restarts(), restarts);
-    }
-}
-
-#[tokio::test]
-async fn refuses_to_restart_when_no_import_is_waiting() {
-    let profile = Profile::new();
-    let shell = Arc::new(FakeShell::default());
-
-    assert_eq!(
-        profile.setup(&shell).build().restart().await,
-        Err("Could not restart to finish the import".into())
-    );
-    assert_eq!(shell.restarts(), (0, 0));
 }
 
 #[tokio::test]

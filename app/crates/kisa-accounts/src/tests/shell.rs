@@ -14,7 +14,6 @@ pub struct FakeShell {
     /// The service of each setup window opened, oldest first.
     pub windows: Mutex<Vec<Arc<dyn AccountSetupService>>>,
     pub refuses_browser: AtomicBool,
-    pub refuses_window: AtomicBool,
     pages: mpsc::UnboundedSender<String>,
     opened: tokio::sync::Mutex<mpsc::UnboundedReceiver<String>>,
 }
@@ -27,7 +26,6 @@ impl FakeShell {
             calls: Mutex::default(),
             windows: Mutex::default(),
             refuses_browser: AtomicBool::new(false),
-            refuses_window: AtomicBool::new(false),
             pages,
             opened: tokio::sync::Mutex::new(opened),
         }
@@ -72,11 +70,7 @@ impl ShellPort for FakeShell {
         }
         self.windows.lock().unwrap().push(setup);
 
-        done(if self.refuses_window.load(Ordering::SeqCst) {
-            Err("Could not open account setup".into())
-        } else {
-            Ok(())
-        });
+        done(Ok(()));
     }
 
     fn focus_account_setup(&self) {

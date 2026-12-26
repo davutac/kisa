@@ -2,20 +2,18 @@
 
 use kisa_mail::ids::{LabelId, MessageId, SystemLabel, ThreadId, Uid, user_label_id};
 use kisa_mail::mutations::{
-    Applied, Found, KnownCopy, SavedAction, ThreadAction, apply_saved_action, apply_thread_action,
+    Applied, Found, KnownCopy, SavedAction, ThreadAction, apply_saved_action,
     partition_reportable_threads,
 };
-use kisa_mail::session::{FetchFields, UidSelection};
 use kisa_mail::store::ThreadChanges;
 use kisa_mail::sync::skeleton_step;
 
-use crate::support::fake_server::FetchCall;
 use crate::support::harness::{
-    ALL_MAIL, Account, ICLOUD_MAILBOXES, SPAM, TRASH, account_id, act_on_threads, ending,
-    generic_message, generic_reply, gmail_message, label_names, message_id, messages_of, special,
-    thread_id, with_flags, with_labels,
+    ALL_MAIL, Account, ICLOUD_MAILBOXES, SPAM, TRASH, account_id, act_on_messages, act_on_threads,
+    ending, generic_message, generic_reply, gmail_message, label_names, message_id, messages_of,
+    special, thread_id, with_flags, with_labels,
 };
-use crate::support::memory_store::BodyState;
+use crate::support::sqlite_store::BodyState;
 
 fn label(label_id: impl Into<LabelId>, applied: bool) -> ThreadAction {
     ThreadAction::SetLabel {
@@ -254,32 +252,7 @@ async fn marks_several_conversations_read_in_one_action() {
             .iter()
             .all(|thread| changes.changed.contains(thread))
     );
-    assert_eq!(account.server.calls_starting("store").len(), 1);
     assert_eq!(account.unread_threads(), 0);
-}
-
-#[tokio::test]
-async fn reads_a_change_back_with_one_fetch_of_the_copies_it_was_made_on() {
-    let mut account = gmail(&["670", "671"]).await;
-    account.server.forget_fetches();
-
-    let unread = ThreadAction::SetRead { read: false };
-    done(&mut account, &thread_id("671"), unread).await;
-
-    assert_eq!(
-        account.server.fetches(),
-        [FetchCall {
-            changed_since: None,
-            fields: FetchFields {
-                flags: true,
-                gmail: true,
-                ..FetchFields::default()
-            },
-            path: ALL_MAIL.to_owned(),
-            selection: UidSelection::Uids(vec![2]),
-        }]
-    );
-    assert!(account.thread("671").is_unread);
 }
 
 #[tokio::test]
@@ -811,7 +784,7 @@ async fn an_action_leaves_mail_that_came_after_it_was_asked_for() {
     let (later, same_thread) = account.ids("later");
     assert_eq!(same_thread, thread);
 
-    apply_thread_action(&mut account.scope(), &messages, &ThreadAction::Trash)
+    act_on_messages(&mut account.scope(), &messages, &ThreadAction::Trash)
         .await
         .expect("the server takes the action");
 

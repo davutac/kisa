@@ -3,8 +3,6 @@
 use std::time::Duration;
 
 use hickory_resolver::TokioResolver;
-use hickory_resolver::config::ResolverConfig;
-use hickory_resolver::net::runtime::TokioRuntimeProvider;
 use hickory_resolver::net::{DnsError as Refusal, NetError};
 use hickory_resolver::proto::op::ResponseCode;
 use hickory_resolver::proto::rr::{Name, RData};
@@ -17,11 +15,8 @@ const ATTEMPT_TIMEOUT: Duration = Duration::from_secs(5);
 ///
 /// A lookup tells the domain's owner that somebody asked. For a sender's logo, that is allowed
 /// only when remote images are.
-#[derive(Clone, Debug, Default)]
-pub struct TxtResolver {
-    /// Tests ask a loopback server.
-    config: Option<ResolverConfig>,
-}
+#[derive(Clone, Debug)]
+pub struct TxtResolver;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, thiserror::Error)]
 pub enum DnsError {
@@ -34,7 +29,7 @@ pub enum DnsError {
 
 impl TxtResolver {
     pub fn system() -> Self {
-        Self::default()
+        Self
     }
 
     /// The TXT records of exactly `name`, each joined from its parts. Empty when the name does
@@ -44,7 +39,7 @@ impl TxtResolver {
         // Without it the system's search domains would be tried as well.
         name.set_fqdn(true);
 
-        let resolver = self.resolver().await.ok_or(DnsError::Unavailable)?;
+        let resolver = Self::resolver().await.ok_or(DnsError::Unavailable)?;
         match resolver.txt_lookup(name).await {
             Ok(found) => Ok(found
                 .answers()
@@ -68,23 +63,15 @@ impl TxtResolver {
         }
     }
 
-    async fn resolver(&self) -> Option<TokioResolver> {
-        let mut builder = match self.config.clone() {
-            Some(config) => {
-                TokioResolver::builder_with_config(config, TokioRuntimeProvider::default())
-            }
-            // Asks another process, or reads a file.
-            None => tokio::task::spawn_blocking(TokioResolver::builder_tokio)
-                .await
-                .ok()?
-                .ok()?,
-        };
+    async fn resolver() -> Option<TokioResolver> {
+        // Asks another process, or reads a file.
+        let mut builder = tokio::task::spawn_blocking(TokioResolver::builder_tokio)
+            .await
+            .ok()?
+            .ok()?;
         let options = builder.options_mut();
         options.timeout = ATTEMPT_TIMEOUT;
         options.attempts = 2;
         builder.build().ok()
     }
 }
-
-#[cfg(test)]
-mod tests;

@@ -1,4 +1,5 @@
-use std::sync::atomic::Ordering;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::Duration;
 
 use kisa_contracts::{IndexStatus, KisaEvent};
@@ -46,9 +47,13 @@ async fn an_account_turned_away_waits_for_a_new_sign_in() {
     let server = world.server(&me);
     Mail::new("1").deliver_to_gmail(server, INBOX);
     server.drop_connections();
-    server.record_commands();
-    server.fail_commands(|command| {
-        matches!(command, Command::SignIn { .. }).then_some(Failure::SignInRefused)
+    let tries = Arc::new(AtomicUsize::new(0));
+    let counted = Arc::clone(&tries);
+    server.fail_commands(move |command| {
+        matches!(command, Command::SignIn { .. }).then(|| {
+            counted.fetch_add(1, Ordering::SeqCst);
+            Failure::SignInRefused
+        })
     });
     let since = world.app.events.count();
     world.engine.request_sync(None, SyncSource::User);
@@ -58,16 +63,13 @@ async fn an_account_turned_away_waits_for_a_new_sign_in() {
         .wait_for(since, |event| status_of(event) == Some(IndexStatus::Paused))
         .await;
     settle().await;
-    let mut tries = 0;
-    server.fail_commands(move |command| {
-        tries += usize::from(matches!(command, Command::SignIn { .. }));
-        assert_eq!(tries, 0, "the refused sign-in was tried again");
+    let before = tries.load(Ordering::SeqCst);
+    assert!(before > 0);
 
-        None
-    });
     world.engine.sync_on_focus();
     tokio::time::advance(Duration::from_secs(3600)).await;
     settle().await;
+    assert_eq!(tries.load(Ordering::SeqCst), before, "it was tried again");
 
     server.clear_hooks();
     world.engine.account_connected(&me);

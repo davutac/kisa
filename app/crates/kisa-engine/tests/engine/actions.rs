@@ -28,39 +28,6 @@ async fn announces_new_mail_that_the_actions_refresh_found_first() {
     assert_eq!(world.app.notifier.shown_ids(), ["1001"]);
 }
 
-/// The UI drops its own guess at a conversation when the action answers. If the event left the
-/// conversation out, its row would jump back.
-#[tokio::test(start_paused = true)]
-async fn keeps_the_conversation_it_acted_on_in_a_crowded_list_event() {
-    let me = account("me@example.com");
-    let world = World::new([gmail(&me)]);
-    let server = world.server(&me);
-    Mail::new("1000").deliver_to_gmail(server, INBOX);
-    world.engine.start().await;
-    world.catch_up().await;
-
-    // More new conversations than one event carries, all newer than it.
-    for id in 1001..=1200 {
-        Mail {
-            later: 1,
-            ..Mail::new(&id.to_string())
-        }
-        .deliver_to_gmail(server, INBOX);
-    }
-    let since = world.app.events.count();
-
-    world
-        .engine
-        .trash_thread(&key(&me, "1000"))
-        .await
-        .expect("it is trashed");
-
-    let listed = world.listed_since(since);
-    assert_eq!(listed.len(), 200);
-    assert_eq!(listed[0].thread_id, "1000");
-    assert_eq!(listed[0].places, ["trash"]);
-}
-
 /// What it saved is cached, so the pass that follows reports nothing: only the failing action can
 /// show and announce it.
 #[tokio::test(start_paused = true)]

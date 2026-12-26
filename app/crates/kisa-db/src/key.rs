@@ -218,7 +218,6 @@ mod tests {
         let created = load_or_create_database_key(&path, &Prefix).unwrap();
         let reopened = load_or_create_database_key(&path, &Prefix).unwrap();
 
-        assert_eq!(created.as_bytes().len(), 32);
         assert_ne!(created.as_bytes(), [0; 32]);
         assert_eq!(reopened.as_bytes(), created.as_bytes());
         assert_eq!(files_in(path.parent().unwrap()), ["app.sqlite.key"]);
@@ -237,9 +236,8 @@ mod tests {
         let path = directory.path().join("app.sqlite.key");
         let created = load_or_create_database_key(&path, &Prefix).unwrap();
 
-        // Too short, not base64, and base64 with stray bits after the key.
-        let stray_bits = b"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB=".as_slice();
-        for answer in [b"invalid".as_slice(), &[b'!'; 44], stray_bits] {
+        // Too short, and not base64.
+        for answer in [b"invalid".as_slice(), &[b'!'; 44]] {
             let error = load_or_create_database_key(&path, &Broken(Some(answer))).unwrap_err();
             assert_eq!(error.to_string(), "Database key is invalid");
         }

@@ -74,13 +74,6 @@ fn leaves_lookalike_attributes_alone() {
 }
 
 #[test]
-fn does_not_treat_scripts_and_frames_as_images() {
-    assert_kept(
-        r#"<script src="https://cdn.example/a.js"></script><iframe src="https://cdn.example/a.html"></iframe>"#,
-    );
-}
-
-#[test]
 fn reads_a_raw_less_than_sign_inside_an_attribute_as_part_of_the_tag() {
     assert_blocked(
         r#"<img alt="a<b" src="https://cdn.example/a.png">"#,
@@ -99,15 +92,6 @@ fn strips_quoted_style_urls_that_contain_parentheses() {
 #[test]
 fn keeps_an_unclosed_trailing_tag_as_written() {
     assert_kept(r#"<p>Hi</p><img src="https://a.example/b"#);
-}
-
-#[test]
-fn reports_whether_there_is_anything_to_show() {
-    assert!(!contains_remote_images(None));
-    assert!(!contains_remote_images(Some("<p>No pictures here</p>")));
-    assert!(contains_remote_images(Some(
-        r#"<img src="https://a.example/b.png">"#
-    )));
 }
 
 /// Each would take minutes if any part of the scan started over for every

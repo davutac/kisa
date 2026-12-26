@@ -1,0 +1,25 @@
+name: Install what the build needs on Linux
+description: Installs the packages of app/scripts/linux-packages.sh, downloading them only once for each image of the machine
+
+# This takes half a minute, but five to sixteen when Ubuntu's mirror is slow, which was one run in
+# ten. The packages fit an image of the machine, which is replaced about once a week, and are fetched
+# anew with it.
+runs:
+  using: composite
+  steps:
+    - name: Find out which image this is
+      id: image
+      shell: bash
+      run: echo "version=$ImageOS-$ImageVersion" >> "$GITHUB_OUTPUT"
+
+    - name: Restore the packages
+      uses: actions/cache@v6
+      with:
+        path: ~/linux-packages
+        key: linux-packages-${{ steps.image.outputs.version }}-${{ hashFiles('app/scripts/linux-packages.sh') }}
+
+    - name: Install the packages
+      shell: bash
+      env:
+        KISA_PACKAGE_FOLDER: /home/runner/linux-packages
+      run: app/scripts/linux-packages.sh

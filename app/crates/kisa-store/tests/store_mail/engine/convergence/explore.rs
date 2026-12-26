@@ -7,7 +7,7 @@ use std::sync::{Arc, Mutex};
 use kisa_mail::MailError;
 use kisa_mail::ids::{LabelId, SystemLabel, ThreadId, Uid};
 use kisa_mail::labels::{create_label, delete_label, rename_label};
-use kisa_mail::mutations::ThreadAction;
+use kisa_mail::mutations::{Applied, ThreadAction};
 use kisa_mail::store::{DialectKind, UserLabel};
 use kisa_mail::sync::{
     DriftMemory, FlagReread, MailboxSync, sync_account, sync_mailbox, to_imap_mailbox,
@@ -16,7 +16,7 @@ use kisa_mail::sync::{
 use super::compare::{Copies, against_server, cached_copies, server_copies};
 use super::world::{Op, Random, World};
 use super::{Profile, is_expected};
-use crate::support::harness::{Account, account_id, act_on_threads, ending};
+use crate::support::harness::{Account, account_id, carry_out, ending, messages_of};
 
 /// Sequences per server, and what happens in each.
 const SEEDS: u64 = 20;
@@ -298,6 +298,7 @@ impl Sequence {
         };
         let disturbance = self.disturb(acted_on);
         let mut scope = self.account.scope();
+        let mut is_waiting = false;
 
         let (describe, ended) = match &action {
             Action::CreateLabel(name) => (
@@ -314,7 +315,11 @@ impl Sequence {
             ),
             Action::OnThread(thread, action) => {
                 let threads = std::slice::from_ref(thread);
-                let ended = act_on_threads(&mut scope, threads, action).await;
+                let messages = messages_of(&scope, threads)
+                    .await
+                    .expect("the cache is read");
+                let ended = carry_out(&mut scope, &messages, action).await;
+                is_waiting = matches!(ended, Ok(Applied::NotFoundYet(_)));
 
                 (
                     format!("{action:?} on {}", thread.as_str()),
@@ -327,11 +332,15 @@ impl Sequence {
         let disturbance = disturbance.lock().expect("no panic holds it").clone();
         self.journal.step(format!(
             "Kisa: {describe}{disturbance} -> {}",
-            ending(&ended)
+            if is_waiting {
+                "waits for sync"
+            } else {
+                ending(&ended)
+            }
         ));
         self.note_ending(&ended);
 
-        if ended.is_err() {
+        if ended.is_err() || is_waiting {
             return;
         }
 

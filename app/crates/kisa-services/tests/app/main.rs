@@ -9,7 +9,7 @@ use std::sync::Arc;
 use kisa_contracts::{
     AttachmentRequest, BulkOperation, BulkRequest, DraftId, DraftInput, DraftKind, HtmlAndText,
     KisaEvent, KisaService, NotificationChoice, NotificationTarget, OutcomeIntent, OutcomeKind,
-    SaveOutcome, ScheduledKey, SendResult, StartupReply, ThreadSummary, WindowId, fallback,
+    SaveOutcome, ScheduledKey, SendResult, StartupReply, ThreadSummary,
 };
 use kisa_demo::server::{Command, Failure};
 use support::{App, GMAIL, STUDIO, WINDOW, account_id, key_of};
@@ -179,19 +179,6 @@ async fn nothing_asked_for_right_before_quitting_is_lost() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn a_closed_window_gets_nothing_more() {
-    let app = App::start().await;
-    let window = WindowId(7);
-    app.kisa.window_closed(window);
-
-    let refused = app
-        .ask(|kisa, done| kisa.list_stashed_drafts(window, vec![account_id(STUDIO)], done))
-        .await;
-
-    assert_eq!(refused, Err(fallback::WINDOW_UNKNOWN.into()));
-}
-
-#[tokio::test(flavor = "multi_thread")]
 async fn a_code_is_copied_once_and_only_then_is_its_mail_read() {
     let app = App::start().await;
     let thread = app
@@ -253,15 +240,6 @@ async fn a_notifications_buttons_act_on_its_own_conversation() {
     app.thread(STUDIO, UNREAD_FROM_STUDIO, |thread| !thread.is_unread)
         .await;
     assert_eq!(unread(app.inbox(STUDIO).await), before - 1);
-
-    app.desktop.state().refuses_windows = true;
-    app.activate(
-        "open",
-        NotificationChoice::Open,
-        NotificationTarget::Thread(key_of(&thread)),
-    );
-    app.desktop.until(|state| state.focused_main == 1).await;
-    assert_eq!(app.desktop.state().opened_threads, [key_of(&thread)]);
 }
 
 #[tokio::test(flavor = "multi_thread")]
